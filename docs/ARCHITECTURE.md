@@ -1,0 +1,6 @@
+# Architekturentwurf
+SwiftUI mit AppKit bei Bedarf; ImageIO/Core Image für Bilder und RAW, AVFoundation/VideoToolbox für Video, Foundation für Dateisystem, CryptoKit für SHA-256, Swift Concurrency für Hintergrundarbeit. SQLite für Fortschritt und Importjournal; UserDefaults für lokale UI-Einstellungen. Keine externen Bibliotheken ohne nachgewiesenen Bedarf.
+
+Module: Medienerkennung/Datum, Importplanung, sichere Dateioperationen, Katalog/Journal, Vorschau/Cache, Sichtung/Vergleich, UI. Dateizugriffe getrennt von UI; keine blockierende Arbeit im Hauptthread. Datenbank am Jahresziel (versteckter Verwaltungsordner als Entwurf), Cache auf interner SSD mit Größenlimit und Invalidierung bei Dateiänderungen. Relative Medienpfade für Portabilität. Schreibsperre je Jahresziel. Journal mit Wiederabgleich nach Absturz; Dateisystem und SQLite sind keine gemeinsame atomare Transaktion. Kopieren zunächst in temporäre Zieldatei, verifizieren, dann kollisionsfrei veröffentlichen. Keine Löschoperation auf Quellen. Nur app-eigene temporäre Dateien und Cache dürfen bereinigt werden.
+
+Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datumssemantik, HDR und Vorschauleistung belegen. Mindest-macOS-Version, Datenbankschema, Cachebudget und exakte Gruppierungsregeln noch offen.

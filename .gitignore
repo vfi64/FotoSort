@@ -1,0 +1,11 @@
+
+# Lokale next-Aufträge (nicht versionieren)
+/Download/
+
+# FotoSort: lokale Dateien
+.DS_Store
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+.build/
