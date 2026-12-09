@@ -26,3 +26,27 @@ Miniatur ca. 160 px, schnell ca. 1024 px, bildschirmangepasst, Originalauflösun
 
 ## Nichtziele
 Keine vollständige Fotoverwaltung, keine automatische KI-Qualitätsbewertung, keine automatische Löschung, keine CEWE-spezifische Integration in 1.0. Normale Ordner bleiben ohne App nutzbar.
+
+## Verbindliche Abnahmekriterien
+Die Nullwerte gelten für alle geprüften Szenarien; Tests sind kein Beweis universeller Fehlerfreiheit.
+- AK-01: Keine Änderung an Quellen (Inhalt, Namen, Struktur und schreibbare Metadaten; systembedingte Lesezugriffszeiten ausgenommen).
+- AK-02: Keine Überschreibung vorhandener Medien.
+- AK-03: Keine unverifiziert als erfolgreich gemeldete Kopie; Größe und SHA-256 stimmen überein.
+- AK-04: Keine erneute Kopie identischer bereits vorhandener Inhalte, einschließlich aussortierter Dateien.
+- AK-05: Keine stille Zuordnung bei erkennbar unsicherem Datum; Herkunft und Unsicherheit sichtbar.
+- AK-06: Kein Verlust vorhandener Medien bei Abbruch oder Wiederaufnahme.
+- AK-07: Nach Prozessabbruch konsistenter Wiederanlauf ohne doppelte Veröffentlichung.
+- AK-08: Undo/Redo stellt Dateiposition, Gruppen und Sichtungszustand vollständig wieder her oder meldet Konflikt ohne Überschreibung.
+- AK-09: Vorgeladene Vorschau p95 < 50 ms.
+- AK-10: SSD-gecachte Vorschau p95 < 100 ms.
+- AK-11: Kalte Standardvorschau p95 < 300 ms.
+- AK-12: Sichtungsfortschritt und Auswahl nach Neustart vollständig wiederhergestellt, soweit Medien unverändert vorhanden sind.
+Leistungsziele gelten unter dokumentierten Testbedingungen; Änderungen bedürfen einer begründeten Entscheidung nach Messung. Nie eine Aktion auf ein anderes Medium als das eindeutig angezeigte/ausgewählte anwenden; bei noch nicht passender Vorschau Aktion sperren.
+
+## Bedienabläufe
+1. Import: Quelle, Jahresziel und Jahr wählen; Analyse mit Konflikten, Speicherbedarf und Datumsunsicherheiten prüfen; bestätigen; kopieren/verifizieren; Bericht; Sichtung öffnen.
+2. Sichtung: letzten Stand öffnen; navigieren; behalten, vormerken oder aussortieren; Entscheidung speichern; bei Behalten/Aussortieren automatisch weiter, am Tagesende zum nächsten Tag. Vormerkung bleibt unabhängig vom Sichtungszustand.
+3. Vergleich: zwei/vier Aufnahmen auswählen, synchron zoomen, einzelne eindeutig identifizierte Aufnahmen aussortieren, zur Sichtung zurückkehren.
+4. Wiederaufnahme: Jahresziel öffnen, Journal abgleichen, offene Konflikte melden, letzte gültige Auswahl wiederherstellen.
+5. Datumskorrektur: Zieltag wählen, Konflikte prüfen, zusammengehörige Medien im Ziel verschieben, Zuordnung protokollieren; keine Metadatenänderung.
+6. Bestehende Ordner: Jahresziel oder Tagesordner öffnen, Medien erfassen, vorhandene aussortiert-Struktur respektieren, fehlende benötigte Ordner anlegen; keine automatische Umorganisation ohne Bestätigung.
