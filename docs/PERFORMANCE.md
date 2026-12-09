@@ -9,3 +9,22 @@ Die bisher genannten Latenzziele werden als p95-Ziele unter definierten Bedingun
 - Ziele: p95 vorgeladen <50 ms, SSD-Cache <100 ms, kalte Standardvorschau <300 ms, hochwertige Vorschau <500 ms, Video-Thumbnail <500 ms, Aussortieren und Wechsel <100 ms. Bei letzterem sichtbaren Wechsel und bestätigte Dateioperation separat messen; Erfolg erst nach Bestätigung anzeigen.
 - Import: Baseline für Lesen/Kopieren und Verifikation auf tatsächlicher NAS-/Thunderbolt-Konfiguration messen; Dateien/s und MiB/s, Gesamtzeit, Datenmenge und Fehler dokumentieren. Keine willkürliche absolute Importdauer vor Messung festlegen.
 - Cachebudget, Prefetch-Tiefe und RAM-Grenze nach Messung festlegen. Sicherheit und korrekte Vorschauidentität haben Vorrang. Abweichungen von Zielen begründen und vor Release entscheiden lassen.
+
+## Wiederholungsmessung 0030
+Einzelprozesse, 1600 px, OS-Dateicache nicht kontrolliert; keine UI-Latenzmessung. Kleine Formatstichproben sind nicht repräsentativ.
+
+- .dng: 5/5; Median 261.1 ms; p95 395.2 ms; Max 395.2 ms
+- .gif: 2/2; Median 20.4 ms; p95 26.5 ms; Max 26.5 ms
+- .heic: 40/40; Median 110.3 ms; p95 157.5 ms; Max 381.4 ms
+- .jpeg: 3/3; Median 5.0 ms; p95 63.2 ms; Max 63.2 ms
+- .jpg: 45/45; Median 52.7 ms; p95 139.7 ms; Max 186.9 ms
+- .m4v: 1/1; Median 119.4 ms; p95 119.4 ms; Max 119.4 ms
+- .mov: 17/17; Median 96.8 ms; p95 157.9 ms; Max 157.9 ms
+- .mp4: 12/12; Median 90.1 ms; p95 113.4 ms; Max 113.4 ms
+- .mpg: 1/1; Median 434.0 ms; p95 434.0 ms; Max 434.0 ms
+- .nef: 23/23; Median 145.5 ms; p95 194.2 ms; Max 195.9 ms
+- .png: 15/15; Median 25.2 ms; p95 338.1 ms; Max 338.1 ms
+- .psd: 1/1; Median 95.2 ms; p95 95.2 ms; Max 95.2 ms
+- .webp: 3/3; Median 15.0 ms; p95 16.9 ms; Max 16.9 ms
+
+Frühere Messung 0012: 168/168 dekodiert, geschätzter Cache 39,4 MiB, Peak-RSS 182,9 MiB. Beobachtete GIF-Anzeige von 92,5 s nicht ursächlich geklärt.
