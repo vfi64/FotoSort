@@ -1,3 +1,14 @@
+# Release 1.0.0
+
+FotoSort 1.0.0 – privat erprobter Stand 0069, Abschlussprüfung 0070 PASS.
+
+- Jahresimport mit SHA-256, Duplikaterkennung, Dateizeitstempeln und Wiederaufnahme nach simulierten Abbrüchen.
+- Native Sichtung, Dateibaum, EXIF, Hilfe, Werkzeugleiste, konfigurierbare Themenordner, Rücksortierung, Bild- und Videorotation.
+- Rotation wird als Dateiattribut gespeichert; externe Programme beachten dieses nicht zwingend. Konvertierung kann die Orientierung übernehmen. Videokonvertierung benötigt ffmpeg.
+- Papierkorb mit Bestätigung; kein FotoSort-Undo für Papierkorb.
+- 37 Navigationstests, Rotationsgeometrie, Eingabevalidierung, Import-, Kollisions- und Wiederaufnahmetests bestanden. Keine vollständige Sicherheitsgarantie.
+- Offen: CEWE-Kompatibilität, alle Medienvarianten, Mehrjahres-Konfiguration, Datenträgerwechsel und weitere Macs. Ad-hoc-signierter, nicht notarisierter Build für die Architektur des Build-Macs.
+
 # Änderungen
 
 ## Unveröffentlicht
