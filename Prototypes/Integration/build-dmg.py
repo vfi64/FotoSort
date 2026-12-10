@@ -1,9 +1,10 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.1.0"
+MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
-TARGET='arm64-apple-macos27.0'
+TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
     if not ok: raise RuntimeError(msg)
 def sha(p):
@@ -16,14 +17,15 @@ def run(*args,cwd=ROOT,env=None,timeout=3600):
 def binary(p):
     require(run('/usr/bin/lipo','-archs',p)=='arm64',f'Architektur: {p.name}')
     raw=run('xcrun','vtool','-show-build',p); versions=re.findall(r'\bminos\s+([0-9.]+)',raw)
-    require(versions and all(tuple((list(map(int,v.split('.')))+[0,0])[:3]) <= (27,0,0) for v in versions),f'Mindestversion: {p.name}: {versions}')
+    require(versions and all(tuple((list(map(int,v.split('.')))+[0,0])[:3]) <= tuple(map(int,(MIN_MACOS+'.0').split('.'))) for v in versions),f'Mindestversion: {p.name}: {versions}')
     deps=run('/usr/bin/otool','-L',p).splitlines()[1:]
     require(all(x.strip().startswith(('/usr/lib/','/System/Library/')) for x in deps),f'Externe Bibliothek: {p.name}: {deps}')
     print(p.name,versions,flush=True)
 def main():
+    run(sys.executable,ROOT/'scripts/generate_docs.py','--check')
     require(not out.exists(),'Ausgabe existiert bereits'); out.mkdir(parents=True)
     icon=ROOT/'Prototypes/Integration/AppIcon.icns'
-    env=dict(os.environ); env['MACOSX_DEPLOYMENT_TARGET']='27.0'; env['PATH']='/usr/bin:/bin:/usr/sbin:/sbin'; env.pop('PKG_CONFIG_PATH',None)
+    env=dict(os.environ); env['MACOSX_DEPLOYMENT_TARGET']=MIN_MACOS; env['PATH']='/usr/bin:/bin:/usr/sbin:/sbin'; env.pop('PKG_CONFIG_PATH',None)
     for k in list(env):
         if k.startswith('DYLD_'): env.pop(k)
     with tempfile.TemporaryDirectory(prefix='FotoSort-build-') as td:
@@ -44,8 +46,8 @@ def main():
         for key in ('CC','CXX','CFLAGS','CPPFLAGS','LDFLAGS','SDKROOT','CPATH','LIBRARY_PATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','PKG_CONFIG','PKG_CONFIG_LIBDIR','ARCHFLAGS'): env.pop(key,None)
         env['SDKROOT']=sdk
         probe=t/'c11.c'; probe.write_text('#include <stdatomic.h>\n#include <stdint.h>\nint main(void){_Atomic int n=0; _Static_assert(sizeof(uint32_t)==4, "C11"); return atomic_load(&n);}\n')
-        run(clang,'-std=c11','-arch','arm64','-isysroot',sdk,'-mmacosx-version-min=27.0',probe,'-o',t/'c11',env=env); run(t/'c11',env=env)
-        flags=['--disable-autodetect','--disable-shared','--enable-static','--disable-doc','--disable-debug','--disable-ffplay','--disable-ffprobe','--disable-network','--enable-videotoolbox','--enable-audiotoolbox','--enable-ffmpeg','--arch=arm64','--target-os=darwin',f'--cc={clang}',f'--host-cc={clang}',f'--host-cflags=-std=c11 -isysroot {sdk} -mmacosx-version-min=27.0',f'--host-ldflags=-isysroot {sdk} -mmacosx-version-min=27.0',f'--sysroot={sdk}','--extra-cflags=-mmacosx-version-min=27.0','--extra-ldflags=-mmacosx-version-min=27.0']
+        run(clang,'-std=c11','-arch','arm64','-isysroot',sdk,f'-mmacosx-version-min={MIN_MACOS}',probe,'-o',t/'c11',env=env); run(t/'c11',env=env)
+        flags=['--disable-autodetect','--disable-shared','--enable-static','--disable-doc','--disable-debug','--disable-ffplay','--disable-ffprobe','--disable-network','--enable-videotoolbox','--enable-audiotoolbox','--enable-ffmpeg','--arch=arm64','--target-os=darwin',f'--cc={clang}',f'--host-cc={clang}',f'--host-cflags=-std=c11 -isysroot {sdk} -mmacosx-version-min={MIN_MACOS}',f'--host-ldflags=-isysroot {sdk} -mmacosx-version-min={MIN_MACOS}',f'--sysroot={sdk}',f'--extra-cflags=-mmacosx-version-min={MIN_MACOS}',f'--extra-ldflags=-mmacosx-version-min={MIN_MACOS}']
         try:
             run('/bin/sh','./configure',*flags,cwd=src,env=env)
         finally:
@@ -61,10 +63,15 @@ def main():
         licenses=stage/'Lizenzhinweise'; licenses.mkdir(); shutil.copy2(archive,licenses/archive.name)
         for p in src.glob('COPYING*'): shutil.copy2(p,licenses/p.name)
         (licenses/'FFmpeg-Build.txt').write_text(url+'\nSHA256: '+sha(archive)+'\n'+license_text+'\n./configure '+' '.join(flags)+'\nmake ffmpeg\n')
+        for lang in ('de','en'): shutil.copy2(ROOT/'docs'/f'HELP_{lang}.html',res/f'HELP_{lang}.html')
+        bundled_licenses=res/'Lizenzhinweise'; bundled_licenses.mkdir()
+        for p in licenses.iterdir():
+            if p.name.startswith('COPYING') or p.name=='FFmpeg-Build.txt': shutil.copy2(p,bundled_licenses/p.name)
+        shutil.copy2(ROOT/'LICENSE',res/'LICENSE')
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
         for source,dest in [(main_patch,mac/'FotoSort'),(patch,res/'viewer'),(ROOT/'Prototypes/Import/main.swift',res/'importer')]:
             run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',source,'-o',dest,env=env); binary(dest)
-        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion='27.0.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
         run(imp,'analyze',source,dest,'2020',plan); run(imp,'execute',plan); copies=list(dest.rglob('*.jpg')); require(len(copies)==1 and sha(copies[0])==sha(f),'Importtest'); require(abs(copies[0].stat().st_mtime-f.stat().st_mtime)<.001 and abs(copies[0].stat().st_birthtime-f.stat().st_birthtime)<.001,'Zeitstempel')
@@ -100,11 +107,16 @@ def main():
             else:
                 run(ff,'-v','error','-i',files[0],'-map','0:v:0','-map','0:a:0','-f','null','-',env=env)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
-        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} – Apple Silicon, macOS 27.0 oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
         image=out/f'FotoSort-{APP_VERSION}-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname',f'FotoSort {APP_VERSION}','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
         mount=t/'mounted'; mount.mkdir(); run('/usr/bin/hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,pending)
         try:
             mounted=mount/'FotoSort.app'; run('/usr/bin/codesign','--verify','--deep','--strict',mounted); binary(mounted/'Contents/Resources/ffmpeg'); run(mounted/'Contents/Resources/ffmpeg','-version',env=env); require((mount/'Applications').is_symlink() and os.readlink(mount/'Applications')=='/Applications','Programme-Link fehlt')
+            mr=mounted/'Contents/Resources'
+            for lang in ('de','en'): require((mr/f'HELP_{lang}.html').read_bytes()==(ROOT/'docs'/f'HELP_{lang}.html').read_bytes(),'Hilfe-Ressource abweichend')
+            require((mr/'LICENSE').read_bytes()==(ROOT/'LICENSE').read_bytes(),'Lizenz abweichend')
+            for p in bundled_licenses.iterdir(): require((mr/'Lizenzhinweise'/p.name).read_bytes()==p.read_bytes(),'FFmpeg-Lizenz abweichend')
+            require(plistlib.loads((mounted/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']==APP_VERSION,'Bundle-Version abweichend')
         finally: run('/usr/bin/hdiutil','detach',mount)
         pending.rename(image); (out/(image.name+'.sha256')).write_text(sha(image)+'  '+image.name+'\n'); print('PASS: DMG',image,'SHA256',sha(image)); print('Offen: tatsächlicher GUI-Start nach Installation und Test auf macOS 27.0; keine Veröffentlichung.')
 if __name__=='__main__':
