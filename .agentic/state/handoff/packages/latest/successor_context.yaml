@@ -1,0 +1,49 @@
+{
+  "handoff_validity": {
+    "status": "PASS"
+  },
+  "kind": "successor_chat_context",
+  "long_term_memory": {
+    "mandatory_sources": [
+      ".agentic/DOC_LIFECYCLE.md",
+      ".agentic/INITIAL_LLM_PROMPT.md",
+      ".agentic/config.yaml",
+      ".agentic/registries/documentation.yaml",
+      ".agentic/registries/rules.yaml",
+      ".agentic/rules/README.md",
+      ".agentic/state/handoff/README.md",
+      ".agentic/state/status.md",
+      "docs/planning/PROJECT_DIRECTION.yaml",
+      "@kit/agentic-kit-commands.json"
+    ]
+  },
+  "projection_contract_version": 2,
+  "release": {
+    "package_version": "1.4.1"
+  },
+  "repo": {
+    "full_name": "vfi64/FotoSort"
+  },
+  "schema_version": 1,
+  "short_term_memory": {
+    "document_registry_source": ".agentic/registries/documentation.yaml",
+    "next_action_rule": "Use current_state_contract only as continuation state; do not promote it to durable rules.",
+    "open_tasks": [
+      {
+        "files": [
+          ".agentic/state/status.md",
+          ".agentic/state/handoff/README.md"
+        ],
+        "id": "external-workspace-no-project-direction",
+        "status": "review",
+        "summary": "Continue from external workspace status, handoff and project authority files."
+      }
+    ],
+    "open_tasks_source": "docs/planning/PROJECT_DIRECTION.yaml",
+    "recent_lessons": [],
+    "repo": {
+      "full_name": "vfi64/FotoSort"
+    },
+    "scope": "current-continuation-state"
+  }
+}

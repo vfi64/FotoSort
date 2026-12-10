@@ -1,0 +1,35 @@
+schema_version: 2
+kind: external_kit_rule_mechanism_inventory
+kit_version: 1.4.1
+mechanisms:
+- id: workspace-contract
+  status: active
+  evidence_scope: installed-kit-source-and-workspace-surface
+  source:
+    package: agentic_project_kit
+    module: workspace.py
+    symbol: load_workspace
+    sha256: e77b7b47a8c97cb52563a3455688b41a3d0d1dda12d589c7422b3eb6105e52d6
+  surface:
+    path: .agentic/config.yaml
+    required_anchor: kit_schema_version
+    anchor_sha256: 9c0044344b7023bdfa9ce5b1d5d1dff4bdd2682219ddb8e7e7a3ef05625e17fe
+- id: rule-acknowledgement
+  status: active
+  evidence_scope: installed-kit-source-and-workspace-surface
+  source:
+    package: agentic_project_kit
+    module: rule_ack.py
+    symbol: validate_rule_acknowledgement
+    sha256: ef174bcfb4b179717010097310a2838b5c00ecc04cf360bbe62dc0bc92e8b1ab
+  surface:
+    path: .agentic/rules/README.md
+    required_anchor: Workspace Rules
+    anchor_sha256: 1eaeec154065c8dceb552a0b35ad55e28de66dc2631574ada977f6d96a0b8949
+excluded:
+- id: command-authority
+  reason: missing-direct-source-or-declared-surface-evidence
+  surface: docs/reference/agentic-kit-commands.json
+- id: project-rule-capsules
+  reason: no-project-registration-semantics-inferred-from-prose-or-empty-registry
+projection_sha256: 750bc06cdb858a3f0843c7b568c4c345954c0caa3bdceecd000748e0e03bd143
