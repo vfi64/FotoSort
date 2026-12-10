@@ -8,7 +8,7 @@ Native deutschsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobü
 - [Leistung](docs/PERFORMANCE.md)
 - [Entscheidungen](docs/DECISIONS.md)
 
-Entwicklung über next; Download/ bleibt lokal. Noch keine lauffähige App.
+Aktuell privat freigegeben: FotoSort 1.0.1. Version 1.1.0 ist geplant, nicht freigegeben. Entwicklungssteuerung durch Agentic Project Kit 1.4.1; lokale Aufträge über next, Download/ bleibt lokal.
 
 ## Release 1.0.0
 
@@ -25,4 +25,4 @@ Build: `bash Prototypes/Integration/build-release.sh /tmp/FotoSort.app` (Ziel da
 
 ## Release 1.0.1
 
-FotoSort 1.0.1: Apple Silicon, macOS 27.0+, integriertes FFmpeg (VideoToolbox), GIF-Einzelbildexport, HEIC-Konvertierung. Ad-hoc-signiert, nicht notarisiert. Anwender bestätigt Bild-/Videorotation und Konvertierung auf einem Mac. Weitere Macs und CEWE-Kompatibilität offen. FFmpeg-Quellarchiv und Lizenztexte im DMG; Herausgebersignatur nicht unabhängig geprüft. Build: python3 Prototypes/Integration/build-dmg.py /tmp/FotoSort-build (Python 3.12+, Xcode).
+FotoSort 1.0.1: Apple Silicon, macOS 27.0+, integriertes FFmpeg (VideoToolbox), GIF-Einzelbildexport, HEIC-Konvertierung. Ad-hoc-signiert, nicht notarisiert. Anwender bestätigt Bild-/Videorotation und Konvertierung auf einem Mac. Weitere Macs und CEWE-Kompatibilität offen. FFmpeg-Quellarchiv und Lizenztexte im DMG; Herausgebersignatur nicht unabhängig geprüft. Build: `python3 scripts/build.py Download/<neues-build-verzeichnis>` (Apple Silicon, Python 3.12+, Xcode).

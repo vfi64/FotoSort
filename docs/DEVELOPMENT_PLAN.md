@@ -10,7 +10,7 @@
 9. Vergleich, Fotobuch-Vormerkung, Optimierung und Wiederherstellung.
 10. Abnahmetests, App-Paket, Installation und Bedienungsanleitung.
 
-Jede Phase mit konkretem Ergebnis und notwendiger Prüfung abschließen. Keine privaten Medien in Git. next-Aufträge ausschließlich in Download/. Keine Kit-/Cockpit-Abhängigkeit.
+Jede Phase mit konkretem Ergebnis und notwendiger Prüfung abschließen. Keine privaten Medien in Git. next-Aufträge ausschließlich in Download/. Keine Kit-/Cockpit-Laufzeitabhängigkeit der App; Entwicklungssteuerung durch Kit 1.4.1, Cockpit-Anbindung separat offen.
 
 Nach dem Prototyp Messwerte und offene technische Entscheidungen dokumentieren, bevor der sichere Import implementiert wird. Phasenfreigaben gemäß TEST_PLAN.md.
 
@@ -26,7 +26,7 @@ Nach dem Prototyp Messwerte und offene technische Entscheidungen dokumentieren, 
 - Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.
 
 
-Release: versioniertes Buildskript und scripts/release.py; Vorpruefung vor --publish, Wiederaufnahme mit identischem Commit und DMG. Kit-Integration spaeter separat bewerten.
+Release: versioniertes Buildskript und scripts/release.py; Vorpruefung vor --publish, Wiederaufnahme mit identischem Commit und DMG. Kit-Integration abgeschlossen; nativer Build lokal, generische CI prüft Governance.
 
 ## FotoSort 1.1.0 — agreed development scope
 
@@ -74,3 +74,9 @@ languages and window behavior on macOS. Run the existing native build gate befor
 integration of native changes. Keep version 1.0.1 until release preparation;
 exercise the configured Kit version anchor when preparing 1.1.0. Cockpit
 registration is separate from the application and from the next protocol.
+
+## Ergänzungen zur Qualität und Praxisbewährung 1.1.0
+- Vor jeder Integration betroffene Dokumente mit Quellcode, Tests und Release-Stand abgleichen; geplante, implementierte, getestete und freigegebene Funktionen unterscheiden. Bestehende Dokumente als kanonische Quellen verwenden; redundante Planabschnitte bei nächster inhaltlicher Änderung konsolidieren.
+- Architektur gezielt vor Erweiterungen prüfen; nur bei konkretem Nutzen modularisieren. Kit unverändert lassen.
+- Vor Release CEWE-Import repräsentativer konvertierter Medien, Datenträgerwechsel/Wiederaufnahme und Installation auf weiteren verfügbaren Macs prüfen; fehlende praktische Nachweise offen ausweisen.
+- Ein vollständiges reales Fotojahr bearbeiten und aktive Vorbereitungszeit einschließlich CEWE-Nacharbeit erfassen. 2–3 Stunden sind eine Hypothese, kein zugesicherter Wert. Keine zusätzliche Messinfrastruktur ohne Bedarf.
