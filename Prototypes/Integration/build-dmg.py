@@ -1,5 +1,6 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
+APP_VERSION = "1.0.1"
 ROOT=Path(__file__).resolve().parents[2]
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET='arm64-apple-macos27.0'
@@ -63,7 +64,7 @@ def main():
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
         for source,dest in [(main_patch,mac/'FotoSort'),(patch,res/'viewer'),(ROOT/'Prototypes/Import/main.swift',res/'importer')]:
             run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',source,'-o',dest,env=env); binary(dest)
-        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString='1.0.1',CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion='27.0.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns')
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion='27.0.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns')
         test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
         run(imp,'analyze',source,dest,'2020',plan); run(imp,'execute',plan); copies=list(dest.rglob('*.jpg')); require(len(copies)==1 and sha(copies[0])==sha(f),'Importtest'); require(abs(copies[0].stat().st_mtime-f.stat().st_mtime)<.001 and abs(copies[0].stat().st_birthtime-f.stat().st_birthtime)<.001,'Zeitstempel')
@@ -92,8 +93,8 @@ def main():
             else:
                 run(ff,'-v','error','-i',files[0],'-map','0:v:0','-map','0:a:0','-f','null','-',env=env)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
-        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text('FotoSort 1.0.1 – Apple Silicon, macOS 27.0 oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
-        image=out/'FotoSort-1.0.1-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname','FotoSort 1.0.1','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
+        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} – Apple Silicon, macOS 27.0 oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        image=out/f'FotoSort-{APP_VERSION}-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname',f'FotoSort {APP_VERSION}','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
         mount=t/'mounted'; mount.mkdir(); run('/usr/bin/hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,pending)
         try:
             mounted=mount/'FotoSort.app'; run('/usr/bin/codesign','--verify','--deep','--strict',mounted); binary(mounted/'Contents/Resources/ffmpeg'); run(mounted/'Contents/Resources/ffmpeg','-version',env=env); require((mount/'Applications').is_symlink() and os.readlink(mount/'Applications')=='/Applications','Programme-Link fehlt')
