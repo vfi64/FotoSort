@@ -1,0 +1,34 @@
+{
+  "de": {
+    "title": "FotoSort – Hilfe",
+    "intro": "FotoSort unterstützt die Sortierung von Fotos.",
+    "sections": [
+      {
+        "id": "import",
+        "title": "Import vorbereiten",
+        "text": "Wählen Sie Quelle und Ziel. Import starten führt zunächst die Analyse aus. Prüfen Sie die Sicherheitsabfrage vor dem Kopieren."
+      },
+      {
+        "id": "about",
+        "title": "Über FotoSort",
+        "text": "Im Programmmenü finden Sie Informationen zur Anwendung und Lizenz."
+      }
+    ]
+  },
+  "en": {
+    "title": "FotoSort – Help",
+    "intro": "FotoSort helps you organize photos.",
+    "sections": [
+      {
+        "id": "import",
+        "title": "Prepare import",
+        "text": "Select the source and destination. Starting the import first runs the analysis. Review the confirmation before copying."
+      },
+      {
+        "id": "about",
+        "title": "About FotoSort",
+        "text": "The application menu provides information about the app and its license."
+      }
+    ]
+  }
+}

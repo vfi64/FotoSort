@@ -95,3 +95,5 @@ Natives About-Fenster abgenommen. Vor HTML-Hilfe: Kit/DPA und deterministische D
 
 ### Dokumentationsautomatisierung (0138)
 Erste deterministische Projektion und CI-Prüfung; DPA-Hook, gemeinsame Hilfe-/Website-Inhalte und Diagramme bleiben offen.
+
+Gemeinsame zweisprachige Inhaltsbasis und erste HTML-Projektionen; vollständige Hilfe, App-Einbindung und Website folgen.

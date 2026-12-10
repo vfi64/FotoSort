@@ -13,3 +13,5 @@ Bei Änderungen an Quellen Generator ausführen (`python3 scripts/generate_docs.
 ## Offene Kit-Integration
 
 Der CI-Job generated-docs ist in gates.required_checks deklariert. Die Kit-Funktion declared_required_checks muss diesen Namen liefern. Die tatsächliche Bindung im komplexen work finish und ein negativer PR-Test bleiben nachzuweisen. Das generierte Mermaid-Diagramm beschreibt die aktuelle Dokumentationspipeline. Ein lokaler gates.extra-Ausführungshook ist nicht nachgewiesen. Keine Änderung am Kit, keine parallele DPA-Verwaltung. Falls kein geeigneter Hook existiert, konkreten Bedarf für das Kit festhalten. Die hier eingeführte Byte-Prüfung deckt nur die registrierte Projektübersicht ab, nicht sämtliche Dokumente.
+
+PR #14: generated-docs und agentic-gate erfolgreich; kein negativer PR-Test und kein Branch-Schutz nachgewiesen. help-content.json ist die gemeinsame zweisprachige Inhaltsbasis. HTML-Projektionen sind offline und werden durch denselben CI-Befehl geprüft. Fachliche Vollständigkeit und App-Integration folgen.

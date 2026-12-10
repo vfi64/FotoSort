@@ -229,6 +229,15 @@ documents:
 - path: docs/GENERATED_PROJECT_FACTS.md
   class: generated artifact
   owner: maintainers
+- path: docs/help-content.json
+  class: architecture
+  owner: maintainers
+- path: docs/HELP_de.html
+  class: generated artifact
+  owner: maintainers
+- path: docs/HELP_en.html
+  class: generated artifact
+  owner: maintainers
 canonical_facts:
 - id: fotosort.minimum_macos
   value: macOS 27.0
