@@ -48,3 +48,6 @@ Nativer Build PASS: synthetischer Fremdjahresimport mit Hashvergleich, erneute A
 
 ### Nachweis Vollbild und Programmabschluss (0114–0117)
 0117: nativer Build, Navigation T01–T37, Importer-Aufrufe, Viewer-Konvertierung MOV/GIF mit unveränderten Testoriginalen, DMG-Verifikation und Kit work check --profile code PASS. Anwender meldet GUI in 0116 und nach der angeforderten Abschlussprüfung in 0117 als in Ordnung; keine einzeln protokollierten Ergebnisse aller manuellen Fälle. Weitere Macs und umfassende Praxisbewährung offen.
+
+### Nachweis Steuerfenster (0132)
+Nativer Build, Navigation T01–T37, Konvertierung, DMG, GUI-Starttest mit vier Tooltip-Geometrien und Kit-Codeprüfung PASS. Anwender hat die GUI abgenommen. Keine vollständige Prüfung aller Bildschirmgrößen oder Medienvarianten.
