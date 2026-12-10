@@ -15,3 +15,14 @@ Gezielte Tests für Risiken, keine unnötige Testbürokratie.
 - Hoch, Systemtests: reale lokale Medien, schnelle Navigation ohne falsche Vorschau/Dateiaktion, RAM-Grenzen, Video, Tastaturhilfe, Filter und Vergleich; Leistung AK-09 bis AK-11 sowie weitere Ziele aus PERFORMANCE.md.
 - Abnahme: Nutzer führt alle sechs Bedienabläufe aus; Build und App-Start auf unterstützten Macs. Keine willkürliche Abdeckungsquote.
 - Vor Import-Implementierung: Prototyp-Ergebnisse und sicherheitsrelevante technische Entscheidungen dokumentieren. Vor Freigabe des Imports: kritische Importtests grün. Vor Freigabe der Sichtung: Verschiebe-, Undo-, Wiederaufnahme- und Vorschauidentitätstests grün. Vor Release: alle anwendbaren AK, Medien- und Bedienprüfungen bestanden; offene Abweichungen ausdrücklich dokumentieren und vom Nutzer entscheiden lassen.
+
+## Geplante Version 1.1.0 (10.12.2026)
+
+- Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
+- Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.
+- Logoentwürfe A (Icon und Schriftzug), B (Fotostapel), C (Archiv zum Fotobuch) vor Integration zur Auswahl; Splash ohne künstliche Verzögerung; About mit Autor vfi64, tatsächlicher Lizenz, Version und privatem Repository, keine Mailadresse.
+- Lokale verlinkte HTML-Hilfe mit WKWebView, Startseite, Zurück/Vorwärts und Suche; Steuerfenster und Viewer, Schnellstart, Sicherheit und Fehlerbehebung. Deutsch/Englisch vollständig, initial Deutsch, persistente Sprachwahl; keine Umbenennung bestehender Ordner.
+- Geordneter gemeinsamer Abschluss mit Bestätigung und Schutz laufender Import-/Konvertierungsvorgänge. Ctrl+Cmd+F reparieren und in Zoom/Darstellung dokumentieren.
+- Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
+- Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
+- Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.

@@ -1,0 +1,104 @@
+import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
+TARGET='arm64-apple-macos27.0'
+def require(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def sha(p):
+    with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+def run(*args,cwd=ROOT,env=None,timeout=3600):
+    args=list(map(str,args)); p=subprocess.run(args,cwd=cwd,env=env,capture_output=True,text=True,timeout=timeout)
+    print(f'{Path(args[0]).name} {args[1] if len(args)>1 else ""}: rc={p.returncode}',flush=True)
+    if p.returncode: print(p.stdout[-12000:],p.stderr[-12000:],flush=True); raise RuntimeError('Befehl fehlgeschlagen: '+args[0])
+    return p.stdout.strip()
+def binary(p):
+    require(run('/usr/bin/lipo','-archs',p)=='arm64',f'Architektur: {p.name}')
+    raw=run('xcrun','vtool','-show-build',p); versions=re.findall(r'\bminos\s+([0-9.]+)',raw)
+    require(versions and all(tuple((list(map(int,v.split('.')))+[0,0])[:3]) <= (27,0,0) for v in versions),f'Mindestversion: {p.name}: {versions}')
+    deps=run('/usr/bin/otool','-L',p).splitlines()[1:]
+    require(all(x.strip().startswith(('/usr/lib/','/System/Library/')) for x in deps),f'Externe Bibliothek: {p.name}: {deps}')
+    print(p.name,versions,flush=True)
+def main():
+    require(not out.exists(),'Ausgabe existiert bereits'); out.mkdir(parents=True)
+    icon=ROOT/'Prototypes/Integration/AppIcon.icns'
+    env=dict(os.environ); env['MACOSX_DEPLOYMENT_TARGET']='27.0'; env['PATH']='/usr/bin:/bin:/usr/sbin:/sbin'; env.pop('PKG_CONFIG_PATH',None)
+    for k in list(env):
+        if k.startswith('DYLD_'): env.pop(k)
+    with tempfile.TemporaryDirectory(prefix='FotoSort-build-') as td:
+        t=Path(td).resolve(); stage=t/'image'; stage.mkdir(); app=stage/'FotoSort.app'; res=app/'Contents/Resources'; mac=app/'Contents/MacOS'; res.mkdir(parents=True); mac.mkdir()
+        archive=out/'ffmpeg-7.1.1.tar.xz'; url='https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz'
+        previous=ROOT/'Download/0076_packaging'/archive.name
+        expected='733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1'
+        if previous.is_file():
+            require(sha(previous)==expected,'Vorhandenes Archiv stimmt nicht mit 0073 überein'); shutil.copy2(previous,archive)
+        else: run('/usr/bin/curl','--fail','--location','--proto','=https','--proto-redir','=https','--output',archive,url,timeout=600)
+        require(sha(archive)==expected,'Archiv stimmt nicht mit 0073 überein')
+        print('FFmpeg Quellarchiv SHA256 (lokal ermittelt, keine unabhängige Signaturprüfung):',sha(archive))
+        # tar extraction with traversal and link checks, Python 3.12+ data filter.
+        import tarfile
+        with tarfile.open(archive) as tf: tf.extractall(t,filter='data')
+        src=t/'ffmpeg-7.1.1'; require((src/'configure').is_file(),'FFmpeg Quellcode fehlt')
+        sdk=run('xcrun','--sdk','macosx','--show-sdk-path'); clang=run('xcrun','--find','clang')
+        for key in ('CC','CXX','CFLAGS','CPPFLAGS','LDFLAGS','SDKROOT','CPATH','LIBRARY_PATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','PKG_CONFIG','PKG_CONFIG_LIBDIR','ARCHFLAGS'): env.pop(key,None)
+        env['SDKROOT']=sdk
+        probe=t/'c11.c'; probe.write_text('#include <stdatomic.h>\n#include <stdint.h>\nint main(void){_Atomic int n=0; _Static_assert(sizeof(uint32_t)==4, "C11"); return atomic_load(&n);}\n')
+        run(clang,'-std=c11','-arch','arm64','-isysroot',sdk,'-mmacosx-version-min=27.0',probe,'-o',t/'c11',env=env); run(t/'c11',env=env)
+        flags=['--disable-autodetect','--disable-shared','--enable-static','--disable-doc','--disable-debug','--disable-ffplay','--disable-ffprobe','--disable-network','--enable-videotoolbox','--enable-audiotoolbox','--enable-ffmpeg','--arch=arm64','--target-os=darwin',f'--cc={clang}',f'--host-cc={clang}',f'--host-cflags=-std=c11 -isysroot {sdk} -mmacosx-version-min=27.0',f'--host-ldflags=-isysroot {sdk} -mmacosx-version-min=27.0',f'--sysroot={sdk}','--extra-cflags=-mmacosx-version-min=27.0','--extra-ldflags=-mmacosx-version-min=27.0']
+        try:
+            run('/bin/sh','./configure',*flags,cwd=src,env=env)
+        finally:
+            config=src/'ffbuild/config.log'
+            if config.is_file():
+                shutil.copy2(config,out/'ffmpeg-config.log')
+                print('Konfigurationslog gesichert:',out/'ffmpeg-config.log',flush=True)
+
+        run('/usr/bin/make','-j'+str(min(os.cpu_count() or 2,8)),'ffmpeg',cwd=src,env=env)
+        ff=res/'ffmpeg'; shutil.copy2(src/'ffmpeg',ff); binary(ff)
+        enc=run(ff,'-hide_banner','-encoders',env=env); require('h264_videotoolbox' in enc and re.search(r'\baac\b',enc),'Encoder fehlt')
+        license_text=run(ff,'-hide_banner','-L',env=env); require('Lesser General Public License' in license_text,'Unerwartete Lizenz')
+        licenses=stage/'Lizenzhinweise'; licenses.mkdir(); shutil.copy2(archive,licenses/archive.name)
+        for p in src.glob('COPYING*'): shutil.copy2(p,licenses/p.name)
+        (licenses/'FFmpeg-Build.txt').write_text(url+'\nSHA256: '+sha(archive)+'\n'+license_text+'\n./configure '+' '.join(flags)+'\nmake ffmpeg\n')
+        integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
+        for source,dest in [(main_patch,mac/'FotoSort'),(patch,res/'viewer'),(ROOT/'Prototypes/Import/main.swift',res/'importer')]:
+            run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',source,'-o',dest,env=env); binary(dest)
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString='1.0.1',CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion='27.0.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns')
+        test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
+        source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
+        run(imp,'analyze',source,dest,'2020',plan); run(imp,'execute',plan); copies=list(dest.rglob('*.jpg')); require(len(copies)==1 and sha(copies[0])==sha(f),'Importtest'); require(abs(copies[0].stat().st_mtime-f.stat().st_mtime)<.001 and abs(copies[0].stat().st_birthtime-f.stat().st_birthtime)<.001,'Zeitstempel')
+        # Realer Encoder- und Rotationstest mit synthetischem Video und Audio.
+        sample=t/'sample.mov'; converted=t/'converted.mp4'
+        run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)
+        run(ff,'-nostdin','-n','-i',sample,'-map','0:v:0','-map','0:a?','-vf','transpose=clock','-c:v','h264_videotoolbox','-q:v','65','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',converted,env=env)
+        run(ff,'-v','error','-i',converted,'-map','0:v:0','-map','0:a:0','-f','null','-',env=env); require(converted.stat().st_size>0,'Konvertierung leer')
+        for exe in (ff,res/'viewer',res/'importer',app): run('/usr/bin/codesign','--force','--sign','-',exe)
+        run('/usr/bin/codesign','--verify','--deep','--strict',app)
+        # Actual viewer executable, same temporary bundle layout as main.openDay.
+        testapp=t/'Viewer Test.app'; tm=testapp/'Contents/MacOS'; tm.mkdir(parents=True)
+        shutil.copy2(res/'viewer',tm/'Viewer');shutil.copy2(ff,tm/'ffmpeg')
+        (testapp/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'Viewer','CFBundleIdentifier':'local.fotosort.integration.viewer','CFBundlePackageType':'APPL'}))
+        gif=t/'sample.gif';run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=64x48:rate=5','-t','1',gif,env=env)
+        for input,extension in [(sample,'.mp4'),(gif,'.png')]:
+            before=sha(input); output=t/('viewer-output-'+input.suffix[1:]);output.mkdir()
+            print(run(tm/'Viewer','--conversion-selftest',input,output,env=env))
+            files=list(output.glob('*'+extension));require(len(files)==1 and files[0].stat().st_size>0 and sha(input)==before,'Viewer-Konvertierung oder Originalschutz fehlgeschlagen')
+            if extension=='.png':
+                require(files[0].read_bytes()[:8]==b'\x89PNG\r\n\x1a\n','PNG-Signatur falsch')
+                checked=t/'decoded-gif-frame.png'
+                run('/usr/bin/sips','-s','format','png',files[0],'--out',checked,env=env)
+                require(checked.is_file() and checked.stat().st_size>8 and checked.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n','Native PNG-Dekodierung fehlgeschlagen')
+                print('PASS: PNG unabhängig mit macOS sips dekodiert')
+            else:
+                run(ff,'-v','error','-i',files[0],'-map','0:v:0','-map','0:a:0','-f','null','-',env=env)
+        print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
+        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text('FotoSort 1.0.1 – Apple Silicon, macOS 27.0 oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        image=out/'FotoSort-1.0.1-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname','FotoSort 1.0.1','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
+        mount=t/'mounted'; mount.mkdir(); run('/usr/bin/hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,pending)
+        try:
+            mounted=mount/'FotoSort.app'; run('/usr/bin/codesign','--verify','--deep','--strict',mounted); binary(mounted/'Contents/Resources/ffmpeg'); run(mounted/'Contents/Resources/ffmpeg','-version',env=env); require((mount/'Applications').is_symlink() and os.readlink(mount/'Applications')=='/Applications','Programme-Link fehlt')
+        finally: run('/usr/bin/hdiutil','detach',mount)
+        pending.rename(image); (out/(image.name+'.sha256')).write_text(sha(image)+'  '+image.name+'\n'); print('PASS: DMG',image,'SHA256',sha(image)); print('Offen: tatsächlicher GUI-Start nach Installation und Test auf macOS 27.0; keine Veröffentlichung.')
+if __name__=='__main__':
+    try: main()
+    except Exception as e: print('ABBRUCH:',e,file=sys.stderr); sys.exit(1)

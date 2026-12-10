@@ -14,3 +14,14 @@ Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datums
 - SQLite: explizite Schema-Version, konsistente Sicherung vor Migration, Migration in Transaktion, unbekannte neuere Version nicht schreibend öffnen. Bei Fehler Sicherung erhalten und Schreibbetrieb stoppen. Rekonstruktion aus Ordnern kann verlorene Sichtungsentscheidungen nicht ersetzen.
 - Cache strikt von Verwaltungsdaten trennen, begrenzen und jederzeit neu erzeugbar halten. Hintergrundarbeit begrenzen und abbrechen; Vorschauergebnisse an Medienidentität und Auswahlgeneration binden. Bei Auswahlwechsel alte Vorschau nicht als aktuelle ausgeben.
 - Keine privaten Medien, GPS-Daten oder unnötigen Dateinamen in Entwicklungslogs/Git. APFS und gegebenenfalls exFAT hinsichtlich Sperren, Namenskonflikten und Wiederanlauf prüfen. Große Medien dürfen UI und RAM nicht unkontrolliert belasten.
+
+## Geplante Version 1.1.0 (10.12.2026)
+
+- Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
+- Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.
+- Logoentwürfe A (Icon und Schriftzug), B (Fotostapel), C (Archiv zum Fotobuch) vor Integration zur Auswahl; Splash ohne künstliche Verzögerung; About mit Autor vfi64, tatsächlicher Lizenz, Version und privatem Repository, keine Mailadresse.
+- Lokale verlinkte HTML-Hilfe mit WKWebView, Startseite, Zurück/Vorwärts und Suche; Steuerfenster und Viewer, Schnellstart, Sicherheit und Fehlerbehebung. Deutsch/Englisch vollständig, initial Deutsch, persistente Sprachwahl; keine Umbenennung bestehender Ordner.
+- Geordneter gemeinsamer Abschluss mit Bestätigung und Schutz laufender Import-/Konvertierungsvorgänge. Ctrl+Cmd+F reparieren und in Zoom/Darstellung dokumentieren.
+- Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
+- Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
+- Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Privates FotoSort-Release: Vorprüfung, Build, Veröffentlichung, Verifikation.
+Aufruf: python3 scripts/release.py VERSION DMG --publish
+Ohne --publish nur Vorprüfung. Wiederaufnahme mit denselben Argumenten.
+"""
+import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+REPO='vfi64/FotoSort'
+def req(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def run(*a):
+    p=subprocess.run(list(map(str,a)),cwd=ROOT,capture_output=True,text=True)
+    print(a[0],a[1], 'rc=',p.returncode,flush=True)
+    if p.returncode:
+        for line in p.stderr.splitlines():
+            line=re.sub(r'/Users/[^/\s]+/', '~/ ',line).replace('~/ ','~/')
+            line=re.sub(r'github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9_]+|[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}', '[REDACTED]',line)
+            print(line[:500],file=sys.stderr)
+    req(p.returncode==0,'Befehl fehlgeschlagen: '+str(a[:2]))
+    return p.stdout.strip()
+def sha(p):
+    with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+def private():
+    j=json.loads(run('gh','repo','view',REPO,'--json','nameWithOwner,isPrivate,viewerPermission')); req(j['isPrivate'] and j['nameWithOwner']==REPO and j['viewerPermission'] in ('ADMIN','MAINTAIN','WRITE'),'Repository/Berechtigung')
+RULES={'local-home':r'/Users/[^/\s]+/','nas':r'/Volumes/photo/','token':r'github_pat_[A-Za-z0-9_]+|ghp_[A-Za-z0-9]{20,}','key':r'-----BEGIN [A-Z ]*PRIVATE KEY-----','email':r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'}
+def scan(paths):
+    findings=[]
+    for name in paths:
+        p=ROOT/name
+        if p.is_symlink(): findings.append((name,0,'symlink')); continue
+        if not p.is_file(): continue
+        if p.suffix.lower() not in ('.md','.swift','.py','.sh','.plist','.txt','.json','.html','.css','.yml','.yaml'): continue
+        for i,line in enumerate(p.read_text(errors='strict').splitlines(),1):
+            for rule,pat in RULES.items():
+                if re.search(pat,line): findings.append((name,i,rule))
+    for f in findings: print('Datenschutz:',*f)
+    req(not findings,'Datenschutzbefunde prüfen')
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument('version'); ap.add_argument('image',type=pathlib.Path); ap.add_argument('--publish',action='store_true'); a=ap.parse_args(); req(re.fullmatch(r'\d+\.\d+\.\d+',a.version),'Version'); tag='v'+a.version; image=a.image.resolve(); checksum=image.with_name(image.name+'.sha256'); req(image.name==f'FotoSort-{a.version}-macOS-arm64.dmg','Dateiname'); req(checksum.read_text().split()[0]==sha(image),'Prüfsumme'); private(); req(run('git','branch','--show-current')=='main','Branch'); req(not run('git','ls-files','--','Download','TestData'),'Private Pfade versioniert'); run('git','check-ignore','--no-index','Download/test'); req(run('git','remote','get-url','origin') in ('https://github.com/vfi64/FotoSort.git','https://github.com/vfi64/FotoSort','git@github.com:vfi64/FotoSort.git'),'Remote'); req(not run('git','status','--porcelain'),'Worktree nicht sauber'); head=run('git','rev-parse','HEAD'); remote=run('git','ls-remote','origin','refs/heads/main').split()[0]; req(remote==head or remote==run('git','rev-parse','HEAD^'),'Remote abweichend'); scan([n for n in run('git','ls-files').splitlines() if n!='scripts/release.py']); run('hdiutil','verify',image)
+    with tempfile.TemporaryDirectory() as td:
+        mount=pathlib.Path(td)/'mount'; mount.mkdir(); run('hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,image)
+        try:
+            import plistlib
+            app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); req(plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']==a.version,'App-Version')
+        finally: run('hdiutil','detach',mount)
+    if not a.publish: print('PASS: Vorprüfung'); return
+    local=run('git','tag','-l',tag)
+    if local: req(run('git','rev-list','-n','1',tag)==head,'Tag verweist auf anderen Commit')
+    else: run('git','tag','-a',tag,'-m','FotoSort '+a.version)
+    rt=run('git','ls-remote','origin','refs/tags/'+tag,'refs/tags/'+tag+'^{}')
+    if rt: req(any(x.split()[0]==head for x in rt.splitlines()),'Remote-Tag abweichend')
+    if remote!=head or not rt: run('git','push','--atomic','origin','HEAD:refs/heads/main','refs/tags/'+tag)
+    private()
+    p=subprocess.run(['gh','release','view',tag,'--repo',REPO,'--json','tagName,assets'],cwd=ROOT,capture_output=True,text=True)
+    if p.returncode:
+        # Only create if the API confirms absence; other failures stop.
+        req('not found' in p.stderr.lower(),'Release-Abfrage fehlgeschlagen')
+        run('gh','release','create',tag,image,checksum,'--repo',REPO,'--verify-tag','--title','FotoSort '+a.version,'--notes','Apple Silicon; macOS 27.0+. Ad-hoc-signiert, nicht notarisiert. FFmpeg enthalten.')
+    else:
+        assets={x['name'] for x in json.loads(p.stdout)['assets']}; missing=[x for x in (image,checksum) if x.name not in assets]
+        if missing: run('gh','release','upload',tag,*missing,'--repo',REPO)
+    with tempfile.TemporaryDirectory() as td:
+        run('gh','release','download',tag,'--repo',REPO,'--dir',td); req(sha(pathlib.Path(td)/image.name)==sha(image) and (pathlib.Path(td)/checksum.name).read_bytes()==checksum.read_bytes(),'Remote Assets abweichend')
+    req(run('git','ls-remote','origin','refs/heads/main').split()[0]==head,'Remote Commit'); print('PASS: Release privat verifiziert')
+if __name__=='__main__':
+    try: main()
+    except Exception as e: print('ABBRUCH:',e,file=sys.stderr); sys.exit(1)

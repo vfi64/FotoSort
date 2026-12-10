@@ -15,3 +15,7 @@ FotoSort 1.0.0 – privat erprobter Stand 0069, Abschlussprüfung 0070 PASS.
 - Anforderungen und Entwicklungsplanung dokumentiert.
 
 - Akzeptanzkriterien, Bedienabläufe, Fehlerbehandlung, Testfreigaben und Messverfahren vor dem Swift-Prototyp präzisiert.
+
+## Release 1.0.1
+
+FotoSort 1.0.1: Apple Silicon, macOS 27.0+, integriertes FFmpeg (VideoToolbox), GIF-Einzelbildexport, HEIC-Konvertierung. Ad-hoc-signiert, nicht notarisiert. Anwender bestätigt Bild-/Videorotation und Konvertierung auf einem Mac. Weitere Macs und CEWE-Kompatibilität offen. FFmpeg-Quellarchiv und Lizenztexte im DMG; Herausgebersignatur nicht unabhängig geprüft. Build: python3 Prototypes/Integration/build-dmg.py /tmp/FotoSort-build (Python 3.12+, Xcode).

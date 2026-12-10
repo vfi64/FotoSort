@@ -348,16 +348,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         do {try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700]);let u=dir.appendingPathComponent("Sichtung.log");let fd=open(u.path,O_WRONLY|O_APPEND|O_CREAT|O_NOFOLLOW,0o600);guard fd>=0 else{return};let h=FileHandle(fileDescriptor:fd,closeOnDealloc:true);defer{try? h.close()};try h.write(contentsOf:Data((ISO8601DateFormatter().string(from:Date())+" "+text.replacingOccurrences(of:"\n",with:" | ")+"\n").utf8))}catch{NSLog("Sichtung.log nicht verfügbar")}
     }
 
-    func conversionKind(_ u:URL)->String? {
-        if imageRotationExtensions.contains(u.pathExtension.lowercased()),imageTurns(u) != 0 {return ["png","gif","webp","tif","tiff"].contains(u.pathExtension.lowercased()) ? "png":"jpg"}
-        if videoRotationExtensions.contains(u.pathExtension.lowercased()),imageTurns(u) != 0 {return "mp4"}
-        switch u.pathExtension.lowercased() {
-        case "nef","arw","dng","raw","cr2","cr3","raf","orf","rw2":return "jpg"
-        case "pdf","tif","tiff","webp":return "png"
-        case "mov","mpg","mpeg","m4v","avi":return "mp4"
-        default:return nil
-        }
-    }
     func operationError(_ message:String) {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;a.runModal()}
     func checkedMedia(_ u:URL)->Bool {
         guard let year=dayURL,let target=manifestURL("target"),let source=manifestURL("source") else{return false}
@@ -417,23 +407,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             var published=[URL]();var failure:String?;var temporary=[URL]()
             do {
                 func problem(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
-                func writeImage(_ image:CGImage,_ dest:URL,_ type:UTType,_ props:[CFString:Any]) throws {
-                    guard let d=CGImageDestinationCreateWithURL(dest as CFURL,type.identifier as CFString,1,nil) else{throw problem("Bildziel nicht verfügbar")};CGImageDestinationAddImage(d,image,props as CFDictionary);guard CGImageDestinationFinalize(d),let check=CGImageSourceCreateWithURL(dest as CFURL,nil),CGImageSourceCreateImageAtIndex(check,0,nil) != nil else{throw problem("Bildprüfung fehlgeschlagen")}
-                }
-                if kind=="mp4" {
-                    let turns=imageTurns(u);let dest=staging.appendingPathComponent(stem+(turns != 0 ? "-rotiert":"")+".mp4")
-                    let candidates=["/opt/homebrew/bin/ffmpeg","/usr/local/bin/ffmpeg"]
-                    guard let ff=candidates.first(where:{fm.isExecutableFile(atPath:$0)}) else{throw problem("FFmpeg nicht installiert; Videokonvertierung nicht verfügbar")}
-                    let p=Process();p.executableURL=URL(fileURLWithPath:ff);p.arguments=["-nostdin","-n","-i",u.path,"-map","0:v:0","-map","0:a?"] + (turns == 0 ? [] : ["-vf",["","transpose=clock","hflip,vflip","transpose=cclock"][turns]]) + ["-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",dest.path];p.standardOutput=FileHandle.nullDevice;p.standardError=FileHandle.nullDevice;try p.run();p.waitUntilExit();guard p.terminationStatus==0,AVURLAsset(url:dest).tracks(withMediaType:.video).count>0 else{throw problem("Videokonvertierung fehlgeschlagen")};temporary=[dest]
-                } else if u.pathExtension.lowercased()=="pdf" {
-                    guard let doc=PDFDocument(url:u),doc.pageCount>0 else{throw problem("PDF nicht lesbar")}
-                    for i in 0..<doc.pageCount {guard let page=doc.page(at:i) else{throw problem("PDF-Seite fehlt")};let b=page.bounds(for:.mediaBox);let w=Int(ceil(b.width*300/72)),h=Int(ceil(b.height*300/72));guard w>0,h>0,w<=16000,h<=16000,w*h<=80000000,let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{throw problem("PDF-Seite zu groß")};ctx.setFillColor(CGColor(gray:1,alpha:1));ctx.fill(CGRect(x:0,y:0,width:w,height:h));ctx.scaleBy(x:CGFloat(w)/b.width,y:CGFloat(h)/b.height);ctx.translateBy(x:-b.minX,y:-b.minY);page.draw(with:.mediaBox,to:ctx);guard let im=ctx.makeImage() else{throw problem("PDF-Rendering fehlgeschlagen")};let dest=staging.appendingPathComponent(stem+String(format:"-Seite-%03d.png",i+1));try writeImage(im,dest,.png,[kCGImagePropertyDPIWidth:300,kCGImagePropertyDPIHeight:300]);temporary.append(dest)}
-                } else {
-                    guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [CFString:Any],let w=props[kCGImagePropertyPixelWidth] as? Int,let h=props[kCGImagePropertyPixelHeight] as? Int,let im=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:max(w,h)] as CFDictionary) else{throw problem("Bild nicht dekodierbar")}
-                    guard CGImageSourceGetCount(src)==1 else{throw problem("Animiertes Bild: Orientierung bleibt erhalten; Export einzelner Frames nicht automatisch")}
-                    let turns=imageTurns(u);guard let rotated=turnedImage(im,turns) else{throw problem("Rotation beim Export fehlgeschlagen")}
-                    let dest=staging.appendingPathComponent(stem+(turns != 0 ? "-rotiert":"")+"."+kind);var metadata=props;metadata[kCGImagePropertyOrientation]=1;metadata[kCGImagePropertyPixelWidth]=rotated.width;metadata[kCGImagePropertyPixelHeight]=rotated.height;metadata[kCGImageDestinationLossyCompressionQuality]=1.0;try writeImage(rotated,dest,kind=="jpg" ? .jpeg:.png,metadata);temporary=[dest]
-                }
+                temporary=try renderConversion(u,staging,kind)
                 let attrs=try fm.attributesOfItem(atPath:u.path);var dates=[FileAttributeKey:Any]();dates[.creationDate]=attrs[.creationDate];dates[.modificationDate]=attrs[.modificationDate]
                 for tmp in temporary {try fm.setAttributes(dates,ofItemAtPath:tmp.path);let dest=parent.appendingPathComponent(tmp.lastPathComponent);guard !fm.fileExists(atPath:dest.path) else{throw problem("Zieldatei existiert bereits: "+dest.lastPathComponent)}}
                 for tmp in temporary {let dest=parent.appendingPathComponent(tmp.lastPathComponent);guard renamex_np(tmp.path,dest.path,UInt32(RENAME_EXCL))==0 else{throw problem("Veröffentlichung fehlgeschlagen; kein Überschreiben")};published.append(dest)}
@@ -1004,6 +978,43 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
         }
     }
+}
+func conversionKind(_ u:URL)->String? {
+        if imageRotationExtensions.contains(u.pathExtension.lowercased()),imageTurns(u) != 0 {return ["png","gif","webp","tif","tiff"].contains(u.pathExtension.lowercased()) ? "png":"jpg"}
+        if videoRotationExtensions.contains(u.pathExtension.lowercased()),imageTurns(u) != 0 {return "mp4"}
+        switch u.pathExtension.lowercased() {
+        case "heic","heif","nef","arw","dng","raw","cr2","cr3","raf","orf","rw2":return "jpg"
+        case "pdf","tif","tiff","webp","gif":return "png"
+        case "mov","mpg","mpeg","m4v","avi":return "mp4"
+        default:return nil
+        }
+    }
+
+func renderConversion(_ u:URL,_ staging:URL,_ kind:String)throws->[URL] {
+ let fm=FileManager.default;let stem=u.deletingPathExtension().lastPathComponent;var temporary=[URL]()
+                func problem(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
+                func writeImage(_ image:CGImage,_ dest:URL,_ type:UTType,_ props:[CFString:Any]) throws {
+                    guard let d=CGImageDestinationCreateWithURL(dest as CFURL,type.identifier as CFString,1,nil) else{throw problem("Bildziel nicht verfügbar")};CGImageDestinationAddImage(d,image,props as CFDictionary);guard CGImageDestinationFinalize(d),let check=CGImageSourceCreateWithURL(dest as CFURL,nil),CGImageSourceCreateImageAtIndex(check,0,nil) != nil else{throw problem("Bildprüfung fehlgeschlagen")}
+                }
+                if kind=="mp4" {
+                    let turns=imageTurns(u);let dest=staging.appendingPathComponent(stem+(turns != 0 ? "-rotiert":"")+".mp4")
+                    let candidates=[Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("ffmpeg").path ?? ""]
+                    guard let ff=candidates.first(where:{fm.isExecutableFile(atPath:$0)}) else{throw problem("FFmpeg nicht installiert; Videokonvertierung nicht verfügbar")}
+                    let p=Process();p.executableURL=URL(fileURLWithPath:ff);p.arguments=["-nostdin","-n","-i",u.path,"-map","0:v:0","-map","0:a?"] + (turns == 0 ? [] : ["-vf",["","transpose=clock","hflip,vflip","transpose=cclock"][turns]]) + ["-c:v","h264_videotoolbox","-q:v","65","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",dest.path];p.standardOutput=FileHandle.nullDevice;let err=staging.appendingPathComponent("ffmpeg.stderr");guard fm.createFile(atPath:err.path,contents:nil) else{throw problem("FFmpeg-Protokoll nicht verfügbar")};let handle=try FileHandle(forWritingTo:err);defer{try? handle.close()};p.standardError=handle;try p.run();p.waitUntilExit();guard p.terminationStatus==0,AVURLAsset(url:dest).tracks(withMediaType:.video).count>0 else{let detail=(try? String(contentsOf:err,encoding:.utf8)) ?? "";throw problem("Videokonvertierung fehlgeschlagen (\(p.terminationStatus)): "+String(detail.suffix(2000)))};temporary=[dest]
+                } else if u.pathExtension.lowercased()=="pdf" {
+                    guard let doc=PDFDocument(url:u),doc.pageCount>0 else{throw problem("PDF nicht lesbar")}
+                    for i in 0..<doc.pageCount {guard let page=doc.page(at:i) else{throw problem("PDF-Seite fehlt")};let b=page.bounds(for:.mediaBox);let w=Int(ceil(b.width*300/72)),h=Int(ceil(b.height*300/72));guard w>0,h>0,w<=16000,h<=16000,w*h<=80000000,let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{throw problem("PDF-Seite zu groß")};ctx.setFillColor(CGColor(gray:1,alpha:1));ctx.fill(CGRect(x:0,y:0,width:w,height:h));ctx.scaleBy(x:CGFloat(w)/b.width,y:CGFloat(h)/b.height);ctx.translateBy(x:-b.minX,y:-b.minY);page.draw(with:.mediaBox,to:ctx);guard let im=ctx.makeImage() else{throw problem("PDF-Rendering fehlgeschlagen")};let dest=staging.appendingPathComponent(stem+String(format:"-Seite-%03d.png",i+1));try writeImage(im,dest,.png,[kCGImagePropertyDPIWidth:300,kCGImagePropertyDPIHeight:300]);temporary.append(dest)}
+                } else {
+                    guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [CFString:Any],let w=props[kCGImagePropertyPixelWidth] as? Int,let h=props[kCGImagePropertyPixelHeight] as? Int,let im=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:max(w,h)] as CFDictionary) else{throw problem("Bild nicht dekodierbar")}
+                    guard CGImageSourceGetCount(src)==1 || u.pathExtension.lowercased()=="gif" else{throw problem("Animiertes Bild: Orientierung bleibt erhalten; Export einzelner Frames nicht automatisch")}
+                    let turns=imageTurns(u);guard let rotated=turnedImage(im,turns) else{throw problem("Rotation beim Export fehlgeschlagen")}
+                    let dest=staging.appendingPathComponent(stem+(CGImageSourceGetCount(src)>1 ? "-Frame-001":"")+(turns != 0 ? "-rotiert":"")+"."+kind);var metadata=props;metadata[kCGImagePropertyOrientation]=1;metadata[kCGImagePropertyPixelWidth]=rotated.width;metadata[kCGImagePropertyPixelHeight]=rotated.height;metadata[kCGImageDestinationLossyCompressionQuality]=1.0;try writeImage(rotated,dest,kind=="jpg" ? .jpeg:.png,metadata);temporary=[dest]
+                }
+
+ return temporary
+}
+if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--conversion-selftest" {
+    let input=URL(fileURLWithPath:CommandLine.arguments[2]), output=URL(fileURLWithPath:CommandLine.arguments[3]);guard let kind=conversionKind(input) else{fatalError("Kein Zielformat")};let files=try renderConversion(input,output,kind);print("PASS: Viewer-Konvertierung \(files.map{$0.lastPathComponent})");exit(0)
 }
 let manifest = Bundle.main.url(forResource:"paths",withExtension:"json")!
 let paths = try JSONDecoder().decode([String].self,from:Data(contentsOf:manifest)).map { URL(fileURLWithPath:$0) }
