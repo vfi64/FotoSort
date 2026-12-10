@@ -89,3 +89,6 @@ Vollbildkorrektur, bereinigte Tastaturhilfe und gemeinsamer sicherer Programmabs
 
 ### Stand Steuerfenster (10.12.2026)
 Neues Logo und App-Icon, Steuerfenster und Hover-Hinweise in 0119–0132 umgesetzt. Anwender hat 0132 abgenommen und Remote-Sicherung freigegeben. Nächster Abschnitt: Splashscreen und About-Fenster, danach Hilfe, Internationalisierung, Projektwebsite und Releasevorbereitung.
+
+### Stand About (0136)
+Natives About-Fenster abgenommen. Vor HTML-Hilfe: Kit/DPA und deterministische Dokumentationsgenerierung untersuchen. Splashscreen nicht vorgesehen.

@@ -51,3 +51,6 @@ Nativer Build PASS: synthetischer Fremdjahresimport mit Hashvergleich, erneute A
 
 ### Nachweis Steuerfenster (0132)
 Nativer Build, Navigation T01–T37, Konvertierung, DMG, GUI-Starttest mit vier Tooltip-Geometrien und Kit-Codeprüfung PASS. Anwender hat die GUI abgenommen. Keine vollständige Prüfung aller Bildschirmgrößen oder Medienvarianten.
+
+### About (0136)
+Build, DMG und Kit-Codeprüfung PASS; Anwender hat About-Fenster abgenommen.

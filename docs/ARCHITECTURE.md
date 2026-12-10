@@ -37,3 +37,6 @@ Das Steuerfenster verfolgt die von ihm gestarteten Viewer über NSRunningApplica
 
 ### Steuerfenster
 Native AppKit-Kacheln mit paarweise gleichen Höhen, dynamische Ablaufanzeige, Quellenkennzahlen, Jahresanteil, Einstellungen für System/Hell/Dunkel und beschriftungsgenaue Hover-Hinweise. Abbrechen nur während des Imports sichtbar. Automatische Analyse und Sicherheitsabfrage bleiben erhalten.
+
+### About
+Natives AppKit-About-Panel mit Logo, Bundle-Version, Lizenz, Technologie und Repository-Link.
