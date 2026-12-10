@@ -1,6 +1,7 @@
 # Änderungsverzeichnis
 
 ## 1.1.0 – Unveröffentlicht
+- Deterministische Projektübersicht mit lokaler und CI-Aktualitätsprüfung.
 - Natives About-Fenster mit Logo, Version, Lizenz und Repository-Link.
 - Neues Logo und App-Icon, überarbeitetes Steuerfenster mit Statusanzeige, Kennzahlen, Darstellungseinstellungen und vier Hover-Hinweisen.
 - Ctrl+Cmd+F repariert und Tastaturhilfe bereinigt. Gemeinsamer bestätigter Programmabschluss mit Schutz laufender Importe und Konvertierungen.

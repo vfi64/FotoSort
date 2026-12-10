@@ -15,12 +15,12 @@
     {
       "exists": true,
       "path": ".agentic/config.yaml",
-      "sha256": "952614cd6aef8f0636ea1402ba5a6fc9ebeb8bdef8ff808738a7620da71aeb69"
+      "sha256": "6c502ad12605abbdc5448e59aee7f0be99318b813649be81ae50b7c41e1b5230"
     },
     {
       "exists": true,
       "path": ".agentic/registries/documentation.yaml",
-      "sha256": "98595a0262b1d4972cd04c9815befd1ecfd0067c6608533c8c1e889bc70ecfa4"
+      "sha256": "84fc28ff95912c049431190ecbf17a8261a4d0f85a041cae3fed24845c3544f6"
     },
     {
       "exists": true,

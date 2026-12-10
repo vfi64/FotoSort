@@ -24,6 +24,8 @@ paths:
 gates:
   extra: []
   skip: []
+  required_checks:
+    - generated-docs
 
 release:
   version_anchors:

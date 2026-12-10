@@ -223,6 +223,12 @@ documents:
 - path: docs/DOC_REGISTRY_SCOPE.yaml
   class: governance/system
   owner: maintainers
+- path: docs/DOCUMENTATION_AUTOMATION.md
+  class: architecture
+  owner: maintainers
+- path: docs/GENERATED_PROJECT_FACTS.md
+  class: generated artifact
+  owner: maintainers
 canonical_facts:
 - id: fotosort.minimum_macos
   value: macOS 27.0

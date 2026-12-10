@@ -8,5 +8,7 @@ required_files:
 - docs/TEST_PLAN.md
 - docs/PERFORMANCE.md
 - docs/DECISIONS.md
+- docs/DOCUMENTATION_AUTOMATION.md
+- docs/GENERATED_PROJECT_FACTS.md
 required_paths: []
 exempt_paths: []

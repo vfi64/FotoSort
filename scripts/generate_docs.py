@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Deterministic project facts; no network or third-party dependencies."""
+import argparse
+import ast
+import hashlib
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = Path("docs/GENERATED_PROJECT_FACTS.md")
+BUILD = Path("Prototypes/Integration/build-dmg.py")
+
+def render(root):
+    tree = ast.parse((root / BUILD).read_text(encoding="utf-8"))
+    values = [ast.literal_eval(node.value) for node in tree.body
+              if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "APP_VERSION" for t in node.targets)]
+    if len(values) != 1 or not isinstance(values[0], str):
+        raise ValueError("APP_VERSION must be one literal string")
+    license_bytes = (root / "LICENSE").read_bytes()
+    if b"Apache License" not in license_bytes or b"Version 2.0" not in license_bytes:
+        raise ValueError("License requires review")
+    edges = [("build", "generator"), ("license", "generator"), ("generator", "facts"), ("facts", "check")]
+    labels = {"build": str(BUILD), "license": "LICENSE", "generator": "generate_docs.py", "facts": str(TARGET), "check": "generate_docs.py --check"}
+    diagram = "\n```mermaid\nflowchart TD\n" + "".join(f'    {a}["{labels[a]}"] --> {b}["{labels[b]}"]\n' for a, b in edges) + "```\n"
+    return ("# Generierte Projektinformationen / Generated project facts\n\n"
+            "Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.\n\n"
+            f"- Build-Version / Build version: {values[0]}\n"
+            "- Lizenz / License: [Apache License 2.0](../LICENSE)\n"
+            f"- Lizenz-Prüfsumme / License SHA-256: `{hashlib.sha256(license_bytes).hexdigest()}`\n"
+            "- [Spezifikation / Specification](SPECIFICATION.md)\n"
+            "- [Architektur / Architecture](ARCHITECTURE.md)\n"
+            "- [Änderungen / Changes](../CHANGELOG.md)\n" + diagram).encode("utf-8")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    expected = render(ROOT)
+    target = ROOT / TARGET
+    if target.is_symlink():
+        raise ValueError("Symlink target refused")
+    if args.check:
+        if not target.is_file() or target.read_bytes() != expected:
+            print("STALE: regenerate with python3 scripts/generate_docs.py", file=sys.stderr)
+            return 1
+    else:
+        target.write_bytes(expected)
+    print("Documentation projection PASS")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

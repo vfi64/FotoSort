@@ -31,3 +31,6 @@ Dokumentation und Registry mit den vorgesehenen Kit-Kommandos pflegen. Beim Chat
 ## Lokale Zusammenarbeit über next
 
 next ist ein eigenständiger Starter und Protokollierer, kein Ersatz für Kit-Verträge. Pro lokalem Arbeitsschritt genau eine ausführbare Python-Datei `NNNN_FotoSort.py` in `Download/` bereitstellen. Auftragsnummer und Zustand anhand tatsächlicher Nachweise ermitteln. Die Datei beginnt mit einer verständlichen deutschen Auftragsbeschreibung im von next erkannten Format (Projekt, Nummer, Titel, Ziel, Änderungen, Risiken). Der Projektinhaber startet next und bestätigt die Ausführung. Logs und Rückgabecodes tatsächlich auswerten; keine Erfolge ohne Nachweis behaupten. Geheimnisse und private Medien nicht protokollieren. Download/ bleibt vollständig von Git ausgeschlossen. Projektspezifische Kit-Transfer- und Freigabeverträge bleiben eigenständig.
+
+## Dokumentationsgenerierung
+Vor work check und work finish: `python3 scripts/generate_docs.py` und `python3 scripts/generate_docs.py --check`. Beide Prüfungen sind erforderlich; keine manuellen Änderungen an generierten Dateien.
