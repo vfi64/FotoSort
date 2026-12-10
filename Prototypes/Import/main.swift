@@ -1,4 +1,6 @@
 import Foundation
+
+func fsReport(_ de:String,_ en:String)->String { ProcessInfo.processInfo.environment["FOTOSORT_UI_LANGUAGE"] == "en" ? en : de }
 import CryptoKit
 import ImageIO
 import AVFoundation
@@ -141,7 +143,7 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   }
   diagnostic("Kopie verifiziert \(e.path)",file:"Import.log");known.insert(e.hash);done+=1; if let limit=stopAfter,done>=limit {throw Failure("Testabbruch")}
  }
- print("Import: \(done) neue Dateien; übrige bereits vorhanden")
+ print(fsReport("Import: \(done) neue Dateien; übrige bereits vorhanden", "Import: \(done) new files; remaining files already present"))
 }
 func main()throws {
  let a=CommandLine.arguments
@@ -157,7 +159,7 @@ func main()throws {
   let obj:[String:Any]=["years":counts,"bytes":bytes,"unknown":unknown,"uncertain":uncertain,"ignored":ignored]
   print(String(decoding:try JSONSerialization.data(withJSONObject:obj),as:UTF8.self));return
  }
- if a.count==6 && a[1]=="analyze" {guard let year=Int(a[4]) else{throw Failure("Jahr")}; let p=try analyze(URL(fileURLWithPath:a[2]),URL(fileURLWithPath:a[3]),year); try save(p,URL(fileURLWithPath:a[5]));print("Analyse: \(p.entries.count), davon andere Jahre: \(p.outside), ignoriert: \(p.ignored)")}
+ if a.count==6 && a[1]=="analyze" {guard let year=Int(a[4]) else{throw Failure("Jahr")}; let p=try analyze(URL(fileURLWithPath:a[2]),URL(fileURLWithPath:a[3]),year); try save(p,URL(fileURLWithPath:a[5]));print(fsReport("Analyse: \(p.entries.count), davon andere Jahre: \(p.outside), ignoriert: \(p.ignored)", "Analysis: \(p.entries.count), other years: \(p.outside), ignored: \(p.ignored)"))}
  else if a.count==3 && a[1]=="execute" {let p=try JSONDecoder().decode(Plan.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])));try execute(p)}
  else {throw Failure("analyze QUELLE ZIEL JAHR PLAN | execute PLAN")}
 }
