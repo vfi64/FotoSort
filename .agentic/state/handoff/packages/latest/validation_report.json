@@ -1,13 +1,13 @@
 {
   "findings": [],
   "generator_version": 2,
-  "input_digest": "191ea7279040c93d7d8c4563593404955490fcc4c80b497543eede423419e051",
+  "input_digest": "f82dbd2668eba394c170fe3c72a4d3297ac82075110cb678ad2d9ac133e59d3b",
   "input_hashes": {
     "execution_contract": "265450265ae7d5989d665b72029a910f9caf9edff460760d120a7f0b47fb6978",
     "file:.agentic/DOC_LIFECYCLE.md": "f9b0efb64385107edf4916e2292647b2043649643e4f5d07fcc0977f882e22e2",
     "file:.agentic/INITIAL_LLM_PROMPT.md": "1c9040f806fbc112b55d7d9fd1f97e26e7883132e1bc5d965d36ecb0506a4ad5",
     "file:.agentic/config.yaml": "952614cd6aef8f0636ea1402ba5a6fc9ebeb8bdef8ff808738a7620da71aeb69",
-    "file:.agentic/registries/documentation.yaml": "9d7cb543c1d7233d24260973fe786dd5ecf69efa69e4e4cb70c292fcd44dcbbd",
+    "file:.agentic/registries/documentation.yaml": "98595a0262b1d4972cd04c9815befd1ecfd0067c6608533c8c1e889bc70ecfa4",
     "file:.agentic/registries/rules.yaml": "d9658f7d6157b01f2dda97453cdaf33a0343568cef8dbc12233317a7f758eda3",
     "file:.agentic/rules/README.md": "e7876e41a93724ff85431cf09867572cc2d6a59afc3fe445192ce4aa8054e1ee",
     "file:.agentic/state/handoff/README.md": "74829e38164942eb6bde9cc980ce03625d06361e9546f8a4ed28c0991e28c625",
