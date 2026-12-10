@@ -31,20 +31,46 @@ def render(root):
             "- [Architektur / Architecture](ARCHITECTURE.md)\n"
             "- [Änderungen / Changes](../CHANGELOG.md)\n" + diagram).encode("utf-8")
 
+
+import html
+import json
+CONTENT = Path("docs/help-content.json")
+
+def help_outputs(root):
+    data = json.loads((root / CONTENT).read_text(encoding="utf-8"))
+    if set(data) != {"de", "en"}:
+        raise ValueError("Expected German and English content")
+    ids = [[s["id"] for s in data[lang]["sections"]] for lang in ("de", "en")]
+    if ids[0] != ids[1] or len(set(ids[0])) != len(ids[0]):
+        raise ValueError("Inconsistent section IDs")
+    e = html.escape
+    outputs = {}
+    for lang in ("de", "en"):
+        d = data[lang]
+        if not all(isinstance(v, str) and v.strip() for v in [d["title"], d["intro"], *[s[k] for s in d["sections"] for k in ("id", "title", "text")]]):
+            raise ValueError("Empty content")
+        sections = "".join(f'<section id="{e(s["id"])}"><h2>{e(s["title"])}</h2><p>{e(s["text"])}</p></section>\n' for s in d["sections"])
+        other = "en" if lang == "de" else "de"
+        page = f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(d["title"])}</title><style>body{{font:17px system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;line-height:1.6}}@media(prefers-color-scheme:dark){{body{{background:#202124;color:#eee}}a{{color:#9cf}}}}</style></head><body><!-- Generated; do not edit. --><nav><a href="HELP_{other}.html">{"English" if lang == "de" else "Deutsch"}</a></nav><h1>{e(d["title"])}</h1><p>{e(d["intro"])}</p>{sections}</body></html>\n'
+        outputs[Path(f"docs/HELP_{lang}.html")] = page.encode("utf-8")
+    return outputs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    expected = render(ROOT)
-    target = ROOT / TARGET
-    if target.is_symlink():
-        raise ValueError("Symlink target refused")
-    if args.check:
-        if not target.is_file() or target.read_bytes() != expected:
-            print("STALE: regenerate with python3 scripts/generate_docs.py", file=sys.stderr)
-            return 1
-    else:
-        target.write_bytes(expected)
+    outputs = {TARGET: render(ROOT), **help_outputs(ROOT)}
+    for path, expected in outputs.items():
+        target = ROOT / path
+        if target.is_symlink():
+            raise ValueError("Symlink target refused")
+        if args.check:
+            if not target.is_file() or target.read_bytes() != expected:
+                print("STALE: regenerate with python3 scripts/generate_docs.py", file=sys.stderr)
+                return 1
+        else:
+            target.write_bytes(expected)
     print("Documentation projection PASS")
     return 0
 

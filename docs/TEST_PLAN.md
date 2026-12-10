@@ -57,3 +57,5 @@ Build, DMG und Kit-Codeprüfung PASS; Anwender hat About-Fenster abgenommen.
 
 ### Dokumentationsprojektion
 Generator zweimal ausführen und Bytegleichheit prüfen; in isolierter Kopie Build-Version ändern und STALE erwarten; regenerieren und PASS erwarten.
+
+HTML-Projektionen: Sprachwechsel lokal, gleiche Abschnitts-IDs, Bytegleichheit, Inhaltsänderung ohne Regenerierung muss STALE liefern.
