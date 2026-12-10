@@ -174,7 +174,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   cancelButton.isHidden=true;let actions=row([cancelButton,progress,startButton])
   let scroll=NSScrollView();scroll.hasVerticalScroller=true;scroll.drawsBackground=false;let document=FotoSortFlippedView();document.translatesAutoresizingMaskIntoConstraints=false;scroll.documentView=document;content.translatesAutoresizingMaskIntoConstraints=false;document.addSubview(content)
   NSLayoutConstraint.activate([document.leadingAnchor.constraint(equalTo:scroll.contentView.leadingAnchor),document.topAnchor.constraint(equalTo:scroll.contentView.topAnchor),document.widthAnchor.constraint(equalTo:scroll.contentView.widthAnchor),content.leadingAnchor.constraint(equalTo:document.leadingAnchor),content.trailingAnchor.constraint(equalTo:document.trailingAnchor,constant:-8),content.topAnchor.constraint(equalTo:document.topAnchor),content.bottomAnchor.constraint(equalTo:document.bottomAnchor)])
-  let menu=NSMenu();let appItem=NSMenuItem();menu.addItem(appItem);let appMenu=NSMenu();appItem.submenu=appMenu;let settingsItem=appMenu.addItem(withTitle:"Einstellungen …",action:#selector(showSettings),keyEquivalent:",");settingsItem.target=self;appMenu.addItem(.separator());appMenu.addItem(withTitle:"FotoSort beenden",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");let logItem=NSMenuItem();menu.addItem(logItem);let logMenu=NSMenu(title:"Protokolle");logItem.submenu=logMenu;let item=logMenu.addItem(withTitle:"Logordner öffnen",action:#selector(openLogs),keyEquivalent:"");item.target=self;NSApp.mainMenu=menu
+  let menu=NSMenu();let appItem=NSMenuItem();menu.addItem(appItem);let appMenu=NSMenu();appItem.submenu=appMenu;let aboutItem=appMenu.addItem(withTitle:"Über FotoSort",action:#selector(showAbout),keyEquivalent:"");aboutItem.target=self;appMenu.addItem(.separator());let settingsItem=appMenu.addItem(withTitle:"Einstellungen …",action:#selector(showSettings),keyEquivalent:",");settingsItem.target=self;appMenu.addItem(.separator());appMenu.addItem(withTitle:"FotoSort beenden",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");let logItem=NSMenuItem();menu.addItem(logItem);let logMenu=NSMenu(title:"Protokolle");logItem.submenu=logMenu;let item=logMenu.addItem(withTitle:"Logordner öffnen",action:#selector(openLogs),keyEquivalent:"");item.target=self;NSApp.mainMenu=menu
   let v=NSView(frame:NSRect(x:0,y:0,width:1140,height:640));window.contentView=v
   do {
    let divider=NSBox();divider.boxType = .separator
@@ -234,6 +234,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  var settingsWindow:NSWindow?
  func applyAppearance(){let i=UserDefaults.standard.integer(forKey:"appearanceMode");NSApp.appearance=i==1 ? NSAppearance(named:.aqua) : (i==2 ? NSAppearance(named:.darkAqua) : nil)}
  @objc func changeAppearance(_ sender:NSPopUpButton){UserDefaults.standard.set(sender.indexOfSelectedItem,forKey:"appearanceMode");applyAppearance()}
+ @objc func showAbout(){
+  let credits=NSMutableAttributedString(string:"Fotos importieren, nach Aufnahmejahr ordnen und sichten.\n\nApache License 2.0\nNative macOS-Anwendung · Swift / AppKit\n\n",attributes:[.font:NSFont.systemFont(ofSize:12),.foregroundColor:NSColor.labelColor])
+  credits.append(NSAttributedString(string:"GitHub-Repository",attributes:[.link:URL(string:"https://github.com/vfi64/FotoSort")!,.font:NSFont.systemFont(ofSize:12)]))
+  let style=NSMutableParagraphStyle();style.alignment = .center
+  credits.addAttribute(.paragraphStyle,value:style,range:NSRange(location:0,length:credits.length))
+  var options:[NSApplication.AboutPanelOptionKey:Any]=[.applicationName:"FotoSort",.credits:credits]
+  if let u=Bundle.main.url(forResource:"Logo",withExtension:"png"),let logo=NSImage(contentsOf:u){options[.applicationIcon]=logo}
+  NSApp.orderFrontStandardAboutPanel(options:options)
+ }
  @objc func showSettings(){
   if let w=settingsWindow {w.makeKeyAndOrderFront(nil);return}
   let w=NSWindow(contentRect:NSRect(x:0,y:0,width:420,height:150),styleMask:[.titled,.closable],backing:.buffered,defer:false);w.title="FotoSort – Einstellungen";w.isReleasedWhenClosed=false
