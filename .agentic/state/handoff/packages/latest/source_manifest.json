@@ -20,7 +20,7 @@
     {
       "exists": true,
       "path": ".agentic/registries/documentation.yaml",
-      "sha256": "2bbd3a4901eeca4d96e184b4b6d62eab82c72355ed1b5bb1062c617daa17eb32"
+      "sha256": "9d7cb543c1d7233d24260973fe786dd5ecf69efa69e4e4cb70c292fcd44dcbbd"
     },
     {
       "exists": true,
@@ -30,7 +30,7 @@
     {
       "exists": true,
       "path": ".agentic/rules/README.md",
-      "sha256": "991fdf5e0a81085f13e7c867321c5b5ed71e338383cc91aec1aea90852e5b8db"
+      "sha256": "e7876e41a93724ff85431cf09867572cc2d6a59afc3fe445192ce4aa8054e1ee"
     },
     {
       "exists": true,

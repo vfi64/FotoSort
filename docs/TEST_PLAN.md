@@ -39,3 +39,6 @@ project-specific native tests. Do not treat green generic CI as native test evid
 The release version anchor is `APP_VERSION` in `Prototypes/Integration/build-dmg.py`.
 Use the Kit release preparation workflow for version changes; the builder uses
 this constant for the bundle marketing version, disk image name and install text.
+
+## Praxisabnahme 1.1.0
+Repräsentative CEWE-Importe mit JPEG/PNG/MP4 und übernommenen Rotationen praktisch prüfen; Originale und bestehende Ziele unverändert nachweisen. Datenträgerwechsel und Wiederaufnahme mit entbehrlichen Testdaten prüfen. DMG auf weiteren verfügbaren unterstützten Macs installieren und starten. Nicht ausgeführte Prüfungen als offen dokumentieren, keine Freigabegarantie ableiten. Vor Integration Dokumentationsaussagen mit Code und Testnachweisen abgleichen.

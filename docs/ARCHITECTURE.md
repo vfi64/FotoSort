@@ -3,7 +3,7 @@ SwiftUI mit AppKit bei Bedarf; ImageIO/Core Image für Bilder und RAW, AVFoundat
 
 Module: Medienerkennung/Datum, Importplanung, sichere Dateioperationen, Katalog/Journal, Vorschau/Cache, Sichtung/Vergleich, UI. Dateizugriffe getrennt von UI; keine blockierende Arbeit im Hauptthread. Datenbank am Jahresziel (versteckter Verwaltungsordner als Entwurf), Cache auf interner SSD mit Größenlimit und Invalidierung bei Dateiänderungen. Relative Medienpfade für Portabilität. Schreibsperre je Jahresziel. Journal mit Wiederabgleich nach Absturz; Dateisystem und SQLite sind keine gemeinsame atomare Transaktion. Kopieren zunächst in temporäre Zieldatei, verifizieren, dann kollisionsfrei veröffentlichen. Keine Löschoperation auf Quellen. Nur app-eigene temporäre Dateien und Cache dürfen bereinigt werden.
 
-Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datumssemantik, HDR und Vorschauleistung belegen. Mindest-macOS-Version, Datenbankschema, Cachebudget und exakte Gruppierungsregeln noch offen.
+Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datumssemantik, HDR und Vorschauleistung belegen. Mindestversion des freigegebenen ARM64-Builds: macOS 27.0. Datenbankschema, Cachebudget und exakte Gruppierungsregeln bleiben Entwurfsfragen, soweit nicht durch Implementierung belegt.
 
 ## Sicherheits- und Wiederherstellungskonzept
 - Quelle und Ziel anhand aufgelöster Pfade und Dateisystemidentität prüfen; Überschneidungen, Symlinks und unerwartete Zielwechsel verhindern. Quelle nur lesend öffnen; NAS-Leserechte als zusätzliche Schutzschicht empfehlen.
@@ -25,3 +25,6 @@ Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datums
 - Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
 - Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
 - Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.
+
+## Architekturprüfung vor 1.1.0
+Vor Änderungen an Import, Viewer, Lokalisierung und Fenstersteuerung tatsächliche Swift-Struktur und Abhängigkeiten prüfen. Obige Entwurfsziele (insbesondere SQLite, Cache und Gruppierung) nicht als implementiert behandeln. Nur bei konkretem Nutzen zusammenhängende Komponenten auslagern; kein pauschales Refactoring nach Dateigröße. Sicherheitsgrenzen und vorhandene Regressionstests erhalten.

@@ -1,5 +1,5 @@
 # Leistungsziele
-Noch keine Messungen. Ziele: vorgeladenes Bild <50 ms; SSD-Cache <100 ms; kalte Standardvorschau <300 ms; hochwertige Vorschau <500 ms; Video-Vorschaubild <500 ms; Aussortieren und Wechsel <100 ms. Keine Garantie für jedes Format oder jeden Datenträger.
+Historische Dekodierungsmessungen siehe unten; End-to-End-UI-Latenzen und reale Jahresbearbeitungszeit noch nicht belegt. Ziele: vorgeladenes Bild <50 ms; SSD-Cache <100 ms; kalte Standardvorschau <300 ms; hochwertige Vorschau <500 ms; Video-Vorschaubild <500 ms; Aussortieren und Wechsel <100 ms. Keine Garantie für jedes Format oder jeden Datenträger.
 
 Messentwurf: monotone Zeit von Navigation bis sichtbarer korrekter Vorschau; beim Aussortieren zusätzlich Dauer bis bestätigter Dateioperation erfassen. Kalte, warme und vorgeladene Fälle getrennt; Median und 95. Perzentil, Stichprobengröße, Dateiformat, Auflösung, Mac, Laufwerk, Cachezustand und RAM dokumentieren. Schnelle Navigation darf keine veralteten Bilder anzeigen. Zielwerte zunächst als typische Latenzen prüfen; verbindliche Perzentilgrenzen nach Prototyp festlegen. Sicherheit nicht für Geschwindigkeit opfern.
 
@@ -28,3 +28,6 @@ Einzelprozesse, 1600 px, OS-Dateicache nicht kontrolliert; keine UI-Latenzmessun
 - .webp: 3/3; Median 15.0 ms; p95 16.9 ms; Max 16.9 ms
 
 Frühere Messung 0012: 168/168 dekodiert, geschätzter Cache 39,4 MiB, Peak-RSS 182,9 MiB. Beobachtete GIF-Anzeige von 92,5 s nicht ursächlich geklärt.
+
+## Nutzenmessung im realen Jahresablauf
+Aktive Sichtungs- und Aufbereitungszeit, Importdauer, Medienzahl, Konvertierungszeit und CEWE-Nacharbeit getrennt erfassen. Vorhandene Logs nutzen, keine privaten Medien oder Pfade versionieren. 100 Stunden bisherige Vorbereitung sind eine Nutzerschätzung; 2–3 Stunden mit FotoSort sind ein zu prüfendes Ziel. Dekodierzeit nicht mit UI-Latenz gleichsetzen.
