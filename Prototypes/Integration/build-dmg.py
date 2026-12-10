@@ -68,6 +68,13 @@ def main():
         test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
         run(imp,'analyze',source,dest,'2020',plan); run(imp,'execute',plan); copies=list(dest.rglob('*.jpg')); require(len(copies)==1 and sha(copies[0])==sha(f),'Importtest'); require(abs(copies[0].stat().st_mtime-f.stat().st_mtime)<.001 and abs(copies[0].stat().st_birthtime-f.stat().st_birthtime)<.001,'Zeitstempel')
+        foreign=source/'20190103.jpg'; foreign.write_bytes(b'foreign year synthetic')
+        run(imp,'analyze',source,dest,'2020',plan)
+        obj=json.loads(plan.read_text()); require(obj['outside']==1 and len(obj['entries'])==2,'Fremdjahr Analyse')
+        run(imp,'execute',plan); other=dest/'2020/Andere-Jahre/20190103.jpg'
+        require(other.is_file() and sha(other)==sha(foreign),'Fremdjahr Import')
+        run(imp,'execute',plan); require(len(list(dest.rglob('*.jpg')))==2,'Wiederimport')
+        require(sha(foreign)==sha(other),'Originalschutz')
         # Realer Encoder- und Rotationstest mit synthetischem Video und Audio.
         sample=t/'sample.mov'; converted=t/'converted.mp4'
         run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)

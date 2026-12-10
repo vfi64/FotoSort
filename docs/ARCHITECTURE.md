@@ -28,3 +28,6 @@ Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datums
 
 ## Architekturprüfung vor 1.1.0
 Vor Änderungen an Import, Viewer, Lokalisierung und Fenstersteuerung tatsächliche Swift-Struktur und Abhängigkeiten prüfen. Obige Entwurfsziele (insbesondere SQLite, Cache und Gruppierung) nicht als implementiert behandeln. Nur bei konkretem Nutzen zusammenhängende Komponenten auslagern; kein pauschales Refactoring nach Dateigröße. Sicherheitsgrenzen und vorhandene Regressionstests erhalten.
+
+### Fremdjahresimport
+Datierte Medien außerhalb des gewählten Fotojahres werden direkt unter `Andere-Jahre` abgelegt; unbekannte Daten bleiben in `Datum_unbekannt`. Der Viewer behandelt Andere-Jahre als regulären Sichtungsbereich einschließlich `aussortiert`, nicht als frei benennbares Thema.

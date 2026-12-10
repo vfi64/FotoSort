@@ -52,9 +52,9 @@ func videoComposition(_ asset:AVAsset,_ turns:Int)->AVMutableVideoComposition? {
 let defaultThemes = ["k":"Kathrin","v":"Volker","s":"Schule","h":"Haus-und-Garten","c":"Cartoon","w":"Wir","e":"Enkel","f":"Familie"]
 let themePrefs = UserDefaults(suiteName:"local.fotosort.themes")!
 var themeKeys = themePrefs.dictionary(forKey:"keys") as? [String:String] ?? defaultThemes
-var knownThemes:Set<String> { Set(defaultThemes.values).union(themeKeys.values).union(themePrefs.stringArray(forKey:"known") ?? []) }
+var knownThemes:Set<String> { Set(Set(defaultThemes.values).union(themeKeys.values).union(themePrefs.stringArray(forKey:"known") ?? []).filter { $0.lowercased() != "andere-jahre" }) }
 func validThemeName(_ n:String)->Bool {
- !n.isEmpty && n.count<=100 && n==n.trimmingCharacters(in:.whitespacesAndNewlines) && !n.hasPrefix(".") && !n.contains("/") && !n.contains(":") && !n.unicodeScalars.contains(where:{$0.value<32}) && !["aussortiert","datum_unbekannt"].contains(n.lowercased()) && n.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression)==nil
+ !n.isEmpty && n.count<=100 && n==n.trimmingCharacters(in:.whitespacesAndNewlines) && !n.hasPrefix(".") && !n.contains("/") && !n.contains(":") && !n.unicodeScalars.contains(where:{$0.value<32}) && !["aussortiert","datum_unbekannt","andere-jahre"].contains(n.lowercased()) && n.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression)==nil
 }
 func validThemeKey(_ k:String)->Bool { k.count==1 && "abcdefghijklmnopqrstuvwxyz".contains(k) && !"rulpimd".contains(k) }
 
@@ -538,13 +538,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func returnDay(_ u:URL,_ year:URL)->URL? {
         let prefix=year.lastPathComponent+"/"
         func valid(_ day:String)->Bool {
-            if day=="Datum_unbekannt" {return true}
+            if day=="Datum_unbekannt" || day=="Andere-Jahre" {return true}
             let f=DateFormatter();f.locale=Locale(identifier:"en_US_POSIX");f.calendar=Calendar(identifier:.gregorian);f.dateFormat="yyyy-MM-dd";f.isLenient=false
             let full=year.lastPathComponent+"-"+day
             return f.date(from:full).map{f.string(from:$0)==full} ?? false
         }
         if let saved=savedOrigin(u),saved.hasPrefix(prefix) {let d=String(saved.dropFirst(prefix.count));if valid(d){return year.appendingPathComponent(d)}}
-        let a=NSAlert();a.messageText="Ursprünglichen Aufnahmetag bestätigen";a.informativeText=u.lastPathComponent+" – MM-TT oder Datum_unbekannt";a.addButton(withTitle:"Bestätigen");a.addButton(withTitle:"Abbrechen")
+        let a=NSAlert();a.messageText="Ursprünglichen Aufnahmetag bestätigen";a.informativeText=u.lastPathComponent+" – MM-TT, Andere-Jahre oder Datum_unbekannt";a.addButton(withTitle:"Bestätigen");a.addButton(withTitle:"Abbrechen")
         let field=NSTextField(string:"");field.frame=NSRect(x:0,y:0,width:300,height:24);a.accessoryView=field
         if let src=CGImageSourceCreateWithURL(u as CFURL,nil),let p=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [String:Any],let ex=p[kCGImagePropertyExifDictionary as String] as? [String:Any],let raw=ex[kCGImagePropertyExifDateTimeOriginal as String] as? String,raw.hasPrefix(year.lastPathComponent+":"),raw.count>=10 {field.stringValue=String(raw.dropFirst(5).prefix(5)).replacingOccurrences(of:":",with:"-")}
         guard a.runModal() == .alertFirstButtonReturn,valid(field.stringValue) else{return nil};return year.appendingPathComponent(field.stringValue)
@@ -612,7 +612,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func assignTheme(_ key:String) {
-        guard valid,let name=themeKeys[key],let year=dayURL else{return}
+        guard valid,let name=themeKeys[key],validThemeName(name),let year=dayURL else{return}
         let i=index,from=paths[i],list=visible
         let next=nextBeforeMove(list,i), previous=list.firstIndex(of:i).flatMap{$0>0 ? list[$0-1]:nil}
         let requested=year.appendingPathComponent(name).appendingPathComponent(from.lastPathComponent)

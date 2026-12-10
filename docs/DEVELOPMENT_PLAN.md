@@ -80,3 +80,6 @@ registration is separate from the application and from the next protocol.
 - Architektur gezielt vor Erweiterungen prüfen; nur bei konkretem Nutzen modularisieren. Kit unverändert lassen.
 - Vor Release CEWE-Import repräsentativer konvertierter Medien, Datenträgerwechsel/Wiederaufnahme und Installation auf weiteren verfügbaren Macs prüfen; fehlende praktische Nachweise offen ausweisen.
 - Ein vollständiges reales Fotojahr bearbeiten und aktive Vorbereitungszeit einschließlich CEWE-Nacharbeit erfassen. 2–3 Stunden sind eine Hypothese, kein zugesicherter Wert. Keine zusätzliche Messinfrastruktur ohne Bedarf.
+
+### Stand Andere-Jahre (10.12.2026)
+Implementiert in 0108, nativer Build und Kit-Codeprüfung in 0109 bestanden. GUI laut Anwender augenscheinlich korrekt; keine vollständige Praxisabnahme aller Bedienfälle. Version bleibt bis Releasevorbereitung 1.0.1.
