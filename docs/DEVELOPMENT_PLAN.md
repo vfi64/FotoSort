@@ -19,7 +19,7 @@ Nach dem Prototyp Messwerte und offene technische Entscheidungen dokumentieren, 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.
 - Logoentwürfe A (Icon und Schriftzug), B (Fotostapel), C (Archiv zum Fotobuch) vor Integration zur Auswahl; Splash ohne künstliche Verzögerung; About mit Autor vfi64, tatsächlicher Lizenz, Version und privatem Repository, keine Mailadresse.
-- Lokale verlinkte HTML-Hilfe mit WKWebView, Startseite, Zurück/Vorwärts und Suche; Steuerfenster und Viewer, Schnellstart, Sicherheit und Fehlerbehebung. Deutsch/Englisch vollständig, initial Deutsch, persistente Sprachwahl; keine Umbenennung bestehender Ordner.
+- Lokale verlinkte HTML-Hilfe im Standardbrowser mit Kapitel- und Zurück/Vorwärts-Navigation; Steuerfenster und Viewer, Schnellstart, Sicherheit und Fehlerbehebung. Deutsch/Englisch vollständig, initial Englisch, persistente Sprachwahl; keine Umbenennung bestehender Ordner.
 - Geordneter gemeinsamer Abschluss mit Bestätigung und Schutz laufender Import-/Konvertierungsvorgänge. Ctrl+Cmd+F reparieren und in Zoom/Darstellung dokumentieren.
 - Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
 - Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
@@ -52,7 +52,7 @@ Use the existing native build and Kit workflow; do not extend the Kit.
   control and viewer, with chapter links and compact browser navigation.
 - Provide professional startup and About views with author, version, actual
   license and repository reference; no email addresses or artificial delay.
-- German by default; selectable, persistent English localization of UI, help
+- English by default; selectable, persistent German and English localization of UI, help
   and operation. Never rename existing folders merely on language change.
 - Closing the control window requests confirmation and closes the viewer safely;
   protect active imports and conversions.
@@ -60,7 +60,7 @@ Use the existing native build and Kit workflow; do not extend the Kit.
 
 ### 3. Website
 
-English-only illustrated static website explaining motivation, purpose,
+English-first bilingual illustrated static website explaining motivation, purpose,
 architecture and use. Include clear screenshots of both windows using synthetic
 media and paths. No personal data, tracking or external runtime dependencies.
 Keep private/local until the owner explicitly approves public publication.
@@ -97,3 +97,9 @@ Natives About-Fenster abgenommen. Vor HTML-Hilfe: Kit/DPA und deterministische D
 Erste deterministische Projektion und CI-Prüfung; DPA-Hook, gemeinsame Hilfe-/Website-Inhalte und Diagramme bleiben offen.
 
 Gemeinsame zweisprachige Inhaltsbasis und erste HTML-Projektionen; vollständige Hilfe, App-Einbindung und Website folgen.
+
+## Stand nach 0162 / Menükorrektur 0163
+
+- Hilfe und zweisprachige GUI vom Owner grundsätzlich abgenommen; Menü Hilfe zuletzt (rechts) noch visuell prüfen.
+- Englisch initial; Systemmodus Deutsch bei deutscher Systemsprache, sonst Englisch. Splashscreen bewusst entfallen.
+- Offen: Integration, Datenschutzprüfung einschließlich Historie und Bildquellen, zweisprachige GitHub Pages aus gemeinsamer Quelle, Release 1.1.0 mit DMG und SHA-256, externe Installation, CEWE-Praxistest, Datenträgerwechsel/Wiederaufnahme und Zeitmessung am realen Fotojahr. Cockpit separat.

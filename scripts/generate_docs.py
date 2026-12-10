@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Deterministic project facts; no network or third-party dependencies."""
 import argparse
+import re
+import string
 import ast
 import hashlib
 from pathlib import Path
@@ -16,6 +18,7 @@ def render(root):
               if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "APP_VERSION" for t in node.targets)]
     if len(values) != 1 or not isinstance(values[0], str):
         raise ValueError("APP_VERSION must be one literal string")
+    facts = build_facts(root)
     license_bytes = (root / "LICENSE").read_bytes()
     if b"Apache License" not in license_bytes or b"Version 2.0" not in license_bytes:
         raise ValueError("License requires review")
@@ -25,6 +28,7 @@ def render(root):
     return ("# Generierte Projektinformationen / Generated project facts\n\n"
             "Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.\n\n"
             f"- Build-Version / Build version: {values[0]}\n"
+            f"- macOS minimum: {facts['MIN_MACOS']}\n"
             "- Lizenz / License: [Apache License 2.0](../LICENSE)\n"
             f"- Lizenz-Prüfsumme / License SHA-256: `{hashlib.sha256(license_bytes).hexdigest()}`\n"
             "- [Spezifikation / Specification](SPECIFICATION.md)\n"
@@ -36,41 +40,124 @@ import html
 import json
 CONTENT = Path("docs/help-content.json")
 
+
+def build_facts(root):
+    tree = ast.parse((root / BUILD).read_text(encoding="utf-8"))
+    result = {}
+    for key in ("APP_VERSION", "MIN_MACOS"):
+        nodes = [n for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == key for t in n.targets)]
+        if len(nodes) != 1:
+            raise ValueError(f"Expected one {key}")
+        value = ast.literal_eval(nodes[0].value)
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):
+            raise ValueError(f"Invalid {key}")
+        result[key] = value
+    return result
+
+HELP_CSS = '*{box-sizing:border-box} :root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--ink:#17243a;--muted:#52647a;--line:#dce4ef;--accent:#245bd7} @media(prefers-color-scheme:dark){:root{--bg:#101622;--card:#1b2433;--ink:#eef3ff;--muted:#b4c2d8;--line:#34435b;--accent:#8db6ff}} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif} a{color:var(--accent)} header{background:linear-gradient(125deg,#142c64,#2857ba 65%,#6346c7);color:white;padding:2rem max(1.5rem,calc((100vw - 1200px)/2));} .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:-.03em;font-size:1.35rem}.languages{display:flex;gap:.5rem}.languages a{color:white;text-decoration:none;border:1px solid #ffffff80;border-radius:999px;padding:.35rem .8rem}.languages a[aria-current]{background:white;color:#183d85} h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12;margin:2rem 0 .6rem} header p{max-width:65ch;color:#e5edff}.layout{max-width:1240px;margin:2rem auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:2rem;padding:0 1.5rem} aside{position:sticky;top:1rem;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem} aside ul{list-style:none;padding:0;margin:0} aside a{display:block;padding:.55rem .65rem;text-decoration:none;border-radius:8px} aside a:hover,aside a:focus-visible{background:var(--bg)} section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,3vw,2rem);margin-bottom:1.2rem;scroll-margin-top:1rem} h2{margin:0 0 .8rem;font-size:1.55rem;letter-spacing:-.025em} figure{margin:1.4rem 0 0} figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)} figcaption{font-size:.88rem;color:var(--muted);margin-top:.6rem} footer{text-align:center;color:var(--muted);padding:1.5rem} @media(max-width:760px){.layout{grid-template-columns:1fr;gap:1rem} aside{position:static}} @media print{aside,.languages{display:none}.layout{display:block}section{break-inside:avoid}header{background:none;color:black}header p{color:black}}\n aside{max-height:calc(100vh - 2rem);overflow:auto;scrollbar-width:thin} .navgroup h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1rem .65rem .25rem} aside a{font-size:.94rem;line-height:1.35;padding:.65rem} .chapterlinks{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)} .chapterlinks a{flex:1 1 12rem;padding:.7rem 1rem;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600} .chapterlinks small{display:block;color:var(--muted);font-weight:400} .chapterlinks a:hover,.backtop:hover{background:var(--bg)} .backtop{display:inline-block;margin-top:.7rem;padding:.5rem .7rem} section:target{outline:2px solid var(--accent);outline-offset:3px} a:focus-visible{outline:3px solid var(--accent);outline-offset:3px} .skip{position:absolute;left:1rem;top:-10rem;background:var(--card);padding:1rem;z-index:5} .skip:focus{top:1rem} @media(max-width:760px){aside{max-height:none;overflow:visible}.navgroup ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}} @media print{.chapterlinks,.backtop,.skip{display:none}section:target{outline:none}}'
+
 def help_outputs(root):
     data = json.loads((root / CONTENT).read_text(encoding="utf-8"))
-    if set(data) != {"de", "en"}:
-        raise ValueError("Expected German and English content")
-    ids = [[s["id"] for s in data[lang]["sections"]] for lang in ("de", "en")]
-    if ids[0] != ids[1] or len(set(ids[0])) != len(ids[0]):
-        raise ValueError("Inconsistent section IDs")
-    e = html.escape
-    outputs = {}
+    facts = build_facts(root)
+    fields = {"version": facts["APP_VERSION"], "min_macos": facts["MIN_MACOS"]}
+    def keys(obj, required, optional=()):
+        if not isinstance(obj, dict) or not set(required) <= set(obj) or set(obj) - set(required) - set(optional):
+            raise ValueError(f"Invalid help keys; expected {required}, optional {optional}")
+    def text(value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Empty or invalid help text")
+        for _, name, spec, conv in string.Formatter().parse(value):
+            if name is not None and (name not in fields or spec or conv):
+                raise ValueError(f"Unknown or invalid placeholder: {name}")
+        return html.escape(value.format_map(fields))
+    def texts(values):
+        if not isinstance(values, list) or not values:
+            raise ValueError("Expected nonempty help text list")
+        return [text(v) for v in values]
+    keys(data, ("de", "en"))
+    outputs, ids = {}, []
     for lang in ("de", "en"):
         d = data[lang]
-        if not all(isinstance(v, str) and v.strip() for v in [d["title"], d["intro"], *[s[k] for s in d["sections"] for k in ("id", "title", "text")]]):
-            raise ValueError("Empty content")
-        sections = "".join(f'<section id="{e(s["id"])}"><h2>{e(s["title"])}</h2><p>{e(s["text"])}</p></section>\n' for s in d["sections"])
+        keys(d, ("title", "intro", "sections"))
+        if not isinstance(d["sections"], list) or not d["sections"]:
+            raise ValueError("Expected help sections")
+        current, nav, sections = [], [], []
+        for s in d["sections"]:
+            keys(s, ("id", "title", "paragraphs"), ("items",))
+            sid = s["id"]
+            if not isinstance(sid, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", sid) or sid in current:
+                raise ValueError("Invalid or duplicate section ID")
+            current.append(sid)
+            title = text(s["title"])
+            nav.append(f'<li><a href="#{sid}">{title}</a></li>')
+            body = "".join(f"<p>{v}</p>" for v in texts(s["paragraphs"]))
+            if "items" in s:
+                body += "<ul>" + "".join(f"<li>{v}</li>" for v in texts(s["items"])) + "</ul>"
+            if sid in ("import", "viewer", "settings", "keyboard", "storage"):
+                assets = {"import":["controller"], "viewer":["viewer","tools","metadata"], "settings":["settings"], "keyboard":["keyboard"], "storage":["themes"]}[sid]
+                for asset in assets:
+                    captions = {"de": {"tools":"Werkzeugleiste", "metadata":"Metadaten und EXIF", "keyboard":"Dynamische Tastaturübersicht", "themes":"Sonderverzeichnisse (Beispiel, anonymisiert)","settings":"Einstellungen", "controller": "Steuerprogramm: Import vorbereiten", "viewer": "Viewer: Sichtung, Metadaten, Werkzeuge und dynamische Hilfe"}, "en": {"tools":"Toolbar", "metadata":"Metadata and EXIF", "keyboard":"Dynamic keyboard overview", "themes":"Theme folders (example, anonymized)","settings":"Settings", "controller": "Controller: preparing an import", "viewer": "Viewer: reviewing media, metadata, tools and dynamic help"}}
+                    caption = captions[lang][asset]
+                    import base64
+                    image = (root / "Prototypes/Integration/help-assets" / (asset + "-" + lang + ".jpg")).read_bytes()
+                    if not image.startswith(b"\xff\xd8"):
+                        raise ValueError("Invalid screenshot: " + asset)
+                    encoded = base64.b64encode(image).decode("ascii")
+                    body += f'<figure class="shot-{asset}"><img src="data:image/jpeg;base64,{encoded}" alt="{caption}" loading="lazy" tabindex="0" draggable="false"><figcaption>{caption}</figcaption></figure>'
+            sections.append(f'<section id="{sid}"><h2>{title}</h2>{body}</section>')
+        ids.append(current)
         other = "en" if lang == "de" else "de"
-        page = f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(d["title"])}</title><style>body{{font:17px system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;line-height:1.6}}@media(prefers-color-scheme:dark){{body{{background:#202124;color:#eee}}a{{color:#9cf}}}}</style></head><body><!-- Generated; do not edit. --><nav><a href="HELP_{other}.html">{"English" if lang == "de" else "Deutsch"}</a></nav><h1>{e(d["title"])}</h1><p>{e(d["intro"])}</p>{sections}</body></html>\n'
+        label = "English" if lang == "de" else "Deutsch"
+        languages = "".join(f'<a href="HELP_{code}.html" lang="{code}"' + (' aria-current="page"' if code == lang else '') + f'>{flag} {name}</a>' for code, flag, name in (("de", "🇩🇪", "Deutsch"), ("en", "🇬🇧", "English")))
+        toc = "Inhalt" if lang == "de" else "Contents"
+        groups = (("Einstieg", "Getting started", ("purpose", "installation")), ("Arbeiten mit FotoSort", "Working with FotoSort", ("import", "storage", "viewer", "keyboard")), ("Service", "Support", ("settings", "troubleshooting", "about")))
+        titles = {s["id"]: text(s["title"]) for s in d["sections"]}
+        order = [s["id"] for s in d["sections"]]
+        if set(order) != {sid for _, _, ids in groups for sid in ids}:
+            raise ValueError("Navigation groups do not match help sections")
+        grouped = "".join(f'<div class="navgroup"><h3>{de if lang == "de" else en}</h3><ul>' + "".join(f'<li><a href="#{sid}">{titles[sid]}</a></li>' for sid in ids) + '</ul></div>' for de, en, ids in groups)
+        top_label = "Zum Anfang" if lang == "de" else "Back to top"
+        skip_label = "Zum Inhalt" if lang == "de" else "Skip to content"
+        prev_label = "Zurück" if lang == "de" else "Previous"
+        next_label = "Weiter" if lang == "de" else "Next"
+        for i, sid in enumerate(order):
+            links = []
+            for j, label in ((i-1, prev_label), (i+1, next_label)):
+                if 0 <= j < len(order):
+                    target = order[j]
+                    links.append(f'<a href="#{target}"><small>{label}</small>{titles[target]}</a>')
+            sections[i] = sections[i].replace('</section>', '<div class="chapterlinks">' + ''.join(links) + '</div></section>')
+        import base64
+        logo_data = base64.b64encode((root / "Prototypes/Integration/Logo.png").read_bytes()).decode("ascii")
+        repo_label = "GitHub-Repository" if lang == "de" else "GitHub repository"
+        page = f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{text(d["title"])}</title><style>{HELP_CSS}figure img{{cursor:zoom-in;touch-action:none;user-select:none}}figure img:focus-visible{{outline:3px solid var(--accent)}}figure.shot-settings img{{width:44%;max-width:440px}}figure.shot-metadata img,figure.shot-keyboard img{{width:30%;max-width:340px}}figure.shot-themes img{{width:52%;max-width:520px}}.holdzoom{{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;pointer-events:none}}.holdzoom img{{width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;user-select:none}}</style></head><body><!-- Generated; do not edit. --><a class="skip" href="#content">{skip_label}</a><header id="top"><div class="top"><span class="brand" style="display:inline-flex;align-items:center;gap:.65rem"><img src="data:image/png;base64,{logo_data}" alt="" style="width:44px;height:44px;object-fit:contain">FotoSort</span><nav class="languages" aria-label="Language">{languages}</nav></div><h1>{text(d["title"])}</h1><p>{text(d["intro"])}</p></header><div class="layout"><aside><nav aria-label="{toc}"><strong>{toc}</strong>{grouped}<a class="backtop" href="#top">↑ {top_label}</a></nav></aside><main id="content" tabindex="-1">{"".join(sections)}<a class="backtop" href="#top">↑ {top_label}</a></main></div><footer>FotoSort · {fields["version"]} · <a href="https://github.com/vfi64/FotoSort">{repo_label}</a></footer>{"<script>(()=>{let overlay=null;function close(){if(overlay){overlay.remove();overlay=null;}}function show(img){close();overlay=document.createElement('div');overlay.className='holdzoom';let copy=img.cloneNode();copy.removeAttribute('tabindex');overlay.append(copy);document.body.append(overlay);}document.querySelectorAll('figure img').forEach(img=>{img.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();img.setPointerCapture(e.pointerId);show(img);});img.addEventListener('lostpointercapture',close);img.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)show(img);}});img.addEventListener('keyup',close);img.addEventListener('blur',close);});for(const event of ['pointerup','pointercancel','blur','pagehide'])window.addEventListener(event,close);document.addEventListener('visibilitychange',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});})();</script>"}</body></html>\n'
         outputs[Path(f"docs/HELP_{lang}.html")] = page.encode("utf-8")
+    if ids[0] != ids[1]:
+        raise ValueError("Inconsistent section IDs")
     return outputs
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    outputs = {TARGET: render(ROOT), **help_outputs(ROOT)}
-    for path, expected in outputs.items():
-        target = ROOT / path
-        if target.is_symlink():
-            raise ValueError("Symlink target refused")
-        if args.check:
-            if not target.is_file() or target.read_bytes() != expected:
-                print("STALE: regenerate with python3 scripts/generate_docs.py", file=sys.stderr)
-                return 1
-        else:
-            target.write_bytes(expected)
+    try:
+        outputs = {TARGET: render(ROOT), **help_outputs(ROOT)}
+        stale = []
+        for path, expected in outputs.items():
+            target = ROOT / path
+            if target.is_symlink():
+                raise ValueError(f"Symlink target refused: {path}")
+            if args.check:
+                if not target.is_file() or target.read_bytes() != expected:
+                    stale.append(str(path))
+            else:
+                target.write_bytes(expected)
+        if stale:
+            print("STALE: " + ", ".join(stale), file=sys.stderr)
+            return 1
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        print(f"Documentation error: {exc}", file=sys.stderr)
+        return 1
     print("Documentation projection PASS")
     return 0
 

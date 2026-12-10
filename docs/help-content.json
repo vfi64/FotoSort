@@ -1,33 +1,175 @@
 {
   "de": {
     "title": "FotoSort – Hilfe",
-    "intro": "FotoSort unterstützt die Sortierung von Fotos.",
+    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version}, macOS ab {min_macos}.",
     "sections": [
+      {
+        "id": "purpose",
+        "title": "Motivation und Ziel",
+        "paragraphs": [
+          "Viele Fotos und Videos aus unterschiedlichen Quellen erschweren die Auswahl für ein Fotobuch. FotoSort trennt das unveränderte Archiv von einer Arbeitskopie und verbindet Import, Sichtung und Vorbereitung in einem lokalen Ablauf."
+        ],
+        "items": [
+          "Originale schützen: nur im Ziel arbeiten.",
+          "Schnelle Tastaturbedienung und große Vorschau mit Metadaten.",
+          "Behalten oder aussortieren; Entscheidungen rückgängig machen.",
+          "Arbeitskopien drehen und Formate umwandeln.",
+          "Nach Aufnahmetagen und Themen organisieren; andere Jahre getrennt ablegen.",
+          "Identische Inhalte beim erneuten Import erkennen.",
+          "Normale Ordner statt proprietärer Mediathek; lokal ohne Konto oder Cloud."
+        ]
+      },
+      {
+        "id": "installation",
+        "title": "Installation",
+        "paragraphs": [
+          "Öffnen Sie das DMG und ziehen Sie FotoSort nach Applications. Apple Silicon und macOS {min_macos} oder neuer sind erforderlich. Die App ist ad-hoc-signiert und nicht notarisiert. Prüfen Sie die Herkunft vor einer Freigabe in Datenschutz & Sicherheit."
+        ]
+      },
       {
         "id": "import",
         "title": "Import vorbereiten",
-        "text": "Wählen Sie Quelle und Ziel. Import starten führt zunächst die Analyse aus. Prüfen Sie die Sicherheitsabfrage vor dem Kopieren."
+        "paragraphs": [
+          "Wählen Sie unter QUELLE und ZIEL jeweils „Ändern …“. Die Aufnahmejahre werden bei der Quellwahl ermittelt. Wählen Sie das Fotojahr. „Import starten“ analysiert zunächst; prüfen Sie den Bericht und bestätigen Sie erst dann „Importieren“."
+        ],
+        "items": [
+          "Analyse- und Importbericht getrennt prüfen.",
+          "Bei Bedarf „Abbrechen“ während des Kopierens verwenden."
+        ]
+      },
+      {
+        "id": "storage",
+        "title": "Ablage und Sicherheit",
+        "paragraphs": [
+          "Originale in der Quelle bleiben unverändert. Medien anderer Jahre werden unter Andere-Jahre im gewählten Fotojahr abgelegt. Identische Inhalte werden nicht erneut kopiert. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort.",
+          "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Ordnen Sie einer Taste einen Verzeichnisnamen zu, ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr. Prüfen Sie die Auswahl vor dem Übernehmen."
+        ]
+      },
+      {
+        "id": "viewer",
+        "title": "Sichtung",
+        "paragraphs": [
+          "Wählen Sie Quelle, Ziel und Fotojahr und öffnen Sie „Viewer starten“. Nutzen Sie die sichtbaren Bedienelemente für Sichtung, Filter, Vorschau und Navigation. Prüfen Sie die Auswahl vor einer Dateiaktion. Im Viewer zeigt ? die aktuelle Tastaturübersicht.",
+          "Die Werkzeugleiste gruppiert Navigation, Bearbeiten, Anzeigen, Zoom, Vorschauqualität sowie Fenster und Hilfe. Gruppen können über das Anpassungsmenü ein- und ausgeblendet werden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
+          "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung; die vollständigen Metadaten können im separaten Fenster angezeigt werden. Fehlende EXIF-Werte sind nicht zwingend ein Fehler."
+        ]
+      },
+      {
+        "id": "keyboard",
+        "title": "Tastatursteuerung",
+        "paragraphs": [
+          "Die Tastatur ist der zentrale Arbeitsweg. Mit ? öffnen Sie die aktuelle, aus dem Viewer erzeugte Übersicht einschließlich Ihrer individuell konfigurierten Sonderverzeichnisse. Die Werkzeugleiste bietet dieselben zentralen Aktionen per Maus.",
+          "Die Übersicht wird aus den aktuellen Befehlen erzeugt. Die abgebildeten Sonderverzeichnisse sind anonymisiert; maßgeblich sind Ihre eigenen Belegungen."
+        ]
+      },
+      {
+        "id": "settings",
+        "title": "Einstellungen und Beenden",
+        "paragraphs": [
+          "Unter „Einstellungen …“ wählen Sie System, Hell oder Dunkel. „FotoSort beenden“ schließt nach Bestätigung auch die gestarteten Viewer. Schließen Sie laufende Importe, Konvertierungen und Dialoge vorher ab.",
+          "Halten Sie ein Bildschirmfoto mit Maus oder Touchpad gedrückt, um es vorübergehend fensterfüllend zu sehen. Loslassen stellt die normale Größe wieder her. Mit Tab und gedrückter Leertaste oder Eingabetaste ist dies ebenfalls möglich."
+        ]
+      },
+      {
+        "id": "troubleshooting",
+        "title": "Fehlerbehebung",
+        "paragraphs": [
+          "Prüfen Sie bei Fehlern Quelle, Ziel, Fotojahr, freien Speicher und Zugriffsrechte. Nach einem unterbrochenen Import können Sie den Import erneut starten. Unter „Protokolle“ → „Logordner öffnen“ finden Sie Diagnoseinformationen. Prüfen Sie Protokolle vor einer Weitergabe auf private Pfade."
+        ]
       },
       {
         "id": "about",
-        "title": "Über FotoSort",
-        "text": "Im Programmmenü finden Sie Informationen zur Anwendung und Lizenz."
+        "title": "Über FotoSort und Lizenzen",
+        "paragraphs": [
+          "„Über FotoSort“ zeigt die Programminformationen. FotoSort verwendet Apache License 2.0. Die installierte App enthält LICENSE und FFmpeg-Lizenztexte im Ordner Contents/Resources/Lizenzhinweise; das DMG enthält zusätzlich das FFmpeg-Quellarchiv."
+        ]
       }
     ]
   },
   "en": {
     "title": "FotoSort – Help",
-    "intro": "FotoSort helps you organize photos.",
+    "intro": "From photo archive to photo book selection. Version {version}, macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
     "sections": [
+      {
+        "id": "purpose",
+        "title": "Purpose and motivation",
+        "paragraphs": [
+          "Large collections of photos and videos from different sources make photo book selection difficult. FotoSort separates the untouched archive from a working copy and combines import, review and preparation in a local workflow."
+        ],
+        "items": [
+          "Protect originals: work only in the destination.",
+          "Fast keyboard operation and large previews with metadata.",
+          "Keep or reject media; undo decisions.",
+          "Rotate and convert working copies.",
+          "Organize by capture day and topic; separate other years.",
+          "Detect identical content on repeated imports.",
+          "Ordinary folders rather than a proprietary library; local operation without an account or cloud."
+        ]
+      },
+      {
+        "id": "installation",
+        "title": "Installation",
+        "paragraphs": [
+          "Open the DMG and drag FotoSort to Applications. Apple Silicon and macOS {min_macos} or later are required. The app is ad-hoc signed and not notarized. Verify its origin before allowing it in Privacy & Security."
+        ]
+      },
       {
         "id": "import",
         "title": "Prepare import",
-        "text": "Select the source and destination. Starting the import first runs the analysis. Review the confirmation before copying."
+        "paragraphs": [
+          "Choose “Change …” under SOURCE and DESTINATION. Capture years are detected when selecting the source. Select the photo year. “Start import” analyzes first; review the report before confirming “Import”."
+        ],
+        "items": [
+          "Review the analysis and import reports separately.",
+          "Use “Cancel” during copying if necessary."
+        ]
+      },
+      {
+        "id": "storage",
+        "title": "Storage and safety",
+        "paragraphs": [
+          "Source originals remain unchanged. Media from other years go into Andere-Jahre within the selected photo year. Identical content is not copied again. Review unknown or uncertain dates and maintain independent backups.",
+          "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign a key to a folder name, add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year. Review the selection before applying."
+        ]
+      },
+      {
+        "id": "viewer",
+        "title": "Review media",
+        "paragraphs": [
+          "Select source, destination and photo year, then choose “Open viewer”. Use the visible controls for reviewing, filtering, previewing and navigating media. Check the selection before a file operation. In the viewer, ? shows the current keyboard overview.",
+          "The toolbar groups Navigation, Edit, Filter, Zoom, Preview quality, and Windows and help. Use Customize tools to show or hide groups. Press I to change the toolbar arrangement.",
+          "Metadata shows file format, resolution, capture time, camera, lens, exposure and image properties where available. Press M to change its arrangement; all metadata can be viewed in the separate window. Missing EXIF values do not necessarily indicate an error."
+        ]
+      },
+      {
+        "id": "keyboard",
+        "title": "Keyboard controls",
+        "paragraphs": [
+          "The keyboard is the primary workflow. Press ? to open the current overview generated by the viewer, including your configured topic folders. The toolbar also offers the main actions by mouse.",
+          "The overview is generated from current commands. Theme folder examples in the screenshot are anonymized; your own assignments are authoritative."
+        ]
+      },
+      {
+        "id": "settings",
+        "title": "Settings and quitting",
+        "paragraphs": [
+          "Under “Settings …”, choose System, Light or Dark. “Quit FotoSort” also closes launched viewers after confirmation. Finish ongoing imports, conversions and dialogs first.",
+          "Press and hold a screenshot with the mouse or trackpad to temporarily fit it to the window. Release to restore its normal size. You can also focus an image with Tab and hold Space or Enter."
+        ]
+      },
+      {
+        "id": "troubleshooting",
+        "title": "Troubleshooting",
+        "paragraphs": [
+          "If an error occurs, check the source, destination, photo year, available space and access permissions. After an interrupted import, start the import again. Use “Logs” → “Open log folder” for diagnostics. Check logs for private paths before sharing."
+        ]
       },
       {
         "id": "about",
-        "title": "About FotoSort",
-        "text": "The application menu provides information about the app and its license."
+        "title": "About FotoSort and licenses",
+        "paragraphs": [
+          "“About FotoSort” displays application information. FotoSort uses Apache License 2.0. The installed app contains LICENSE and FFmpeg license texts in Contents/Resources/Lizenzhinweise; the DMG also contains the FFmpeg source archive."
+        ]
       }
     ]
   }
