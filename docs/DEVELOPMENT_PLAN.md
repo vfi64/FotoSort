@@ -86,3 +86,6 @@ Implementiert in 0108, nativer Build und Kit-Codeprüfung in 0109 bestanden. GUI
 
 ### Stand Funktionssicherheit (10.12.2026)
 Vollbildkorrektur, bereinigte Tastaturhilfe und gemeinsamer sicherer Programmabschluss implementiert (0114–0117). Nativer Build und Kit-Codeprüfung bestanden; Anwender meldet GUI in 0116 und Abschlussprüfung in 0117 positiv. Nächster Abschnitt: Logoentwürfe zur Auswahl, Icon, Splash und About.
+
+### Stand Steuerfenster (10.12.2026)
+Neues Logo und App-Icon, Steuerfenster und Hover-Hinweise in 0119–0132 umgesetzt. Anwender hat 0132 abgenommen und Remote-Sicherung freigegeben. Nächster Abschnitt: Splashscreen und About-Fenster, danach Hilfe, Internationalisierung, Projektwebsite und Releasevorbereitung.

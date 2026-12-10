@@ -1,6 +1,7 @@
 # Änderungsverzeichnis
 
 ## 1.1.0 – Unveröffentlicht
+- Neues Logo und App-Icon, überarbeitetes Steuerfenster mit Statusanzeige, Kennzahlen, Darstellungseinstellungen und vier Hover-Hinweisen.
 - Ctrl+Cmd+F repariert und Tastaturhilfe bereinigt. Gemeinsamer bestätigter Programmabschluss mit Schutz laufender Importe und Konvertierungen.
 - Fremdjahresmedien werden in `Andere-Jahre` importiert und in die Viewer-Navigation einschließlich Sichtungszuständen aufgenommen. Reservierter Ordnername geschützt. Native Prüfungen 0109 bestanden.
 - Anforderungen und Entwicklungsplanung dokumentiert.
