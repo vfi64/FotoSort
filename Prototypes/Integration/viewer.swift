@@ -318,7 +318,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"  ",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
         for (name,keys) in groups {
             heading(name)
-            for key in keys + (name == "Zoom" ? ["left","right","up","down"] : name == "Bearbeiten" ? ["rename"] : name == "Fenster und Hilfe" ? ["tree"] : []) {
+            for key in keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Zoom" ? ["left","right","up","down","full"] : name == "Bearbeiten" ? ["rename"] : name == "Fenster und Hilfe" ? ["tree"] : []) {
                 if let c=commands.first(where:{$0.0==key}) {let parts=c.2.components(separatedBy:" · ");line(parts.count>1 ? parts[1] : "Symbol",parts[0])}
             }
             result.append(NSAttributedString(string:"\n"))
@@ -394,13 +394,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let next=nextBeforeMove(visible,index).map{paths[$0]};let previous=visible.firstIndex(of:index).flatMap{$0>0 ? paths[visible[$0-1]]:nil}
         do {stopVideo();try FileManager.default.trashItem(at:u,resultingItemURL:nil);logSight("TRASH "+u.path);cleanTheme(u.deletingLastPathComponent());paths.remove(at:index);undo.removeAll();redo.removeAll();generation+=1;cache.removeAll();pending.removeAll();if let i=(next ?? previous).flatMap({paths.firstIndex(of:$0)}) {selectIndex(i)} else {index = -1};show()}catch{operationError("Papierkorb fehlgeschlagen: \(error)")}
     }
+    var conversionInProgress = false
     func convertMedia() {
+        guard !conversionInProgress else{return}
         guard valid else{return};let u=paths[index];guard let kind=conversionKind(u) else{return};guard checkedMedia(u) else{operationError("Unsicherer Zielpfad");return}
         let fd=mediaLock();guard fd>=0 else{operationError("Ziel gesperrt");return}
         let fm=FileManager.default;let parent=u.deletingLastPathComponent();let stem=u.deletingPathExtension().lastPathComponent
         let staging=parent.appendingPathComponent(".fotosort-convert-"+UUID().uuidString,isDirectory:true)
         do {try fm.createDirectory(at:staging,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])}catch{close(fd);operationError("Temporäres Verzeichnis nicht verfügbar");return}
-        stopVideo();let alert=NSAlert();alert.messageText="Medium wird umgewandelt …";alert.informativeText=u.lastPathComponent;let spinner=NSProgressIndicator(frame:NSRect(x:0,y:0,width:32,height:32));spinner.style = .spinning;spinner.startAnimation(nil);alert.accessoryView=spinner
+        conversionInProgress=true;stopVideo();let alert=NSAlert();alert.messageText="Medium wird umgewandelt …";alert.informativeText=u.lastPathComponent;let spinner=NSProgressIndicator(frame:NSRect(x:0,y:0,width:32,height:32));spinner.style = .spinning;spinner.startAnimation(nil);alert.accessoryView=spinner
         // Modal sheet prevents changing the selected media while the worker runs.
         alert.addButton(withTitle:"Bitte warten").isEnabled=false;alert.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
@@ -414,7 +416,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }catch{failure=error.localizedDescription}
             // Only our private staging directory is removed; published files are never deleted.
             try? fm.removeItem(at:staging);close(fd)
-            DispatchQueue.main.async {self.window.endSheet(alert.window);self.paths.append(contentsOf:published);self.generation+=1;self.cache.removeAll();self.pending.removeAll();for dest in published{self.logSight("CONVERT \(u.path) -> \(dest.path)")};if let first=published.first,let i=self.paths.firstIndex(of:first){self.index=i};self.show();if let failure=failure{self.operationError(failure)}}
+            DispatchQueue.main.async {self.window.endSheet(alert.window);self.conversionInProgress=false;self.paths.append(contentsOf:published);self.generation+=1;self.cache.removeAll();self.pending.removeAll();for dest in published{self.logSight("CONVERT \(u.path) -> \(dest.path)")};if let first=published.first,let i=self.paths.firstIndex(of:first){self.index=i};self.show();if let failure=failure{self.operationError(failure)}}
         }
     }
 
@@ -645,7 +647,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "left": picture.shift(40,0); case "right": picture.shift(-40,0); case "up": picture.shift(0,-40); case "down": picture.shift(0,40)
         case "q1","q2","q3": quality = c == "q1" ? 512 : (c == "q2" ? 1600 : 2560); generation += 1; cache.removeAll(); pending.removeAll(); show()
         case "play": if valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player == nil { startVideo() } else { video.player?.play(); playing=true } } }
-        case "full": window.toggleFullScreen(nil)
+        case "full": if !repeatKey { window.toggleFullScreen(nil) }
         case "toggle": if repeatKey { break }; cycleTools()
         case "tree": if !repeatKey {toggleSidebar()}
         case "detach": if repeatKey { break }; storeLayout(); separate.toggle(); loadLayout(); rebuildGroups(); layoutTools(); save()
@@ -809,7 +811,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let defaults = UserDefaults.standard
 
         groupOrder=["Navigation","Bearbeiten","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; loadLayout(); autoplay=defaults.object(forKey:"autoplay") as? Bool ?? UserDefaults(suiteName:"local.fotosort.integration.no-migration")?.object(forKey:"autoplay") as? Bool ?? true
-        panel.delegate=self; window.delegate=self
+        panel.delegate=self; window.delegate=self; window.collectionBehavior.insert(.fullScreenPrimary)
         let info=viewMenu.addItem(withTitle:"Metadaten integrieren/separieren",action:#selector(toggleMetadata),keyEquivalent:"i");info.target=self
         let auto=viewMenu.addItem(withTitle:"Videos automatisch starten",action:#selector(toggleAutoplay(_:)),keyEquivalent:""); auto.target=self; auto.state=autoplay ? .on : .off
         customize.target=self; customize.action=#selector(openCustomization(_:)); customize.toolTip="Werkzeuggruppen einblenden, verschieben und Beschriftungen ändern"
@@ -883,7 +885,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             case 122: c="all"; case 120: c="keep"; case 99: c="red"
             default:
                 let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
-                if cmd { if k=="z" { c=sh ? "redo":"undo" } else if k=="i" {c="metadata"} else { return event } }
+                if cmd && ctrl && !sh && !f.contains(.option) && k=="f" { c="full" }
+                else if cmd { if k=="z" { c=sh ? "redo":"undo" } else if k=="i" {c="metadata"} else { return event } }
                 else if !ctrl && themeKeys[k] != nil {c="theme:"+k}
                 else { c=["r":"rotate","u":"convert","l":"trash","p":"play","+":"plus","=":"plus","-":"minus","0":"fit","1":"q1","2":"q2","3":"q3","?":"help","i":"toggle","m":"metadata","d":"tree"][k] }
             }
@@ -911,7 +914,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         synchronizeWindows(from:w)
         positions.removeAll(); rebuildGroups(); layoutTools()
     }
-    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; return true }
+    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === window && conversionInProgress {return false}; if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; return true }
     func stopVideo() { if let token=videoEnd { NotificationCenter.default.removeObserver(token); videoEnd=nil }; video.player?.pause(); video.player=nil; currentVideoIndex=nil }
     func startVideo() { stopVideo(); let u=paths[index];let asset=AVURLAsset(url:u);let item=AVPlayerItem(asset:asset);let turns=imageTurns(u);if turns != 0 {guard let composition=videoComposition(asset,turns) else{operationError("Videoorientierung nicht darstellbar");return};item.videoComposition=composition};let player=AVPlayer(playerItem:item); video.player=player; currentVideoIndex=index; picture.isHidden=true; video.isHidden=false; player.actionAtItemEnd = .pause; if let item=player.currentItem { videoEnd=NotificationCenter.default.addObserver(forName:.AVPlayerItemDidPlayToEndTime,object:item,queue:.main) { [weak self] _ in self?.playing=false } }; player.play(); playing=true; label("Video") }
     @objc func toggleTools() { perform("toggle") }
@@ -919,7 +922,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func zoomIn() { picture.zoom = min(4,picture.zoom * 1.25) }
     @objc func zoomOut() { picture.zoom = max(1,picture.zoom / 1.25) }
     @objc func resetZoom() { picture.pan = .zero; picture.zoom = 1 }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { true }
+    func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        if conversionInProgress || NSApp.modalWindow != nil || window.attachedSheet != nil {return .terminateCancel}
+        save();stopVideo()
+        return .terminateNow
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { !conversionInProgress }
     func moveDay(_ delta:Int) {guard valid,let i=directoryStep(paths,visible,index,delta) else{return};index=i;show()}
     func move(_ delta:Int) { let v=visible; guard !v.isEmpty else{return}; let next=v[max(0,min(v.count-1,(v.firstIndex(of:index) ?? 0)+delta))]; if next != index { index=next; show() }
         else if treeDisplay != 0 && tree.numberOfRows > 0 {

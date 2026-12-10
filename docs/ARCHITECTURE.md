@@ -31,3 +31,6 @@ Vor Änderungen an Import, Viewer, Lokalisierung und Fenstersteuerung tatsächli
 
 ### Fremdjahresimport
 Datierte Medien außerhalb des gewählten Fotojahres werden direkt unter `Andere-Jahre` abgelegt; unbekannte Daten bleiben in `Datum_unbekannt`. Der Viewer behandelt Andere-Jahre als regulären Sichtungsbereich einschließlich `aussortiert`, nicht als frei benennbares Thema.
+
+### Gemeinsamer Programmabschluss
+Das Steuerfenster verfolgt die von ihm gestarteten Viewer über NSRunningApplication. Nach Bestätigung werden normale AppKit-Beendigungswünsche gesendet; laufender Import oder Viewerstart blockiert den Abschluss. Viewer lehnen bei Konvertierung oder modalen Dialogen ab. Nach acht Sekunden ohne vollständigen Abschluss bleibt das Steuerfenster offen. Kein erzwungenes Beenden; bei mehreren Viewern ist der Abschluss nicht atomar. Einstellungen werden gespeichert.

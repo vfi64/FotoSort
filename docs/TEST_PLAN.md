@@ -45,3 +45,6 @@ Repräsentative CEWE-Importe mit JPEG/PNG/MP4 und übernommenen Rotationen prakt
 
 ### Nachweis Andere-Jahre (0109)
 Nativer Build PASS: synthetischer Fremdjahresimport mit Hashvergleich, erneute Ausführung des Importplans ohne zusätzliche JPEG-Dateien, beide Sichtungszustände und gemeinsame Navigation mit sechs erwarteten Dateipfaden (T22), Navigation T01–T37, Konvertierung und DMG-Prüfung. Kit work check --profile code PASS. Anwender: GUI scheint korrekt. Reale Medienvarianten, umfassende Praxisprüfung und weitere Macs bleiben offen.
+
+### Nachweis Vollbild und Programmabschluss (0114–0117)
+0117: nativer Build, Navigation T01–T37, Importer-Aufrufe, Viewer-Konvertierung MOV/GIF mit unveränderten Testoriginalen, DMG-Verifikation und Kit work check --profile code PASS. Anwender meldet GUI in 0116 und nach der angeforderten Abschlussprüfung in 0117 als in Ordnung; keine einzeln protokollierten Ergebnisse aller manuellen Fälle. Weitere Macs und umfassende Praxisbewährung offen.
