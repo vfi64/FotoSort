@@ -238,6 +238,12 @@ documents:
 - path: docs/HELP_en.html
   class: generated artifact
   owner: maintainers
+- path: docs/index.html
+  class: generated artifact
+  owner: maintainers
+- path: docs/de.html
+  class: generated artifact
+  owner: maintainers
 canonical_facts:
 - id: fotosort.minimum_macos
   value: macOS 27.0
