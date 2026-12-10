@@ -1,0 +1,47 @@
+{
+  "contract_id": "DPA-WORKSPACE-INIT-HANDOFF-TEMPLATE-v1",
+  "emits_current_handoff_template": false,
+  "full_probe_pass_claimed": false,
+  "generated_output_class": "external_workspace_initialization_output",
+  "generated_outputs_manually_patched": false,
+  "generated_target_paths": [
+    ".agentic/DOC_LIFECYCLE.md",
+    ".agentic/INITIAL_LLM_PROMPT.md",
+    ".agentic/ci/agentic-gate.yaml",
+    ".agentic/ci/pre-commit-snippet.yaml",
+    ".agentic/registries/documentation.yaml",
+    ".agentic/registries/rules.yaml",
+    ".agentic/rules/README.md",
+    ".agentic/state/README.md",
+    ".agentic/state/handoff/CLOSEOUT_BEFORE_CHAT_SWITCH_PROMPT.md",
+    ".agentic/state/handoff/NEXT_CHAT_BOOTSTRAP.md",
+    ".agentic/state/handoff/README.md",
+    ".agentic/state/handoff/START_NEW_CHAT_PROMPT.md",
+    ".agentic/state/handoff/packages/latest/execution_contract.json",
+    ".agentic/state/handoff/packages/latest/source_manifest.json",
+    ".agentic/state/handoff/packages/latest/successor_context.yaml",
+    ".agentic/state/handoff/packages/latest/successor_prompt.md",
+    ".agentic/state/handoff/packages/latest/validation_report.json",
+    ".agentic/state/status.md",
+    ".agentic/transfer/inbox/.gitkeep"
+  ],
+  "generated_target_root_only": true,
+  "kind": "dpa_workspace_init_projection_manifest",
+  "kit_conformance_claimed": false,
+  "kit_live_acceptance_state": false,
+  "production_mutation_claimed": false,
+  "project": {
+    "name": "FotoSort",
+    "profile": "generic",
+    "profiles": [],
+    "type": "generic"
+  },
+  "schema_version": 1,
+  "self_hosting_current_handoff": false,
+  "source_paths": [
+    "src/agentic_project_kit/templates.py",
+    "src/agentic_project_kit/workspace_init.py"
+  ],
+  "target_scope": "EXTERNAL_WORKSPACE_INITIALIZATION_TEMPLATE",
+  "writer_id": "WRT-CH-005"
+}

@@ -1,0 +1,28 @@
+{
+  "findings": [],
+  "generator_version": 2,
+  "input_digest": "ace338aaf9c96c8720a9343e780ce09c26a7167467b425c55ca9bf7e55a5b384",
+  "input_hashes": {
+    "execution_contract": "265450265ae7d5989d665b72029a910f9caf9edff460760d120a7f0b47fb6978",
+    "file:.agentic/DOC_LIFECYCLE.md": "f9b0efb64385107edf4916e2292647b2043649643e4f5d07fcc0977f882e22e2",
+    "file:.agentic/INITIAL_LLM_PROMPT.md": "1c9040f806fbc112b55d7d9fd1f97e26e7883132e1bc5d965d36ecb0506a4ad5",
+    "file:.agentic/config.yaml": "b599cc41611599cd1e201e86e6ad2857fe43ec9383868e7fcf7cfadb0030d71c",
+    "file:.agentic/registries/documentation.yaml": "2bbd3a4901eeca4d96e184b4b6d62eab82c72355ed1b5bb1062c617daa17eb32",
+    "file:.agentic/registries/rules.yaml": "d9658f7d6157b01f2dda97453cdaf33a0343568cef8dbc12233317a7f758eda3",
+    "file:.agentic/rules/README.md": "991fdf5e0a81085f13e7c867321c5b5ed71e338383cc91aec1aea90852e5b8db",
+    "file:.agentic/state/handoff/README.md": "74829e38164942eb6bde9cc980ce03625d06361e9546f8a4ed28c0991e28c625",
+    "file:.agentic/state/status.md": "819d3f21a4a98d14c8c89367de6bbf9ac12afb8fc537b9866de7f57d864035ed",
+    "file:@kit/agentic-kit-commands.json": "0fc0b3e5ff7a52eec69f1225bb0c2a1a99f7bca86046ace3239af670065448da",
+    "file:docs/planning/PROJECT_DIRECTION.yaml": null,
+    "generator_version": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+    "handoff_root": "aaea53ce9093d931d70505f4fb5fc838f5a273826b5cc41ee047da42456c828d",
+    "mandatory_source_paths": "d1db30ded53256972bf2dd615d932753d04b02abcb560964d1e46c61d22849ec",
+    "package_root": "b3ff216fc999cd89443380da7a309b611805d00ec739182eae0925b25c0ba194",
+    "package_version": "e22d3ac5668a6700d50feb14ab2a9b1d468778d55000955c27929b9af5429f96",
+    "repository_name": "3cb4c82ed30d9ad8bc8024871f5f7395aee141ca2104489a16adac0e1f649084"
+  },
+  "kind": "successor_handoff_validation_report",
+  "projection_contract_version": 2,
+  "schema_version": 1,
+  "status": "PASS"
+}

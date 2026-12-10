@@ -1,0 +1,26 @@
+kit_schema_version: 2
+project:
+  name: FotoSort
+  type: generic
+profile: generic
+modules:
+  doc_registry: true
+  release_governance: true
+  rule_registry: true
+  transfer: true
+transfer:
+  visibility: repo
+publication: github
+hygiene:
+  doc_lifecycle: warn
+  review_budgets:
+    governance: 180
+    reference: 365
+    workflow: 270
+handoff:
+  projection_contract_min: 2
+paths:
+  docs_root: docs
+gates:
+  extra: []
+  skip: []

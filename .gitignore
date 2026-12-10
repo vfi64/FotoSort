@@ -9,3 +9,8 @@ build/
 xcuserdata/
 *.xcuserstate
 .build/
+.agentic/tmp/
+.agentic/rule_ack/
+/.agentic/tmp/handoff/runtime_identity.json
+
+/.venv/
