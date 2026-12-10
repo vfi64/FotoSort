@@ -1,0 +1,12 @@
+schema_version: 1
+required_files:
+- README.md
+- CHANGELOG.md
+- docs/SPECIFICATION.md
+- docs/ARCHITECTURE.md
+- docs/DEVELOPMENT_PLAN.md
+- docs/TEST_PLAN.md
+- docs/PERFORMANCE.md
+- docs/DECISIONS.md
+required_paths: []
+exempt_paths: []

@@ -220,3 +220,13 @@ documents:
 - path: docs/DECISIONS.md
   class: architecture
   owner: maintainers
+- path: docs/DOC_REGISTRY_SCOPE.yaml
+  class: governance/system
+  owner: maintainers
+canonical_facts:
+- id: fotosort.minimum_macos
+  value: macOS 27.0
+  managed_paths:
+  - README.md
+  - docs/ARCHITECTURE.md
+  review_paths: []
