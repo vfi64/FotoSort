@@ -67,7 +67,7 @@ func yearMedia(_ input:URL)throws->[URL] {
  guard safe(root,true) else{return []}
  let ext:Set<String>=["jpg","jpeg","heic","heif","nef","arw","dng","png","gif","webp","psd","mov","mp4","m4v","mpg"]
  var result=[URL]()
- for day in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles).sorted(by:{$0.lastPathComponent<$1.lastPathComponent}) where safe(day,true) && (day.lastPathComponent=="Datum_unbekannt" || day.lastPathComponent.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression) != nil || ["Kathrin","Volker","Schule","Haus-und-Garten","Cartoon","Wir","Enkel","Familie"].contains(day.lastPathComponent)) {
+ for day in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles).sorted(by:{$0.lastPathComponent<$1.lastPathComponent}) where safe(day,true) && (day.lastPathComponent=="Andere-Jahre" || day.lastPathComponent=="Datum_unbekannt" || day.lastPathComponent.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression) != nil || ["Kathrin","Volker","Schule","Haus-und-Garten","Cartoon","Wir","Enkel","Familie"].contains(day.lastPathComponent)) {
   var files=try fm.contentsOfDirectory(at:day,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles)
   let red=day.appendingPathComponent("aussortiert");if !["Kathrin","Volker","Schule","Haus-und-Garten","Cartoon","Wir","Enkel","Familie"].contains(day.lastPathComponent) && safe(red,true){files += try fm.contentsOfDirectory(at:red,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles)}
   result += files.filter{safe($0,false) && ext.contains($0.pathExtension.lowercased())}.sorted{ $0.lastPathComponent == $1.lastPathComponent ? $0.path<$1.path : $0.lastPathComponent<$1.lastPathComponent }
@@ -78,6 +78,14 @@ func yearMedia(_ input:URL)throws->[URL] {
 let d2=t.appendingPathComponent("2018/02-08");try fm.createDirectory(at:d2,withIntermediateDirectories:true);let red=d.appendingPathComponent("aussortiert");try fm.createDirectory(at:red,withIntermediateDirectories:true);for f in [d.appendingPathComponent("a.jpg"),red.appendingPathComponent("b.jpg"),d2.appendingPathComponent("c.jpg"),s.appendingPathComponent("outside.jpg")] {try Data([1]).write(to:f)}
 try fm.createSymbolicLink(at:d.appendingPathComponent("foreign.jpg"),withDestinationURL:s.appendingPathComponent("outside.jpg"))
 let list=try yearMedia(t.appendingPathComponent("2018"));print("Soll: a.jpg, b.jpg, c.jpg");print("Ist: \(list.map{$0.path})");for u in [t.appendingPathComponent("2018"),d,red,d2] {print("Pfad: \(u.path) kanonisch: \(u.resolvingSymlinksInPath().path) Inhalt: \((try? fm.contentsOfDirectory(atPath:u.path)) ?? [])")};check(list.map{$0.lastPathComponent}==["a.jpg","b.jpg","c.jpg"], "T12: list.map{$0.lastPathComponent}==[\"a.jpg\",\"b.jpg\",\"c.jpg\"]");check(mediaDay(list[1]).resolvingSymlinksInPath().path==d.resolvingSymlinksInPath().path, "T13: mediaDay(list[1]).resolvingSymlinksInPath().path==d.resolvingSymlinksInPath().path");print("PASS: Jahresliste, Tagesgrenzen und Ausschluss fremder Pfade")
+let other=d.deletingLastPathComponent().appendingPathComponent("Andere-Jahre")
+try fm.createDirectory(at:other.appendingPathComponent("aussortiert"),withIntermediateDirectories:true)
+let otherFile=other.appendingPathComponent("foreign-year.jpg")
+let otherRed=other.appendingPathComponent("aussortiert/rejected.jpg")
+try Data([1]).write(to:otherFile);try Data([2]).write(to:otherRed)
+let otherList=try yearMedia(d.deletingLastPathComponent())
+check(otherList.contains(where:{$0.lastPathComponent=="foreign-year.jpg"}) && otherList.contains(where:{$0.lastPathComponent=="rejected.jpg"}),"Andere-Jahre: beide Sichtungszustände")
+
 
 check(orderedIndices([red.appendingPathComponent("a.jpg"),d.appendingPathComponent("z.jpg"),d2.appendingPathComponent("c.jpg")],0)==[0,1,2],"T14: Baumreihenfolge rot vor grün")
 check(navCommand(123,false,false,false)==nil && navCommand(124,false,false,false)==nil,"T15: keine alten Sichtungstasten")
@@ -138,7 +146,9 @@ let themed=cat.appendingPathComponent("family.jpg");try Data([2]).write(to:theme
 let all=try yearMedia(yr)
 print("Themen Soll: \(themed.path); Ist: \(all.map{$0.path})")
 check(all.contains(where:{comparisonPath($0)==comparisonPath(themed)}),"T21: Themenmedium beim Start")
-check(orderedIndices(all,0).count==4,"T22: Gemeinsame Navigation")
+let commonOrder=orderedIndices(all,0)
+let expectedCommon=[d.appendingPathComponent("a.jpg"),red.appendingPathComponent("b.jpg"),d2.appendingPathComponent("c.jpg"),otherFile,otherRed,themed]
+check(commonOrder.count==expectedCommon.count && Set(commonOrder.map{comparisonPath(all[$0])})==Set(expectedCommon.map{comparisonPath($0)}),"T22: Gemeinsame Navigation")
 check(orderedIndices(all,0).last.map{comparisonPath(all[$0])}==comparisonPath(themed),"T23: Themenmedium erreichbar")
 check(!all.contains{mediaDay($0).lastPathComponent=="Wir"},"T24: Leeres Thema")
 check(orderedIndices(all,0).last.map{comparisonPath(all[$0])}==comparisonPath(themed),"T25: Themen nach Tagen")

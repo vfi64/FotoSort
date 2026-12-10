@@ -42,3 +42,6 @@ this constant for the bundle marketing version, disk image name and install text
 
 ## Praxisabnahme 1.1.0
 Repräsentative CEWE-Importe mit JPEG/PNG/MP4 und übernommenen Rotationen praktisch prüfen; Originale und bestehende Ziele unverändert nachweisen. Datenträgerwechsel und Wiederaufnahme mit entbehrlichen Testdaten prüfen. DMG auf weiteren verfügbaren unterstützten Macs installieren und starten. Nicht ausgeführte Prüfungen als offen dokumentieren, keine Freigabegarantie ableiten. Vor Integration Dokumentationsaussagen mit Code und Testnachweisen abgleichen.
+
+### Nachweis Andere-Jahre (0109)
+Nativer Build PASS: synthetischer Fremdjahresimport mit Hashvergleich, erneute Ausführung des Importplans ohne zusätzliche JPEG-Dateien, beide Sichtungszustände und gemeinsame Navigation mit sechs erwarteten Dateipfaden (T22), Navigation T01–T37, Konvertierung und DMG-Prüfung. Kit work check --profile code PASS. Anwender: GUI scheint korrekt. Reale Medienvarianten, umfassende Praxisprüfung und weitere Macs bleiben offen.

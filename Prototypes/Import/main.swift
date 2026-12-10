@@ -79,7 +79,7 @@ func roots(_ source:URL,_ target:URL)throws {
 func analyze(_ source:URL,_ target:URL,_ year:Int)throws -> Plan {
  try roots(source,target); try require((1900...2200).contains(year),"Ungültiges Jahr")
  var entries=[Entry](),outside=0,ignored=0
- for u in try walk(source) {if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}; let s=try stamp(u); let (d,p)=dateInfo(u); diagnostic("Analyse \(u.path) | \(d) | \(p)",file:"Import.log"); if d != "Datum_unbekannt" && !d.hasPrefix("\(year)-"){outside+=1;continue}; let hash=try digest(u); try require(tryStamp(u)==s,"Quelle verändert"); let size=try u.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0; entries.append(Entry(path:u.path,stamp:s,hash:hash,bytes:size,day:d,provenance:p))}
+ for u in try walk(source) {if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}; let s=try stamp(u); let (d,p)=dateInfo(u); diagnostic("Analyse \(u.path) | \(d) | \(p)",file:"Import.log"); if d != "Datum_unbekannt" && !d.hasPrefix("\(year)-"){outside+=1}; let hash=try digest(u); try require(tryStamp(u)==s,"Quelle verändert"); let size=try u.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0; entries.append(Entry(path:u.path,stamp:s,hash:hash,bytes:size,day:d,provenance:p))}
  return Plan(source:source.path,target:target.path,sourceID:try identity(source),targetID:try identity(target),year:year,entries:entries,outside:outside,ignored:ignored)
 }
 func tryStamp(_ u:URL)->String? {try? stamp(u)}
@@ -122,8 +122,8 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Quelle/Ziel gewechselt")
   let u=URL(fileURLWithPath:e.path); try require(u.resolvingSymlinksInPath().path.hasPrefix(source.resolvingSymlinksInPath().path+"/") && tryStamp(u)==e.stamp,"Quelle verändert")
   if known.contains(e.hash){diagnostic("Duplikat \(e.path)",file:"Import.log");continue}
-  try require(e.day=="Datum_unbekannt" || (validDay(e.day) != nil && e.day.hasPrefix("\(plan.year)-")),"Ungültiger Plantag")
-  let day=year.appendingPathComponent(e.day=="Datum_unbekannt" ? e.day : String(e.day.suffix(5))); try mkdir(day); try mkdir(day.appendingPathComponent("aussortiert"))
+  try require(e.day=="Datum_unbekannt" || validDay(e.day) != nil,"Ungültiger Plantag")
+  let day=year.appendingPathComponent(e.day=="Datum_unbekannt" ? e.day : (e.day.hasPrefix("\(plan.year)-") ? String(e.day.suffix(5)) : "Andere-Jahre")); try mkdir(day); try mkdir(day.appendingPathComponent("aussortiert"))
   let available=try target.resourceValues(forKeys:[.volumeAvailableCapacityKey]).volumeAvailableCapacity ?? 0; try require(available>=e.bytes,"Nicht genügend Speicherplatz")
   let id=UUID().uuidString; let temp=day.appendingPathComponent(".fotosort-\(id).part"); let record=journal.appendingPathComponent(id+".json")
   try save(Event(hash:e.hash,destination:temp.path,status:"intent",temporary:temp.path),record)
@@ -157,7 +157,7 @@ func main()throws {
   let obj:[String:Any]=["years":counts,"bytes":bytes,"unknown":unknown,"uncertain":uncertain,"ignored":ignored]
   print(String(decoding:try JSONSerialization.data(withJSONObject:obj),as:UTF8.self));return
  }
- if a.count==6 && a[1]=="analyze" {guard let year=Int(a[4]) else{throw Failure("Jahr")}; let p=try analyze(URL(fileURLWithPath:a[2]),URL(fileURLWithPath:a[3]),year); try save(p,URL(fileURLWithPath:a[5]));print("Analyse: \(p.entries.count), außerhalb: \(p.outside), ignoriert: \(p.ignored)")}
+ if a.count==6 && a[1]=="analyze" {guard let year=Int(a[4]) else{throw Failure("Jahr")}; let p=try analyze(URL(fileURLWithPath:a[2]),URL(fileURLWithPath:a[3]),year); try save(p,URL(fileURLWithPath:a[5]));print("Analyse: \(p.entries.count), davon andere Jahre: \(p.outside), ignoriert: \(p.ignored)")}
  else if a.count==3 && a[1]=="execute" {let p=try JSONDecoder().decode(Plan.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])));try execute(p)}
  else {throw Failure("analyze QUELLE ZIEL JAHR PLAN | execute PLAN")}
 }
