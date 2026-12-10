@@ -59,3 +59,5 @@ Build, DMG und Kit-Codeprüfung PASS; Anwender hat About-Fenster abgenommen.
 Generator zweimal ausführen und Bytegleichheit prüfen; in isolierter Kopie Build-Version ändern und STALE erwarten; regenerieren und PASS erwarten.
 
 HTML-Projektionen: Sprachwechsel lokal, gleiche Abschnitts-IDs, Bytegleichheit, Inhaltsänderung ohne Regenerierung muss STALE liefern.
+
+Website: check English entry, German switch, release link, image zoom, responsive layout and deterministic generation. Pages deployment and direct DMG download tested separately after release.

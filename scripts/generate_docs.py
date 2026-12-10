@@ -136,12 +136,38 @@ def help_outputs(root):
         raise ValueError("Inconsistent section IDs")
     return outputs
 
+def website_outputs(root, help_pages):
+    # The website is a projection of the same validated bilingual content.
+    outputs = {}
+    for lang, filename, other in (("en", "index.html", "de.html"), ("de", "de.html", "index.html")):
+        page = help_pages[Path(f"docs/HELP_{lang}.html")].decode("utf-8")
+        page, count = re.subn(r"<title>[^<]*</title>", "<title>FotoSort</title>", page, count=1)
+        if count != 1:
+            raise ValueError("Missing website title anchor")
+        page, count = re.subn(r"<h1>[^<]*</h1>", "<h1>FotoSort</h1>", page, count=1)
+        if count != 1:
+            raise ValueError("Missing website heading anchor")
+        # Only the navigation links are rewritten; offline help stays unchanged.
+        for code, target in (("en", "index.html"), ("de", "de.html")):
+            page = page.replace(f'href="HELP_{code}.html"', f'href="{target}"')
+        label = "Downloads and releases" if lang == "en" else "Downloads und Versionen"
+        note = "Apple Silicon · macOS · Apache License 2.0" if lang == "en" else "Apple Silicon · macOS · Apache-Lizenz 2.0"
+        info = "Download the published DMG from the release assets." if lang == "en" else "Die veröffentlichte DMG-Datei findest Du in den Release-Dateien."
+        banner = f'<p>{note}</p><p><a style="display:inline-block;background:white;color:#183d85;padding:.7rem 1rem;border-radius:10px;font-weight:700" href="https://github.com/vfi64/FotoSort/releases/latest">{label}</a></p><p>{info}</p>'
+        if page.count("</header>") != 1:
+            raise ValueError("Missing website header anchor")
+        page = page.replace("</header>", banner + "</header>")
+        outputs[Path("docs") / filename] = page.encode("utf-8")
+    return outputs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     try:
-        outputs = {TARGET: render(ROOT), **help_outputs(ROOT)}
+        help_pages = help_outputs(ROOT)
+        outputs = {TARGET: render(ROOT), **help_pages, **website_outputs(ROOT, help_pages)}
         stale = []
         for path, expected in outputs.items():
             target = ROOT / path

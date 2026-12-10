@@ -13,5 +13,7 @@ required_files:
 - docs/help-content.json
 - docs/HELP_de.html
 - docs/HELP_en.html
+- docs/index.html
+- docs/de.html
 required_paths: []
 exempt_paths: []

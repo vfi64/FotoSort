@@ -103,3 +103,5 @@ Gemeinsame zweisprachige Inhaltsbasis und erste HTML-Projektionen; vollständige
 - Hilfe und zweisprachige GUI vom Owner grundsätzlich abgenommen; Menü Hilfe zuletzt (rechts) noch visuell prüfen.
 - Englisch initial; Systemmodus Deutsch bei deutscher Systemsprache, sonst Englisch. Splashscreen bewusst entfallen.
 - Offen: Integration, Datenschutzprüfung einschließlich Historie und Bildquellen, zweisprachige GitHub Pages aus gemeinsamer Quelle, Release 1.1.0 mit DMG und SHA-256, externe Installation, CEWE-Praxistest, Datenträgerwechsel/Wiederaufnahme und Zeitmessung am realen Fotojahr. Cockpit separat.
+
+Owner accepted the residual privacy risk of historical local paths after review 0175. Keep original history and existing repository; no rewrite or deletion. Website projection implemented for local review; Pages and release remain pending.
