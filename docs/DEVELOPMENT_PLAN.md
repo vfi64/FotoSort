@@ -92,3 +92,6 @@ Neues Logo und App-Icon, Steuerfenster und Hover-Hinweise in 0119–0132 umgeset
 
 ### Stand About (0136)
 Natives About-Fenster abgenommen. Vor HTML-Hilfe: Kit/DPA und deterministische Dokumentationsgenerierung untersuchen. Splashscreen nicht vorgesehen.
+
+### Dokumentationsautomatisierung (0138)
+Erste deterministische Projektion und CI-Prüfung; DPA-Hook, gemeinsame Hilfe-/Website-Inhalte und Diagramme bleiben offen.

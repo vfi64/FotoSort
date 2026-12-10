@@ -54,3 +54,6 @@ Nativer Build, Navigation T01–T37, Konvertierung, DMG, GUI-Starttest mit vier 
 
 ### About (0136)
 Build, DMG und Kit-Codeprüfung PASS; Anwender hat About-Fenster abgenommen.
+
+### Dokumentationsprojektion
+Generator zweimal ausführen und Bytegleichheit prüfen; in isolierter Kopie Build-Version ändern und STALE erwarten; regenerieren und PASS erwarten.
