@@ -27,3 +27,50 @@ Nach dem Prototyp Messwerte und offene technische Entscheidungen dokumentieren, 
 
 
 Release: versioniertes Buildskript und scripts/release.py; Vorpruefung vor --publish, Wiederaufnahme mit identischem Commit und DMG. Kit-Integration spaeter separat bewerten.
+
+## FotoSort 1.1.0 — agreed development scope
+
+Baseline: released 1.0.1. Preserve existing viewer behavior, original-media
+protection, verified copying, deduplication and reversible target operations.
+Use the existing native build and Kit workflow; do not extend the Kit.
+
+### 1. Import and control window
+
+- Select a recursive source directory and allow incremental imports of new files.
+- Keep free target selection and photo-year selection. Place media dated outside
+  the selected year in a dedicated `Andere-Jahre` directory inside that year,
+  alongside day and theme directories. Preserve actual dates, distinguish unknown
+  dates, and include this directory in deduplication and viewer navigation.
+- Analyze automatically before import; retain analysis results after import and
+  display import results below them. Preserve safety checks and cancellation.
+- Use one viewer launch button (`Viewer starten`); move log access to a menu.
+- Propose logo alternatives and placement for owner review before adoption.
+
+### 2. Help, localization and lifecycle
+
+- Help button and menu open a separate, concise instructional help window for
+  control and viewer, with chapter links and compact browser navigation.
+- Provide professional startup and About views with author, version, actual
+  license and repository reference; no email addresses or artificial delay.
+- German by default; selectable, persistent English localization of UI, help
+  and operation. Never rename existing folders merely on language change.
+- Closing the control window requests confirmation and closes the viewer safely;
+  protect active imports and conversions.
+- Repair Ctrl+Cmd+F fullscreen and move the help entry to the Zoom section.
+
+### 3. Website
+
+English-only illustrated static website explaining motivation, purpose,
+architecture and use. Include clear screenshots of both windows using synthetic
+media and paths. No personal data, tracking or external runtime dependencies.
+Keep private/local until the owner explicitly approves public publication.
+
+### 4. Delivery and verification
+
+Implement import/control first, then help/localization/lifecycle, then website.
+Verify incremental imports, other-year and unknown-date accounting, deduplication,
+source immutability, cancellation and existing viewer regressions. Verify both
+languages and window behavior on macOS. Run the existing native build gate before
+integration of native changes. Keep version 1.0.1 until release preparation;
+exercise the configured Kit version anchor when preparing 1.1.0. Cockpit
+registration is separate from the application and from the next protocol.
