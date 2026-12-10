@@ -26,3 +26,16 @@ Gezielte Tests für Risiken, keine unnötige Testbürokratie.
 - Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
 - Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
 - Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.
+
+## Native quality gate
+
+Before merging changes affecting native code, import, conversion or packaging, run
+`python3 scripts/build.py Download/<new-build-directory>` on an Apple Silicon Mac
+with the required SDK. The existing builder runs native regression tests and
+verifies the DMG. A nonzero exit blocks integration. Record the result in the
+work handoff. The Kit 1.4.1 generic CI checks governance; it does not execute
+project-specific native tests. Do not treat green generic CI as native test evidence.
+
+The release version anchor is `APP_VERSION` in `Prototypes/Integration/build-dmg.py`.
+Use the Kit release preparation workflow for version changes; the builder uses
+this constant for the bundle marketing version, disk image name and install text.

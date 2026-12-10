@@ -24,3 +24,10 @@ paths:
 gates:
   extra: []
   skip: []
+
+release:
+  version_anchors:
+    - kind: source_constant
+      path: Prototypes/Integration/build-dmg.py
+      name: APP_VERSION
+      label: APP_VERSION
