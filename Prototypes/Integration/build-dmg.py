@@ -69,8 +69,9 @@ def main():
             if p.name.startswith('COPYING') or p.name=='FFmpeg-Build.txt': shutil.copy2(p,bundled_licenses/p.name)
         shutil.copy2(ROOT/'LICENSE',res/'LICENSE')
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
-        for source,dest in [(main_patch,mac/'FotoSort'),(patch,res/'viewer'),(ROOT/'Prototypes/Import/main.swift',res/'importer')]:
-            run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',source,'-o',dest,env=env); binary(dest)
+        viewer_sources = [patch] + [integ/'Viewer'/name for name in ['Localization.swift', 'Orientation.swift', 'Themes.swift', 'FileSafety.swift', 'Navigation.swift', 'MediaConversion.swift', 'main.swift']]
+        for sources,dest in [([main_patch],mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
+            run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,'-o',dest,env=env); binary(dest)
         info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
