@@ -162,3 +162,15 @@ Architekturarbeiten können bereits in 1.1.2/1.1.3 beginnen.
 - Exportlogik als eigenständige Fachkomponente der modularisierten Swift-Architektur; zweisprachige Oberfläche und Hilfe.
 
 Status 1.1.2: Owner accepted tested media formats and individual PDF page rotation (0207); release candidate pending. Persistent fixture management and long-term tests remain open.
+
+## 1.1.3 – Viewer architecture, first extraction
+- Separate compilation units for localization, orientation, themes, file safety, navigation, media conversion and entry point. Existing AppKit controller remains in viewer.swift. No runtime behavior change intended; native build, reference regression and GUI acceptance required. These are source boundaries, not independent Swift modules.
+
+## Asynchronous playback preparation
+Native playability is loaded asynchronously; existing generation token rejects stale results. Proxy conversion remains on the background queue. Rotated composition and metadata loading remain follow-up work.
+
+## Asynchronous rotated playback
+Playback loads track geometry, duration and frame timing asynchronously and checks the generation token again before installing the composition. The synchronous rotation eligibility check and metadata remain unchanged.
+
+## Asynchronous video metadata
+Video metadata is loaded asynchronously; a generation guard prevents stale results after navigation or mode changes. Image metadata remains synchronous.

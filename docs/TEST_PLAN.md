@@ -107,3 +107,6 @@ Modulabhängigkeiten, Build, Swift-Concurrency-Diagnostik, bestehende Regression
 - 0206 GUI accepted: PSD rotation; WebM/AVI/WMV/MKV playback, rotation and conversion. PDF navigation accepted. 0207: independent page rotation, persistence, undo/redo and export; GUI acceptance pending.
 
 Owner acceptance 0207: individual PDF page rotation works; previously tested image and video formats accepted. Automated export orientation and original-content checks PASS. Persistence and undo/redo not separately confirmed by owner.
+
+## Native AppKit GUI smoke
+Run `python3 scripts/gui_smoke.py` on a logged-in macOS desktop with ReferenceData-v1. Temporary instrumented source copies isolate preferences, logs and media. Tests exercise viewer window, tree, PDF buttons, undo/redo, navigation and image preview in both languages. Not an external end-to-end test; import dialogs, playback and accessibility remain untested.
