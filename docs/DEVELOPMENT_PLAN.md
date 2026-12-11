@@ -157,8 +157,30 @@ Architekturarbeiten können bereits in 1.1.2/1.1.3 beginnen.
 - 1.1.2: RAW-Formatabdeckung Canon CR2/CR3/CRW, Fujifilm RAF, Panasonic RW2, OM System ORF, Nikon NRW und Sony SR2/SRF zusätzlich zu NEF/ARW/DNG; Unterstützung erst nach Referenztests bestätigen. Pentax PEF und weitere Modelle separat prüfen.
 
 ## 1.1.3 – Export des vorbereiteten Arbeitsbaums (geplant)
-- Steuerfenster: Export in frei wählbares Zielverzeichnis, Standard nur behaltene Medien im gewünschten Zielformat. Vier Modi: alle Medien, nur behaltene, alle Medien im Zielformat, nur behaltene im Zielformat. Relative Ordnerstruktur erhalten, leere Ordner weglassen; keine internen Statusdateien oder Cache-Dateien exportieren.
+- Steuerfenster: Export in frei wählbares Zielverzeichnis, Standard nur behaltene Medien im gewünschten Zielformat. Zwei unabhängige Filter: alle, kompatible oder nicht kompatible Dateiformate; alle, ausgewählte oder aussortierte Dateien. Neun Kombinationen mit dynamischer Vorschau. Relative Ordnerstruktur erhalten, leere Ordner weglassen; keine internen Statusdateien oder Cache-Dateien exportieren.
 - Vorab Anzahl, Größe, Ziel, ausgelassene Dateien und Konflikte anzeigen; keine automatische Konvertierung, kein stilles Überschreiben. Quelle und Ziel dürfen sich nicht überlappen; Symlinks nicht verfolgen. Kopieren statt Verschieben, Fortschritt, Abbruch, Fehlerbericht und überprüfbare Kopierintegrität. Keine Änderungen am Arbeitsbaum. Zielformat ist keine Codec-Kompatibilitätsgarantie.
 - Exportlogik als eigenständige Fachkomponente der modularisierten Swift-Architektur; zweisprachige Oberfläche und Hilfe.
 
 Status 1.1.2: Owner accepted tested media formats and individual PDF page rotation (0207); release candidate pending. Persistent fixture management and long-term tests remain open.
+
+## 1.1.3 – Viewer architecture, first extraction
+- Separate compilation units for localization, orientation, themes, file safety, navigation, media conversion and entry point. Existing AppKit controller remains in viewer.swift. No runtime behavior change intended; native build, reference regression and GUI acceptance required. These are source boundaries, not independent Swift modules.
+
+## Asynchronous playback preparation
+Native playability is loaded asynchronously; existing generation token rejects stale results. Proxy conversion remains on the background queue. Rotated composition and metadata loading remain follow-up work.
+
+## Asynchronous rotated playback
+Playback loads track geometry, duration and frame timing asynchronously and checks the generation token again before installing the composition. The synchronous rotation eligibility check and metadata remain unchanged.
+
+## Asynchronous video metadata
+Video metadata is loaded asynchronously; a generation guard prevents stale results after navigation or mode changes. Image metadata remains synchronous.
+
+## Media editing
+
+- 1.1.3: preview and save separate PNG copies for horizontal/vertical flip and video frame capture.
+- 1.2.0: red-eye correction and perspective correction with grid, preview and original protection; evaluate native Core Image first.
+
+- Correction prototype: shared Edit entry, manual pupil selection and four-corner perspective correction, explicit preview and protected PNG copy. Native tests and GUI acceptance required.
+
+### Bildkorrekturen – Überarbeitung
+Native automatische Rote-Augen-Korrektur statt flächiger Farbmatrix; Rechteckerkennung und interaktive Vergleichsvorschau. Qualitative Abnahme offen. Regler für Architektur, Zoom und gemeinsamer Editor bleiben offen.

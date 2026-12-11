@@ -1,0 +1,83 @@
+import Foundation
+import Darwin
+import CryptoKit
+
+struct ExportEntry { let source: URL; let relative: String; let bytes: Int64 }
+struct ExportPlan {
+    let root: URL; let destination: URL; let entries: [ExportEntry]; let omitted: Int
+    var bytes: Int64 { entries.reduce(0) { $0 + $1.bytes } }
+}
+final class ExportCancellation {
+    private let lock = NSLock(); private var stopped = false
+    func cancel() { lock.lock(); stopped = true; lock.unlock() }
+    var cancelled: Bool { lock.lock(); defer { lock.unlock() }; return stopped }
+}
+enum PhotoExport {
+    static func problem(_ de: String, _ en: String) -> NSError { NSError(domain: "FotoSort.Export", code: 1, userInfo: [NSLocalizedDescriptionKey: fsText(de,en)]) }
+    static func overlaps(_ a: URL, _ b: URL) -> Bool { a.path == b.path || a.path.hasPrefix(b.path == "/" ? "/" : b.path+"/") || b.path.hasPrefix(a.path == "/" ? "/" : a.path+"/") }
+    static func ready(_ u: URL) -> Bool { ["jpg","jpeg","png","heic","mp4"].contains(u.pathExtension.lowercased()) }
+    static func absent(_ u: URL) -> Bool { var s = stat(); return lstat(u.path,&s) != 0 && errno == ENOENT }
+    static func plan(root: URL, archive: URL, work: URL, parent: URL, mode: Int) throws -> ExportPlan {
+        guard let r = canonicalExisting(root), let a = canonicalExisting(archive), let w = canonicalExisting(work), let p = canonicalExisting(parent), r.path == root.standardizedFileURL.path, p.path == parent.standardizedFileURL.path, !overlaps(p,a), !overlaps(p,w), (0...8).contains(mode) else { throw problem("Unsichere oder überlappende Pfade", "Unsafe or overlapping paths") }
+        let destination = p.appendingPathComponent("FotoSort-"+r.lastPathComponent)
+        guard absent(destination) else { throw problem("Exportordner existiert bereits. Anderen Zielordner wählen.", "Export folder already exists. Choose another destination.") }
+        let files = try yearMedia(r); var entries = [ExportEntry](); var names = Set<String>()
+        for raw in files {
+            let u = URL(fileURLWithPath: raw.path).standardizedFileURL
+            let rootPath = (r.path as NSString).standardizingPath
+            let mediaPath = (u.path as NSString).standardizingPath
+            let prefix = rootPath == "/" ? "/" : rootPath + "/"
+            let excluded = u.deletingLastPathComponent().lastPathComponent == "aussortiert"
+            if (mode % 3 == 1 && excluded) || (mode % 3 == 2 && !excluded) { continue }
+            if (mode / 3 == 1 && !ready(u)) || (mode / 3 == 2 && ready(u)) { continue }
+            guard mediaPath.hasPrefix(prefix), let resolved = canonicalExisting(u), (resolved.path as NSString).standardizingPath == mediaPath, try u.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey]).isSymbolicLink != true, try u.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else { throw problem("Unsicherer Medienpfad (Pfadgrenze oder Dateityp)", "Unsafe media path (boundary or file type)") }
+            let rel = String(mediaPath.dropFirst(prefix.count)); let key = rel.precomposedStringWithCanonicalMapping.lowercased()
+            guard names.insert(key).inserted, let size = try u.resourceValues(forKeys:[.fileSizeKey]).fileSize else { throw problem("Namenskonflikt oder fehlende Dateigröße", "Name conflict or missing file size") }
+            entries.append(ExportEntry(source:u,relative:rel,bytes:Int64(size)))
+        }
+        return ExportPlan(root:r,destination:destination,entries:entries,omitted:files.count-entries.count)
+    }
+    static func digest(_ u: URL, _ cancel: ExportCancellation) throws -> SHA256.Digest {
+        let fd = open(u.path,O_RDONLY|O_NOFOLLOW); guard fd >= 0 else { throw problem("Datei nicht lesbar", "File unreadable") }
+        let h = FileHandle(fileDescriptor:fd,closeOnDealloc:true); defer { try? h.close() }; var hash = SHA256()
+        while true { if cancel.cancelled { throw problem("Abgebrochen", "Cancelled") }; let data = try h.read(upToCount:1024*1024) ?? Data(); if data.isEmpty { break }; hash.update(data:data) }
+        return hash.finalize()
+    }
+    static func execute(_ plan: ExportPlan, cancel: ExportCancellation, progress: (Int)->Void) throws {
+        let fm = FileManager.default; let parent = plan.destination.deletingLastPathComponent()
+        guard !plan.entries.isEmpty, canonicalExisting(parent)?.path == parent.path, absent(plan.destination) else { throw problem("Kein Export möglich oder Zielkonflikt", "No export possible or destination conflict") }
+        let stage = parent.appendingPathComponent(".fotosort-export-"+UUID().uuidString)
+        try fm.createDirectory(at:stage,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+        var published = false; defer { if !published { try? fm.removeItem(at:stage) } }
+        for (i,e) in plan.entries.enumerated() {
+            guard !cancel.cancelled, canonicalExisting(e.source)?.path == e.source.path, try e.source.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]).isRegularFile == true, try e.source.resourceValues(forKeys:[.fileSizeKey]).fileSize.map(Int64.init) == e.bytes else { throw problem("Abbruch oder geänderte Quelle", "Cancelled or source changed") }
+            let out = stage.appendingPathComponent(e.relative); try fm.createDirectory(at:out.deletingLastPathComponent(),withIntermediateDirectories:true)
+            guard absent(out) else { throw problem("Namenskonflikt", "Name conflict") }
+            let before = try digest(e.source,cancel); try fm.copyItem(at:e.source,to:out)
+            guard try digest(out,cancel) == before, try digest(e.source,cancel) == before else { throw problem("SHA-256-Prüfung fehlgeschlagen", "SHA-256 verification failed") }
+            progress(i+1)
+        }
+        guard !cancel.cancelled, canonicalExisting(parent)?.path == parent.path, renamex_np(stage.path,plan.destination.path,UInt32(RENAME_EXCL)) == 0 else { throw problem("Abbruch oder Zielkonflikt; nichts überschrieben", "Cancelled or destination conflict; nothing overwritten") }
+        published = true
+    }
+}
+
+func exportSelfTest() throws {
+    let fm=FileManager.default;let base=fm.temporaryDirectory.appendingPathComponent("FotoSort-export-test-"+UUID().uuidString)
+    try fm.createDirectory(at:base,withIntermediateDirectories:false);defer{try? fm.removeItem(at:base)}
+    let b=canonicalExisting(base)!;let archive=b.appendingPathComponent("archive"),work=b.appendingPathComponent("work"),parent=b.appendingPathComponent("out"),root=work.appendingPathComponent("2020"),day=root.appendingPathComponent("01-02"),red=day.appendingPathComponent("aussortiert")
+    for u in [archive,parent,red] {try fm.createDirectory(at:u,withIntermediateDirectories:true)}
+    let data=Data("synthetic export fixture".utf8);let original=day.appendingPathComponent("a.jpg")
+    for u in [original,day.appendingPathComponent("b.pdf"),red.appendingPathComponent("c.png"),day.appendingPathComponent(".hidden.jpg")] {try data.write(to:u)}
+    try fm.createSymbolicLink(at:day.appendingPathComponent("link.jpg"),withDestinationURL:original)
+    func require(_ ok:Bool, _ label:String)throws {if !ok {throw PhotoExport.problem("Exporttest: "+label,"Export test: "+label)}}
+    print("EXPORT FIXTURE root=\(root.path.debugDescription) canonical=\(String(describing: canonicalExisting(root)?.path))")
+    for u in try yearMedia(root) { print("EXPORT FIXTURE media=\(u.path.debugDescription) canonical=\(String(describing: canonicalExisting(u)?.path))") }
+    for (mode,count) in [3,2,1,2,1,1,1,1,0].enumerated(){let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:mode);print("EXPORT TEST mode \(mode): \(p.entries.count) expected \(count)");try require(p.entries.count==count,"mode \(mode)")}
+    let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:4)
+    let c=ExportCancellation();c.cancel();var refused=false;do{try PhotoExport.execute(p,cancel:c){_ in}}catch{refused=true};try require(refused && PhotoExport.absent(p.destination),"cancellation")
+    try PhotoExport.execute(p,cancel:ExportCancellation()){_ in};let copied=try Data(contentsOf:p.destination.appendingPathComponent("01-02/a.jpg"));let unchanged=try Data(contentsOf:original);try require(copied==data && unchanged==data,"copy and original")
+    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:4)}catch{refused=true};try require(refused,"conflict or overlap")
+    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:work,mode:4)}catch{refused=true};try require(refused,"conflict or overlap")
+    print("EXPORT SELFTEST PASS: nine combinations, symlink, hidden, cancellation, copy, original, conflict, overlap")
+}

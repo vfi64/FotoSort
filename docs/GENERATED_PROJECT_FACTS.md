@@ -17,3 +17,18 @@ flowchart TD
     generator["generate_docs.py"] --> facts["docs/GENERATED_PROJECT_FACTS.md"]
     facts["docs/GENERATED_PROJECT_FACTS.md"] --> check["generate_docs.py --check"]
 ```
+
+## Viewer compilation units
+
+```mermaid
+flowchart TD
+    ui[viewer.swift] --> executable[Viewer executable]
+    unit0["Localization.swift"] --> executable
+    unit1["Orientation.swift"] --> executable
+    unit2["Themes.swift"] --> executable
+    unit3["FileSafety.swift"] --> executable
+    unit4["Navigation.swift"] --> executable
+    unit5["MediaConversion.swift"] --> executable
+    unit6["Corrections.swift"] --> executable
+    unit7["main.swift"] --> executable
+```
