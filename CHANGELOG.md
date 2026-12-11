@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.1.2
+- Expanded image, RAW and video format support; conversion and rotation.
+- Temporary playback conversion for non-native video formats.
+- Multi-page PDF navigation, individual page rotation and image export.
+- Format indicators, bilingual tooltips and updated media documentation.
+
 ## 1.1.1
 - Persistente Bildvergrößerung mit Schließkreuz in Website und Hilfe.
 - GPS-Kartenlink auf ausdrücklichen Klick.

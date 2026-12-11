@@ -47,7 +47,7 @@ func yearMedia(_ input:URL)throws->[URL] {
   return true
  }
  guard safe(root,true) else{return []}
- let ext:Set<String>=["jpg","jpeg","heic","heif","nef","arw","dng","png","gif","webp","psd","mov","mp4","m4v","mpg"]
+ let ext:Set<String>=["jpg","jpeg","heic","heif","nef","arw","dng","cr2","cr3","raf","orf","rw2","crw","nrw","sr2","srf","png","gif","webp","psd","mov","mp4","m4v","mpg","pdf","tif","tiff","bmp","mpeg","avi","mkv","webm","wmv","3gp"]
  var result=[URL]()
  for day in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles).sorted(by:{$0.lastPathComponent<$1.lastPathComponent}) where safe(day,true) && (day.lastPathComponent=="Andere-Jahre" || day.lastPathComponent=="Datum_unbekannt" || day.lastPathComponent.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression) != nil || knownThemes.contains(day.lastPathComponent)) {
   var files=try fm.contentsOfDirectory(at:day,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles)
