@@ -61,3 +61,13 @@ Generator zweimal ausführen und Bytegleichheit prüfen; in isolierter Kopie Bui
 HTML-Projektionen: Sprachwechsel lokal, gleiche Abschnitts-IDs, Bytegleichheit, Inhaltsänderung ohne Regenerierung muss STALE liefern.
 
 Website: check English entry, German switch, release link, image zoom, responsive layout and deterministic generation. Pages deployment and direct DMG download tested separately after release.
+
+## Abnahme ab 1.1.1
+- Lightbox: Klick/Tap, persistente Anzeige, Schließkreuz, Escape, Tastaturfokus, Hoch-/Querformat und Mobilgerät.
+- GPS: N/S/E/W, fehlende oder ungültige Werte, Nullkoordinaten; Link nur bei gültigen Koordinaten, keine automatische Netzabfrage.
+- Alle Metadaten: gruppierte Dateiattribute, ImageIO-Dictionaries einschließlich verschachtelter Werte und Videometadaten; beide Sprachen und beide Ansichten.
+- 1.1.2: PDF mehrseitig, Rotation und Konvertierung ohne Originaländerung, Formatmatrix und Fehlerfälle.
+- 1.1.3: Standbild, Spiegeln, Datum und Druckqualität mit synthetischen Medien.
+- 1.2.0: Deinstallation mit/ohne Einstellungen, aktive Arbeit, fremde Pfade und Nutzermedien unverändert; praktische Tests gemäß Entwicklungsplan.
+
+Abnahme 0187: automatisierter Build und bisherige Regressionstests PASS; lokale GUI-Funktionen vom Owner bestätigt. Mobile Online-Prüfung und Langzeittests bleiben offen.

@@ -1,6 +1,6 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'

@@ -63,3 +63,6 @@ Leistungsziele gelten unter dokumentierten Testbedingungen; Änderungen bedürfe
 - Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.
 
 - Ergänzung 1.1.0: vollständige deutsche und englische Benutzeroberfläche einschließlich Steuerprogramm, Viewer, Dialogen, Statusmeldungen und dynamischer Tastaturhilfe; gemeinsame Sprachwahl und passende Offline-Hilfe. Interne Dateipfade, Statuscodes und gespeicherte Themenbezeichnungen bleiben sprachunabhängig unverändert. Umsetzung und Abnahme stehen aus.
+
+## Erweiterungen ab 1.1.1
+Persistente Bildvergrößerung in Hilfe und Website; expliziter GPS-Link im Standardbrowser (Google Maps erhält Koordinaten erst beim Öffnen); vollständige Metadaten strukturiert darstellen. PDF und weitere Formate, Medienvorbereitung und Deinstallation gemäß DEVELOPMENT_PLAN.md. Originalschutz gilt auch bei Konvertierung und Deinstallation.

@@ -105,3 +105,14 @@ Gemeinsame zweisprachige Inhaltsbasis und erste HTML-Projektionen; vollständige
 - Offen: Integration, Datenschutzprüfung einschließlich Historie und Bildquellen, zweisprachige GitHub Pages aus gemeinsamer Quelle, Release 1.1.0 mit DMG und SHA-256, externe Installation, CEWE-Praxistest, Datenträgerwechsel/Wiederaufnahme und Zeitmessung am realen Fotojahr. Cockpit separat.
 
 Owner accepted the residual privacy risk of historical local paths after review 0175. Keep original history and existing repository; no rewrite or deletion. Website projection implemented for local review; Pages and release remain pending.
+
+## Verbindlicher Releaseplan ab 11.12.2026 (ersetzt ältere offene Statusangaben)
+
+- 1.1.0: veröffentlicht; zweisprachige Website und Hilfe verfügbar. Historische lokale Pfade: Restrisiko vom Owner akzeptiert, keine Historienumschreibung.
+- 1.1.1: klickbare persistente Lightbox mit Schließkreuz, GPS-Kartenlink auf ausdrücklichen Klick, strukturierte vollständige Metadaten.
+- 1.1.2: PDF-Import, Vorschau, Rotation und Konvertierung mit expliziter Mehrseitenbehandlung; zusätzliche Bild-/Videoformate anhand nativer Unterstützung und CEWE-Kompatibilität prüfen.
+- 1.1.3: Video-Standbilder, Spiegeln, Aufnahmedatum der Arbeitskopie korrigieren, Druckqualitätsbewertung; keine allgemeine Bildbearbeitung duplizieren.
+- 1.2.0: sichere Deinstallation mit optionalem Einstellungserhalt, vollständige Praxisvalidierung (CEWE, weiterer Mac, Datenträgerwechsel, reales Fotojahr und Zeitmessung).
+- Je Release: zweisprachige Dokumentation, notwendige Tests, Kit-Gates, lokale Abnahme vor Veröffentlichung. Weitere Funktionen nur bei belegtem Nutzen.
+- Deinstallation: ausschließlich eindeutig app-eigene Pfade nach Inventur, Vorschau und Bestätigung; bevorzugt Papierkorb, keine Nutzermedien, keine Hintergrunddienste, laufende Arbeiten schützen.
+- Status 1.1.1: Implementierung und lokale GUI-Abnahme bestätigt; Release und mobile Online-Prüfung offen. Cockpit separat.

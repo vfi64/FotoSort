@@ -1,6 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.1.0 – Unveröffentlicht
+## 1.1.1
+- Persistente Bildvergrößerung mit Schließkreuz in Website und Hilfe.
+- GPS-Kartenlink auf ausdrücklichen Klick.
+- Gruppierte vollständige Metadaten.
+- Releaseplan bis 1.2.0 aktualisiert.
+
+## 1.1.0 – Veröffentlicht
 - Deterministische Projektübersicht mit lokaler und CI-Aktualitätsprüfung.
 - Natives About-Fenster mit Logo, Version, Lizenz und Repository-Link.
 - Neues Logo und App-Icon, überarbeitetes Steuerfenster mit Statusanzeige, Kennzahlen, Darstellungseinstellungen und vier Hover-Hinweisen.
