@@ -116,3 +116,47 @@ Owner accepted the residual privacy risk of historical local paths after review 
 - Je Release: zweisprachige Dokumentation, notwendige Tests, Kit-Gates, lokale Abnahme vor Veröffentlichung. Weitere Funktionen nur bei belegtem Nutzen.
 - Deinstallation: ausschließlich eindeutig app-eigene Pfade nach Inventur, Vorschau und Bestätigung; bevorzugt Papierkorb, keine Nutzermedien, keine Hintergrunddienste, laufende Arbeiten schützen.
 - Status 1.1.1: Implementierung und lokale GUI-Abnahme bestätigt; Release und mobile Online-Prüfung offen. Cockpit separat.
+
+## Stand Auftrag 0190
+1.1.1 veröffentlicht und verifiziert (0189). 1.1.2: Import/Sichtung PDF, TIFF, BMP und weitere Videocontainer; PDF-Gesamtdrehung und PNG-Export im ersten Teil. Einzelseiten, Exportoptionen und Codec-Abnahme noch offen.
+
+## Architekturmodernisierung bis 1.2.0
+
+Verbindliches Entwicklungsziel: produktiven Swift-Code professionell modularisieren,
+inkrementell und ohne funktionale Regressionen. Architektur vor 1.2.0 abnehmen;
+keine vollständige Neuentwicklung und keine unnötigen Frameworks.
+
+- Istarchitektur, Abhängigkeiten, Dateigrößen und Buildgrenzen erfassen.
+- Verantwortlichkeiten trennen: Domänenmodelle, Import, Dateisicherheit,
+  Metadaten, Medienformate, PDF/Bild/Video-Verarbeitung, Persistenz,
+  Lokalisierung, AppKit-Oberfläche und Anwendungskoordination.
+- Kleine kohäsive Komponenten mit expliziten Schnittstellen, gerichteten
+  Abhängigkeiten, Werttypen und typisierten Fehlern bevorzugen.
+- Protokolle und Dependency Injection nur an sinnvollen Austausch- und Testgrenzen.
+- UI-Zustand auf dem MainActor; Hintergrundarbeit mit klarer Isolation,
+  strukturierten Swift-Concurrency-Mechanismen und kontrollierter Abbruchlogik.
+  Swift-6-Concurrency-Diagnostik schrittweise prüfen; keine pauschalen unchecked-Sendable-Ausnahmen.
+- Gemeinsame Formatdefinitionen und Sicherheitsregeln als eindeutige Quellen;
+  Duplikate zwischen Importer, Viewer und Tests abbauen.
+- Swift Package Manager und Modulgrenzen auf Nutzen und Build-Kompatibilität prüfen;
+  keine erzwungene SwiftUI-Migration. Bestehende AppKit-Bedienung erhalten.
+- In kleinen überprüfbaren Schritten extrahieren, vorhandene Regressionstests nutzen,
+  nur notwendige neue Tests ergänzen. Originalschutz, Sperren, atomare Publikation,
+  Zweisprachigkeit, Offlinebetrieb und Releaseprozess unverändert gewährleisten.
+- Architekturübersicht und Abhängigkeitsdiagramm aus gepflegter Quelle ableiten.
+- Abnahme: dokumentierte Modulgrenzen, keine zyklischen Modulabhängigkeiten,
+  reproduzierbarer Build, erfolgreiche relevante Tests und GUI-Abnahme.
+
+Releasefolge bleibt 1.1.2 (Medienformate), 1.1.3 (Medienvorbereitung),
+1.2.0 (Architekturabnahme, Deinstallation und Produktvalidierung).
+Architekturarbeiten können bereits in 1.1.2/1.1.3 beginnen.
+
+
+- Formatstatus: neutrales Haken-/Kreuzsymbol direkt nach Sichtungsbullet, auch bei aussortierten Dateien. Zielformate JPEG, PNG, HEIC, MP4; keine Codec-Garantie.
+
+- 1.1.2: RAW-Formatabdeckung Canon CR2/CR3/CRW, Fujifilm RAF, Panasonic RW2, OM System ORF, Nikon NRW und Sony SR2/SRF zusätzlich zu NEF/ARW/DNG; Unterstützung erst nach Referenztests bestätigen. Pentax PEF und weitere Modelle separat prüfen.
+
+## 1.1.3 – Export des vorbereiteten Arbeitsbaums (geplant)
+- Steuerfenster: Export in frei wählbares Zielverzeichnis, Standard nur behaltene Medien im gewünschten Zielformat. Vier Modi: alle Medien, nur behaltene, alle Medien im Zielformat, nur behaltene im Zielformat. Relative Ordnerstruktur erhalten, leere Ordner weglassen; keine internen Statusdateien oder Cache-Dateien exportieren.
+- Vorab Anzahl, Größe, Ziel, ausgelassene Dateien und Konflikte anzeigen; keine automatische Konvertierung, kein stilles Überschreiben. Quelle und Ziel dürfen sich nicht überlappen; Symlinks nicht verfolgen. Kopieren statt Verschieben, Fortschritt, Abbruch, Fehlerbericht und überprüfbare Kopierintegrität. Keine Änderungen am Arbeitsbaum. Zielformat ist keine Codec-Kompatibilitätsgarantie.
+- Exportlogik als eigenständige Fachkomponente der modularisierten Swift-Architektur; zweisprachige Oberfläche und Hilfe.

@@ -106,6 +106,17 @@ def main():
                 print('PASS: PNG unabhängig mit macOS sips dekodiert')
             else:
                 run(ff,'-v','error','-i',files[0],'-map','0:v:0','-map','0:a:0','-f','null','-',env=env)
+        # Synthetic two-page PDF, no user files.
+        pdf=t/'20200104.pdf'; pdfgen=t/'pdfgen.swift'; pdfgen.write_text("""import AppKit
+import PDFKit
+let doc=PDFDocument()
+for i in 0..<2 { let im=NSImage(size:NSSize(width:72,height:144)); im.lockFocus(); NSColor.white.setFill(); NSBezierPath(rect:NSRect(x:0,y:0,width:72,height:144)).fill(); im.unlockFocus(); doc.insert(PDFPage(image:im)!,at:i) }
+precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
+"""); run('xcrun','swift',pdfgen,pdf,env=env)
+        before=sha(pdf); output=t/'pdf-output';output.mkdir();run(tm/'Viewer','--conversion-selftest',pdf,output,env=env);require(len(list(output.glob('*.png')))==2 and sha(pdf)==before,'PDF Export/Originalschutz')
+        shutil.copy2(pdf,source/pdf.name);run(imp,'analyze',source,dest,'2020',plan);run(imp,'execute',plan);require(any(sha(p)==before for p in dest.rglob('*.pdf')),'PDF Import')
+        for suffix in ('bmp','tiff'):
+            image=t/('sample.'+suffix);run('/usr/bin/sips','-s','format',suffix,next((t/'viewer-output-gif').glob('*.png')),'--out',image,env=env);output=t/('output-'+suffix);output.mkdir();before=sha(image);run(tm/'Viewer','--conversion-selftest',image,output,env=env);require(len(list(output.glob('*.png')))==1 and sha(image)==before,'Bildformat '+suffix)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
         (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
         image=out/f'FotoSort-{APP_VERSION}-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname',f'FotoSort {APP_VERSION}','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)

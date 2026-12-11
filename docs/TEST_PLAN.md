@@ -71,3 +71,37 @@ Website: check English entry, German switch, release link, image zoom, responsiv
 - 1.2.0: Deinstallation mit/ohne Einstellungen, aktive Arbeit, fremde Pfade und Nutzermedien unverändert; praktische Tests gemäß Entwicklungsplan.
 
 Abnahme 0187: automatisierter Build und bisherige Regressionstests PASS; lokale GUI-Funktionen vom Owner bestätigt. Mobile Online-Prüfung und Langzeittests bleiben offen.
+
+## Stand Auftrag 0190
+1.1.2: synthetischer PDF-Import und zweiseitiger PNG-Export, BMP/TIFF-Konvertierung mit Originalprüfsummen; GUI, PDF-Seitensteuerung und zusätzliche Videocodecs separat abnehmen.
+
+## Architekturabnahme bis 1.2.0
+Modulabhängigkeiten, Build, Swift-Concurrency-Diagnostik, bestehende Regressionstests, Originalschutz und GUI-Verhalten vor und nach Extraktionen vergleichen. PDF-Export: Seite, Format, DPI, Originalprüfsumme und Kollisionsschutz prüfen.
+
+
+- PDF-Exportdialog: manuelle Layoutabnahme in Deutsch und Englisch, hellem und dunklem Modus: drei getrennte sichtbare Auswahlfelder, Standard alle Seiten/PNG/300 dpi, Abbrechen ohne Ausgabe, Export mit gewählten Optionen.
+
+
+- TIFF: native RGB-TIFF und FFmpeg-Testdatei aus 0193 prüfen; Vorschau, Rotation und PNG-Export, unveränderte Eingabeprüfsummen. Mehrseitige TIFF nicht stillschweigend auf eine Seite reduzieren. WebM/WebP ohne Testdatei bleiben ungeprüft.
+
+
+- Formatstatus: lange Dateinamen, beide Sichtungszustände, Konvertierung, helle/dunkle Darstellung prüfen. TIFF: BMP-Zwischenformat statt nicht verfügbarem PNG-Encoder. GPS: Standort und Kartenlink in Übersicht und Alle prüfen.
+
+
+- Dateibaum: getrennte Tooltips für beide Sichtungszustände und beide Formatzeichen, Deutsch/Englisch, nach Statuswechsel und Konvertierung prüfen.
+
+
+- GUI-Abnahme: native Tooltip-Rechtecke auf Dateibaumzeilen; Maus getrennt über Bullet, Formatzeichen und Dateiname halten, auch nach Scrollen und Sprachwechsel. GPS-Kartenanzeige vom Nutzer bestätigt.
+
+- RAW-Referenzen: CC0 laut Anbieter, SHA-256, native Dekodierung, JPEG-Konvertierung und Originalschutz je Kameramodell; GUI-Vorschau separat abnehmen.
+
+## Abnahme 0200 und geplanter Export
+- Nutzer bestätigt Symbol-Tooltips und neue RAW-Formate. 12 RAW- und 12 weitere Konvertierungsprüfungen in 0200 erfolgreich; GPS zuvor abgenommen. Lightbox-Bildvergrößerung vom Nutzer bestätigt. HEIF, WebP, PSD und WebM: synthetische Referenzen in 0202 bereitgestellt; praktische Prüfung offen. PDF: dreiseitige Referenz für Export und spätere Seitennavigation.
+- Hilfe und Website DE/EN: Symbolbedeutung, Hover, GPS-Datentransfer, Zielformate, Formatgrenzen und PDF-Export prüfen.
+- Export: alle vier Auswahlmodi, Ordnerstruktur, unveränderte Quellen, Zielüberlappung, Symlinks, Konflikte, Abbruch, Platzmangel und Kopierfehler prüfen.
+
+- 0203: HEIF/WebP GUI and conversion accepted; WebM conversion and decoding pass, GUI playback not accepted; PSD native sips succeeds, conversion previously missing. PDF fixture has three pages. 0204: verify PDF navigation and selected-page export, PSD composite PNG and WebM thumbnail; GUI acceptance pending.
+
+- 0204 GUI: PDF navigation and PSD conversion accepted; PSD rotation fails; AVI/WMV/MKV convert but do not play or rotate; WebM GUI conversion and playback fail despite selftest PASS. 0205: test temporary playback proxy, rotation and GUI conversion independently; no overwrite.
+
+- 0206 GUI accepted: PSD rotation; WebM/AVI/WMV/MKV playback, rotation and conversion. PDF navigation accepted. 0207: independent page rotation, persistence, undo/redo and export; GUI acceptance pending.

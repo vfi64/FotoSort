@@ -23,7 +23,7 @@ func diagnostic(_ message:String, file:String) {
 struct Failure: Error, CustomStringConvertible { let description: String; init(_ s:String){description=s} }
 func require(_ b:Bool,_ s:String)throws { if !b {throw Failure(s)} }
 let fm=FileManager.default
-let extensions:Set<String>=["jpg","jpeg","heic","heif","nef","arw","dng","png","gif","webp","psd","mov","mp4","m4v","mpg"]
+let extensions:Set<String>=["jpg","jpeg","heic","heif","nef","arw","dng","cr2","cr3","raf","orf","rw2","crw","nrw","sr2","srf","png","gif","webp","psd","mov","mp4","m4v","mpg","pdf","tif","tiff","bmp","mpeg","avi","mkv","webm","wmv","3gp"]
 func identity(_ u:URL)throws -> String {
  var s=stat(); try require(lstat(u.path,&s)==0,"Pfad nicht verfügbar")
  return "\(s.st_dev):\(s.st_ino)"
