@@ -51,7 +51,15 @@
         "paragraphs": [
           "Wählen Sie Quelle, Ziel und Fotojahr und öffnen Sie „Viewer starten“. Nutzen Sie die sichtbaren Bedienelemente für Sichtung, Filter, Vorschau und Navigation. Prüfen Sie die Auswahl vor einer Dateiaktion. Im Viewer zeigt ? die aktuelle Tastaturübersicht.",
           "Die Werkzeugleiste gruppiert Navigation, Bearbeiten, Anzeigen, Zoom, Vorschauqualität sowie Fenster und Hilfe. Gruppen können über das Anpassungsmenü ein- und ausgeblendet werden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
-          "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung; die vollständigen Metadaten können im separaten Fenster angezeigt werden. Fehlende EXIF-Werte sind nicht zwingend ein Fehler. Alle Metadaten sind gruppiert. Bei gültigen GPS-Daten öffnet ein Link Google Maps im Standardbrowser; erst beim Öffnen werden die Koordinaten übertragen."
+          "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung; die vollständigen Metadaten können im separaten Fenster angezeigt werden. Fehlende EXIF-Werte sind nicht zwingend ein Fehler. Im Dateibaum zeigen farbige Punkte den Sichtungsstatus, Haken und Kreuze das gewünschte Zielformat. Beide Symbole besitzen eigene Tooltips. Alle Metadaten sind gruppiert. Bei gültigen GPS-Daten öffnet ein Link Google Maps im Standardbrowser; erst beim Öffnen werden die Koordinaten übertragen."
+        ],
+        "items": [
+          "Dateibaum und Tooltips: Grüner Punkt = für das Fotobuch ausgewählt; roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name.",
+          "GPS und Karte: Foto mit GPS-Daten auswählen, Metadaten öffnen (M), Übersicht oder Alle wählen. Unter Standort stehen die Koordinaten. Der Link „In Google Maps öffnen“ öffnet den Standardbrowser. Erst beim Klick werden die Koordinaten an Google übertragen. Ohne gültige GPS-Daten erscheint kein Kartenlink.",
+          "Gewünschte Fotobuch-Zielformate: JPEG (JPG, JPEG), PNG, HEIC und MP4. Ein Haken bewertet die Dateiendung, nicht die tatsächliche CEWE-Kompatibilität jedes Codecs.",
+          "Bildanzeige und Konvertierung (U): BMP, GIF, TIF/TIFF → PNG; HEIF und Kamera-RAW → JPEG. RAW-Referenztests erfolgreich für NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Die Unterstützung hängt vom Kameramodell und macOS ab. WebP und PSD → PNG, HEIF → JPEG mit Referenzdateien geprüft.",
+          "Video: MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP und WebM → MP4. Bei nicht nativer Wiedergabe wird eine temporäre MP4-Datei vorbereitet. Codecabhängig; Original bleibt unverändert.",
+          "PDF: Mit der Seitenleiste blättern; R oder ↷ dreht nur die aktuelle Seite, ↶ dreht links. Undo/Redo unterstützt Seitendrehungen. U exportiert einzelne oder alle Seiten als PNG/JPEG mit 150/300/600 dpi, unter Berücksichtigung der Drehungen. Die PDF-Dateidaten bleiben unverändert."
         ]
       },
       {
@@ -138,7 +146,15 @@
         "paragraphs": [
           "Select source, destination and photo year, then choose “Open viewer”. Use the visible controls for reviewing, filtering, previewing and navigating media. Check the selection before a file operation. In the viewer, ? shows the current keyboard overview.",
           "The toolbar groups Navigation, Edit, Filter, Zoom, Preview quality, and Windows and help. Use Customize tools to show or hide groups. Press I to change the toolbar arrangement.",
-          "Metadata shows file format, resolution, capture time, camera, lens, exposure and image properties where available. Press M to change its arrangement; all metadata can be viewed in the separate window. Missing EXIF values do not necessarily indicate an error. All metadata is grouped. With valid GPS data a link opens Google Maps in the default browser; coordinates are shared only when opened."
+          "Metadata shows file format, resolution, capture time, camera, lens, exposure and image properties where available. Press M to change its arrangement; all metadata can be viewed in the separate window. Missing EXIF values do not necessarily indicate an error. In the file tree, colored dots indicate selection status, and checks and crosses indicate target format status. Both symbols have separate tooltips. All metadata is grouped. With valid GPS data a link opens Google Maps in the default browser; coordinates are shared only when opened."
+        ],
+        "items": [
+          "File tree and tooltips: Green dot = selected for the photo book; red dot = excluded. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name.",
+          "GPS and map: Select a photo with GPS data, open metadata (M), and choose Overview or All. Location shows coordinates. Open in Google Maps launches the default browser. Coordinates are sent to Google only when you click the link. No map link appears without valid GPS data.",
+          "Preferred photo book formats: JPEG (JPG, JPEG), PNG, HEIC and MP4. A check indicates the file extension, not guaranteed CEWE compatibility for every codec.",
+          "Image viewing and conversion (U): BMP, GIF, TIF/TIFF → PNG; HEIF and camera RAW → JPEG. Successful RAW reference tests: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Support depends on camera model and macOS. WebP and PSD → PNG, HEIF → JPEG tested with reference files.",
+          "Video: MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP and WebM → MP4. Non-native playback prepares a temporary MP4. Codec-dependent; original unchanged.",
+          "PDF: Navigate using the page bar; R or ↷ rotates the current page only, ↶ rotates left. Undo/redo supports page rotation. U exports individual or all pages as PNG/JPEG at 150/300/600 dpi, applying rotations. PDF file contents remain unchanged."
         ]
       },
       {
