@@ -1,5 +1,8 @@
 # Änderungsverzeichnis
 
+## 1.2.1
+- Limit the display width of six screenshots in both languages of the integrated help and website; preserve image zoom and resolution.
+
 ## 1.2.0
 - Native image editing: red-eye, perspective and horizon correction, sharpening, color and tonal adjustment, filters, and protected editing copies.
 - Export with nine combinations of format and selection filters; preserves the folder structure.
