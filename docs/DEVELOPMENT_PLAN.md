@@ -201,3 +201,11 @@ Owner akzeptiert die Horizont-Feinsteuerung. Bestehende Bearbeitungskopien dürf
 ### Erweiterung des Funktionsumfangs (0249)
 Owner akzeptiert das Hilfelayout 0248. Werkzeuggruppen sollen per Ziehen einsortiert werden; Hilfe und Website aktualisieren, Screenshots nach GUI-Abnahme erneuern.
 Neu angefordert: Schärfen mit Vergleichsvorschau, vollständige Farb- und Tonwertkorrektur mit Histogrammen sowie umfangreiche Filterauswahl. Vorschlag zur Releasezuordnung: 1.2.0, native Core Image Verfahren, gemeinsame Vorschau, volle Ausgabeauflösung und Originalschutz. Umfang und Filterkatalog vor Implementierung konkretisieren. 1.3.0 bleibt lokale intelligente Retusche und funktionaler Endpunkt.
+
+## Stand 12.12.2026 – Release 1.2.0
+Native Deinstallation im DMG: automatisierte Prüfungen für Einstellungserhalt und Reset, laufenden Prozess, fremde Identität und unveränderte synthetische Medien erfolgreich (0288). Installation und Signaturprüfung erfolgreich (0289). 48 Dokumentationsscreenshots erzeugt (0285); zusätzliche Videoplayer-Aufnahmen bewusst entfallen. Zweisprachiger Deinstallationsdialog in 0291 vorgesehen; GUI-Abnahme sowie CEWE, weiterer Mac mit aktuellem Build, Datenträgerwechsel, reales Fotojahr und Zeitmessung bleiben offen. Keine Releasefreigabe aus diesen Nachweisen ableiten.
+
+
+## Abschlussstand 1.2.0 – 2026-12-12
+
+Der native Releasekandidat 0296 wurde erfolgreich gebaut, geprüft und installiert. Der Owner bestätigte anschließend die angefragte praktische Abnahme (Alles ok). Der synthetische Selbsttest der Deinstallationsanwendung des Kandidaten wurde in 0297 erfolgreich ausgeführt. Eine produktive Deinstallation wurde nicht durchgeführt. Frühere offene GUI-Abnahmeeinträge sind für die bestätigten Funktionen durch diesen Stand überholt. Vollständiges Fotojahr, CEWE-Kompatibilität, Datenträgerwechsel und breitere Hardwarevalidierung bleiben offen. Veröffentlichung und CI-Integration stehen noch aus.
