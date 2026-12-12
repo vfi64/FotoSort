@@ -25,6 +25,15 @@ def render(root):
     edges = [("build", "generator"), ("license", "generator"), ("generator", "facts"), ("facts", "check")]
     labels = {"build": str(BUILD), "license": "LICENSE", "generator": "generate_docs.py", "facts": str(TARGET), "check": "generate_docs.py --check"}
     diagram = "\n```mermaid\nflowchart TD\n" + "".join(f'    {a}["{labels[a]}"] --> {b}["{labels[b]}"]\n' for a, b in edges) + "```\n"
+    source_lists = [n for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "viewer_sources" for t in n.targets)]
+    if source_lists:
+        names = ast.literal_eval(source_lists[0].value.right.generators[0].iter)
+        diagram += "\n## Viewer compilation units\n\n```mermaid\nflowchart TD\n    ui[viewer.swift] --> executable[Viewer executable]\n"
+        for i, name in enumerate(names):
+            if not (root / "Prototypes/Integration/Viewer" / name).is_file():
+                raise ValueError("Missing viewer source: " + name)
+            diagram += f'    unit{i}["{name}"] --> executable\n'
+        diagram += "```\n"
     return ("# Generierte Projektinformationen / Generated project facts\n\n"
             "Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.\n\n"
             f"- Build-Version / Build version: {values[0]}\n"
@@ -110,7 +119,7 @@ def help_outputs(root):
         label = "English" if lang == "de" else "Deutsch"
         languages = "".join(f'<a href="HELP_{code}.html" lang="{code}"' + (' aria-current="page"' if code == lang else '') + f'>{flag} {name}</a>' for code, flag, name in (("de", "🇩🇪", "Deutsch"), ("en", "🇬🇧", "English")))
         toc = "Inhalt" if lang == "de" else "Contents"
-        groups = (("Einstieg", "Getting started", ("purpose", "installation")), ("Arbeiten mit FotoSort", "Working with FotoSort", ("import", "storage", "viewer", "keyboard")), ("Service", "Support", ("settings", "troubleshooting", "about")))
+        groups = (("Einstieg", "Getting started", ("purpose", "installation")), ("Arbeiten mit FotoSort", "Working with FotoSort", ("import", "storage", "viewer", "edit-copies", "keyboard")), ("Service", "Support", ("settings", "troubleshooting", "about")))
         titles = {s["id"]: text(s["title"]) for s in d["sections"]}
         order = [s["id"] for s in d["sections"]]
         if set(order) != {sid for _, _, ids in groups for sid in ids}:
