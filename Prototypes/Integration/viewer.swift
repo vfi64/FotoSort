@@ -21,8 +21,12 @@ final class PreviewView: NSView {
     }
     func shift(_ x:CGFloat,_ y:CGFloat) { pan.x += x; pan.y += y; clampPan(); needsDisplay = true }
     func actualSize() { guard let im=image else{return}; zoom=max(1,1/min(bounds.width/im.size.width,bounds.height/im.size.height)) }
-    override func mouseDown(with event:NSEvent) { if event.clickCount==2 { if zoom>1 { zoom=1; pan = .zero } else { actualSize() } } }
-    override func mouseDragged(with event:NSEvent) { shift(event.deltaX,-event.deltaY) }
+    var contextProvider: (() -> NSMenu?)?
+    private var dragged = false
+    override func menu(for event:NSEvent)->NSMenu? { contextProvider?() }
+    override func mouseDown(with event:NSEvent) { dragged=false; if event.clickCount==2 { if zoom>1 { zoom=1; pan = .zero } else { actualSize() } } }
+    override func mouseUp(with event:NSEvent) { if !dragged && event.clickCount==1, let menu=contextProvider?() { NSMenu.popUpContextMenu(menu,with:event,for:self) } }
+    override func mouseDragged(with event:NSEvent) { dragged=true; shift(event.deltaX,-event.deltaY) }
     override func scrollWheel(with event:NSEvent) { if event.modifierFlags.contains(.command) { zoom=min(4,max(1,zoom*(1+event.scrollingDeltaY*0.02))) } else { shift(event.scrollingDeltaX,-event.scrollingDeltaY) } }
     override func magnify(with event:NSEvent) { zoom = min(4,max(1,zoom*(1+event.magnification))) }
     override var isOpaque: Bool { true }
@@ -37,6 +41,11 @@ final class PreviewView: NSView {
         NSGraphicsContext.restoreGraphicsState()
     }
     override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampPan(); needsDisplay = true }
+}
+
+final class ContextVideoView: AVPlayerView {
+    var contextProvider: (() -> NSMenu?)?
+    override func menu(for event:NSEvent)->NSMenu? { contextProvider?() ?? super.menu(for:event) }
 }
 
 final class GroupHandle: NSTextField {
@@ -89,8 +98,203 @@ final class FormatTooltipRow: NSView {
         }
     }
     final class BlueRow:NSTableRowView {override func drawSelection(in dirtyRect:NSRect){if isSelected {NSColor(srgbRed:0.23,green:0.40,blue:0.66,alpha:1).setFill();NSBezierPath(rect:bounds).fill()}}}
+final class ContextOutline: NSOutlineView {
+    var contextProvider: ((NSEvent)->NSMenu?)?
+    override func menu(for event:NSEvent)->NSMenu? {contextProvider?(event)}
+    override func mouseDown(with event:NSEvent) {if event.modifierFlags.contains(.option),let menu=contextProvider?(event) {NSMenu.popUpContextMenu(menu,with:event,for:self);return};super.mouseDown(with:event)}
+}
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
-    let tree=NSOutlineView();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeSignature="";var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeSignature="";var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    func validDayName(_ name:String)->Bool {
+        guard let year=dayURL else{return false}
+        let f=DateFormatter();f.locale=Locale(identifier:"en_US_POSIX");f.calendar=Calendar(identifier:.gregorian);f.dateFormat="yyyy-MM-dd";f.isLenient=false
+        let full=year.lastPathComponent+"-"+name
+        return f.date(from:full).map{f.string(from:$0)==full} ?? false
+    }
+    func safeYear(_ year:URL)->Bool {
+        guard let target=manifestURL("target"),let source=manifestURL("source") else{return false}
+        return year.deletingLastPathComponent().path==target.path && year.resolvingSymlinksInPath().path==year.path && safeSightRoot(year,target,source) && (try? year.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])).map{$0.isDirectory==true && $0.isSymbolicLink != true} == true
+    }
+    func dayNamePrompt(_ title:String,_ initial:String)->String? {
+        let a=NSAlert();a.messageText=title;a.informativeText=fsText("Aufnahmetag im Format MM-TT","Capture day in MM-DD format");a.addButton(withTitle:fsText("Bestätigen","Confirm"));a.addButton(withTitle:fsText("Abbrechen","Cancel"))
+        let field=NSTextField(string:initial);field.frame=NSRect(x:0,y:0,width:220,height:24);a.accessoryView=field
+        guard fsReadableAlert(a) == .alertFirstButtonReturn else{return nil}
+        guard validDayName(field.stringValue) else{operationError(fsText("Ungültiger Aufnahmetag","Invalid capture day"));return nil};return field.stringValue
+    }
+    @objc func dayFolderAction(_ item:NSMenuItem) {
+        guard !conversionInProgress,let year=dayURL,safeYear(year),let folder=item.representedObject as? URL else{return}
+        let action=item.tag;var destination:URL?=nil
+        if action==0 || action==1 {
+            guard let name=dayNamePrompt(action==0 ? fsText("Tagesordner anlegen","Create day folder") : fsText("Leeren Tagesordner umbenennen","Rename empty day folder"),action==1 ? folder.lastPathComponent : "") else{return};destination=year.appendingPathComponent(name)
+        } else {
+            let a=NSAlert();a.messageText=fsText("Leeren Tagesordner entfernen?","Remove empty day folder?");a.informativeText=folder.lastPathComponent;a.addButton(withTitle:fsText("Entfernen","Remove"));a.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(a) == .alertFirstButtonReturn else{return}
+        }
+        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return};defer{close(fd)}
+        guard safeYear(year) else{return}
+        do {
+            if action==0,let dest=destination {guard mkdir(dest.path,0o755)==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))}}
+            else {
+                guard validDayName(folder.lastPathComponent),treeSafeFolder(folder),try FileManager.default.contentsOfDirectory(atPath:folder.path).isEmpty else{operationError(fsText("Nur leere Tagesordner sind zulässig.","Only empty day folders are allowed."));return}
+                if action==1,let dest=destination {guard renamex_np(folder.path,dest.path,UInt32(RENAME_EXCL))==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))}}
+                else {guard rmdir(folder.path)==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))}}
+            }
+            logSight("DAY FOLDER action \(action)");treeSignature="";syncTree()
+        } catch {operationError(error.localizedDescription)}
+    }
+    func treeFolder(_ node:TreeNode)->URL? {
+        if let i=node.index,paths.indices.contains(i) {return paths[i].deletingLastPathComponent()}
+        guard let year=dayURL,let root=treeRoots.first else{return nil}
+        for day in root.children {
+            let url=year.appendingPathComponent(day.title)
+            if day === node {return url}
+            if day.children.contains(where:{$0 === node && $0.index == nil && $0.title == "aussortiert"}) {return url.appendingPathComponent("aussortiert")}
+        };return nil
+    }
+    func treeSafeFolder(_ folder:URL)->Bool {
+        guard let year=dayURL,let target=manifestURL("target"),let source=manifestURL("source") else{return false}
+        let day=folder.lastPathComponent == "aussortiert" ? folder.deletingLastPathComponent():folder
+        return day.deletingLastPathComponent().path == year.path && safeSightRoot(day,target,source) && folder.resolvingSymlinksInPath().path == folder.path && (try? folder.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])).map{$0.isDirectory == true && $0.isSymbolicLink != true} == true
+    }
+    func addMediaActions(_ menu:NSMenu,_ u:URL) {
+            let ext=u.pathExtension.lowercased()
+            let image=imageRotationExtensions.contains(ext), movie=videoRotationExtensions.contains(ext)
+            let actions = image ? ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","date","qualityCheck"] : movie ? ["rotate","frame","play"] : ext == "pdf" ? ["rotate"] : []
+            for key in actions + (conversionKind(u) != nil ? ["convert"] : []) {
+                if let command=commands.first(where:{$0.0==key}) {
+                    let item=NSMenuItem(title:command.2,action:#selector(treeEdit(_:)),keyEquivalent:"")
+                    item.target=self;item.representedObject=["url":u,"action":key] as [String:Any];menu.addItem(item)
+                }
+            }
+    }
+    func pictureContext()->NSMenu? {
+        guard !conversionInProgress,valid,paths.indices.contains(index),checkedMedia(paths[index]) else{return nil}
+        let menu=NSMenu();menu.autoenablesItems=false;addMediaActions(menu,paths[index]);return menu.items.isEmpty ? nil:menu
+    }
+    func treeContext(_ event:NSEvent)->NSMenu? {
+        let row=tree.row(at:tree.convert(event.locationInWindow,from:nil));guard !conversionInProgress,row>=0,let node=tree.item(atRow:row) as? TreeNode else{return nil}
+        let menu=NSMenu();menu.autoenablesItems=false
+        if tree.selectedRowIndexes.count > 1 && tree.selectedRowIndexes.contains(row) {
+            for (title,key) in [(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d"),(fsText("Auswahl in Papierkorb","Trash selection"),"delete")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)};return menu
+        }
+        func add(_ title:String,_ action:Selector,_ url:URL) {let item=NSMenuItem(title:title,action:action,keyEquivalent:"");item.target=self;item.representedObject=url;menu.addItem(item)}
+        if let i=node.index,paths.indices.contains(i),checkedMedia(paths[i]) {
+            let u=paths[i]
+            addMediaActions(menu,u)
+            if !menu.items.isEmpty {menu.addItem(.separator())}
+            add(fsText("Kopieren","Copy"),#selector(treeCopy(_:)),u)
+            add(fsText("Duplizieren","Duplicate"),#selector(treeDuplicate(_:)),u)
+            add(fsText("Umbenennen …","Rename …"),#selector(treeRename(_:)),u)
+            add(fsText("Verschieben …","Move …"),#selector(treeMove(_:)),u)
+            add(fsText("In Papierkorb verschieben","Move to Trash"),#selector(treeTrash(_:)),u)
+            menu.addItem(.separator())
+        }
+        if let year=dayURL,safeYear(year) {
+            func folderAction(_ title:String,_ tag:Int,_ url:URL) {let m=NSMenuItem(title:title,action:#selector(dayFolderAction(_:)),keyEquivalent:"");m.target=self;m.tag=tag;m.representedObject=url;menu.addItem(m)}
+            if node === treeRoots.first {folderAction(fsText("Tagesordner anlegen …","Create day folder …"),0,year)}
+            if isDayNode(node),let folder=treeFolder(node),validDayName(node.title),treeSafeFolder(folder) {
+                folderAction(fsText("Tagesordner anlegen …","Create day folder …"),0,year)
+                if (try? FileManager.default.contentsOfDirectory(atPath:folder.path).isEmpty)==true {folderAction(fsText("Leeren Tagesordner umbenennen …","Rename empty day folder …"),1,folder);folderAction(fsText("Leeren Tagesordner entfernen …","Remove empty day folder …"),2,folder)}
+            }
+        }
+        if let folder=treeFolder(node),treeSafeFolder(folder) {
+            add(fsText("Hier einsetzen","Paste here"),#selector(treePaste(_:)),folder)
+            add(fsText("Im Finder zeigen","Show in Finder"),#selector(treeReveal(_:)),folder)
+        };return menu.items.isEmpty ? nil:menu
+    }
+    @objc func batchMenu(_ item:NSMenuItem) {
+        guard let key=item.representedObject as? String else{return};let urls=selectedWorkingFiles();guard urls.count==tree.selectedRowIndexes.count else{return}
+        switch key {case "c":let p=NSPasteboard.general;p.clearContents();p.writeObjects(urls.map{$0 as NSURL});case "d":batchTransfer(urls,nil,false,true);case "delete":batchTrash(urls);default:break}
+    }
+    func selectedWorkingFiles()->[URL] {
+        tree.selectedRowIndexes.compactMap { row in
+            guard let n=tree.item(atRow:row) as? TreeNode,let i=n.index,paths.indices.contains(i),checkedMedia(paths[i]) else{return nil};return paths[i]
+        }
+    }
+    func batchTransfer(_ urls:[URL],_ folder:URL?,_ move:Bool,_ duplicate:Bool) {
+        guard !urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}),folder.map({treeSafeFolder($0)}) ?? duplicate else {operationError(fsText("Unsichere Auswahl","Unsafe selection"));return}
+        if !duplicate,let folder=folder {
+            let destinations=urls.map{folder.appendingPathComponent($0.lastPathComponent).path}
+            guard Set(destinations).count == destinations.count,destinations.allSatisfy({!FileManager.default.fileExists(atPath:$0)}) else {operationError(fsText("Zielkonflikt. Nichts übertragen.","Destination conflict. Nothing transferred."));return}
+        }
+        for u in urls {treeTransfer(u,folder ?? u.deletingLastPathComponent(),move,duplicate)}
+    }
+    func outlineView(_ outlineView:NSOutlineView,pasteboardWriterForItem item:Any)->NSPasteboardWriting? {
+        guard let n=item as? TreeNode,let i=n.index,paths.indices.contains(i),checkedMedia(paths[i]) else{return nil};return paths[i] as NSURL
+    }
+    func outlineView(_ outlineView:NSOutlineView,validateDrop info:NSDraggingInfo,proposedItem item:Any?,proposedChildIndex childIndex:Int)->NSDragOperation {
+        guard !conversionInProgress,(info.draggingSource as? NSOutlineView) === tree,let n=item as? TreeNode,n.index == nil,let folder=treeFolder(n),treeSafeFolder(folder) else{return []}
+        outlineView.setDropItem(n,dropChildIndex:NSOutlineViewDropOnItemIndex)
+        return NSEvent.modifierFlags.contains(.option) ? .copy : .move
+    }
+    func outlineView(_ outlineView:NSOutlineView,acceptDrop info:NSDraggingInfo,item:Any?,childIndex:Int)->Bool {
+        guard !conversionInProgress,(info.draggingSource as? NSOutlineView) === tree,let n=item as? TreeNode,n.index == nil,let folder=treeFolder(n),treeSafeFolder(folder) else{return false}
+        let urls=(info.draggingPasteboard.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) ?? []).compactMap{$0 as? URL}
+        guard !urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else{return false}
+        batchTransfer(urls,folder,!NSEvent.modifierFlags.contains(.option),false);return true
+    }
+    func finderShortcut(_ key:String, move:Bool=false) {
+        guard !conversionInProgress else{return}
+        let node=tree.selectedRow >= 0 ? tree.item(atRow:tree.selectedRow) as? TreeNode : nil
+        let focused=NSApp.keyWindow?.firstResponder === tree
+        let current:URL? = valid && paths.indices.contains(index) ? paths[index] : nil
+        let folder=(focused ? node.flatMap{treeFolder($0)} : nil) ?? current?.deletingLastPathComponent()
+        let item=NSMenuItem()
+        if key == "v" {
+            guard let folder=folder,treeSafeFolder(folder) else{return}
+            item.representedObject=folder
+            if move {
+                let urls=(NSPasteboard.general.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) ?? []).compactMap{$0 as? URL}
+                batchTransfer(urls,folder,true,false)
+            } else {treePaste(item)}
+            return
+        }
+        if focused,tree.selectedRowIndexes.count > 1 {
+            let urls=selectedWorkingFiles();guard urls.count == tree.selectedRowIndexes.count else{return}
+            switch key {
+            case "c": let p=NSPasteboard.general;p.clearContents();p.writeObjects(urls.map{$0 as NSURL})
+            case "d": batchTransfer(urls,nil,false,true)
+            case "r": NSWorkspace.shared.activateFileViewerSelecting(urls)
+            case "delete": batchTrash(urls)
+            default: break
+            };return
+        }
+        if focused, node?.index == nil {return}
+        guard let u=current,checkedMedia(u) else{return}
+        item.representedObject=u
+        switch key {
+        case "c": treeCopy(item)
+        case "d": treeDuplicate(item)
+        case "r": NSWorkspace.shared.activateFileViewerSelecting([u])
+        case "delete": trashMedia()
+        case "rename": renameSelected()
+        default: break
+        }
+    }
+    @objc func treeReveal(_ item:NSMenuItem){if let u=item.representedObject as? URL,treeSafeFolder(u){NSWorkspace.shared.activateFileViewerSelecting([u])}}
+    @objc func treeCopy(_ item:NSMenuItem){guard let u=item.representedObject as? URL,checkedMedia(u) else{return};let p=NSPasteboard.general;p.clearContents();p.writeObjects([u as NSURL])}
+    func treeSelect(_ item:NSMenuItem)->Bool {guard !conversionInProgress,let u=item.representedObject as? URL,checkedMedia(u),let i=paths.firstIndex(of:u) else{return false};selectIndex(i);show();return true}
+    @objc func treeEdit(_ item:NSMenuItem){
+        guard !conversionInProgress,let data=item.representedObject as? [String:Any],let u=data["url"] as? URL,let action=data["action"] as? String,checkedMedia(u),let i=paths.firstIndex(of:u) else{return}
+        selectIndex(i);show();perform(action)
+    }
+    @objc func treeRename(_ item:NSMenuItem){if treeSelect(item){renameSelected()}}
+    @objc func treeTrash(_ item:NSMenuItem){if treeSelect(item){trashMedia()}}
+    @objc func treeDuplicate(_ item:NSMenuItem){if let u=item.representedObject as? URL {treeTransfer(u,u.deletingLastPathComponent(),false,true)}}
+    @objc func treePaste(_ item:NSMenuItem){guard let folder=item.representedObject as? URL else{return};let urls=(NSPasteboard.general.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) ?? []).compactMap{$0 as? URL};batchTransfer(urls,folder,false,false)}
+    @objc func treeMove(_ item:NSMenuItem){guard let u=item.representedObject as? URL,checkedMedia(u) else{return};let p=NSOpenPanel();p.canChooseFiles=false;p.canChooseDirectories=true;p.allowsMultipleSelection=false;p.directoryURL=u.deletingLastPathComponent();guard p.runModal() == .OK,let folder=p.url else{return};treeTransfer(u,folder,true,false)}
+    func treeTransfer(_ from:URL,_ folder:URL,_ move:Bool,_ duplicate:Bool){
+        guard !conversionInProgress,checkedMedia(from),paths.contains(from),treeSafeFolder(folder) else{operationError(fsText("Nur Arbeitsdateien im aktuellen Fotojahr sind erlaubt.","Only working files in the current photo year are allowed."));return}
+        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return};defer{close(fd)}
+        guard checkedMedia(from),treeSafeFolder(folder) else{return}
+        let fm=FileManager.default;var dest=folder.appendingPathComponent(from.lastPathComponent)
+        if duplicate {let stem=from.deletingPathExtension().lastPathComponent;var n=1;repeat {let name=stem+" Kopie"+(n==1 ? "":" \(n)");dest=folder.appendingPathComponent(name).appendingPathExtension(from.pathExtension);n+=1} while fm.fileExists(atPath:dest.path)}
+        guard dest != from,!fm.fileExists(atPath:dest.path) else{operationError(fsText("Ziel existiert bereits. Nichts überschrieben.","Destination exists. Nothing overwritten."));return}
+        do {
+            if move {stopVideo();guard renamex_np(from.path,dest.path,UInt32(RENAME_EXCL))==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))};if let i=paths.firstIndex(of:from){paths[i]=dest};undo.removeAll();redo.removeAll()}
+            else {let staging=folder.appendingPathComponent(".fotosort-copy-"+UUID().uuidString);defer{try? fm.removeItem(at:staging)};try fm.copyItem(at:from,to:staging);guard renamex_np(staging.path,dest.path,UInt32(RENAME_EXCL))==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))};paths.append(dest)}
+            logSight((move ? "TREE MOVE ":"TREE COPY ")+from.path+" -> "+dest.path);generation+=1;cache.removeAll();pending.removeAll();treeSignature="";if let i=paths.firstIndex(of:dest){index=i};show()
+        }catch{operationError(fsText("Dateivorgang fehlgeschlagen: ","File operation failed: ")+error.localizedDescription)}
+    }
     func outlineView(_ outlineView:NSOutlineView,numberOfChildrenOfItem item:Any?)->Int {(item as? TreeNode)?.children.count ?? treeRoots.count}
     func outlineView(_ outlineView:NSOutlineView,child index:Int,ofItem item:Any?)->Any {((item as? TreeNode)?.children ?? treeRoots)[index]}
     func outlineView(_ outlineView:NSOutlineView,isItemExpandable item:Any)->Bool { !( (item as? TreeNode)?.children.isEmpty ?? true ) }
@@ -118,14 +322,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard isDayNode(n),let i=treeFiles.first(where:{mediaDay(paths[$0]).lastPathComponent == n.title}) else{return}
         selectIndex(i);show();tree.window?.makeFirstResponder(tree)
     }
-    func outlineViewSelectionDidChange(_ notification:Notification){guard !syncing,tree.selectedRow>=0,let n=tree.item(atRow:tree.selectedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()}}
+    func outlineViewSelectionDidChange(_ notification:Notification){guard !syncing,tree.selectedRowIndexes.count == 1,tree.selectedRow>=0,let n=tree.item(atRow:tree.selectedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()}}
     @objc func treeClick(_ sender:NSOutlineView) {
-        guard !syncing, sender.clickedRow >= 0, let n=sender.item(atRow:sender.clickedRow) as? TreeNode else{return}
+        guard !syncing, tree.selectedRowIndexes.count == 1, sender.clickedRow >= 0, let n=sender.item(atRow:sender.clickedRow) as? TreeNode else{return}
         if isDayNode(n) {selectDayNode(n);return}
         guard let i=n.index, treeFiles.contains(i) else{return}
         if index != i || !valid {selectIndex(i);show()};tree.window?.makeFirstResponder(tree)
     }
-    @objc func treeDoubleClick(_ sender:NSOutlineView){guard !syncing,sender.clickedRow>=0,let n=sender.item(atRow:sender.clickedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()};renameSelected()}
+    @objc func treeDoubleClick(_ sender:NSOutlineView){guard !syncing,sender.selectedRowIndexes.count == 1,sender.clickedRow>=0,let n=sender.item(atRow:sender.clickedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()};renameSelected()}
     @objc func toggleSidebar(){setTreeDisplay((treeDisplay+1)%3)}
     func setTreeDisplay(_ mode:Int){
         treeDisplay=mode
@@ -166,6 +370,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     red.children.append(n)
                 } else {day.children.append(n)}
             }
+            if let root=dayURL,safeYear(root),let folders=try? FileManager.default.contentsOfDirectory(at:root,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey],options:[.skipsHiddenFiles]) {
+                for folder in folders where validDayName(folder.lastPathComponent) && treeSafeFolder(folder) && days[folder.lastPathComponent]==nil {
+                    if (try? FileManager.default.contentsOfDirectory(atPath:folder.path).isEmpty)==true {let n=TreeNode(folder.lastPathComponent);days[n.title]=n;year.children.append(n)}
+                }
+                year.children.sort{$0.title<$1.title}
+            }
             tree.reloadData();tree.expandItem(year)
             if treeMode==2 {for day in year.children where opened.contains(day.title) {tree.expandItem(day);if openedRed.contains(day.title),let red=reds[day.title] {tree.expandItem(red)}}}
             logSight("TREE refresh: \(active.count) Dateien, \(days.count) Tage")
@@ -183,14 +393,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
         }
         let row=tree.row(forItem:n)
-        if row>=0 {tree.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);tree.scrollRowToVisible(row)}
+        if row>=0 && !(tree.selectedRowIndexes.count > 1 && tree.selectedRowIndexes.contains(row)) {tree.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);tree.scrollRowToVisible(row)}
         if let root=dayURL {UserDefaults.standard.set(paths[index].path,forKey:"lastFile:"+root.path)}
     }
 
     var paths: [URL]
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1000,height:700), styleMask:[.titled,.closable,.resizable,.miniaturizable], backing:.buffered,defer:false)
     let picture = PreviewView()
-    let video = AVPlayerView()
+    let video = ContextVideoView()
     var isVideo: Bool { paths.indices.contains(index) && ["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains(paths[index].pathExtension.lowercased()) }
     let controls = NSStackView()
     let pdfBar = NSStackView()
@@ -250,17 +460,31 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var buttons: [String:NSButton] = [:]
     let commands: [(String,String,String)] = [
       ("manageThemes","",fsText("Sonderverzeichnisse verwalten","Manage theme folders")),
-      ("horizontal","",fsText("Horizontal spiegeln · ⌃⇧← / →","Flip horizontally · ⌃⇧← / →")),
-("vertical","",fsText("Vertikal spiegeln · ⌃⇧↑ / ↓","Flip vertically · ⌃⇧↑ / ↓")),
-("redeye","",fsText("Rote-Augen-Korrektur · ⌃E","Red-eye correction · ⌃E")),
-("perspective","",fsText("Perspektivkorrektur · ⌃P","Perspective correction · ⌃P")),
-("horizon","",fsText("Horizontkorrektur · ⌃H","Horizon correction · ⌃H")),
-("date","",fsText("Aufnahmedatum korrigieren · ⌃D","Correct capture date · ⌃D")),
-("qualityCheck","",fsText("Druckqualität prüfen · ⌃Q","Check print quality · ⌃Q")),
-("frame","",fsText("Videostandbild · ⌃V","Capture video frame · ⌃V")),
-      ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","−10",fsText("Vorheriger Tag · Ctrl↑", "Previous day · Ctrl↑")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","+10",fsText("Nächster Tag · Ctrl↓", "Next day · Ctrl↓")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","🔴",fsText("Status wechseln und weiter · Leertaste", "Toggle status and advance · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","L",fsText("Papierkorb · L", "Trash · L")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
+      ("horizontal","",fsText("Horizontal spiegeln · X","Flip horizontally · X")),
+("vertical","",fsText("Vertikal spiegeln · Y","Flip vertically · Y")),
+("redeye","",fsText("Rote-Augen-Korrektur · E","Red-eye correction · E")),
+("perspective","",fsText("Perspektivkorrektur · P","Perspective correction · P")),
+("color","",fsText("Farbkorrektur · C","Color correction · C")),
+("filter","",fsText("Bildfilter · B","Image filters · B")),
+("sharpen","",fsText("Bild schärfen · S","Sharpen image · S")),
+("horizon","",fsText("Horizontkorrektur · H","Horizon correction · H")),
+("date","",fsText("Aufnahmedatum korrigieren · A","Correct capture date · A")),
+("qualityCheck","",fsText("Druckqualität prüfen · Q","Check print quality · Q")),
+("frame","",fsText("Videostandbild · V","Capture video frame · V")),
+      ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","−10",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","+10",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","🔴",fsText("Status wechseln und weiter · Leertaste", "Toggle status and advance · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","L",fsText("Papierkorb · L", "Trash · L")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
       ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Behaltene · F2", "Kept · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
-      ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · P", "Play/pause video · P")),("full","⛶",fsText("Vollbild · Ctrl⌘F", "Full screen · Ctrl⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
+      ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
+
+    // Stable bindings independent of translated labels.
+    static let plainBindings: [(String,String)] = [
+        ("r","rotate"),("u","convert"),("l","trash"),("t","play"),("f","full"),
+        ("e","redeye"),("p","perspective"),("h","horizon"),("s","sharpen"),("c","color"),
+        ("b","filter"),("a","date"),("q","qualityCheck"),("v","frame"),("x","horizontal"),("y","vertical"),
+        ("+","plus"),("=","plus"),("-","minus"),("0","fit"),("1","q1"),("2","q2"),("3","q3"),
+        ("?","help"),("i","toggle"),("m","metadata"),("d","tree")]
+    static let plainShortcuts = Dictionary(uniqueKeysWithValues: plainBindings)
+    static let finderBindings = ["c":"c","v":"v","d":"d","r":"r"]
+    static let panBindings: [UInt16:String] = [123:"left",124:"right",126:"up",125:"down"]
 
     let helpSide=NSTabView()
     var helpWidth:NSLayoutConstraint?
@@ -272,7 +496,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var helpSeparateEdit:NSTextView?
     func helpTabs(_ tabs:NSTabView)->(NSTextView,NSTextView) {
         let a=NSScrollView(),b=NSScrollView();let ta=helpDocument(a),tb=helpDocument(b)
-        for (label,view) in [(fsText("Grundfunktionen","Basics"),a),(fsText("Bearbeitungsfunktionen","Editing"),b)] {let item=NSTabViewItem(identifier:label);item.label=label;item.view=view;tabs.addTabViewItem(item)}
+        for (label,view) in [(fsText("Grundfunktionen","Basics"),a),(fsText("Bearbeitung","Editing"),b)] {let item=NSTabViewItem(identifier:label);item.label=label;item.view=view;tabs.addTabViewItem(item)}
         return (ta,tb)
     }
     func helpDocument(_ scroll:NSScrollView)->NSTextView {
@@ -291,26 +515,28 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func heading(_ s:String){if result.length>0 {gap()};result.append(NSAttributedString(string:s+"\n",attributes:[.font:NSFont.boldSystemFont(ofSize:13),.foregroundColor:NSColor.systemBlue]))}
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"\t",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]))}
         func note(_ text:String){gap();result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
-        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");line(parts.count>1 ? parts[1] : "Symbol",parts[0])}}}
+        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();line(key == "full" ? "F / ⌃⌘F" : (binding ?? (parts.count>1 ? parts[1] : "Symbol")),parts[0])}}}
         for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
             heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
         }
-        heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line(k.uppercased(),themeKeys[k] ?? "")};line("Backspace",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
-        heading(fsText("Videowiedergabe","Video playback"));line("P",fsText("Start / Pause","Play / pause"))
+        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("Papierkorb (mit Rückfrage)","Trash (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
+        heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
+        heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
         helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
         result.mutableString.setString("")
         heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
         heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
-        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung (⌃O): geplant für 1.3.0.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal (⌃O) planned for 1.3.0."))
+        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung (O): geplant für 1.3.0.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal (O) planned for 1.3.0."))
         helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
     }
     func setHelpDisplay(_ value:Int){
         helpDisplay=value;UserDefaults.standard.set(value,forKey:"helpDisplay")
-        helpSide.isHidden=value != 1;helpWidth?.constant=value == 1 ? 280 : 0
+        helpSide.isHidden=value != 1;helpWidth?.constant=value == 1 ? 300 : 0
         if value == 2 {
-            if helpPanel == nil {let p=NSPanel(contentRect:NSRect(x:0,y:0,width:280,height:500),styleMask:[.titled,.closable,.utilityWindow],backing:.buffered,defer:false);p.title=fsText("FotoSort – Hilfe", "FotoSort – Help");p.isReleasedWhenClosed=false;p.delegate=self;p.hidesOnDeactivate=true;let s=NSTabView(frame:p.contentView!.bounds);s.autoresizingMask=[.width,.height];(helpSeparateText,helpSeparateEdit)=helpTabs(s);p.contentView?.addSubview(s);helpPanel=p}
+            if helpPanel == nil {let p=NSPanel(contentRect:NSRect(x:0,y:0,width:300,height:500),styleMask:[.titled,.closable,.utilityWindow],backing:.buffered,defer:false);p.title=fsText("FotoSort – Hilfe", "FotoSort – Help");p.isReleasedWhenClosed=false;p.delegate=self;p.hidesOnDeactivate=true;let s=NSTabView(frame:p.contentView!.bounds);s.autoresizingMask=[.width,.height];(helpSeparateText,helpSeparateEdit)=helpTabs(s);p.contentView?.addSubview(s);helpPanel=p}
             synchronizeWindows(from:window);helpPanel?.orderFront(nil)
         } else {helpPanel?.orderOut(nil)}
+        synchronizeWindows(from:window)
         refreshHelp()
     }
     var metadataPanel:NSPanel?
@@ -325,7 +551,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         do {try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700]);let u=dir.appendingPathComponent("Sichtung.log");let fd=open(u.path,O_WRONLY|O_APPEND|O_CREAT|O_NOFOLLOW,0o600);guard fd>=0 else{return};let h=FileHandle(fileDescriptor:fd,closeOnDealloc:true);defer{try? h.close()};try h.write(contentsOf:Data((ISO8601DateFormatter().string(from:Date())+" "+text.replacingOccurrences(of:"\n",with:" | ")+"\n").utf8))}catch{NSLog("Sichtung.log nicht verfügbar")}
     }
 
-    func operationError(_ message:String) {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;a.runModal()}
+    func operationError(_ message:String) {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;fsReadableAlert(a)}
     func checkedMedia(_ u:URL)->Bool {
         guard let year=dayURL,let target=manifestURL("target"),let source=manifestURL("source") else{return false}
         let day=mediaDay(u);let parent=u.deletingLastPathComponent()
@@ -376,9 +602,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             try toggleImageMirror(u,horizontal);generation+=1;cache.removeAll();pending.removeAll();return true
         } catch {operationError(error.localizedDescription);return false}
     }
+    func batchTrash(_ urls:[URL]) {
+        guard !conversionInProgress,!urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else{return}
+        let a=NSAlert();a.messageText=fsText("Ausgewählte Arbeitsdateien in den Papierkorb?","Move selected working files to Trash?");a.informativeText="\(urls.count)";a.addButton(withTitle:fsText("Abbrechen","Cancel"));a.addButton(withTitle:fsText("Papierkorb","Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
+        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return};defer{close(fd)}
+        stopVideo();var failures=0
+        for u in urls {guard checkedMedia(u) else{failures+=1;continue};do {try FileManager.default.trashItem(at:u,resultingItemURL:nil);paths.removeAll{$0==u};logSight("TRASH "+u.path)}catch{failures+=1;logSight("TRASH ERROR "+error.localizedDescription)}}
+        undo.removeAll();redo.removeAll();generation+=1;cache.removeAll();pending.removeAll();treeSignature="";index=paths.isEmpty ? -1 : min(max(0,index),paths.count-1);show()
+        if failures>0 {operationError(fsText("Nicht alle Dateien verschoben: ","Some files were not moved: ")+String(failures))}
+    }
     func trashMedia() {
         guard valid else{return};let u=paths[index];guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
-        let a=NSAlert();a.messageText=fsText("Datei in den Papierkorb verschieben?", "Move file to Trash?");a.informativeText=u.path+"\nNur die Zieldatei wird entfernt. Kein endgültiges Löschen. Die Sichtungs-Undo-Historie wird zurückgesetzt.";a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("In Papierkorb verschieben", "Move to Trash"));guard a.runModal() == .alertSecondButtonReturn else{return}
+        let a=NSAlert();a.messageText=fsText("Datei in den Papierkorb verschieben?", "Move file to Trash?");a.informativeText=u.path+"\nNur die Zieldatei wird entfernt. Kein endgültiges Löschen. Die Sichtungs-Undo-Historie wird zurückgesetzt.";a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("In Papierkorb verschieben", "Move to Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return};defer{close(fd)}
         guard checkedMedia(u) else{operationError(fsText("Datei nicht mehr sicher erreichbar", "File no longer safely accessible"));return}
         let next=nextBeforeMove(visible,index).map{paths[$0]};let previous=visible.firstIndex(of:index).flatMap{$0>0 ? paths[visible[$0-1]]:nil}
@@ -395,11 +630,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let box=NSStackView();box.orientation = .vertical;box.alignment = .leading;box.spacing=8
         let wf=NSTextField(string:"15"),hf=NSTextField(string:String(format:"%.2f",15*height/width))
         for (label,field) in [(fsText("Breite (cm)","Width (cm)"),wf),(fsText("Höhe (cm)","Height (cm)"),hf)] {let row=NSStackView(views:[NSTextField(labelWithString:label),field]);field.widthAnchor.constraint(equalToConstant:90).isActive=true;box.addArrangedSubview(row)}
-        box.frame=NSRect(x:0,y:0,width:300,height:80);dialog.accessoryView=box;dialog.addButton(withTitle:fsText("Berechnen", "Calculate"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard dialog.runModal() == .alertFirstButtonReturn else{return}
+        box.frame=NSRect(x:0,y:0,width:300,height:80);dialog.accessoryView=box;dialog.addButton(withTitle:fsText("Berechnen", "Calculate"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return}
         guard let a=Double(wf.stringValue.replacingOccurrences(of:",",with:".")),let b=Double(hf.stringValue.replacingOccurrences(of:",",with:".")),a.isFinite,b.isFinite,a>0,b>0 else{operationError(fsText("Ungültige Bildgröße", "Invalid image size"));return}
         let ppi=printResolution(width,height,a,b);guard ppi.isFinite else{return}
         let rating=ppi>=300 ? fsText("Sehr gut", "Very good"):(ppi>=200 ? fsText("Gut", "Good"):(ppi>=150 ? fsText("Eingeschränkt", "Limited"):fsText("Niedrig", "Low")))
-        let result=NSAlert();result.messageText=rating+" · "+String(format:"%.0f ppi",ppi);result.informativeText=fsText("Bei 300 ppi: ","At 300 ppi: ")+String(format:"%.1f × %.1f cm",width*2.54/300,height*2.54/300)+"\n"+fsText("Richtwerte: 300 / 200 / 150 ppi. Beschnitt, Druckverfahren und Bildschärfe können das Ergebnis beeinflussen.", "Guidelines: 300 / 200 / 150 ppi. Cropping, printing process and image sharpness may affect results.");result.runModal()
+        let result=NSAlert();result.messageText=rating+" · "+String(format:"%.0f ppi",ppi);result.informativeText=fsText("Bei 300 ppi: ","At 300 ppi: ")+String(format:"%.1f × %.1f cm",width*2.54/300,height*2.54/300)+"\n"+fsText("Richtwerte: 300 / 200 / 150 ppi. Beschnitt, Druckverfahren und Bildschärfe können das Ergebnis beeinflussen.", "Guidelines: 300 / 200 / 150 ppi. Cropping, printing process and image sharpness may affect results.");fsReadableAlert(result)
+    }
+    func captureDate(_ u:URL) -> Double? {
+            let dialog=NSAlert();dialog.messageText=fsText("Aufnahmedatum der neuen Kopie", "Capture date of new copy")
+            dialog.informativeText=fsText("Das Original bleibt unverändert. Datum und Uhrzeit in lokaler Zeit eingeben.", "The original stays unchanged. Enter local date and time.")
+            let picker=NSDatePicker(frame:NSRect(x:0,y:0,width:300,height:30));picker.datePickerElements=[.yearMonthDay,.hourMinuteSecond];picker.dateValue=Date()
+            if let source=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],let exif=props[kCGImagePropertyExifDictionary] as? [CFString:Any],let value=exif[kCGImagePropertyExifDateTimeOriginal] as? String {let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX");formatter.dateFormat="yyyy:MM:dd HH:mm:ss";if let date=formatter.date(from:value){picker.dateValue=date}}
+            dialog.accessoryView=picker;dialog.addButton(withTitle:fsText("Vorschau", "Preview"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"))
+        guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return nil}
+        return picker.dateValue.timeIntervalSince1970
     }
     func editMedia(_ requested:String? = nil) {
         guard valid,!conversionInProgress else{return}
@@ -408,29 +652,25 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let time=video.player?.currentTime().seconds ?? 0
         var seconds=time.isFinite ? max(0,time):0
         video.player?.pause();playing=false
-        let modes = movie ? ["frame"] : ["horizontal","vertical","date","quality","redeye","perspective","horizon"]
+        let modes = movie ? ["frame"] : ["horizontal","vertical","date","quality","redeye","perspective","horizon","sharpen","color","filter"]
         let mode:String
         if let requested=requested {guard modes.contains(requested) else{return};mode=requested}
         else {
             let choose=NSAlert();choose.messageText=fsText("Medium bearbeiten","Edit media")
-            let options = movie ? [fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon")]
+            let options = movie ? [fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Farbkorrektur","Color correction"),fsText("Bildfilter","Image filters")]
             let picker=NSPopUpButton(frame:NSRect(x:0,y:0,width:320,height:32),pullsDown:false);picker.addItems(withTitles:options);choose.accessoryView=picker
-            choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard choose.runModal() == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
+            choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(choose) == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
         }
         if mode=="horizontal" || mode=="vertical" {
             let h=mode=="horizontal"
             if mirrorMedia(index,h) {undo.append(.mirror(index,h));redo.removeAll();show()};return
         }
         if mode=="quality" {printQuality(u);return}
-        let correctionMode=["redeye","perspective","horizon"].contains(mode)
-        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon"):nil
+        let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
+        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter"):nil
         if correctionMode && correction==nil{return}
         if mode=="date" {
-            let dialog=NSAlert();dialog.messageText=fsText("Aufnahmedatum der neuen Kopie", "Capture date of new copy")
-            dialog.informativeText=fsText("Das Original bleibt unverändert. Datum und Uhrzeit in lokaler Zeit eingeben.", "The original stays unchanged. Enter local date and time.")
-            let picker=NSDatePicker(frame:NSRect(x:0,y:0,width:300,height:30));picker.datePickerElements=[.yearMonthDay,.hourMinuteSecond];picker.dateValue=Date()
-            if let source=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],let exif=props[kCGImagePropertyExifDictionary] as? [CFString:Any],let value=exif[kCGImagePropertyExifDateTimeOriginal] as? String {let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX");formatter.dateFormat="yyyy:MM:dd HH:mm:ss";if let date=formatter.date(from:value){picker.dateValue=date}}
-            dialog.accessoryView=picker;dialog.addButton(withTitle:fsText("Vorschau", "Preview"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard dialog.runModal() == .alertFirstButtonReturn else{return};seconds=picker.dateValue.timeIntervalSince1970
+            guard let chosen = captureDate(u) else{return};seconds=chosen
         }
         let editSeconds=seconds
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return}
@@ -449,7 +689,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 guard let image=NSImage(contentsOf:tmp) else{return}
                 let preview=NSAlert();preview.messageText=fsText("Bearbeitung prüfen", "Review edit");preview.informativeText=fsText("Als neue PNG-Datei im Arbeitsordner speichern?", "Save as a new PNG file in the working folder?")
                 let view=NSImageView(frame:NSRect(x:0,y:0,width:440,height:300));view.image=image;view.imageScaling = .scaleProportionallyUpOrDown;preview.accessoryView=view
-                preview.addButton(withTitle:fsText("Kopie speichern", "Save copy"));preview.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard preview.runModal() == .alertFirstButtonReturn,self.checkedMedia(u) else{return}
+                preview.addButton(withTitle:fsText("Kopie speichern", "Save copy"));preview.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(preview) == .alertFirstButtonReturn,self.checkedMedia(u) else{return}
                 let dest=parent.appendingPathComponent(tmp.lastPathComponent)
                 do{let attrs=try fm.attributesOfItem(atPath:u.path);var dates=[FileAttributeKey:Any]();dates[.creationDate]=attrs[.creationDate];dates[.modificationDate]=attrs[.modificationDate];try fm.setAttributes(dates,ofItemAtPath:tmp.path)}catch{self.operationError(error.localizedDescription);return}
                 var existing = stat()
@@ -459,7 +699,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     confirm.messageText=fsText("Vorhandene Korrekturkopie ersetzen?", "Replace existing edited copy?")
                     confirm.informativeText=dest.lastPathComponent+"\n"+fsText("Das Original bleibt unverändert. Die bisherige Kopie wird ersetzt.", "The original stays unchanged. The previous copy will be replaced.")
                     confirm.addButton(withTitle:fsText("Abbrechen", "Cancel"));confirm.addButton(withTitle:fsText("Überschreiben", "Replace"))
-                    guard confirm.runModal() == .alertSecondButtonReturn else{return}
+                    guard fsReadableAlert(confirm) == .alertSecondButtonReturn else{return}
                     guard self.checkedMedia(u),self.checkedMedia(dest),safeCorrectionTarget(u,dest,existing),rename(tmp.path,dest.path)==0 else {self.operationError(fsText("Korrekturziel geändert oder Speichern fehlgeschlagen.", "Destination changed or saving failed."));return}
                 } else {
                     guard errno==ENOENT,renamex_np(tmp.path,dest.path,UInt32(RENAME_EXCL))==0 else{self.operationError(fsText("Speichern fehlgeschlagen. Nichts überschrieben.", "Saving failed. Nothing overwritten."));return}
@@ -490,7 +730,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 panel.addSubview(label);panel.addSubview(control)
             }
             dialog.informativeText=fsText("Wählen Sie Seiten, Bildformat und Auflösung. Das Original bleibt unverändert.", "Choose pages, image format and resolution. The original remains unchanged.")
-            dialog.accessoryView=panel;dialog.addButton(withTitle:fsText("Exportieren", "Export"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard dialog.runModal() == .alertFirstButtonReturn else{return}
+            dialog.accessoryView=panel;dialog.addButton(withTitle:fsText("Exportieren", "Export"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return}
             guard pages.indexOfSelectedItem>=0, formats.indexOfSelectedItem>=0, (0..<3).contains(resolutions.indexOfSelectedItem) else{return}
             selectedKind=formats.indexOfSelectedItem==0 ? "png":"jpg";selectedPage=pages.indexOfSelectedItem==0 ? nil:pages.indexOfSelectedItem-1;selectedDPI=[150,300,600][resolutions.indexOfSelectedItem]
         }
@@ -523,7 +763,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let year=dayURL else{return false};let day=mediaDay(from);guard day.deletingLastPathComponent().path==year.path else{return false}
         guard let test=manifestURL("target"),let source=manifestURL("source") else{return false}
         let canonical=day.resolvingSymlinksInPath();let red=day.appendingPathComponent("aussortiert")
-        func fail(_ message:String)->Bool {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;a.runModal();return false}
+        func fail(_ message:String)->Bool {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;fsReadableAlert(a);return false}
         guard safeSightRoot(day,test,source),canonical.path==day.path,from.resolvingSymlinksInPath().path==from.path, [day.path,red.path].contains(from.deletingLastPathComponent().path) else{return fail("Unsicherer Zielpfad oder Überschneidung mit der Quelle.")}
         let fd=open(test.appendingPathComponent(".fotosort-import.lock").path,O_CREAT|O_RDWR|O_NOFOLLOW,0o600);guard fd>=0 else{return fail(fsText("Sperre nicht verfügbar", "Lock unavailable"))};defer{close(fd)};guard flock(fd,LOCK_EX|LOCK_NB)==0 else{return fail(fsText("Import oder Sichtung aktiv", "Import or review active"))}
         do {
@@ -543,10 +783,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func toggleMetadata(){setMetadataDisplay((metadataDisplay+1)%3)}
     func setMetadataDisplay(_ mode:Int){
         metadataDisplay = mode
-        metadataSide.isHidden=metadataDisplay != 1;metadataWidth?.constant=metadataDisplay == 1 ? 260 : 0
+        metadataSide.isHidden=metadataDisplay != 1;metadataWidth?.constant=metadataDisplay == 1 ? 300 : 0
         if metadataDisplay != 2 {metadataPanel?.orderOut(nil)}
         if metadataDisplay == 2 {
-        if metadataPanel==nil {let p=NSPanel(contentRect:NSRect(x:0,y:0,width:580,height:500),styleMask:[.titled,.closable,.resizable,.utilityWindow],backing:.buffered,defer:false);p.title=fsText("Metadaten", "Metadata");p.isReleasedWhenClosed=false;p.delegate=self;let scroll=NSScrollView(frame:p.contentView!.bounds);scroll.autoresizingMask=[.width,.height];scroll.hasVerticalScroller=true;let t=NSTextView(frame:scroll.bounds);t.isEditable=false;t.autoresizingMask=[.width];scroll.documentView=t;p.contentView?.addSubview(scroll);scroll.frame=NSRect(x:0,y:0,width:580,height:460);let modes=NSSegmentedControl(labels:[fsText("Übersicht", "Overview"),fsText("Alle Metadaten","All metadata")],trackingMode:.selectOne,target:self,action:#selector(metadataMode(_:)));modes.frame=NSRect(x:12,y:466,width:300,height:26);modes.autoresizingMask=[.minYMargin];modes.selectedSegment=metadataAll ? 1 : 0;metadataPanelModes=modes;p.contentView?.addSubview(modes);metadataPanel=p;metadataText=t;p.center();p.setFrameAutosaveName("FotoSortMetadata");p.setFrameUsingName("FotoSortMetadata")}
+        if metadataPanel==nil {let p=NSPanel(contentRect:NSRect(x:0,y:0,width:300,height:500),styleMask:[.titled,.closable,.resizable,.utilityWindow],backing:.buffered,defer:false);p.title=fsText("Metadaten", "Metadata");p.isReleasedWhenClosed=false;p.delegate=self;let scroll=NSScrollView(frame:p.contentView!.bounds);scroll.autoresizingMask=[.width,.height];scroll.hasVerticalScroller=true;let t=NSTextView(frame:scroll.bounds);t.isEditable=false;t.autoresizingMask=[.width];scroll.documentView=t;p.contentView?.addSubview(scroll);scroll.frame=NSRect(x:0,y:0,width:300,height:460);let modes=NSSegmentedControl(labels:[fsText("Übersicht", "Overview"),fsText("Alle Metadaten","All metadata")],trackingMode:.selectOne,target:self,action:#selector(metadataMode(_:)));modes.frame=NSRect(x:12,y:466,width:276,height:26);modes.autoresizingMask=[.minYMargin];modes.selectedSegment=metadataAll ? 1 : 0;metadataPanelModes=modes;p.contentView?.addSubview(modes);metadataPanel=p;metadataText=t;p.center();p.setFrameAutosaveName("FotoSortMetadata");p.setFrameUsingName("FotoSortMetadata")}
             metadataPanel?.orderFront(nil)
         }
         synchronizeWindows(from:window)
@@ -650,7 +890,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard valid else{return};let i=index,from=paths[i];guard checkedMedia(from) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
         let a=NSAlert();a.messageText=fsText("Datei umbenennen", "Rename file");a.informativeText=fsText("Die Dateiendung bleibt erhalten.", "The file extension is preserved.");a.addButton(withTitle:fsText("Umbenennen", "Rename"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"))
         let field=NSTextField(string:from.deletingPathExtension().lastPathComponent);field.frame=NSRect(x:0,y:0,width:340,height:24);a.accessoryView=field;a.window.initialFirstResponder=field
-        guard a.runModal() == .alertFirstButtonReturn else{return};let name=field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard fsReadableAlert(a) == .alertFirstButtonReturn else{return};let name=field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !name.isEmpty,!name.hasPrefix("."),!name.contains("/"),!name.contains(":"),!name.unicodeScalars.contains(where:{$0.value<32}) else{operationError(fsText("Ungültiger Dateiname", "Invalid filename"));return}
         let dest=from.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(from.pathExtension);guard dest != from else{return}
         if renameFile(i,dest){undo.append(.name(i,from,dest));redo.removeAll();index=i;show()}
@@ -692,7 +932,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let a=NSAlert();a.messageText=fsText("Ursprünglichen Aufnahmetag bestätigen", "Confirm original capture date");a.informativeText=u.lastPathComponent+" – MM-TT, Andere-Jahre oder Datum_unbekannt";a.addButton(withTitle:fsText("Bestätigen", "Confirm"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"))
         let field=NSTextField(string:"");field.frame=NSRect(x:0,y:0,width:300,height:24);a.accessoryView=field
         if let src=CGImageSourceCreateWithURL(u as CFURL,nil),let p=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [String:Any],let ex=p[kCGImagePropertyExifDictionary as String] as? [String:Any],let raw=ex[kCGImagePropertyExifDateTimeOriginal as String] as? String,raw.hasPrefix(year.lastPathComponent+":"),raw.count>=10 {field.stringValue=String(raw.dropFirst(5).prefix(5)).replacingOccurrences(of:":",with:"-")}
-        guard a.runModal() == .alertFirstButtonReturn,valid(field.stringValue) else{return nil};return year.appendingPathComponent(field.stringValue)
+        guard fsReadableAlert(a) == .alertFirstButtonReturn,valid(field.stringValue) else{return nil};return year.appendingPathComponent(field.stringValue)
     }
     func backTheme() {
         guard isThemeSelection,let year=dayURL else{return};let i=index,from=paths[i]
@@ -705,7 +945,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let original=themeKeys
         var rows=original.keys.sorted().map{($0,original[$0]!,$0)}
         while true {
-            let a=NSAlert();a.messageText=fsText("Sonderverzeichnisse verwalten", "Manage theme folders");a.informativeText=fsText("Änderungen gelten für die Tasten global, für Dateien nur im geöffneten Jahr. Leere Zeilen werden ignoriert.", "Key changes apply globally; file changes apply only to the open year. Empty lines are ignored.")
+            let a=NSAlert();a.messageText=fsText("Sonderverzeichnisse verwalten", "Manage theme folders");a.informativeText=fsText("Alle Kürzel gelten mit der Optionstaste (⌥). Nur den Buchstaben eingeben. Änderungen gelten global, Dateiänderungen nur im geöffneten Jahr. Leere Zeilen werden ignoriert.", "All shortcuts use Option (⌥). Enter only the letter. Key changes apply globally; file changes apply only to the open year. Empty lines are ignored.")
             a.addButton(withTitle:fsText("Übernehmen", "Apply"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("Zeile hinzufügen","Add row"))
             let height=CGFloat(min(rows.count+1,12)*30+30)
             let scroll=NSScrollView(frame:NSRect(x:0,y:0,width:470,height:height));scroll.hasVerticalScroller=true
@@ -714,11 +954,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             for (i,row) in rows.enumerated() {
                 let y=CGFloat(rows.count-i-1)*30
                 let k=NSTextField(string:row.0.uppercased()),n=NSTextField(string:row.1),del=NSButton(checkboxWithTitle:fsText("Entfernen","Remove"),target:nil,action:nil)
-                k.frame=NSRect(x:0,y:y,width:50,height:24);n.frame=NSRect(x:60,y:y,width:265,height:24);del.frame=NSRect(x:330,y:y,width:115,height:24)
+                let prefix=NSTextField(labelWithString:"⌥");prefix.frame=NSRect(x:0,y:y,width:20,height:24);box.addSubview(prefix);k.frame=NSRect(x:22,y:y,width:28,height:24);n.frame=NSRect(x:60,y:y,width:265,height:24);del.frame=NSRect(x:330,y:y,width:115,height:24)
                 box.addSubview(k);box.addSubview(n);box.addSubview(del);fields.append((k,n,del))
             }
-            for (title,x,w) in [(fsText("Taste", "Key"),0,50),(fsText("Verzeichnisname", "Folder name"),60,265),(fsText("Löschen", "Delete"),330,115)] {let l=NSTextField(labelWithString:title);l.frame=NSRect(x:CGFloat(x),y:CGFloat(rows.count*30),width:CGFloat(w),height:24);box.addSubview(l)}
-            a.accessoryView=scroll;let response=a.runModal();if response == .alertSecondButtonReturn{return}
+            for (title,x,w) in [(fsText("⌥ +", "⌥ +"),0,50),(fsText("Verzeichnisname", "Folder name"),60,265),(fsText("Löschen", "Delete"),330,115)] {let l=NSTextField(labelWithString:title);l.frame=NSRect(x:CGFloat(x),y:CGFloat(rows.count*30),width:CGFloat(w),height:24);box.addSubview(l)}
+            a.accessoryView=scroll;let response=fsReadableAlert(a);if response == .alertSecondButtonReturn{return}
             rows=fields.enumerated().compactMap {i,f in f.2.state == .on ? nil:(f.0.stringValue.lowercased(),f.1.stringValue,rows[i].2)}
             if response == .alertThirdButtonReturn {rows.append(("","",""));continue}
             rows=rows.filter{!$0.0.isEmpty || !$0.1.isEmpty}
@@ -744,7 +984,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             for row in rows where row.2.isEmpty {if fm.fileExists(atPath:year.appendingPathComponent(row.1).path){failed=true}}
             if failed {operationError("Änderungen nicht möglich: Ziel existiert, Aufnahmetag fehlt oder Verzeichnis enthält unbekannte Dateien. Keine Änderung durchgeführt.");return}
-            let confirm=NSAlert();confirm.messageText=fsText("Sonderverzeichnisse übernehmen?", "Apply theme folders?");confirm.informativeText="\(moves.count) Datei-/Ordnerbewegungen im aktuellen Jahr. Bisherige Undo-Historie wird geleert.";confirm.addButton(withTitle:fsText("Übernehmen", "Apply"));confirm.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard confirm.runModal() == .alertFirstButtonReturn else{return}
+            let confirm=NSAlert();confirm.messageText=fsText("Sonderverzeichnisse übernehmen?", "Apply theme folders?");confirm.informativeText="\(moves.count) Datei-/Ordnerbewegungen im aktuellen Jahr. Bisherige Undo-Historie wird geleert.";confirm.addButton(withTitle:fsText("Übernehmen", "Apply"));confirm.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(confirm) == .alertFirstButtonReturn else{return}
             let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return};defer{close(fd)}
             stopVideo();var done=[(URL,URL)]()
             for (from,to) in moves {if renamex_np(from.path,to.path,UInt32(RENAME_EXCL)) != 0 {failed=true;break};done.append((from,to));logSight("THEME CONFIG \(from.path) -> \(to.path)")}
@@ -788,6 +1028,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "vertical": if !repeatKey && editingAvailable(c) {editMedia("vertical")}
         case "redeye": if !repeatKey && editingAvailable(c) {editMedia("redeye")}
         case "perspective": if !repeatKey && editingAvailable(c) {editMedia("perspective")}
+        case "filter": if !repeatKey && editingAvailable(c) {editMedia("filter")}
+        case "color": if !repeatKey && editingAvailable(c) {editMedia("color")}
+        case "sharpen": if !repeatKey && editingAvailable(c) {editMedia("sharpen")}
         case "horizon": if !repeatKey && editingAvailable(c) {editMedia("horizon")}
         case "date": if !repeatKey && editingAvailable(c) {editMedia("date")}
         case "qualityCheck": if !repeatKey && editingAvailable(c) {editMedia("quality")}
@@ -800,7 +1043,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "minus": zoomOut(); case "plus": zoomIn(); case "fit": resetZoom(); case "actual": picture.actualSize()
         case "left": picture.shift(40,0); case "right": picture.shift(-40,0); case "up": picture.shift(0,-40); case "down": picture.shift(0,40)
         case "q1","q2","q3": quality = c == "q1" ? 512 : (c == "q2" ? 1600 : 2560); generation += 1; cache.removeAll(); pending.removeAll(); show()
-        case "play": if valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player == nil { startVideo() } else { video.player?.play(); playing=true } } }
+        case "play": if !repeatKey && valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player == nil { startVideo() } else { video.player?.play(); playing=true } } }
         case "full": if !repeatKey { window.toggleFullScreen(nil) }
         case "toggle": if repeatKey { break }; cycleTools()
         case "tree": if !repeatKey {toggleSidebar()}
@@ -813,7 +1056,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func cycleTools(){storeLayout();if hidden {hidden=false;separate=true} else if separate {separate=false} else {hidden=true};loadLayout();rebuildGroups();layoutTools();save()}
     func editingAvailable(_ key:String)->Bool {guard valid,!conversionInProgress else{return false};let ext=paths[index].pathExtension.lowercased();return key=="frame" ? videoRotationExtensions.contains(ext) : imageRotationExtensions.contains(ext)}
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
     func layoutTools() {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
@@ -870,13 +1113,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     let groups: [(String,[String])] = [
         ("Navigation",["first","back10","back","next","forward10","last"]),
         ("Dateioperationen",["switchState","convert","trash","undo","redo"]),
-        ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","date","qualityCheck","frame"]),
+        ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","date","qualityCheck","frame"]),
         ("Anzeigen",["all","keep","red"]),
         ("Zoom",["minus","fit","plus","actual"]),
         ("Vorschauqualität",["q1","q2","q3"]),
         ("Fenster und Hilfe",["detach","toggle","full","metadata","manageThemes","help"])]
-    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
-    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
+    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
+    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"color":fsText("Farbkorrektur","Color correction"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
     func makeGroup(_ title:String,_ keys:[String]) -> NSView {
         let box=GroupBox(); box.groupName=title; box.titlePosition = .noTitle; box.boxType = .custom
         box.borderWidth=1.5; box.cornerRadius=7; box.borderColor = .separatorColor
@@ -957,7 +1200,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     init(_ paths: [URL]) { self.paths = paths; super.init(); let d=UserDefaults.standard; separate=true; hidden=false; mode=0; index=visible.first ?? 0; if let root=dayURL,let last=d.string(forKey:"lastFile:"+root.path),let i=paths.firstIndex(where:{$0.path==last}){selectIndex(i)} }
     let pathField = NSTextField(labelWithString: "")
  @objc func showAbout(){
-  let credits=NSMutableAttributedString(string:fsText("Fotos importieren, nach Aufnahmejahr ordnen und sichten.\n\nEntwickler: Volker Fickert\nApache License 2.0\nNative macOS-Anwendung · Swift / AppKit\n\n", "Import, organize and review photos.\n\nDeveloper: Volker Fickert\nApache License 2.0\nNative macOS application · Swift / AppKit\n\n"),attributes:[.font:NSFont.systemFont(ofSize:12),.foregroundColor:NSColor.labelColor])
+  let credits=NSMutableAttributedString(string:fsText("Fotos importieren, nach Aufnahmejahr ordnen, sichten und bearbeiten.\n\nEntwickler: Volker Fickert\nApache License 2.0\nNative macOS-Anwendung · Swift / AppKit\n\n", "Import, organize, review and edit photos.\n\nDeveloper: Volker Fickert\nApache License 2.0\nNative macOS application · Swift / AppKit\n\n"),attributes:[.font:NSFont.systemFont(ofSize:12),.foregroundColor:NSColor.labelColor])
   credits.append(NSAttributedString(string:"GitHub-Repository",attributes:[.link:URL(string:"https://github.com/vfi64/FotoSort")!,.font:NSFont.systemFont(ofSize:12)]))
   let style=NSMutableParagraphStyle();style.alignment = .center
   credits.addAttribute(.paragraphStyle,value:style,range:NSRange(location:0,length:credits.length))
@@ -967,10 +1210,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
  }
     @objc func openOfflineHelp() {
         guard let url=Bundle.main.url(forResource:fsEnglish ? "HELP_en" : "HELP_de",withExtension:"html"), NSWorkspace.shared.open(url) else {
-            let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); alert.runModal(); return
+            let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
         }
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if fsSnapshotDirectory() != nil {themeKeys=["c":"Cartoon","e":"Enkel","f":"Familie","h":"Haus-und-Garten","k":"Kathrin","s":"Schule","v":"Volker","w":"Wir"]}
         logSight("0069 Viewer: Initialisierung beginnt")
         window.title = fsText("FotoSort – Vorschauprototyp (nur Lesen)", "FotoSort – Preview")
         let root = NSView(); window.contentView = root
@@ -995,7 +1239,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         panel.delegate=self; window.delegate=self; window.collectionBehavior.insert(.fullScreenPrimary)
         let formatItem=NSMenuItem(title:fsText("Zielformat filtern","Filter target format"),action:nil,keyEquivalent:"");let formatMenu=NSMenu();formatItem.submenu=formatMenu;viewMenu.addItem(formatItem)
         for (i,title) in [fsText("Alle Formate","All formats"),fsText("Zielformat vorhanden","Target format ready"),fsText("Konvertierung erforderlich","Conversion required")].enumerated(){let item=formatMenu.addItem(withTitle:title,action:#selector(chooseFormatFilter(_:)),keyEquivalent:"");item.target=self;item.tag=i;item.state=i==0 ? .on : .off}
-        let info=viewMenu.addItem(withTitle:fsText("Metadaten integrieren/separieren", "Dock/undock metadata"),action:#selector(toggleMetadata),keyEquivalent:"i");info.target=self
+        let info=viewMenu.addItem(withTitle:fsText("Metadaten integrieren/separieren", "Dock/undock metadata"),action:#selector(toggleMetadata),keyEquivalent:"");info.target=self
         let auto=viewMenu.addItem(withTitle:fsText("Videos automatisch starten", "Autoplay videos"),action:#selector(toggleAutoplay(_:)),keyEquivalent:""); auto.target=self; auto.state=autoplay ? .on : .off
         customize.target=self; customize.action=#selector(openCustomization(_:)); customize.toolTip=fsText("Werkzeuggruppen einblenden, verschieben und Beschriftungen ändern", "Show, move and label tool groups")
         if let screen=NSScreen.main {
@@ -1014,6 +1258,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         toolScroll.translatesAutoresizingMaskIntoConstraints=false; toolScroll.hasHorizontalScroller=true; toolScroll.hasVerticalScroller=true; toolScroll.autohidesScrollers=true
         toolScroll.documentView=toolDocument
         dock.translatesAutoresizingMaskIntoConstraints=false; root.addSubview(dock); dockHeight=dock.heightAnchor.constraint(equalToConstant:132); dockHeight?.isActive=true
+        picture.contextProvider={[weak self] in self?.pictureContext()}
         picture.setContentHuggingPriority(.defaultLow, for:.horizontal)
         picture.setContentHuggingPriority(.defaultLow, for:.vertical)
         status.lineBreakMode = .byTruncatingTail
@@ -1021,7 +1266,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         status.translatesAutoresizingMaskIntoConstraints = false
         status.alignment = .center
         root.addSubview(picture); root.addSubview(status)
-        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=true;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.target=self;tree.action=#selector(treeClick(_:));tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
+        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=true;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.allowsMultipleSelection=true;tree.registerForDraggedTypes([.fileURL]);tree.setDraggingSourceOperationMask([.copy,.move],forLocal:true);tree.contextProvider={[weak self] event in self?.treeContext(event)};tree.target=self;tree.action=#selector(treeClick(_:));tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
         metadataSide.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(metadataSide)
         let mw=metadataSide.widthAnchor.constraint(equalToConstant:0);metadataWidth=mw
         let ms=NSSegmentedControl(labels:[fsText("Übersicht", "Overview"),fsText("Alle", "All")],trackingMode:.selectOne,target:self,action:#selector(metadataMode(_:)));metadataSideModes=ms;ms.selectedSegment=metadataAll ? 1 : 0;ms.translatesAutoresizingMaskIntoConstraints=false;metadataSide.addSubview(ms)
@@ -1048,6 +1293,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let ph=pdfBar.heightAnchor.constraint(equalToConstant:0);pdfHeight=ph;pdfBar.isHidden=true
         NSLayoutConstraint.activate([ph,pdfBar.centerXAnchor.constraint(equalTo:picture.centerXAnchor),pdfBar.bottomAnchor.constraint(equalTo:status.topAnchor)])
         video.translatesAutoresizingMaskIntoConstraints = false
+        video.contextProvider={[weak self] in self?.pictureContext()}
         video.controlsStyle = .inline
         video.isHidden = true
         root.addSubview(video)
@@ -1072,21 +1318,41 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) { [weak self] event in
             guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true else { return event }
             if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {return event}
-            let plain = event.modifierFlags.intersection([.command,.control,.option]).isEmpty
-            if plain, let key=event.charactersIgnoringModifiers?.lowercased(), let action=["m":"metadata","i":"toggle","d":"tree","?":"help"][key] { self.perform(action,repeatKey:event.isARepeat);return nil }
-            let f=event.modifierFlags; let sh=f.contains(.shift), cmd=f.contains(.command), ctrl=f.contains(.control)
+            let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
+            let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
             var c:String?=nil
-            switch event.keyCode {
-            case 51: if !cmd && !ctrl {c="backTheme"}
-            case 126,125,123,124,49: if ctrl && sh && !cmd && !f.contains(.option) && event.keyCode != 49 {c=[123,124].contains(event.keyCode) ? "horizontal":"vertical"} else {c=navCommand(event.keyCode,sh,cmd,ctrl)}
-            case 122: c="all"; case 120: c="keep"; case 99: c="red"
-            default:
-                let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
-                if cmd && ctrl && !sh && !f.contains(.option) && k=="f" { c="full" }
-                else if cmd { if k=="z" { c=sh ? "redo":"undo" } else if k=="i" {c="metadata"} else { return event } }
-                else if ctrl {if !sh && !f.contains(.option) {c=["e":"redeye","p":"perspective","h":"horizon","d":"date","q":"qualityCheck","v":"frame"][k]} }
-                else if !ctrl && themeKeys[k] != nil {c="theme:"+k}
-                else { c=["r":"rotate","u":"convert","l":"trash","p":"play","+":"plus","=":"plus","-":"minus","0":"fit","1":"q1","2":"q2","3":"q3","?":"help","i":"toggle","m":"metadata","d":"tree"][k] }
+            let treeFocused = NSApp.keyWindow?.firstResponder === self.tree
+            if f == .option {
+                if event.keyCode == 51 {c="backTheme"}
+                else if themeKeys[k] != nil {c="theme:"+k}
+            } else if f == [.command,.control] && k == "f" {c="full"}
+            else if f == [.command,.option] && k == "v" {
+                if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
+            }
+            else if f == .command {
+                if Self.finderBindings[k] != nil || event.keyCode == 51 {
+                    if !event.isARepeat {self.finderShortcut(event.keyCode == 51 ? "delete":k)};return nil
+                }
+                if k == "z" {c="undo"}
+                else if event.keyCode == 126 {c="first"}
+                else if event.keyCode == 125 {c="last"}
+            } else if f == [.command,.shift] && k == "z" {c="redo"}
+            else if f == .shift {
+                c=Self.panBindings[event.keyCode]
+                if k == "?" {c="help"} else if k == "+" {c="plus"}
+            } else if f.isEmpty {
+                switch event.keyCode {
+                case 126: c="back"
+                case 125: c="next"
+                case 123: if !treeFocused {c="back10"}
+                case 124: if !treeFocused {c="forward10"}
+                case 36,76: if treeFocused {if !event.isARepeat {self.finderShortcut("rename")};return nil}
+                case 49: c="switchState"
+                case 122: c="all"
+                case 120: c="keep"
+                case 99: c="red"
+                default: c=Self.plainShortcuts[k]
+                }
             }
             if let c=c { self.perform(c,repeatKey:event.isARepeat); return nil }; return event
         }
@@ -1095,15 +1361,62 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if !separate { rebuildGroups(); layoutTools() }; synchronizeWindows(from:window); window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true); show();setTreeDisplay(1);setMetadataDisplay(1);setHelpDisplay(max(0,min(2,helpDisplay)))
         window.makeKeyAndOrderFront(nil)
+        if fsSnapshotDirectory() != nil {
+            self.autoplay=false
+            if let still=self.paths.firstIndex(where: {$0.pathExtension.lowercased()=="jpg"}) {self.index=still;self.show()}
+            DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+                _ = fsSnapshot(self.window,"viewer")
+                if self.panel.isVisible {_ = fsSnapshot(self.panel,"toolbar")}
+                self.treeMode=0;self.setTreeDisplay(2);self.syncTree();if let w=self.treePanel {_ = fsSnapshot(w,"tree")}
+                self.setMetadataDisplay(2);if let w=self.metadataPanel {_ = fsSnapshot(w,"metadata")}
+                self.setHelpDisplay(2);if let w=self.helpPanel {_ = fsSnapshot(w,"help")}
+                if self.valid {
+                    let u=self.paths[self.index]
+                    for mode in ["redeye","perspective","horizon","sharpen","color","filter"] {
+                        _ = chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen",coloring:mode=="color",filtering:mode=="filter")
+                    }
+                    self.printQuality(u)
+                    _ = self.captureDate(u)
+
+                }
+                self.manageThemes()
+                if let movie = self.paths.firstIndex(where: {$0.pathExtension.lowercased()=="mp4"}) {
+                    self.index=movie; self.autoplay=false; self.show()
+                    RunLoop.current.run(until:Date(timeIntervalSinceNow:2))
+                    if let frame=ProcessInfo.processInfo.environment["FOTOSORT_SNAPSHOT_FRAME"],let im=NSImage(contentsOfFile:frame) {self.picture.image=im;self.label(fsText("Videovorschau", "Video preview"))}
+                    _ = fsSnapshot(self.window,"video-preview")
+                    if let w=self.metadataPanel {_ = fsSnapshot(w,"video-metadata")}
+                    if let w=self.treePanel {_ = fsSnapshot(w,"video-tree")}
+                    self.stopVideo();exit(0)
+                } else {exit(0)}
+            }
+        }
         logSight("0069 Viewer: sichtbar=\(window.isVisible), Rahmen=\(window.frame), Hilfe=\(helpDisplay)")
     }
     @objc func toggleAutoplay(_ sender:NSMenuItem) { autoplay.toggle(); UserDefaults.standard.set(autoplay,forKey:"autoplay"); sender.state=autoplay ? .on : .off }
     var synchronizingWindows = false
     func synchronizeWindows(from source: NSWindow) {
         guard !synchronizingWindows else{return};synchronizingWindows=true;defer{synchronizingWindows=false}
-        let f=window.frame;let screen=(window.screen ?? NSScreen.main)?.visibleFrame ?? f
-        if separate && !hidden {let w=panel.frame.width,h=panel.frame.height;panel.setFrameOrigin(NSPoint(x:max(screen.minX,min(f.midX-w/2,screen.maxX-w)),y:max(screen.minY,f.minY-h-4)))}
-        if helpDisplay==2,let p=helpPanel {let w:CGFloat=metadataDisplay == 1 ? (metadataWidth?.constant ?? 260) : 280;let h=min(f.height,screen.height);p.setFrame(NSRect(x:max(screen.minX,min(f.maxX+4,screen.maxX-w)),y:max(screen.minY,min(f.maxY-h,screen.maxY-h)),width:w,height:h),display:true)}
+        let screen=(window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
+        let w:CGFloat=300, gap:CGFloat=4
+        var panels:[NSPanel]=[]
+        if metadataDisplay==2,let p=metadataPanel {panels.append(p)}
+        if helpDisplay==2,let p=helpPanel {panels.append(p)}
+        var f=window.frame
+        let reserve=CGFloat(panels.count)*(w+gap)
+        if !panels.isEmpty {
+            let available=screen.width-reserve
+            if available >= window.minSize.width {
+                f.size.width=min(f.width,available);f.origin.x=max(screen.minX,min(f.minX,screen.maxX-reserve-f.width))
+                if f != window.frame {window.setFrame(f,display:true)}
+                for (i,p) in panels.enumerated() {let h=min(f.height,screen.height);p.setFrame(NSRect(x:f.maxX+gap+CGFloat(i)*(w+gap),y:max(screen.minY,min(f.maxY-h,screen.maxY-h)),width:w,height:h),display:true)}
+            } else {
+                // On narrow displays stack auxiliary windows at the left, away from integrated right-hand panels.
+                let h=min(f.height,screen.height/CGFloat(panels.count))
+                for (i,p) in panels.enumerated() {p.setFrame(NSRect(x:screen.minX,y:screen.maxY-CGFloat(i+1)*h,width:min(w,screen.width),height:h),display:true)}
+            }
+        }
+        if separate && !hidden {let tw=panel.frame.width,th=panel.frame.height;panel.setFrameOrigin(NSPoint(x:max(screen.minX,min(f.midX-tw/2,screen.maxX-tw)),y:max(screen.minY,f.minY-th-4)))}
     }
     func windowDidMove(_ notification:Notification){if let w=notification.object as? NSWindow,w === window {synchronizeWindows(from:w)}}
     func windowDidResize(_ notification:Notification){if let w=notification.object as? NSWindow,w === window {synchronizeWindows(from:w)}}
@@ -1220,8 +1533,61 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 guard let self=self, self.generation==gen else { return }; self.pending.remove(i)
                 guard self.valid, let pos=self.visible.firstIndex(of:i), let current=self.visible.firstIndex(of:self.index), abs(pos-current)<=2 else { return }
                 if let im=im { self.cache[i]=im; if i==self.index && self.paths[i].pathExtension.lowercased() != "pdf" { self.display(im,String(format:fsText("Dekodierung %.1f ms","Decoding %.1f ms"),ms)) } }
-                else if i==self.index { self.label(self.isVideo ? fsText("Videovorschau nicht verfügbar – P für Wiedergabe", "Video preview unavailable – P to play") : fsText("Vorschau nicht verfügbar", "Preview unavailable")) }
+                else if i==self.index { self.label(self.isVideo ? fsText("Videovorschau nicht verfügbar – T für Wiedergabe", "Video preview unavailable – T to play") : fsText("Vorschau nicht verfügbar", "Preview unavailable")) }
             }
         }
     }
+}
+
+
+// Keep native alert buttons and modality; give long information a readable text column.
+@discardableResult func fsReadableAlert(_ alert:NSAlert) -> NSApplication.ModalResponse {
+    if alert.accessoryView == nil && !alert.informativeText.isEmpty {
+        let width:CGFloat = min(540, max(280, (NSScreen.main?.visibleFrame.width ?? 800)-140))
+        let label=NSTextField(wrappingLabelWithString:alert.informativeText)
+        label.font=NSFont.systemFont(ofSize:13)
+        label.isSelectable=true
+        label.preferredMaxLayoutWidth=width
+        let height=label.cell?.cellSize(forBounds:NSRect(x:0,y:0,width:width,height:10000)).height ?? 100
+        label.frame=NSRect(x:0,y:0,width:width,height:ceil(height)+8)
+        alert.informativeText=""
+        alert.accessoryView=label
+    }
+    if fsSnapshotDirectory() != nil {
+        let stable=[fsText("Aufnahmedatum der neuen Kopie","Capture date of new copy"):"date",fsText("Sonderverzeichnisse verwalten","Manage theme folders"):"themes",fsText("Fotobuch-Druckqualität","Photo book print quality"):"quality"]
+        let name=stable[alert.messageText] ?? alert.messageText.replacingOccurrences(of:"[^a-zA-Z0-9]+",with:"-",options:.regularExpression)
+        alert.layout()
+        let w=alert.window;w.center()
+        let timer=Timer(timeInterval:0.4,repeats:false) { _ in
+            _ = fsSnapshot(w,stable[alert.messageText] ?? ("dialog-"+name))
+            NSApp.stopModal(withCode:.alertSecondButtonReturn)
+        }
+        RunLoop.main.add(timer,forMode:.modalPanel)
+        _ = alert.runModal();timer.invalidate();w.orderOut(nil);return .alertSecondButtonReturn
+    }
+    return alert.runModal()
+}
+
+
+// Documentation-only capture; never reads the desktop or other applications.
+func fsSnapshotDirectory() -> URL? {
+    guard CommandLine.arguments.contains("--documentation-snapshots"), let p=ProcessInfo.processInfo.environment["FOTOSORT_SNAPSHOT_DIR"], !p.isEmpty else{return nil}
+    return URL(fileURLWithPath:p,isDirectory:true)
+}
+@discardableResult func fsSnapshot(_ window:NSWindow,_ name:String)->Bool {
+    guard let dir=fsSnapshotDirectory(),let view=window.contentView else{return false}
+    window.makeKeyAndOrderFront(nil)
+    view.layoutSubtreeIfNeeded();window.displayIfNeeded()
+    RunLoop.current.run(until:Date(timeIntervalSinceNow:0.15))
+    view.layoutSubtreeIfNeeded();view.displayIfNeeded()
+    let rect=view.bounds
+    guard rect.width>0,rect.height>0,let bitmap=view.bitmapImageRepForCachingDisplay(in:rect) else{return false}
+    view.cacheDisplay(in:rect,to:bitmap)
+    guard let image=bitmap.cgImage, let context=CGContext(data:nil,width:image.width,height:image.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{return false}
+    let background=window.backgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.darkGray
+    context.setFillColor(background.cgColor)
+    let area=CGRect(x:0,y:0,width:CGFloat(image.width),height:CGFloat(image.height))
+    context.fill(area);context.draw(image,in:area)
+    guard let opaque=context.makeImage(),let data=NSBitmapImageRep(cgImage:opaque).representation(using:.png,properties:[:]) else{return false}
+    do {try data.write(to:dir.appendingPathComponent(name+".png"),options:.atomic);return true} catch {NSLog("Snapshot failed: %@",name);return false}
 }

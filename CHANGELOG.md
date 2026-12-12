@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.2.0
+- Native image editing: red-eye, perspective and horizon correction, sharpening, color and tonal adjustment, filters, and protected editing copies.
+- Export with nine combinations of format and selection filters; preserves the folder structure.
+- Viewer controls, navigation, media conversion, bilingual help and updated documentation screenshots.
+- Standalone bilingual macOS uninstaller with optional preference removal and active-process protection.
+- Local candidate accepted by owner; full-year, CEWE and broader hardware validation remain open. Ad-hoc signed, not notarized.
+
 ## 1.1.2
 - Expanded image, RAW and video format support; conversion and rotation.
 - Temporary playback conversion for non-native video formats.

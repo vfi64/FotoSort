@@ -1,6 +1,6 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.2.0"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
@@ -122,6 +122,11 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
             image=t/('sample.'+suffix);run('/usr/bin/sips','-s','format',suffix,next((t/'viewer-output-gif').glob('*.png')),'--out',image,env=env);output=t/('output-'+suffix);output.mkdir();before=sha(image);run(tm/'Viewer','--conversion-selftest',image,output,env=env);require(len(list(output.glob('*.png')))==1 and sha(image)==before,'Bildformat '+suffix)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
         (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        uninstaller=stage/'FotoSort Uninstall.app'; um=uninstaller/'Contents/MacOS'; um.mkdir(parents=True)
+        (uninstaller/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'local.fotosort.uninstaller','CFBundleExecutable':'Uninstall','CFBundleName':'FotoSort Uninstall','CFBundlePackageType':'APPL','CFBundleShortVersionString':APP_VERSION,'CFBundleVersion':'1'}))
+        run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',integ/'Uninstall.swift','-o',um/'Uninstall',env=env)
+        run('/usr/bin/codesign','--force','--sign','-',uninstaller); run('/usr/bin/codesign','--verify','--deep','--strict',uninstaller)
+        with (stage/'Installationshinweise.txt').open('a') as notes: notes.write('\nDeinstallation: FotoSort schließen, FotoSort Uninstall.app aus diesem DMG öffnen. Einstellungen optional zurücksetzen.\n')
         image=out/f'FotoSort-{APP_VERSION}-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname',f'FotoSort {APP_VERSION}','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
         mount=t/'mounted'; mount.mkdir(); run('/usr/bin/hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,pending)
         try:

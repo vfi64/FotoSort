@@ -79,7 +79,7 @@ func editCopy(_ u:URL,_ dest:URL,_ mode:String,_ seconds:Double=0,_ correction:C
         let p=Process();p.executableURL=ff;p.arguments=["-v","error","-nostdin","-n","-ss",String(seconds),"-i",u.path,"-map","0:v:0","-frames:v","1",bmp.path];p.standardOutput=FileHandle.nullDevice;p.standardError=FileHandle.nullDevice;try p.run();p.waitUntilExit()
         guard p.terminationStatus==0,let src=CGImageSourceCreateWithURL(bmp as CFURL,nil),let im=CGImageSourceCreateImageAtIndex(src,0,nil) else{throw fail()};result=turnedImage(im,imageTurns(u))
     } else {
-        guard ["horizontal","vertical","date","redeye","perspective","horizon"].contains(mode),let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1 else{throw fail()}
+        guard ["horizontal","vertical","date","redeye","perspective","horizon","sharpen","color"].contains(mode),let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1 else{throw fail()}
         props=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [CFString:Any] ?? [:]
         let w=props[kCGImagePropertyPixelWidth] as? Int ?? 0,h=props[kCGImagePropertyPixelHeight] as? Int ?? 0
         guard w>0,h>0,let im=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:max(w,h)] as CFDictionary) ?? tiffFallback(u),let rotated=orientedPhoto(im,u) else{throw fail()}
