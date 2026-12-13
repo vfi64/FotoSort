@@ -260,3 +260,10 @@ Owner meldete Himmel statt Wiese nach einer Randretusche. Build 5 korrigiert
 den impliziten Kachelmaßstab und die Kontextbreite an Ecken; zehn zusätzliche
 Hintergrundfälle ergänzen die bisherigen Prüfungen. Version bleibt 1.3.0,
 Objektauswahl und Export bleiben unverändert. Abnahme am Originalfoto ist offen.
+
+### Nachprüfung B-Menü
+
+Build 6 ergänzt den fehlenden Filtermodus im bestehenden Exportpfad.
+Alle 13 B-Menü-Filter werden mit zwei Intensitäten auf PNG, JPEG und einer
+retuschierten PNG geprüft, zusätzlich Schwarz-Weiß → Sepia und Originalschutz.
+Version bleibt 1.3.0; keine Architekturänderung und keine neue Abhängigkeit.

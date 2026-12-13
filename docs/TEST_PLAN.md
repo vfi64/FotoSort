@@ -296,3 +296,19 @@ Fensterfälle, 31 Wischfingerfälle, 89 Vollbildfälle, 20 Retusche-/Exportfäll
 GUI-Smoke DE/EN, Registry und Kit-Code-Gate bestanden. Gemountetes DMG:
 Version 1.3.0, Buildnummer 5, Modell und bytegleiche DE/EN-Hilfe bestätigt.
 DMG SHA-256: `bda93f15eca301b22fba644b1250c19a1577fd8b3fa9e131c044dee841639893`. Private Originalaufnahme und installierte App noch vom Owner zu prüfen.
+
+## Nachbesserung 1.3.0, Build 6
+
+Die direkte Produktionscode-Suite umfasst jetzt RT01–RT35. RT21–RT33 prüfen
+alle 13 B-Menü-Filter mit 0,5 und 1,0 Intensität auf PNG, JPEG und einer bereits
+retuschierten PNG (78 Exporte): volle Auflösung, Identität mit dem gerenderten
+Effekt, neutrale Schwarz-Weiß-Kanäle und unveränderte Quellbytes. RT34 prüft
+Schwarz-Weiß → Sepia als Bearbeitungskette, RT35 den unverändert abgewiesenen
+unbekannten Modus. Vor der Programmänderung scheiterte RT21 am fehlenden
+Filtermodus. Build und eigenständiger Runner verlangen alle 35 eindeutigen IDs.
+
+Abschluss Build 6: nativer Paketbau, alle 35 Retusche-/Exportfälle einschließlich
+78 Filterexporten und sämtliche bisherigen nativen Suites PASS. GUI-Smoke DE/EN,
+neun Python-Vertragsfälle, Registry und Kit-Code-Gate bestanden. Gemountetes DMG:
+Version 1.3.0, Buildnummer 6, Modell und bytegleiche DE/EN-Hilfe bestätigt.
+DMG SHA-256: `3d98705ed3ecb4fec35e49ca9f1ceebbdd16aef5d4e20aa77743ff0b9fa4bca8`. Owner-Abnahme des installierten DMG ist offen.

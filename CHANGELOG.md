@@ -1,6 +1,7 @@
 # Änderungsverzeichnis
 
 ## 1.3.0 – Releasekandidat
+- Nachbesserung Build 6: Speichern aller B-Menü-Filter repariert; der Modus fehlte im gemeinsamen Exportpfad. Native Prüfungen für alle 13 Filter, zwei Intensitäten, PNG/JPEG und bearbeitete PNGs sowie Schwarz-Weiß → Sepia.
 - Nachbesserung Build 5: Randretusche verwendet den örtlichen Hintergrund in unverändertem Maßstab; falsche Himmels-/Bildteile durch die Standardverkleinerung des Kachelfilters beseitigt. Zehn zusätzliche native Hintergrundtests für Pinsel und Bildmasken.
 - Nachbesserung Build 4: Wischfinger-Mausbedienung in beiden Bildflächen; native Ereignisprüfungen statt ausschließlicher direkter Funktionsaufrufe; Vollbildlayout mit reservierten Zusatzfensterflächen und erneuter Maximierung nach dem Vollbildwechsel.
 - Nachbesserung Build 3: O für Objektentfernung, W/Umschalt+W für Wischfinger; gespiegelter Bild-/Maskenkontext gegen Randreste; manueller Wischfinger mit voller Vorschau und sicherer PNG-Kopie; Bildfenster nutzt nach D/M/I/? wieder freien Platz.
