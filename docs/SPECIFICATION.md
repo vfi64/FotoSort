@@ -88,3 +88,11 @@ Persistente Bildvergrößerung in Hilfe und Website; expliziter GPS-Link im Stan
 - Nur das bereits geprüfte Ergebnis in voller Ausgabeauflösung als neue `-retouch.png`-Kopie speichern; bestätigtes Ersetzen einer vorhandenen Bearbeitungskopie bleibt möglich.
 - Quelle und Orientierung bei Übernahme und Export prüfen; leere/vollflächige Auswahl, fehlendes Modell und Abbruch sicher behandeln.
 - Ergänzungen sind Schätzungen: insbesondere regelmäßige Fugen, Schrift, feine Strukturen und große verdeckte Bereiche können abweichen. Die Vergleichsvorschau ist Teil der Abnahme.
+
+### Präzisierungen 1.3.0, Build 3
+
+O startet die Objektentfernung. Kanten und Ecken dürfen keine schwarze
+Fensterumgebung als Retuschekontext übernehmen. Der manuelle Wischfinger
+verschiebt vorhandene Farben lokal entlang des Strichs, bietet Größe/Stärke,
+Undo/Redo/Reset und eine vollständige Vorschau vor sicherer separater PNG-Ausgabe.
+D/M/I/? nutzen freiwerdenden Bildschirmplatz; der Bildzoom bleibt erhalten.

@@ -1,7 +1,7 @@
 import AppKit
 
 final class RetouchCanvas: NSView {
-    enum Tool { case object, brush, erase }
+    enum Tool { case object, brush, erase, smudge }
     let source: CGImage
     var displayed: CGImage?
     var mask: RetouchMask { didSet { needsDisplay = true } }
@@ -13,6 +13,8 @@ final class RetouchCanvas: NSView {
     var onObject: ((CGPoint) -> Void)?
     var onStrokeStart: (() -> Void)?
     var onChange: (() -> Void)?
+    var onSmudge: ((CGPoint, CGPoint) -> Void)?
+    var onStrokeEnd: (() -> Void)?
     var onViewport: (() -> Void)?
     private var lastPoint: CGPoint?
     private var panStart: CGPoint?
@@ -56,6 +58,7 @@ final class RetouchCanvas: NSView {
         let target = normalized(point)
         if tool == .object { onObject?(target); return }
         onStrokeStart?(); lastPoint = target
+        if tool == .smudge { onSmudge?(target, target); return }
         mask.paint(from: target, to: target, radius: brushRadius, erase: tool == .erase)
         onChange?()
     }
@@ -68,10 +71,11 @@ final class RetouchCanvas: NSView {
         }
         guard editable, let previous = lastPoint else { return }
         let target = normalized(point)
+        if tool == .smudge { onSmudge?(previous, target); lastPoint = target; return }
         mask.paint(from: previous, to: target, radius: brushRadius, erase: tool == .erase)
         lastPoint = target; onChange?()
     }
-    override func mouseUp(with event: NSEvent) { lastPoint = nil; panStart = nil }
+    override func mouseUp(with event: NSEvent) { if lastPoint != nil { onStrokeEnd?() }; lastPoint = nil; panStart = nil }
     override func magnify(with event: NSEvent) {
         zoom = max(1, min(8, zoom * (1 + event.magnification))); onViewport?()
     }

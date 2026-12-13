@@ -72,18 +72,21 @@
         "paragraphs": [
           "Drehen und Spiegeln wirken unmittelbar über Orientierungsinformationen der Arbeitsdatei. Rote Augen, Perspektive und Horizont besitzen eigene Fenster mit Original, Vorschau und Zoom. Korrekturkopien werden separat gespeichert und nur nach Bestätigung ersetzt. Abbrechen verwirft die Vorschau. Die Darstellung in externen Programmen ist bei Orientierungsinformationen separat zu prüfen.",
           "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. S öffnet die Schärfung, C die Farbkorrektur mit Histogramm und getrennten RGB-Kanälen, B die Filter. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
-          "„Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
+          "O oder „Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
           "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zum Speichern einer neuen PNG-Kopie in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau. Abbrechen verwirft den Auftrag.",
-          "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis."
+          "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis.",
+          "Am Bildrand verwendet die Retusche gespiegelte Bildpixel mit entsprechend fortgesetzter Auswahlmaske. Die schwarze Umgebung des Anzeigefensters wird nicht als Bildinhalt verwendet. Schwierige Muster weiterhin sorgfältig prüfen.",
+          "W oder „Manuelle Retusche – Wischfinger“ in der Bildbearbeitung oder im Kontextmenü öffnet Original und Arbeitsvorschau nebeneinander. Nach einer Objektentfernung zuerst deren PNG-Kopie auswählen. Im rechten Bild mit kurzen Strichen vorhandene Farben über kleine Rückstände ziehen; Pinselgröße und Stärke einstellen. Rückgängig, Wiederholen und Zurücksetzen helfen bei der Nacharbeit. „Vorschau erstellen“ berechnet die volle Auflösung. Erst danach mit „Übernehmen …“ eine separate PNG-Kopie speichern. Abbrechen verändert keine Datei."
         ]
       },
       {
         "id": "keyboard",
         "title": "Tastatursteuerung",
         "paragraphs": [
-          "? öffnet die aktuelle Tastaturübersicht. E rote Augen, P Perspektive, H Horizont, S Schärfen, C Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
+          "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger (auch Umschalt+W), E rote Augen, P Perspektive, H Horizont, S Schärfen, C Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
           "Option + Buchstabe weist Sonderverzeichnisse zu; Option + Rücktaste kehrt zum Tagesverzeichnis zurück. Pfeile hoch/runter wechseln Bilder, links/rechts Tage (außer im Dateibaum). Shift + Pfeile verschiebt den Bildausschnitt.",
-          "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen."
+          "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
+          "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten."
         ]
       },
       {
@@ -185,18 +188,21 @@
         "paragraphs": [
           "Rotation and flipping apply immediately through working-file orientation information. Red-eye, perspective and horizon corrections have dedicated windows with original, preview and zoom. Correction copies are saved separately and replaced only after confirmation. Cancel discards the preview. Check orientation handling in external applications separately.",
           "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. S opens sharpening, C color correction with histogram and separate RGB channels, B filters. A opens capture date, Q print quality. Check the preview before saving.",
-          "Choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
+          "Press O or choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
           "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” leads to saving a new full-resolution PNG copy. Changing the selection requires a new preview. Cancel discards the operation.",
-          "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed."
+          "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed.",
+          "At image edges, retouching uses reflected photo pixels with the correspondingly extended selection mask. The black surrounding area of the display window is not image content. Continue to review difficult patterns carefully.",
+          "W or “Manual retouching – Smudge” in Image editing or the context menu opens the original beside the working preview. After removing an object, select its PNG copy first. Use short strokes in the right image to move existing colours over small remnants; adjust brush size and strength. Undo, Redo and Reset help refine the edit. “Create preview” renders at full resolution. Then choose “Apply …” to save a separate PNG copy. Cancel changes no file."
         ]
       },
       {
         "id": "keyboard",
         "title": "Keyboard controls",
         "paragraphs": [
-          "? opens the current keyboard overview. E red-eye, P perspective, H horizon, S sharpen, C color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
+          "? opens the current keyboard overview. O object removal, W smudge (also Shift+W), E red-eye, P perspective, H horizon, S sharpen, C color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
           "Option + letter assigns theme folders; Option + Backspace returns to the day folder. Up/down changes images, left/right changes days (except in the file tree). Shift + arrows pans the image.",
-          "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts."
+          "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
+          "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved."
         ]
       },
       {

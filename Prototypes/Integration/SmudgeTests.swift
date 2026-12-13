@@ -1,0 +1,70 @@
+import AppKit
+import CoreImage
+import ImageIO
+import UniformTypeIdentifiers
+
+@main struct SmudgeRegression {
+ static func main() throws {
+  let app=NSApplication.shared;app.setActivationPolicy(.accessory);app.finishLaunching()
+  let folder=URL(fileURLWithPath:CommandLine.arguments[1]);let context=CIContext(), color=CGColorSpace(name:CGColorSpace.sRGB)!
+  var count=0
+  func check(_ ok:Bool,_ name:String) throws {guard ok else {throw NSError(domain:"SmudgeRegression",code:1,userInfo:[NSLocalizedDescriptionKey:name])};count+=1;print("PASS:",name)}
+  func pixels(_ image:CGImage)->[UInt8] {var data=[UInt8](repeating:0,count:image.width*image.height*4);data.withUnsafeMutableBytes{context.render(CIImage(cgImage:image),toBitmap:$0.baseAddress!,rowBytes:image.width*4,bounds:CGRect(x:0,y:0,width:image.width,height:image.height),format:.RGBA8,colorSpace:color)};return data}
+  func save(_ image:CGImage,_ url:URL) {let d=CGImageDestinationCreateWithURL(url as CFURL,UTType.png.identifier as CFString,1,nil)!;CGImageDestinationAddImage(d,image,nil);precondition(CGImageDestinationFinalize(d))}
+  let bounds=CGRect(x:0,y:0,width:128,height:64)
+  let blue=CIImage(color:CIColor(red:0,green:0,blue:1)).cropped(to:bounds)
+  let red=CIImage(color:CIColor(red:1,green:0,blue:0)).cropped(to:CGRect(x:0,y:0,width:64,height:64))
+  let input=context.createCGImage(red.composited(over:blue),from:bounds)!, before=pixels(input),engine=SmudgeEngine()
+  let stroke=SmudgeStroke(points:[CGPoint(x:0.35,y:0.5),CGPoint(x:0.7,y:0.5)],radius:0.15,strength:1)
+  let result=try engine.render(input,strokes:[stroke]), after=pixels(result)
+  try check(result.width==128 && result.height==64,"full image dimensions")
+  let target=(32*128+72)*4
+  try check(after[target]>before[target]+30 && after[target+2]<before[target+2],"stroke transports colours along drag")
+  try check(Array(after[0..<(128*4)])==Array(before[0..<(128*4)]),"outside brush footprint unchanged")
+  try check(pixels(engine.render(input,strokes:[stroke]))==after,"deterministic replay")
+  try check(pixels(engine.render(input,strokes:[]))==before,"empty strokes preserve image")
+  try check(pixels(engine.render(input,strokes:[SmudgeStroke(points:stroke.points,radius:stroke.radius,strength:0)]))==before,"zero strength preserves image")
+  let flat=context.createCGImage(CIImage(color:CIColor(red:0.7,green:0.8,blue:0.6)).cropped(to:bounds),from:bounds)!
+  let cornerStrokes=[SmudgeStroke(points:[.zero,CGPoint(x:1,y:0),CGPoint(x:1,y:1),CGPoint(x:0,y:1),.zero],radius:0.2,strength:1)]
+  let flatResult=try engine.render(flat,strokes:cornerStrokes)
+  try check(zip(pixels(flat),pixels(flatResult)).allSatisfy{abs(Int($0)-Int($1))<=1},"all edges sample only image pixels")
+  let cancelled=RetouchCancellation();cancelled.cancel()
+  do {_ = try engine.render(input,strokes:[stroke],cancellation:cancelled);throw NSError(domain:"cancel ignored",code:1)} catch RetouchError.cancelled {try check(true,"cancellation")}
+  do {_ = try engine.render(input,strokes:[SmudgeStroke(points:[.zero],radius:.nan,strength:1)]);throw NSError(domain:"invalid accepted",code:1)} catch RetouchError.invalidMask {try check(true,"invalid brush rejected")}
+  let file=folder.appendingPathComponent("source.png");save(input,file);let original=try Data(contentsOf:file),digest=try retouchSourceDigest(file)
+  let large=CIImage(cgImage:input).transformed(by:CGAffineTransform(scaleX:2,y:2));let full=context.createCGImage(large,from:large.extent)!
+  let editor=try SmudgeWindow(url:file,image:input,fullImage:full,sourceDigest:digest,sourceTurns:imageTurns(file),sourceMirror:imageMirror(file))
+  editor.apply();try check(editor.accepted==nil,"unreviewed apply blocked")
+  editor.beginStroke();editor.drag(from:stroke.points[0],to:stroke.points[1]);editor.endStroke()
+  try check(editor.strokes.count==1,"native canvas stroke history")
+  editor.undoStroke();try check(editor.strokes.isEmpty && pixels(editor.preview.displayed!)==before,"undo restores image")
+  editor.redoStroke();try check(editor.strokes.count==1,"redo restores stroke")
+  editor.window.makeKeyAndOrderFront(nil)
+  for size in [NSSize(width:1100,height:720),NSSize(width:900,height:650)] {
+   editor.window.setContentSize(size);editor.window.contentView!.layoutSubtreeIfNeeded()
+   let a=editor.original.convert(editor.original.bounds,to:editor.window.contentView), b=editor.preview.convert(editor.preview.bounds,to:editor.window.contentView)
+   try check(a.width>200 && b.width>200 && a.maxX<=b.minX && a.minY>=0 && b.minY>=0,"native two-pane layout \(size.width)")
+  }
+  editor.renderPreview();let deadline=Date().addingTimeInterval(15)
+  while (editor.preview.displayed?.width != full.width) && Date()<deadline {RunLoop.current.run(until:Date().addingTimeInterval(0.02))}
+  try check(editor.preview.displayed?.width==full.width,"review uses full resolution")
+  let timer=Timer(timeInterval:0.05,repeats:false){_ in editor.apply()};RunLoop.current.add(timer,forMode:.modalPanel)
+  let code=app.runModal(for:editor.window);editor.window.orderOut(nil)
+  try check(code == .OK && editor.accepted != nil,"reviewed apply accepted")
+  let request=editor.accepted!,destination=folder.appendingPathComponent("smudge.png")
+  try editCopy(file,destination,"smudge",0,nil,request)
+  let decoded=CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithURL(destination as CFURL,nil)!,0,nil)!
+  try check(decoded.width==full.width && zip(pixels(decoded),pixels(request.renderedImage)).allSatisfy{abs(Int($0)-Int($1))<=1},"PNG is exactly the reviewed result")
+  try check(try Data(contentsOf:file)==original,"original file unchanged")
+  save(flat,file)
+  do {try editCopy(file,folder.appendingPathComponent("refused.png"),"smudge",0,nil,request);throw NSError(domain:"changed source accepted",code:1)} catch RetouchError.sourceChanged {try check(!FileManager.default.fileExists(atPath:folder.appendingPathComponent("refused.png").path),"changed source rejected before export")}
+  try original.write(to:file)
+  let cancelEditor=try SmudgeWindow(url:file,image:input,fullImage:input,sourceDigest:digest,sourceTurns:imageTurns(file),sourceMirror:imageMirror(file))
+  cancelEditor.window.makeKeyAndOrderFront(nil)
+  let cancelTimer=Timer(timeInterval:0.05,repeats:false){_ in cancelEditor.cancel()};RunLoop.current.add(cancelTimer,forMode:.modalPanel)
+  let cancelCode=app.runModal(for:cancelEditor.window);cancelEditor.window.orderOut(nil)
+  try check(cancelCode == .cancel && cancelEditor.accepted==nil && Data(contentsOf:file)==original,"cancel writes nothing")
+  try check(Viewer([]).commands.contains{$0.0=="smudge"},"viewer exposes manual retouch")
+  print("SMUDGE_REGRESSION_PASS",count)
+ }
+}
