@@ -49,7 +49,14 @@ import UniformTypeIdentifiers
   editor.undoStroke();try check(editor.strokes.isEmpty && pixels(editor.preview.displayed!)==before,"undo restores image")
   editor.redoStroke();try check(editor.strokes.count==1,"redo restores stroke")
   editor.window.makeKeyAndOrderFront(nil);app.activate(ignoringOtherApps:true)
-  RunLoop.current.run(until:Date().addingTimeInterval(0.2))
+  let activationDeadline=Date().addingTimeInterval(30)
+  while (!app.isActive || !editor.window.isKeyWindow) && Date()<activationDeadline {
+   app.activate(ignoringOtherApps:true);editor.window.makeKeyAndOrderFront(nil)
+   RunLoop.current.run(until:Date().addingTimeInterval(0.05))
+  }
+  guard app.isActive && editor.window.isKeyWindow else {
+   throw NSError(domain:"SmudgeRegression",code:2,userInfo:[NSLocalizedDescriptionKey:"GUI precondition: test app must be active with a key window"])
+  }
   for size in [NSSize(width:1100,height:720),NSSize(width:900,height:650)] {
    editor.window.setContentSize(size);editor.window.contentView!.layoutSubtreeIfNeeded()
    let a=editor.original.convert(editor.original.bounds,to:editor.window.contentView), b=editor.preview.convert(editor.preview.bounds,to:editor.window.contentView)

@@ -25,7 +25,12 @@ import AppKit
   func settle() {_ = pump({false},0.1);viewer.window.contentView?.layoutSubtreeIfNeeded()}
   func same(_ a:NSRect,_ b:NSRect)->Bool {abs(a.minX-b.minX)<2 && abs(a.minY-b.minY)<2 && abs(a.width-b.width)<2 && abs(a.height-b.height)<2}
   func allOff() {viewer.setTreeDisplay(0);viewer.setMetadataDisplay(0);viewer.setHelpDisplay(0);viewer.hidden=true;viewer.layoutTools();settle()}
-  allOff();let ordinary=viewer.window.frame
+  allOff();viewer.window.makeKeyAndOrderFront(nil)
+  guard pump({
+   app.activate(ignoringOtherApps:true)
+   return app.isActive && viewer.window.isKeyWindow
+  },30) else {throw NSError(domain:"GUI precondition: fullscreen test app must be active with a key window",code:2)}
+  let ordinary=viewer.window.frame
   var entered=false,exited=false
   let center=NotificationCenter.default
   let a=center.addObserver(forName:NSWindow.didEnterFullScreenNotification,object:viewer.window,queue:nil){_ in entered=true}

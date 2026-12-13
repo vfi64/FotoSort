@@ -172,7 +172,11 @@ final class RetouchEngine {
         let sx = CGFloat(source.width) / CGFloat(mask.width), sy = CGFloat(source.height) / CGFloat(mask.height)
         let selectedPixels = CGRect(x: selected.minX * sx, y: selected.minY * sy,
                                     width: selected.width * sx, height: selected.height * sy)
-        let padding = max(32, max(selectedPixels.width, selectedPixels.height) * contextPadding)
+        let horizontalEdge = selectedPixels.minX <= 0 || selectedPixels.maxX >= bounds.width
+        let verticalEdge = selectedPixels.minY <= 0 || selectedPixels.maxY >= bounds.height
+        // A corner mirrors the hole in both axes; retain enough surrounding context.
+        let padding = max(32, max(selectedPixels.width, selectedPixels.height) * contextPadding *
+                          (horizontalEdge && verticalEdge ? 2 : 1))
         // A virtual crop keeps edge/corner selections inside the model image.
         // Mirror actual photo pixels AND their mask; no display border becomes context.
         let touchesEdge = selectedPixels.minX <= 0 || selectedPixels.minY <= 0 ||
@@ -190,7 +194,8 @@ final class RetouchEngine {
                 .composited(over: input.transformed(by: y))
                 .composited(over: input.transformed(by: x).transformed(by: y))
                 .cropped(to: CGRect(x: 0, y: 0, width: 2 * bounds.width, height: 2 * bounds.height))
-            return tile.applyingFilter("CIAffineTile")
+            // CIAffineTile defaults to 0.4 scale; photo context must remain 1:1.
+            return tile.applyingFilter("CIAffineTile", parameters: ["inputTransform": CGAffineTransform.identity])
         }
         let scale = 800 / max(roi.width, roi.height)
         let offsetX = (800 - roi.width * scale) / 2, offsetY = (800 - roi.height * scale) / 2
