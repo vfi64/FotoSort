@@ -1,6 +1,6 @@
-# Architekturentwurf
+# Architektur – Ist-Stand und historische Entwürfe
 
-## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
+## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -10,6 +10,10 @@ Webseiten DE/EN; die App öffnet die Hilfe im Standardbrowser, nicht in WKWebVie
 Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
 Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
 Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
+
+## Historischer Architekturentwurf
+
+Die folgenden Zielbilder sind kein Nachweis ihrer vollständigen Implementierung.
 
 SwiftUI mit AppKit bei Bedarf; ImageIO/Core Image für Bilder und RAW, AVFoundation/VideoToolbox für Video, Foundation für Dateisystem, CryptoKit für SHA-256, Swift Concurrency für Hintergrundarbeit. SQLite für Fortschritt und Importjournal; UserDefaults für lokale UI-Einstellungen. Keine externen Bibliotheken ohne nachgewiesenen Bedarf.
 
@@ -95,3 +99,11 @@ Build 5: Der Spiegelkachelfilter erhält ausdrücklich die Identitätstransforma
 Sein Core-Image-Standardmaßstab 0,4 würde sonst fremde Bildregionen als lokalen
 Retuschekontext abbilden. An Ecken wird die Kontextbreite verdoppelt, weil die
 Objektmaske dort in beiden Achsen gespiegelt wird. Innenausschnitte und Exportpfad bleiben bestehen.
+
+### Releaseabgrenzung 1.3.0
+
+Build 7 verändert gegenüber dem abgenommenen Build 6 die Hilfe und Paketressourcen,
+nicht den Anwendungscode. Die Dokumentationsaufnahmen verwenden die echten
+Korrekturfenster mit synthetischen Motiven und dokumentierten Reglerwerten.
+Der Generator hält Retina-Aufnahmen im nativen Punktmaßstab; breite Bilder
+scrollen lokal im HTML. Breite Programmrefaktorierung bleibt für 1.3.1 reserviert.

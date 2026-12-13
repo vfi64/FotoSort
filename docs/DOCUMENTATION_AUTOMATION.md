@@ -25,3 +25,15 @@ Rote Augen: Beispiel mit automatisch gesetzten Pupillen und manuell auf 0,025/1,
 angepasster Größe/Stärke; Perspektive: vier manuell gesetzte Gebäudeecken.
 Horizont: synthetische Küste mit zwei manuell gewählten Punkten und 8° Drehung;
 die Aufnahme zeigt echte native Korrektur und Beschnitt, keine automatische Erkennung.
+
+## Native Releaseveröffentlichung
+
+FotoSort verwendet `scripts/release.py` für die App-Veröffentlichung: sauberer
+mit Remote identischer main-Stand, Datenschutzscan, DMG-Hash und Signaturprüfung,
+Tag-/Asset-Identität und erneuter Download. Kit-Arbeitsabschnitte verwenden
+weiterhin `work start`, `work check` und `work finish`. Die generischen Release-
+Orchestratoren des installierten Kits 1.4.1 sind hier nicht durchgängig nutzbar:
+die Vorprüfung verlangt trotz App-Versionsanker eine nicht vorhandene
+`pyproject.toml` und meldet eine fehlende Kit-Kommandoreferenz. Es wird dafür
+kein fiktives Python-Projekt angelegt. Der native Publisher ergänzt die im
+Testplan dokumentierten nativen, Paket-, Browser- und Kit-Code-Prüfungen.
