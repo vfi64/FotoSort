@@ -253,3 +253,10 @@ Das breite Architekturvorhaben bleibt für 1.3.1 getrennt.
 Owner meldete verschiebende statt retuschierende Mausbedienung sowie weitere
 Vollbild-/Rückwechselprobleme. Beides wird weiterhin in 1.3.0 korrigiert (Build 4);
 keine Architekturmodernisierung oder Änderung der Medienoperationen.
+
+### Nachprüfung Randhintergrund
+
+Owner meldete Himmel statt Wiese nach einer Randretusche. Build 5 korrigiert
+den impliziten Kachelmaßstab und die Kontextbreite an Ecken; zehn zusätzliche
+Hintergrundfälle ergänzen die bisherigen Prüfungen. Version bleibt 1.3.0,
+Objektauswahl und Export bleiben unverändert. Abnahme am Originalfoto ist offen.

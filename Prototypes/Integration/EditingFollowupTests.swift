@@ -38,6 +38,38 @@ import UniformTypeIdentifiers
    check(maximum<45,"entire selected edge region "+name)
    save(input,name+"-input");save(result,name+"-result")
   }
+  // Distinct backgrounds expose misplaced context that uniform edge tests hide.
+  let sceneBounds=CGRect(x:0,y:0,width:1200,height:800)
+  let grass=CIImage(color:CIColor(red:0.1,green:0.6,blue:0.08)).cropped(to:sceneBounds)
+  let sky=CIImage(color:CIColor(red:0.3,green:0.7,blue:1)).cropped(to:CGRect(x:0,y:480,width:1200,height:320))
+  let scene=sky.composited(over:grass)
+  let contextCases:[(String,CGRect,[Int])]=[
+   ("left-grass",CGRect(x:0,y:180,width:180,height:40),[26,153,20]),
+   ("right-grass",CGRect(x:1020,y:180,width:180,height:40),[26,153,20]),
+   ("bottom-grass",CGRect(x:400,y:0,width:180,height:60),[26,153,20]),
+   ("top-sky",CGRect(x:400,y:740,width:180,height:60),[77,179,255]),
+   ("interior-grass",CGRect(x:400,y:180,width:180,height:40),[26,153,20])]
+  for (name,rect,expected) in contextCases {for constructor in ["paint","image"] {
+   let input=context.createCGImage(CIImage(color:CIColor(red:0.95,green:0.05,blue:0.05)).cropped(to:rect).composited(over:scene),from:sceneBounds)!
+   var mask=try RetouchMask(width:1200,height:800)
+   if constructor=="paint" {
+    mask.paint(from:CGPoint(x:rect.minX/1200,y:rect.midY/800),to:CGPoint(x:rect.maxX/1200,y:rect.midY/800),radius:40)
+   } else {
+    let selected=rect.insetBy(dx:-10,dy:-10).intersection(sceneBounds)
+    let image=CIImage(color:.white).cropped(to:selected).composited(over:CIImage(color:.black).cropped(to:sceneBounds))
+    mask=try RetouchMask(image:context.createCGImage(image,from:sceneBounds)!,width:1200,height:800)
+   }
+   let result=try engine.render(input,mask:mask)
+   var bytes=[UInt8](repeating:0,count:1200*800*4)
+   bytes.withUnsafeMutableBytes {context.render(CIImage(cgImage:result),toBitmap:$0.baseAddress!,rowBytes:1200*4,bounds:sceneBounds,format:.RGBA8,colorSpace:color)}
+   var maximum=0
+   for i in mask.pixels.indices where mask.pixels[i]>0 {
+    for c in 0..<3 {maximum=max(maximum,abs(Int(bytes[i*4+c])-expected[c]))}
+   }
+   print("CONTEXT",name,constructor,"maximum error",maximum)
+   check(maximum<45,"local background "+name+" "+constructor)
+   save(input,"context-"+name+"-"+constructor+"-input");save(result,"context-"+name+"-"+constructor+"-result")
+  }}
   let viewer=Viewer([]); viewer.applicationDidFinishLaunching(Notification(name:NSApplication.didFinishLaunchingNotification))
   viewer.setHelpDisplay(0); viewer.setMetadataDisplay(0); viewer.hidden=true; viewer.layoutTools()
   let screen=viewer.window.screen!.visibleFrame

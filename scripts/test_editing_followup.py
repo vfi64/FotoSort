@@ -61,7 +61,7 @@ def main():
         result.check_returncode()
         lines = result.stdout.splitlines()
         passes = [line for line in lines if line.startswith("PASS:")]
-        expected = 31 if args.smudge else 89 if args.fullscreen else 31
+        expected = 31 if args.smudge else 89 if args.fullscreen else 41
         marker = "SMUDGE_REGRESSION_PASS 31" if args.smudge else "FULLSCREEN_REGRESSION_PASS 89" if args.fullscreen else "EDITING_FOLLOWUP_PASS"
         if len(passes)!=expected or len(set(passes))!=expected or not lines or lines[-1]!=marker or any(line.startswith("FAIL:") for line in lines):
             raise RuntimeError("Incomplete or invalid native test results")

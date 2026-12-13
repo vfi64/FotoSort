@@ -273,5 +273,26 @@ bleiben außerhalb einer allgemeinen GUI-Garantie. Beide Suites sind Paket-Gates
 
 Abschluss Build 4: nativer Paketbau, sämtliche oben genannten Suites, GUI-Smoke
 DE/EN, neun Python-Vertragsfälle, Registry und Kit-Code-Gate PASS. Im gemounteten
-DMG sind Version 1.3.0, Buildnummer 3, Modell und bytegleiche DE/EN-Hilfe bestätigt.
+DMG sind Version 1.3.0, Buildnummer 4, Modell und bytegleiche DE/EN-Hilfe bestätigt.
 DMG SHA-256: `49f77457e85d9cadff93b47296edf7dd81847a7b78ebe1b22e1af441bd558f4e`. Owner-Abnahme des neuen DMG steht aus.
+
+## Nachbesserung 1.3.0, Build 5
+
+Zehn zusätzliche native Hintergrundfälle prüfen getrennte Wiesen-/Himmelsflächen
+an vier Rändern und im Inneren, jeweils mit Pinsel- und Bildmaske. Die gesamte
+markierte Fläche muss zum örtlichen Hintergrund passen. Damit umfasst die Suite
+41 Fälle. Der alte Kachelfilter wurde vorher mit den neuen Tests rot reproduziert;
+eine isolierte Diagnose ohne KI zeigte bereits falsche Bildregionen. Diese Diagnose
+ist ein Geometrienachweis, kein Qualitätsnachweis des Modells. Reale verdeckte
+Strukturen bleiben anhand der Vorschau praktisch zu beurteilen.
+
+Die native Mausprüfung setzt eine aktive Test-App mit Schlüsselfenster voraus.
+Der Test wartet begrenzt auf diese Desktopbedingung und stoppt andernfalls
+mit einer eindeutigen Vorbedingungsdiagnose; alle 31 Verhaltensprüfungen bleiben verpflichtend.
+
+Abschluss Build 5: vollständiger nativer Paketbau, 41 Rand-/Hintergrund-/Tastatur-/
+Fensterfälle, 31 Wischfingerfälle, 89 Vollbildfälle, 20 Retusche-/Exportfälle,
+10 Rote-Augen-Fälle und 60 Navigationsfälle PASS. Neun Python-Vertragsfälle,
+GUI-Smoke DE/EN, Registry und Kit-Code-Gate bestanden. Gemountetes DMG:
+Version 1.3.0, Buildnummer 5, Modell und bytegleiche DE/EN-Hilfe bestätigt.
+DMG SHA-256: `bda93f15eca301b22fba644b1250c19a1577fd8b3fa9e131c044dee841639893`. Private Originalaufnahme und installierte App noch vom Owner zu prüfen.

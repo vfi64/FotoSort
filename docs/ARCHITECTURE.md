@@ -90,3 +90,8 @@ AppKit. Separat dargestellte Zusatzfenster reservieren im Vollbild Randflächen
 im Inhaltslayout, anstatt das Vollbildfenster zu verkleinern. Übergangszustand
 und Abschluss-/Fehlerereignisse verhindern Eingriffe in die Systemanimation;
 nach dem Rückwechsel wird die aktuelle Normalgeometrie erneut berechnet.
+
+Build 5: Der Spiegelkachelfilter erhält ausdrücklich die Identitätstransformation.
+Sein Core-Image-Standardmaßstab 0,4 würde sonst fremde Bildregionen als lokalen
+Retuschekontext abbilden. An Ecken wird die Kontextbreite verdoppelt, weil die
+Objektmaske dort in beiden Achsen gespiegelt wird. Innenausschnitte und Exportpfad bleiben bestehen.
