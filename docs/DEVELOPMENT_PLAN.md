@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -221,3 +221,21 @@ Native Deinstallation im DMG: automatisierte Prüfungen für Einstellungserhalt 
 ## Abschlussstand 1.2.0 – 2026-12-12
 
 Der native Releasekandidat 0296 wurde erfolgreich gebaut, geprüft und installiert. Der Owner bestätigte anschließend die angefragte praktische Abnahme (Alles ok). Der synthetische Selbsttest der Deinstallationsanwendung des Kandidaten wurde in 0297 erfolgreich ausgeführt. Eine produktive Deinstallation wurde nicht durchgeführt. Frühere offene GUI-Abnahmeeinträge sind für die bestätigten Funktionen durch diesen Stand überholt. Vollständiges Fotojahr, CEWE-Kompatibilität, Datenträgerwechsel und breitere Hardwarevalidierung bleiben offen. Veröffentlichung und CI-Integration stehen noch aus.
+
+
+## Abschnitt 1.3.0 / 1.3.1 – 13.12.2026
+
+1.3.0 ergänzt zuerst die funktionierende Objektretusche und den ausdrücklich
+priorisierten Rote-Augen-Fix. Der Owner bestätigte den separat gezeigten nativen
+Retusche-Dialog mit „So funktionierte es perfekt“. Das ersetzt nicht Paketbau und
+integrierte Abnahme. 20 native Retuscheprüfungen bestehen; Modellpaket, aktuelle
+Dokumentationsbilder, vollständiger Build, GUI-Prüfung und Releaseabschluss werden
+am endgültigen Kandidaten geprüft.
+
+Die zusätzlich freigegebene SDXL-Evaluation wurde nach drei dokumentierten Läufen
+beendet: Ersatzgegenstände beziehungsweise sichtbare Maskenkontur, kein belastbarer
+Qualitätsvorteil für dieses Release. Kein SDXL und keine Python-Laufzeit im Produkt.
+Die verbleibenden Qualitätsgrenzen des schnellen Modells werden offengelegt.
+
+1.3.1: danach eine gesondert abgegrenzte Verbesserung der bestehenden Struktur und
+Architektur; kein vorgezogener Umbau funktionierender Programmteile in 1.3.0.

@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.0 – Releasekandidat
+- Lokale Objektretusche mit Original/Auswahl und Ergebnisvorschau, Objektauswahl über macOS Vision, Pinsel, Radierer, Rückgängig/Wiederholen und synchronisiertem Zoom.
+- Verifiziertes LaMa-Core-ML-Modell im App-Paket; lokale Inferenz ohne Foto-Upload. Vorschau in voller Ausgabeauflösung, unveränderte Originale und Speichern als separate PNG-Kopie.
+- Automatische Rote-Augen-Erkennung mit nativen Pupillenmarkierungen, korrigierter Bitmap-Zeilenrichtung und Schutz vor warmbraunen Fehlmarkierungen repariert.
+- 20 direkte native Retusche-/Exportprüfungen, Rote-Augen-Regression und Integritätstests im Paketbau; synthetische Dokumentationsmotive für Gebäude, rote Augen und Objektretusche.
+- Aktualisierte zweisprachige Hilfe/Webseiten und Modelllizenznachweise. Breites Refactoring erst in 1.3.1. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
+
 ## 1.2.2
 - Navigation regressions now call the production controller and viewer functions in the actual executables; replace the separately compiled function copies.
 - Preserve T01–T37 (T06 has three explicit subcases), add configured/historical topic and rejected-topic coverage, and reject missing, duplicate, failed or incomplete native test results.

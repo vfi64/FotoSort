@@ -188,3 +188,53 @@ Der unerreichbare äußere catch-Block beim Export und Apple-Deprecation-Warnung
 bleiben dokumentierte Wartungspunkte. Kein Modernisierungsumbau in diesem Testfix.
 Reales Fotojahr, CEWE, weitere Macs und die praktische Abnahme dieses Kandidaten
 werden durch synthetische Prüfungen nicht ersetzt.
+
+
+## Automatische Rote-Augen-Erkennung – Regression für 1.3.0
+
+Der native Paketbau führt zusätzlich `RedEyeTests.swift` mit den kanonischen
+Viewer-Produktionsquellen und dem synthetischen Testporträt aus. Der Test prüft
+beide automatisch erkannten Pupillen, die tatsächliche Pixelkorrektur bei voller
+Stärke, das unveränderte rote Hemd sowie negative Fälle ohne rote Pupillen und
+ohne Gesicht. Er prüft außerdem die unveränderten Eingabebytes und bindet das
+Testbild an seine SHA-256-Prüfsumme. Ein anderer Rückgabecode oder eine fehlende
+abschließende PASS-Markierung bricht den Build ab.
+
+Der Fehler wurde vor dem Fix reproduziert. Die Korrektur nutzt native
+Pupillenmarkierungen, ordnet Bitmapzeilen dem richtigen Bildkoordinatensystem zu
+und verlangt eindeutige Rotdominanz. Manuelle Bedienung, Korrekturstärke und
+Korrekturradius bleiben unverändert. Der synthetische Fall ersetzt keine Abnahme
+mit unterschiedlichen realen Gesichtern, Hauttönen und Beleuchtungen.
+
+
+## Objektretusche – native Produktionsprüfungen 1.3.0
+
+`scripts/test_retouch.py` und der Paketbau verwenden dieselben kanonischen
+Viewer-Quelldateien sowie `RetouchTests.swift`. Genau RT01–RT20 und ein eindeutiger
+Abschlussmarker sind erforderlich: tatsächliche Modellinferenz, Maskengeometrie,
+Bild-/Videoverfügbarkeit, gesamte unmarkierte Fläche, PNG-Export des geprüften
+Ergebnisses, Originalbytes, geänderte Bytes/Rotation/Spiegelung, Abbruch, fehlendes
+Modell und ungültige Auswahl. Der eigenständige Bericht bindet Quell-/Binär- und
+Modellhashes, Compiler, SDK und Zielplattform. Ein fehlender Viewer-Befehl wurde
+vor seiner Anbindung am kompilierten Produktionscode reproduziert.
+
+`scripts/test_retouch_model.py` prüft gültigen Cache ohne Netz, unverändert
+zurückgewiesenen defekten Cache, Symlinks und falsche Downloadbytes. Der Build
+prüft zusätzlich die echten gepinnten Assets, Modellschnittstellen und Lizenzdateien.
+`scripts/capture_editing.py` erzeugt native Ansichten mit synthetischen Testbildern;
+die Perspektivaufnahme simuliert vier manuell gesetzte Gebäudeecken. Das ist kein
+Nachweis einer automatischen Gebäudeeckenerkennung und kein Qualitätsbeweis für
+beliebige Hintergründe. Screenshot- und GUI-Nachweise sind getrennt zu bewerten.
+
+## Buildnachweis 1.3.0 – 2026-12-13
+
+Nativer arm64-Build auf macOS 27.2: PASS. Beide Produktionsbinaries mit insgesamt
+60 Navigationsfällen, 20 Retusche-/Exportfällen, 10 Rote-Augen-Fällen sowie den
+bestehenden Import-, Export-, Korrektur- und Konvertierungsprüfungen erfolgreich.
+Modellpaket, Signatur, DMG und eingebettete Hilfe verifiziert. Neun Python-
+Vertragsprüfungen und der isolierte native GUI-Smoke in DE/EN bestanden.
+
+DMG SHA-256: `e3b251c2b4f3a65af94e6ff62412e8a4a524310f7fb162e785b98973b0d6e7ac`.
+Die praktische Abnahme der installierten 1.3.0-App übernimmt der Owner.
+macOS 27.0, weitere Macs, reales Fotojahr und CEWE bleiben offen; komplexe
+Hintergrundmuster können weich rekonstruiert werden.

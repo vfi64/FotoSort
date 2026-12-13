@@ -15,5 +15,6 @@ required_files:
 - docs/HELP_en.html
 - docs/index.html
 - docs/de.html
+- Tests/Fixtures/README.md
 required_paths: []
 exempt_paths: []

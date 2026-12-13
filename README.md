@@ -1,10 +1,24 @@
 # FotoSort
 Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobücher. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Entwicklungsstand: 1.2.2; siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
+Entwicklungsstand: 1.3.0 (Releasekandidat); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
 
 ## Installation und Build
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
+
+## Lokale Objektretusche
+Unter „Bildbearbeitung“ oder im Kontextmenü „Objekte entfernen“ wählen. Objekte
+anklicken oder mit dem Pinsel markieren, Schatten ergänzen und rechts die Vorschau
+prüfen. Gespeichert wird eine neue PNG-Kopie in voller Auflösung. Das geprüfte
+Ergebnis wird übernommen; die Quelldatei bleibt unverändert. Feine Muster und
+große verdeckte Flächen können sichtbar abweichen und müssen geprüft werden.
+
+Das App-Paket enthält das verifizierte LaMa-Core-ML-Modell (rund 217 MB Quelldaten,
+Apache-2.0). Bilder werden lokal verarbeitet. Für die zusätzliche präzise
+Objektauswahl kann macOS einmalig Apple-Modellassets laden; Pinsel und Radierer
+bleiben verfügbar. Der Build lädt die gepinnten Modell- und Lizenzdateien und
+kompiliert sie nativ. Optional verwendet `FOTOSORT_MODEL_CACHE` einen bestehenden,
+ebenfalls vollständig geprüften Buildcache. Es gibt keine Python-Laufzeit in der App.
 
 ## Dokumentation
 - [Generierte Projektinformationen](docs/GENERATED_PROJECT_FACTS.md)

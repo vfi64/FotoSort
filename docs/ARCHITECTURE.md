@@ -1,6 +1,6 @@
 # Architekturentwurf
 
-## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -52,3 +52,24 @@ Native AppKit-Kacheln mit paarweise gleichen Höhen, dynamische Ablaufanzeige, Q
 
 ### About
 Natives AppKit-About-Panel mit Logo, Bundle-Version, Lizenz, Technologie und Repository-Link.
+
+
+## Objektretusche 1.3.0
+
+Neue Retuschefunktionen sind in fokussierte Module aufgeteilt: `Retouching.swift`
+enthält Maske, Modellinferenz und den unveränderlichen Exportauftrag;
+`RetouchSelection.swift` kapselt Apples Objektauswahl als Actor;
+`RetouchCanvas.swift` behandelt Markierung und Ansicht;
+`RetouchWindow.swift` steuert Vergleich, Verlauf und Abbruch. Bestehende Viewer-
+und Exportfunktionen erhalten nur die erforderlichen Anbindungspunkte.
+Der Controller verlinkt das signierte Modellpaket lesend in den temporären Viewer.
+
+Der vollständig berechnete Ergebnis-CGImage wird zusammen mit Quellhash und
+Orientierung übernommen. Speichern berechnet die KI nicht erneut. Veränderte
+Eingabebytes, Rotation oder Spiegelung machen den Auftrag ungültig. Auswahlwechsel
+verwerfen die alte Vorschau; abgebrochene Hintergrundarbeit wird nicht übernommen.
+PNG-Veröffentlichung und Originalschutz verwenden den bestehenden gesperrten
+Bearbeitungsablauf. Ein fehlendes Modell betrifft die Retuschefunktion.
+
+Eine umfassende Umstrukturierung der bestehenden Anwendung ist ausdrücklich
+für 1.3.1 vorgesehen und gehört nicht zu diesem Funktionsrelease.

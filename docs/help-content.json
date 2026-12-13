@@ -71,7 +71,10 @@
         "title": "Medien bearbeiten",
         "paragraphs": [
           "Drehen und Spiegeln wirken unmittelbar über Orientierungsinformationen der Arbeitsdatei. Rote Augen, Perspektive und Horizont besitzen eigene Fenster mit Original, Vorschau und Zoom. Korrekturkopien werden separat gespeichert und nur nach Bestätigung ersetzt. Abbrechen verwirft die Vorschau. Die Darstellung in externen Programmen ist bei Orientierungsinformationen separat zu prüfen.",
-          "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. S öffnet die Schärfung, C die Farbkorrektur mit Histogramm und getrennten RGB-Kanälen, B die Filter. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern."
+          "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. S öffnet die Schärfung, C die Farbkorrektur mit Histogramm und getrennten RGB-Kanälen, B die Filter. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
+          "„Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
+          "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zum Speichern einer neuen PNG-Kopie in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau. Abbrechen verwirft den Auftrag.",
+          "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis."
         ]
       },
       {
@@ -181,7 +184,10 @@
         "title": "Edit media",
         "paragraphs": [
           "Rotation and flipping apply immediately through working-file orientation information. Red-eye, perspective and horizon corrections have dedicated windows with original, preview and zoom. Correction copies are saved separately and replaced only after confirmation. Cancel discards the preview. Check orientation handling in external applications separately.",
-          "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. S opens sharpening, C color correction with histogram and separate RGB channels, B filters. A opens capture date, Q print quality. Check the preview before saving."
+          "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. S opens sharpening, C color correction with histogram and separate RGB channels, B filters. A opens capture date, Q print quality. Check the preview before saving.",
+          "Choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
+          "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” leads to saving a new full-resolution PNG copy. Changing the selection requires a new preview. Cancel discards the operation.",
+          "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed."
         ]
       },
       {

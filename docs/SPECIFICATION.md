@@ -1,6 +1,6 @@
 # Spezifikation FotoSort 1.0
 
-## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -78,3 +78,13 @@ Leistungsziele gelten unter dokumentierten Testbedingungen; Änderungen bedürfe
 
 ## Erweiterungen ab 1.1.1
 Persistente Bildvergrößerung in Hilfe und Website; expliziter GPS-Link im Standardbrowser (Google Maps erhält Koordinaten erst beim Öffnen); vollständige Metadaten strukturiert darstellen. PDF und weitere Formate, Medienvorbereitung und Deinstallation gemäß DEVELOPMENT_PLAN.md. Originalschutz gilt auch bei Konvertierung und Deinstallation.
+
+
+## Objektretusche 1.3.0
+
+- Mehrere Objekte per Klick oder Pinsel markieren; mit Radierer, Rückgängig und Wiederholen korrigieren. Zugehörige Schatten mit auswählen.
+- Original/Auswahl und Ergebnis nebeneinander, synchroner Zoom und Verschiebung mit Option-Ziehen; separate Vorschau vor Übernahme.
+- Lokale LaMa-Inferenz über Core ML, zusätzliche präzise Auswahl über die öffentliche macOS-27-Vision-Schnittstelle. Keine Foto-Übertragung und keine Cloudpflicht.
+- Nur das bereits geprüfte Ergebnis in voller Ausgabeauflösung als neue `-retouch.png`-Kopie speichern; bestätigtes Ersetzen einer vorhandenen Bearbeitungskopie bleibt möglich.
+- Quelle und Orientierung bei Übernahme und Export prüfen; leere/vollflächige Auswahl, fehlendes Modell und Abbruch sicher behandeln.
+- Ergänzungen sind Schätzungen: insbesondere regelmäßige Fugen, Schrift, feine Strukturen und große verdeckte Bereiche können abweichen. Die Vergleichsvorschau ist Teil der Abnahme.
