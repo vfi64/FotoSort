@@ -1,8 +1,10 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/"scripts"))
+from navigation_test_contract import verify_navigation_result
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -21,6 +23,11 @@ def binary(p):
     deps=run('/usr/bin/otool','-L',p).splitlines()[1:]
     require(all(x.strip().startswith(('/usr/lib/','/System/Library/')) for x in deps),f'Externe Bibliothek: {p.name}: {deps}')
     print(p.name,versions,flush=True)
+def navigation_sources():
+    integ=ROOT/"Prototypes/Integration"
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "MediaConversion.swift", "Corrections.swift", "main.swift"]]
+    return [integ/"main.swift",integ/"Export.swift",integ/"ControllerNavigationTests.swift"], viewer_sources
+
 def main():
     run(sys.executable,ROOT/'scripts/generate_docs.py','--check')
     require(not out.exists(),'Ausgabe existiert bereits'); out.mkdir(parents=True)
@@ -69,13 +76,14 @@ def main():
             if p.name.startswith('COPYING') or p.name=='FFmpeg-Build.txt': shutil.copy2(p,bundled_licenses/p.name)
         shutil.copy2(ROOT/'LICENSE',res/'LICENSE')
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
-        viewer_sources = [patch] + [integ/'Viewer'/name for name in ['Localization.swift', 'Orientation.swift', 'Themes.swift', 'FileSafety.swift', 'Navigation.swift', 'MediaConversion.swift', 'Corrections.swift', 'main.swift']]
-        for sources,dest in [([main_patch,integ/'Export.swift'],mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
+        controller_sources, viewer_sources = navigation_sources()
+        for sources,dest in [(controller_sources,mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
             run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,'-o',dest,env=env); binary(dest)
         print(run(mac/'FotoSort','--export-selftest'))
         print(run(res/'viewer','--correction-selftest'))
         info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
-        test=t/'navigation'; run('xcrun','swiftc','-target',TARGET,integ/'NavigationTests.swift','-o',test,env=env); result=run(test,'selftest'); print(result); require(all(re.search(r'\bT'+f'{i:02d}'+r'\b',result) for i in range(1,38)),'Navigationstests fehlen')
+        for suite,exe in [("controller",mac/"FotoSort"),("viewer",res/"viewer")]:
+            result=run(exe,"--navigation-selftest",timeout=60); verify_navigation_result(suite,result); print(result)
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
         run(imp,'analyze',source,dest,'2020',plan); run(imp,'execute',plan); copies=list(dest.rglob('*.jpg')); require(len(copies)==1 and sha(copies[0])==sha(f),'Importtest'); require(abs(copies[0].stat().st_mtime-f.stat().st_mtime)<.001 and abs(copies[0].stat().st_birthtime-f.stat().st_birthtime)<.001,'Zeitstempel')
         foreign=source/'20190103.jpg'; foreign.write_bytes(b'foreign year synthetic')

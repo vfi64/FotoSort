@@ -1,4 +1,16 @@
 # Architekturentwurf
+
+## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+
+Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
+Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
+sind auswählbar, persistent und werden beim nächsten Programmstart wirksam.
+Die gemeinsame Quelle `docs/help-content.json` erzeugt Offline-HTML-Hilfe und
+Webseiten DE/EN; die App öffnet die Hilfe im Standardbrowser, nicht in WKWebView.
+Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
+Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
+Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
+
 SwiftUI mit AppKit bei Bedarf; ImageIO/Core Image für Bilder und RAW, AVFoundation/VideoToolbox für Video, Foundation für Dateisystem, CryptoKit für SHA-256, Swift Concurrency für Hintergrundarbeit. SQLite für Fortschritt und Importjournal; UserDefaults für lokale UI-Einstellungen. Keine externen Bibliotheken ohne nachgewiesenen Bedarf.
 
 Module: Medienerkennung/Datum, Importplanung, sichere Dateioperationen, Katalog/Journal, Vorschau/Cache, Sichtung/Vergleich, UI. Dateizugriffe getrennt von UI; keine blockierende Arbeit im Hauptthread. Datenbank am Jahresziel (versteckter Verwaltungsordner als Entwurf), Cache auf interner SSD mit Größenlimit und Invalidierung bei Dateiänderungen. Relative Medienpfade für Portabilität. Schreibsperre je Jahresziel. Journal mit Wiederabgleich nach Absturz; Dateisystem und SQLite sind keine gemeinsame atomare Transaktion. Kopieren zunächst in temporäre Zieldatei, verifizieren, dann kollisionsfrei veröffentlichen. Keine Löschoperation auf Quellen. Nur app-eigene temporäre Dateien und Cache dürfen bereinigt werden.
@@ -15,7 +27,7 @@ Prototyp muss native Unterstützung konkreter Sony-RAW- und Videoformate, Datums
 - Cache strikt von Verwaltungsdaten trennen, begrenzen und jederzeit neu erzeugbar halten. Hintergrundarbeit begrenzen und abbrechen; Vorschauergebnisse an Medienidentität und Auswahlgeneration binden. Bei Auswahlwechsel alte Vorschau nicht als aktuelle ausgeben.
 - Keine privaten Medien, GPS-Daten oder unnötigen Dateinamen in Entwicklungslogs/Git. APFS und gegebenenfalls exFAT hinsichtlich Sperren, Namenskonflikten und Wiederanlauf prüfen. Große Medien dürfen UI und RAM nicht unkontrolliert belasten.
 
-## Geplante Version 1.1.0 (10.12.2026)
+## Historischer Plan 1.1.0 (10.12.2026)
 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.

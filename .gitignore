@@ -14,3 +14,6 @@ xcuserdata/
 /.agentic/tmp/handoff/runtime_identity.json
 
 /.venv/
+
+# Python-Hilfsmodule: lokale Bytecode-Caches
+__pycache__/
