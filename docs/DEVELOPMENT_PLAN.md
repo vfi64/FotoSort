@@ -239,3 +239,11 @@ Die verbleibenden Qualitätsgrenzen des schnellen Modells werden offengelegt.
 
 1.3.1: danach eine gesondert abgegrenzte Verbesserung der bestehenden Struktur und
 Architektur; kein vorgezogener Umbau funktionierender Programmteile in 1.3.0.
+
+### Owner-Nachprüfung und freigegebene Nachbesserung
+
+1.3.0 ist noch nicht veröffentlicht. Der Owner bestätigte den ersten Teststand
+grundsätzlich und verlangte O, bessere Randretusche, einen manuellen Wischfinger
+und die Fensteranpassung bei D/M/I/?. Diese vier Punkte bleiben ausdrücklich
+in 1.3.0 und werden als Build 3 gebaut; bisheriges DMG bleibt erhalten.
+Das breite Architekturvorhaben bleibt für 1.3.1 getrennt.

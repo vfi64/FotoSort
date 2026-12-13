@@ -39,7 +39,23 @@ import ImageIO
         }
         guard editor.preview.displayed != nil, fsSnapshot(editor.window, "retouch") else { throw RetouchError.invalidModel }
         editor.window.orderOut(nil)
-        for name in ["redeye", "perspective", "retouch"] {
+        guard let retouched = editor.preview.displayed else { throw RetouchError.invalidMask }
+        let copy = output.appendingPathComponent("smudge-input.png")
+        guard let destination = CGImageDestinationCreateWithURL(copy as CFURL,"public.png" as CFString,1,nil) else { throw RetouchError.invalidMask }
+        CGImageDestinationAddImage(destination,retouched,nil)
+        guard CGImageDestinationFinalize(destination) else { throw RetouchError.invalidMask }
+        let manual = try SmudgeWindow(url:copy,image:retouched,fullImage:retouched,sourceDigest:retouchSourceDigest(copy),
+            sourceTurns:imageTurns(copy),sourceMirror:imageMirror(copy))
+        manual.window.appearance = NSAppearance(named:.aqua)
+        // Software capture avoids intermittent empty backing-layer snapshots.
+        manual.original.wantsLayer=false;manual.preview.wantsLayer=false
+        manual.beginStroke();manual.drag(from:CGPoint(x:0.46,y:0.22),to:CGPoint(x:0.53,y:0.22));manual.endStroke()
+        manual.window.makeKeyAndOrderFront(nil);manual.renderPreview()
+        let manualDeadline = Date().addingTimeInterval(30)
+        while !manual.hasReviewedPreview && Date()<manualDeadline {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
+        guard manual.hasReviewedPreview,fsSnapshot(manual.window,"smudge") else {throw RetouchError.invalidMask}
+        manual.window.orderOut(nil)
+        for name in ["redeye", "perspective", "retouch", "smudge"] {
             guard FileManager.default.fileExists(atPath: output.appendingPathComponent(name+".png").path) else { throw RetouchError.invalidMask }
         }
         guard try [portrait, building, input].map({ try retouchSourceDigest($0) }) == originals else { throw RetouchError.sourceChanged }

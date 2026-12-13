@@ -173,17 +173,43 @@ final class RetouchEngine {
         let selectedPixels = CGRect(x: selected.minX * sx, y: selected.minY * sy,
                                     width: selected.width * sx, height: selected.height * sy)
         let padding = max(32, max(selectedPixels.width, selectedPixels.height) * contextPadding)
-        let roi = selectedPixels.insetBy(dx: -padding, dy: -padding).integral.intersection(bounds)
+        // A virtual crop keeps edge/corner selections inside the model image.
+        // Mirror actual photo pixels AND their mask; no display border becomes context.
+        let touchesEdge = selectedPixels.minX <= 0 || selectedPixels.minY <= 0 ||
+            selectedPixels.maxX >= bounds.width || selectedPixels.maxY >= bounds.height
+        let expanded = selectedPixels.insetBy(dx: -padding, dy: -padding).integral
+        let requested = touchesEdge ? expanded : expanded.intersection(bounds)
+        let roi = CGRect(x: requested.minX, y: bounds.height - requested.maxY,
+                         width: requested.width, height: requested.height)
         let fullMask = CIImage(cgImage: try mask.image()).transformed(by: CGAffineTransform(scaleX: sx, y: sy))
-        guard let maskImage = context.createCGImage(fullMask, from: bounds),
-              let imageCrop = source.cropping(to: roi), let maskCrop = maskImage.cropping(to: roi) else { throw RetouchError.invalidMask }
+        let original = CIImage(cgImage: source)
+        func reflected(_ input: CIImage) -> CIImage {
+            let x = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: 2 * bounds.width, ty: 0)
+            let y = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 2 * bounds.height)
+            let tile = input.composited(over: input.transformed(by: x))
+                .composited(over: input.transformed(by: y))
+                .composited(over: input.transformed(by: x).transformed(by: y))
+                .cropped(to: CGRect(x: 0, y: 0, width: 2 * bounds.width, height: 2 * bounds.height))
+            return tile.applyingFilter("CIAffineTile")
+        }
         let scale = 800 / max(roi.width, roi.height)
         let offsetX = (800 - roi.width * scale) / 2, offsetY = (800 - roi.height * scale) / 2
-        let transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: offsetX, ty: offsetY)
+        let transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
+                                         tx: offsetX - roi.minX * scale, ty: offsetY - roi.minY * scale)
         let square = CGRect(x: 0, y: 0, width: 800, height: 800)
-        let modelImage = CIImage(cgImage: imageCrop).clampedToExtent().transformed(by: transform).cropped(to: square)
-        let modelMask = CIImage(cgImage: maskCrop).transformed(by: transform)
-            .composited(over: CIImage(color: .black).cropped(to: square)).cropped(to: square)
+        let modelImage: CIImage, modelMask: CIImage
+        if touchesEdge {
+            modelImage = reflected(original).cropped(to: roi).transformed(by: transform).clampedToExtent().cropped(to: square)
+            modelMask = reflected(fullMask).cropped(to: roi).transformed(by: transform).clampedToExtent().cropped(to: square)
+        } else {
+            // Preserve the accepted interior-crop pipeline, including its context extent.
+            guard let maskImage = context.createCGImage(fullMask, from: bounds),
+                  let imageCrop = source.cropping(to: requested), let maskCrop = maskImage.cropping(to: requested) else { throw RetouchError.invalidMask }
+            let placement = CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: offsetX, ty: offsetY)
+            modelImage = CIImage(cgImage: imageCrop).clampedToExtent().transformed(by: placement).cropped(to: square)
+            modelMask = CIImage(cgImage: maskCrop).transformed(by: placement)
+                .composited(over: CIImage(color: .black).cropped(to: square)).cropped(to: square)
+        }
         let network = try model()
         var values: [String: MLFeatureValue] = [:]
         for (name, image) in [("image", modelImage), ("mask", modelMask)] {
@@ -203,8 +229,7 @@ final class RetouchEngine {
         let content = CGRect(x: offsetX, y: offsetY, width: roi.width * scale, height: roi.height * scale)
         let patch = CIImage(cvPixelBuffer: output).cropped(to: content)
             .transformed(by: CGAffineTransform(a: 1/scale, b: 0, c: 0, d: 1/scale,
-                tx: -offsetX/scale + roi.minX, ty: -offsetY/scale + bounds.height - roi.maxY))
-        let original = CIImage(cgImage: source)
+                tx: -offsetX/scale + roi.minX, ty: -offsetY/scale + roi.minY))
         let foreground = patch.composited(over: original)
         let blended = foreground.applyingFilter("CIBlendWithMask", parameters: ["inputBackgroundImage": original, "inputMaskImage": fullMask])
         guard let result = context.createCGImage(blended, from: bounds),

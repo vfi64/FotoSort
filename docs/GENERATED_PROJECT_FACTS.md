@@ -34,5 +34,7 @@ flowchart TD
     unit8["RetouchSelection.swift"] --> executable
     unit9["RetouchCanvas.swift"] --> executable
     unit10["RetouchWindow.swift"] --> executable
-    unit11["main.swift"] --> executable
+    unit11["SmudgeEngine.swift"] --> executable
+    unit12["SmudgeWindow.swift"] --> executable
+    unit13["main.swift"] --> executable
 ```

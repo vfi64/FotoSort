@@ -1,6 +1,7 @@
 # Änderungsverzeichnis
 
 ## 1.3.0 – Releasekandidat
+- Nachbesserung Build 3: O für Objektentfernung, W/Umschalt+W für Wischfinger; gespiegelter Bild-/Maskenkontext gegen Randreste; manueller Wischfinger mit voller Vorschau und sicherer PNG-Kopie; Bildfenster nutzt nach D/M/I/? wieder freien Platz.
 - Lokale Objektretusche mit Original/Auswahl und Ergebnisvorschau, Objektauswahl über macOS Vision, Pinsel, Radierer, Rückgängig/Wiederholen und synchronisiertem Zoom.
 - Verifiziertes LaMa-Core-ML-Modell im App-Paket; lokale Inferenz ohne Foto-Upload. Vorschau in voller Ausgabeauflösung, unveränderte Originale und Speichern als separate PNG-Kopie.
 - Automatische Rote-Augen-Erkennung mit nativen Pupillenmarkierungen, korrigierter Bitmap-Zeilenrichtung und Schutz vor warmbraunen Fehlmarkierungen repariert.

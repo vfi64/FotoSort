@@ -73,3 +73,13 @@ Bearbeitungsablauf. Ein fehlendes Modell betrifft die Retuschefunktion.
 
 Eine umfassende Umstrukturierung der bestehenden Anwendung ist ausdrücklich
 für 1.3.1 vorgesehen und gehört nicht zu diesem Funktionsrelease.
+
+### Nachbesserung 1.3.0, Build 3
+
+`SmudgeEngine.swift` enthält den deterministischen lokalen Wischpinsel;
+`SmudgeWindow.swift` hält Strichhistorie, Arbeitsvorschau und bestätigte volle
+Ausgabe getrennt. Normalisierte Striche werden auf die volle Auflösung angewandt.
+Speicherung verwendet denselben geprüften `RetouchRequest` und Originalschutz.
+Randretusche spiegelt ausschließlich Foto und Maske gemeinsam in einen virtuellen
+Modellausschnitt. Darstellungswechsel passen das Hauptfenster an den freien
+Bildschirmbereich an, ohne den Bildzoom zu ändern. Kein breites Refactoring.

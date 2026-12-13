@@ -238,3 +238,22 @@ DMG SHA-256: `e3b251c2b4f3a65af94e6ff62412e8a4a524310f7fb162e785b98973b0d6e7ac`.
 Die praktische Abnahme der installierten 1.3.0-App übernimmt der Owner.
 macOS 27.0, weitere Macs, reales Fotojahr und CEWE bleiben offen; komplexe
 Hintergrundmuster können weich rekonstruiert werden.
+
+## Nachbesserung 1.3.0, Build 3
+
+`test_editing_followup.py` kompiliert die tatsächlichen Produktionsquellen mit
+lediglich isolierten Preferences/Logpfaden. 31 Fälle prüfen W/Umschalt+W, acht Kanten/Ecken
+mit bekanntem Hintergrund (gesamte Auswahlregion), O, D/M/I/?-Zyklen,
+Rückgewinnung von Fensterfläche und Erhalt des Zooms. Der alte Stand lieferte
+reproduzierbare rote Rand-, O- und Fensterprüfungen.
+22 weitere native Wischfingerfälle prüfen Farbtransport, unveränderte Umgebung,
+Kanten, deterministische Wiederholung, Abbruch, Undo/Redo, zwei Fenstergrößen,
+volle Vorschau, PNG-Identität, Originalschutz und Ablehnung geänderter Quellen.
+Beide Suites sind verbindlicher Bestandteil des nativen Paketbaus.
+Qualität mit beliebigen realen Bildern und weiterer Hardware bleibt praktisch
+abzunehmen; die künstlichen Fälle sind keine allgemeine Qualitätsgarantie.
+
+Abschluss Build 3: nativer Paketbau, sämtliche oben genannten Suites, GUI-Smoke
+DE/EN, neun Python-Vertragsfälle, Registry und Kit-Code-Gate PASS. Im gemounteten
+DMG sind Version 1.3.0, Buildnummer 3, Modell und bytegleiche DE/EN-Hilfe bestätigt.
+DMG SHA-256: `ba98d2366cb90f0d8e9ead3cfaec056a8a26a26a7b8bd56ac884287a51dadc4c`. Owner-Abnahme des neuen DMG steht aus.

@@ -52,7 +52,7 @@ def main():
         (folder/"test.log").write_text(result.stdout+result.stderr)
         result.check_returncode()
         assert "EDITING_SNAPSHOTS_PASS "+language in result.stdout
-        for name in ["redeye","perspective","retouch"]:
+        for name in ["redeye","perspective","retouch","smudge"]:
             destination = folder/(name+"-"+language+".jpg")
             subprocess.run(["/usr/bin/sips","-s","format","jpeg","-s","formatOptions","85",str(folder/(name+".png")),"--out",str(destination)],check=True,capture_output=True)
         manifest["languages"][language] = "PASS"
