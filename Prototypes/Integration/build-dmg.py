@@ -108,9 +108,9 @@ def main():
         print(run(res/'viewer','--correction-selftest'))
         print(red_eye_regression(viewer_sources,t,env))
         print(retouch_regression(viewer_sources,t,retouch_model,env))
-        for name,extra in [("followup-tests",[]),("smudge-tests",["--smudge"])]:
+        for name,extra in [("followup-tests",[]),("smudge-tests",["--smudge"]),("fullscreen-tests",["--fullscreen"])]:
             print(run(sys.executable,ROOT/'scripts/test_editing_followup.py',out/name,retouch_model,*extra,env=env,timeout=300))
-        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='3',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='4',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         for suite,exe in [("controller",mac/"FotoSort"),("viewer",res/"viewer")]:
             result=run(exe,"--navigation-selftest",timeout=60); verify_navigation_result(suite,result); print(result)
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
@@ -158,7 +158,7 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
         for suffix in ('bmp','tiff'):
             image=t/('sample.'+suffix);run('/usr/bin/sips','-s','format',suffix,next((t/'viewer-output-gif').glob('*.png')),'--out',image,env=env);output=t/('output-'+suffix);output.mkdir();before=sha(image);run(tm/'Viewer','--conversion-selftest',image,output,env=env);require(len(list(output.glob('*.png')))==1 and sha(image)==before,'Bildformat '+suffix)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
-        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} (Build 3) – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} (Build 4) – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
         uninstaller=stage/'FotoSort Uninstall.app'; um=uninstaller/'Contents/MacOS'; um.mkdir(parents=True)
         (uninstaller/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'local.fotosort.uninstaller','CFBundleExecutable':'Uninstall','CFBundleName':'FotoSort Uninstall','CFBundlePackageType':'APPL','CFBundleShortVersionString':APP_VERSION,'CFBundleVersion':'1'}))
         run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',integ/'Uninstall.swift','-o',um/'Uninstall',env=env)

@@ -38,10 +38,12 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
         try validate()
         window.title = fsText("Manuelle Retusche – Wischfinger", "Manual retouching – Smudge")
         window.minSize = NSSize(width: 900, height: 600); window.isReleasedWhenClosed = false; window.delegate = self
-        original.editable = false; preview.tool = .smudge
-        preview.onStrokeStart = { [weak self] in self?.beginStroke() }
-        preview.onSmudge = { [weak self] a, b in self?.drag(from: a, to: b) }
-        preview.onStrokeEnd = { [weak self] in self?.endStroke() }
+        for canvas in [original, preview] {
+            canvas.tool = .smudge; canvas.editable = true
+            canvas.onStrokeStart = { [weak self] in self?.beginStroke() }
+            canvas.onSmudge = { [weak self] a, b in self?.drag(from: a, to: b) }
+            canvas.onStrokeEnd = { [weak self] in self?.endStroke() }
+        }
         original.onViewport = { [weak self] in self?.sync(fromOriginal: true) }
         preview.onViewport = { [weak self] in self?.sync(fromOriginal: false) }
         buildLayout(); changed()
@@ -58,8 +60,8 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
     }
     private func buildLayout() {
         let heading = NSTextField(wrappingLabelWithString: fsText(
-            "1. Rechts über kleine Rückstände streichen · 2. Vorschau erstellen · 3. Ergebnis prüfen",
-            "1. Brush over small remnants on the right · 2. Create preview · 3. Review the result"))
+            "1. Mit linker Maustaste über kleine Rückstände streichen · 2. Vorschau erstellen · 3. Ergebnis prüfen",
+            "1. Left-drag over small remnants · 2. Create preview · 3. Review the result"))
         heading.font = .systemFont(ofSize: 15, weight: .semibold)
         let size = NSSlider(value: 4, minValue: 0.5, maxValue: 15, target: self, action: #selector(sizeChanged(_:)))
         size.widthAnchor.constraint(equalToConstant: 130).isActive = true; controls.append(size)
@@ -73,8 +75,8 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
                          NSTextField(labelWithString: fsText("Stärke", "Strength")), power, undoButton, redoButton,
                          button(fsText("Zurücksetzen", "Reset"), #selector(reset))])
         let info = NSTextField(wrappingLabelWithString: fsText(
-            "Der Wischfinger verschiebt vorhandene Bildfarben entlang des Strichs. Kleine Striche verwenden. ⌥ ziehen: Ausschnitt verschieben.",
-            "Smudge moves existing image colours along the stroke. Use short strokes. Option-drag to pan."))
+            "In beiden Bildern mit linker Maustaste retuschieren; das Ergebnis erscheint rechts. Kleine Striche verwenden. ⌥ ziehen: Ausschnitt verschieben.",
+            "Left-drag in either image; the result appears on the right. Use short strokes. Option-drag to pan."))
         func pane(_ title: String, _ view: NSView) -> NSStackView {
             let s = NSStackView(views: [NSTextField(labelWithString: title), view]); s.orientation = .vertical; s.alignment = .leading; s.spacing = 6
             view.widthAnchor.constraint(equalTo: s.widthAnchor).isActive = true; return s
@@ -131,7 +133,7 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
     @objc func redoStroke() { guard let next = redone.popLast() else { return }; strokes.append(next); replay() }
     @objc func reset() { strokes.removeAll(); redone.removeAll(); replay() }
     private func busy(_ value: Bool) {
-        for control in controls { control.isEnabled = !value }; preview.editable = !value
+        for control in controls { control.isEnabled = !value }; original.editable = !value; preview.editable = !value
         applyButton.isEnabled = !value && rendered != nil
         if !value { undoButton.isEnabled = !strokes.isEmpty; redoButton.isEnabled = !redone.isEmpty }
     }

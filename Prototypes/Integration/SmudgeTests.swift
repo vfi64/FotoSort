@@ -4,8 +4,17 @@ import ImageIO
 import UniformTypeIdentifiers
 
 @main struct SmudgeRegression {
- static func main() throws {
-  let app=NSApplication.shared;app.setActivationPolicy(.accessory);app.finishLaunching()
+ static func main() {
+  let app=NSApplication.shared;app.setActivationPolicy(.regular)
+  let launch = Timer(timeInterval:0.5,repeats:false) { _ in
+   do {try run();fflush(stdout);exit(0)}
+   catch {fputs("SMUDGE_REGRESSION_FAIL: \(error)\n",stderr);fflush(stdout);exit(1)}
+  }
+  RunLoop.main.add(launch,forMode:.common)
+  app.activate(ignoringOtherApps:true);app.run()
+ }
+ static func run() throws {
+  let app=NSApplication.shared
   let folder=URL(fileURLWithPath:CommandLine.arguments[1]);let context=CIContext(), color=CGColorSpace(name:CGColorSpace.sRGB)!
   var count=0
   func check(_ ok:Bool,_ name:String) throws {guard ok else {throw NSError(domain:"SmudgeRegression",code:1,userInfo:[NSLocalizedDescriptionKey:name])};count+=1;print("PASS:",name)}
@@ -39,15 +48,39 @@ import UniformTypeIdentifiers
   try check(editor.strokes.count==1,"native canvas stroke history")
   editor.undoStroke();try check(editor.strokes.isEmpty && pixels(editor.preview.displayed!)==before,"undo restores image")
   editor.redoStroke();try check(editor.strokes.count==1,"redo restores stroke")
-  editor.window.makeKeyAndOrderFront(nil)
+  editor.window.makeKeyAndOrderFront(nil);app.activate(ignoringOtherApps:true)
+  RunLoop.current.run(until:Date().addingTimeInterval(0.2))
   for size in [NSSize(width:1100,height:720),NSSize(width:900,height:650)] {
    editor.window.setContentSize(size);editor.window.contentView!.layoutSubtreeIfNeeded()
    let a=editor.original.convert(editor.original.bounds,to:editor.window.contentView), b=editor.preview.convert(editor.preview.bounds,to:editor.window.contentView)
    try check(a.width>200 && b.width>200 && a.maxX<=b.minX && a.minY>=0 && b.minY>=0,"native two-pane layout \(size.width)")
   }
-  editor.renderPreview();let deadline=Date().addingTimeInterval(15)
+  func mouseDrag(_ canvas:RetouchCanvas,_ modifiers:NSEvent.ModifierFlags) {
+   let rect=canvas.imageRect
+   let a=canvas.convert(CGPoint(x:rect.minX+rect.width*0.4,y:rect.midY),to:nil)
+   let b=canvas.convert(CGPoint(x:rect.minX+rect.width*0.6,y:rect.midY),to:nil)
+   for (i,pair) in [(NSEvent.EventType.leftMouseDown,a),(.leftMouseDragged,b),(.leftMouseUp,b)].enumerated() {
+    let event=NSEvent.mouseEvent(with:pair.0,location:pair.1,modifierFlags:modifiers,timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:editor.window.windowNumber,context:nil,eventNumber:i,clickCount:1,pressure:1)!
+    editor.window.sendEvent(event)
+   }
+  }
+  for (name,canvas) in [("right",editor.preview),("left",editor.original)] {
+   editor.reset();editor.fit();editor.window.contentView!.layoutSubtreeIfNeeded()
+   let center=canvas.convert(CGPoint(x:canvas.imageRect.midX,y:canvas.imageRect.midY),to:editor.window.contentView)
+   try check(editor.window.contentView!.hitTest(center) === canvas,"mouse hit target \(name)")
+   mouseDrag(canvas,[])
+   print("MOUSE_DIAG",name,"active",app.isActive,"key",editor.window.isKeyWindow,"editable",canvas.editable,"strokes",editor.strokes.count,"pan",canvas.pan,"changed",pixels(editor.preview.displayed!) != before);fflush(stdout)
+   try check(editor.strokes.count==1 && pixels(editor.preview.displayed!) != before && editor.original.pan == .zero && editor.preview.pan == .zero,"left-button drag retouches without panning \(name)")
+   editor.fit();let strokes=editor.strokes.count
+   mouseDrag(canvas,.option)
+   try check(editor.strokes.count==strokes && canvas.pan != .zero && editor.original.pan==editor.preview.pan,"Option-drag only pans \(name)")
+  }
+  try check(pixels(editor.original.source)==before,"mouse editing preserves original pane")
+  editor.fit()
+  editor.renderPreview();try check(!editor.original.editable && !editor.preview.editable,"rendering disables both input panes");let deadline=Date().addingTimeInterval(15)
   while (editor.preview.displayed?.width != full.width) && Date()<deadline {RunLoop.current.run(until:Date().addingTimeInterval(0.02))}
   try check(editor.preview.displayed?.width==full.width,"review uses full resolution")
+  try check(editor.original.editable && editor.preview.editable,"rendering restores both input panes")
   let timer=Timer(timeInterval:0.05,repeats:false){_ in editor.apply()};RunLoop.current.add(timer,forMode:.modalPanel)
   let code=app.runModal(for:editor.window);editor.window.orderOut(nil)
   try check(code == .OK && editor.accepted != nil,"reviewed apply accepted")

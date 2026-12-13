@@ -1,7 +1,7 @@
 # FotoSort
 Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobücher. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Entwicklungsstand: 1.3.0 (Releasekandidat, Build 3); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
+Entwicklungsstand: 1.3.0 (Releasekandidat, Build 4); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
 
 ## Installation und Build
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
@@ -21,7 +21,7 @@ kompiliert sie nativ. Optional verwendet `FOTOSORT_MODEL_CACHE` einen bestehende
 ebenfalls vollständig geprüften Buildcache. Es gibt keine Python-Laufzeit in der App.
 
 Nacharbeiten: die erzeugte PNG-Kopie auswählen und mit W „Manuelle Retusche – Wischfinger“
-öffnen (auch Umschalt+W). Größe und Stärke einstellen, rechts mit kurzen Strichen retuschieren,
+öffnen (auch Umschalt+W). Größe und Stärke einstellen, in einem der beiden Bilder mit linker Maustaste retuschieren,
 dann die volle Vorschau prüfen und eine weitere PNG-Kopie speichern.
 D/M/I/? passen nach dem Umschalten das Bildfenster erneut an den freien Platz an.
 
