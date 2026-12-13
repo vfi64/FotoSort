@@ -14,3 +14,14 @@ Die Hilfe verwendet ein responsives, offlinefähiges Layout mit Sprachwahl und e
 Website: index.html (English) and de.html are generated from the same validated help content and assets. Only these two HTML files are intended for the Pages deployment artifact, not the entire docs directory. The latest published release link avoids pointing to an unpublished build. Direct versioned DMG link and Pages deployment follow release validation.
 
 Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. The artifact contains only the two generated HTML pages. Enable GitHub Actions as the Pages source after owner approval.
+
+Screenshot-Maßstab: Die vorhandenen nativen Retina-Aufnahmen verwenden zwei
+Bildpixel je AppKit-Punkt. Der Generator setzt daher die CSS-Breite auf die halbe
+JPEG-Breite. Alle normalen Beschriftungen behalten so ihren nativen Maßstab.
+Breite Ansichten scrollen in einem per Tastatur fokussierbaren Bereich; sie
+verkleinern die Schrift nicht automatisch. Die Lightbox passt weiterhin das
+vollständige Bild ein. `test_help_images.py` bindet diesen Vertrag für DE/EN.
+Rote Augen: Beispiel mit automatisch gesetzten Pupillen und manuell auf 0,025/1,0
+angepasster Größe/Stärke; Perspektive: vier manuell gesetzte Gebäudeecken.
+Horizont: synthetische Küste mit zwei manuell gewählten Punkten und 8° Drehung;
+die Aufnahme zeigt echte native Korrektur und Beschnitt, keine automatische Erkennung.

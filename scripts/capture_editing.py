@@ -33,6 +33,11 @@ def main():
             assert text.count(anchor) == 1
             # The fixture simulates four manual corner selections, not automatic building detection.
             text = text.replace(anchor, '    if perspective && u.lastPathComponent=="perspective-synthetic.png" {canvas.correction.points=[CGPoint(x:0.205,y:0.909),CGPoint(x:0.799,y:0.906),CGPoint(x:0.917,y:0.055),CGPoint(x:0.085,y:0.055)]}\n'+anchor)
+            # Show a fully corrected pupil after adjusting the actual radius/strength controls.
+            text = text.replace(anchor, '    if !perspective && u.lastPathComponent=="redeye-synthetic.png" {canvas.correction.radius=0.025;canvas.correction.intensity=1}\n'+anchor)
+            horizon_anchor = "    refresh();if let screen=NSScreen.main"
+            assert text.count(horizon_anchor) == 1
+            text = text.replace(horizon_anchor, '    if horizon && u.lastPathComponent=="horizon-synthetic.png" {canvas.correction.points=[CGPoint(x:0.1,y:0.632),CGPoint(x:0.9,y:0.464)];angle.doubleValue=8;geometry.changed(nil)}\n'+horizon_anchor)
             temporary = output/"Corrections-documentation.swift"; temporary.write_text(text); files.append(temporary)
         else:
             files.append(path)
@@ -43,6 +48,8 @@ def main():
     compile_result.check_returncode()
     manifest = {"scope":"Native production views, synthetic inputs; no desktop or external-app capture",
                 "perspective_scope":"Four manually annotated fixture corners seeded in a temporary source copy",
+                "red_eye_scope":"Automatic pupil selection; actual manual radius 0.025 and strength 1.0 controls seeded in a temporary source copy",
+                "horizon_scope":"Two manually selected sea-horizon points and an 8-degree rotation via existing UI controls; not automatic detection",
                 "source_sha256":original_hashes,"instrumented_corrections_sha256":hashlib.sha256(temporary.read_bytes()).hexdigest(),
                 "fixture_sha256":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/"Tests/Fixtures").glob("*.png")},"languages":{}}
     for language in ["de","en"]:
@@ -52,7 +59,7 @@ def main():
         (folder/"test.log").write_text(result.stdout+result.stderr)
         result.check_returncode()
         assert "EDITING_SNAPSHOTS_PASS "+language in result.stdout
-        for name in ["redeye","perspective","retouch","smudge"]:
+        for name in ["redeye","perspective","horizon","retouch","smudge"]:
             destination = folder/(name+"-"+language+".jpg")
             subprocess.run(["/usr/bin/sips","-s","format","jpeg","-s","formatOptions","85",str(folder/(name+".png")),"--out",str(destination)],check=True,capture_output=True)
         manifest["languages"][language] = "PASS"

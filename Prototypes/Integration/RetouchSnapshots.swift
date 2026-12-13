@@ -20,10 +20,12 @@ import ImageIO
         app.appearance = NSAppearance(named: .aqua)
         let portrait = fixtures.appendingPathComponent("redeye-synthetic.png")
         let building = fixtures.appendingPathComponent("perspective-synthetic.png")
+        let horizon = fixtures.appendingPathComponent("horizon-synthetic.png")
         let input = fixtures.appendingPathComponent("object-removal-synthetic.png")
-        let originals = try [portrait, building, input].map { try retouchSourceDigest($0) }
+        let originals = try [portrait, building, horizon, input].map { try retouchSourceDigest($0) }
         _ = chooseCorrection(portrait, false)
         _ = chooseCorrection(building, true)
+        _ = chooseCorrection(horizon, false, horizon: true)
         guard let source = CGImageSourceCreateWithURL(input as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw RetouchError.invalidMask }
         let editor = try RetouchWindow(url: input, image: image, sourceDigest: retouchSourceDigest(input),
@@ -55,10 +57,10 @@ import ImageIO
         while !manual.hasReviewedPreview && Date()<manualDeadline {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
         guard manual.hasReviewedPreview,fsSnapshot(manual.window,"smudge") else {throw RetouchError.invalidMask}
         manual.window.orderOut(nil)
-        for name in ["redeye", "perspective", "retouch", "smudge"] {
+        for name in ["redeye", "perspective", "horizon", "retouch", "smudge"] {
             guard FileManager.default.fileExists(atPath: output.appendingPathComponent(name+".png").path) else { throw RetouchError.invalidMask }
         }
-        guard try [portrait, building, input].map({ try retouchSourceDigest($0) }) == originals else { throw RetouchError.sourceChanged }
+        guard try [portrait, building, horizon, input].map({ try retouchSourceDigest($0) }) == originals else { throw RetouchError.sourceChanged }
         print("EDITING_SNAPSHOTS_PASS", fsEnglish ? "en" : "de")
     }
 }

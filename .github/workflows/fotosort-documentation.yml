@@ -14,3 +14,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/generate_docs.py --check
+      - run: PYTHONPATH=scripts python -m unittest scripts/test_help_images.py

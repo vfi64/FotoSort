@@ -312,3 +312,19 @@ Abschluss Build 6: nativer Paketbau, alle 35 Retusche-/Exportfälle einschließl
 neun Python-Vertragsfälle, Registry und Kit-Code-Gate bestanden. Gemountetes DMG:
 Version 1.3.0, Buildnummer 6, Modell und bytegleiche DE/EN-Hilfe bestätigt.
 DMG SHA-256: `3d98705ed3ecb4fec35e49ca9f1ceebbdd16aef5d4e20aa77743ff0b9fa4bca8`. Owner-Abnahme des installierten DMG ist offen.
+
+## Releaseabschluss 1.3.0, Build 7
+
+Dokumentationskorrektur ohne Änderung des Programmverhaltens: native DE/EN-
+Aufnahmen mit synthetischem Porträt und Gebäude. Der vorherige HTML-Stand
+scheiterte am einheitlichen nativen Screenshot-Maßstab. Der neue Vertrag prüft
+alle Bildquellen, gemeinsame Pixeldichte, Tastatur-Scrollbereich und unveränderte
+Lightbox für beide Hilfen und beide Webseiten. Neue Paketprüfung folgt.
+
+Abschluss Build 7: alle bisherigen nativen Suites erfolgreich; zehn Python-
+Prüfungen, Kit-Code-Gate und Registry PASS. Browser DE/EN: 25 Bilder mit Faktor
+0,5, bei 485 und 1440 px kein Seitenüberlauf; seitliches Tastaturscrollen und
+Gesamtansicht geprüft. Nach dem zusätzlichen Horizontwunsch wurde ausschließlich
+die Hilfe im Paket aktualisiert und neu signiert; identischer Programmcode nach
+Signaturentfernung und unveränderte übrige Bundle-Dateien nachgewiesen.
+Finales DMG: `d1511b5532ad8c4ed01aa6f08713f2a0b1f3d2c2089169416f925f0efb25f816`.

@@ -95,7 +95,7 @@
         "title": "Einstellungen und Beenden",
         "paragraphs": [
           "Unter „Einstellungen …“ wählen Sie System, Hell oder Dunkel. „FotoSort beenden“ schließt nach Bestätigung auch die gestarteten Viewer. Schließen Sie laufende Importe, Konvertierungen und Dialoge vorher ab.",
-          "Klicken Sie ein Bildschirmfoto an oder fokussieren Sie es mit Tab und drücken Sie Leertaste oder Eingabetaste, um es zu vergrößern. Schließen Sie die vergrößerte Ansicht mit dem Schließkreuz oder Escape.",
+          "Breite Bildschirmfotos lassen sich seitlich verschieben; ihre Beschriftungen bleiben im gleichen nativen Maßstab. Klicken Sie ein Bildschirmfoto an oder fokussieren Sie es mit Tab und drücken Sie Leertaste oder Eingabetaste, um es zu vergrößern. Schließen Sie die vergrößerte Ansicht mit dem Schließkreuz oder Escape.",
           "Die App startet ohne gespeicherte Sprachwahl auf Englisch. Unter „Einstellungen …“ wählen Sie Deutsch, English oder System. Die Sprachwahl wird gespeichert und beim nächsten Programmstart wirksam. Die Offline-Hilfe öffnet im Standardbrowser."
         ]
       },
@@ -212,7 +212,7 @@
         "title": "Settings and quitting",
         "paragraphs": [
           "Under “Settings …”, choose System, Light or Dark. “Quit FotoSort” also closes launched viewers after confirmation. Finish ongoing imports, conversions and dialogs first.",
-          "Click a screenshot, or focus it with Tab and press Space or Enter, to enlarge it. Close the enlarged view with the close button or Escape.",
+          "Wide screenshots can be scrolled horizontally; their labels retain the same native scale. Click a screenshot, or focus it with Tab and press Space or Enter, to enlarge it. Close the enlarged view with the close button or Escape.",
           "Without a saved language preference, FotoSort starts in English. In “Settings …”, choose Deutsch, English or System. The saved language takes effect the next time FotoSort starts. Offline help opens in your default browser."
         ]
       },
