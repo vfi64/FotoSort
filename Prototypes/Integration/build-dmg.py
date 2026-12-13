@@ -1,10 +1,11 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.3.0"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
 from navigation_test_contract import verify_navigation_result
+from retouch_model import prepare_model
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -25,8 +26,31 @@ def binary(p):
     print(p.name,versions,flush=True)
 def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
-    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "MediaConversion.swift", "Corrections.swift", "main.swift"]]
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "MediaConversion.swift", "Corrections.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "main.swift"]]
     return [integ/"main.swift",integ/"Export.swift",integ/"ControllerNavigationTests.swift"], viewer_sources
+
+
+def red_eye_regression(viewer_sources, temporary, env=None):
+    entry = ROOT/'Prototypes/Integration/RedEyeTests.swift'
+    sources = [source for source in viewer_sources if source != ROOT/'Prototypes/Integration/Viewer/main.swift']
+    executable = temporary/'RedEyeRegression'
+    run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,entry,'-o',executable,env=env)
+    result = run(executable,ROOT/'Tests/Fixtures/redeye-synthetic.png',env=env,timeout=60)
+    require(result.splitlines().count('RED_EYE_REGRESSION_PASS') == 1 and 'FAIL' not in result, 'Rote-Augen-Regression fehlgeschlagen')
+    return result
+
+
+def retouch_regression(viewer_sources, temporary, model, env=None):
+    entry = ROOT/'Prototypes/Integration/RetouchTests.swift'
+    sources = [source for source in viewer_sources if source != ROOT/'Prototypes/Integration/Viewer/main.swift']
+    executable = temporary/'RetouchRegression'
+    run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,entry,'-o',executable,env=env)
+    result = run(executable,model,temporary,env=env,timeout=180)
+    ids = re.findall(r'^PASS: (RT[0-9]+) ',result,re.MULTILINE)
+    expected = {f'RT{number:02}' for number in range(1,21)}
+    require(len(ids)==len(set(ids))==20 and set(ids)==expected and
+            result.splitlines()[-1]=='RETOUCH_REGRESSION_PASS' and 'FAIL' not in result, 'Retusche-Regression unvollständig oder fehlgeschlagen')
+    return result
 
 def main():
     run(sys.executable,ROOT/'scripts/generate_docs.py','--check')
@@ -75,12 +99,15 @@ def main():
         for p in licenses.iterdir():
             if p.name.startswith('COPYING') or p.name=='FFmpeg-Build.txt': shutil.copy2(p,bundled_licenses/p.name)
         shutil.copy2(ROOT/'LICENSE',res/'LICENSE')
+        retouch_model = prepare_model(res, bundled_licenses, target=TARGET)
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
         controller_sources, viewer_sources = navigation_sources()
         for sources,dest in [(controller_sources,mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
             run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,'-o',dest,env=env); binary(dest)
         print(run(mac/'FotoSort','--export-selftest'))
         print(run(res/'viewer','--correction-selftest'))
+        print(red_eye_regression(viewer_sources,t,env))
+        print(retouch_regression(viewer_sources,t,retouch_model,env))
         info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='2',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         for suite,exe in [("controller",mac/"FotoSort"),("viewer",res/"viewer")]:
             result=run(exe,"--navigation-selftest",timeout=60); verify_navigation_result(suite,result); print(result)

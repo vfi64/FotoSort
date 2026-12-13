@@ -1,0 +1,21 @@
+{
+  "generator": "built-in image_gen",
+  "purpose": "Synthetic regression and native documentation fixtures; no real person or private archive input",
+  "images": [
+    {
+      "file": "perspective-synthetic.png",
+      "sha256": "746c555a8c96ba72eadd389ccc5177fcdc7ae0600dac27f4669f301321ed026f",
+      "prompt": "Use case: photorealistic-natural. Asset type: synthetic photograph used to test perspective correction in the macOS photo editor FotoSort. Generate one realistic high-resolution architectural photograph, landscape 3:2, preferably 2048 by 1360 pixels. Show the complete flat front facade of a fictional four-storey brick building with a regular grid of rectangular windows. Photograph it from street level, slightly left of center, with the camera tilted upward: clear moderate keystone distortion, straight vertical building edges converging upward and a visibly trapezoidal facade, like an uncorrected wide-angle architecture photo. All four facade corners, the roof/eaves, and the ground line must be visible with generous margins so a four-corner perspective correction can be applied without clipping. Window and brick lines must be physically consistent and useful for judging whether correction makes them parallel. Natural daylight, crisp masonry detail, unobstructed facade, simple sky and pavement. No fisheye or curved lens distortion, no people, no readable signs, no labels, no diagrams, no interface, no split view, no watermark. This is the uncorrected test input, not a corrected result."
+    },
+    {
+      "file": "redeye-synthetic.png",
+      "sha256": "190439342d92697912f14fcbcb0f657bfbdfd730b257a741610591563511ed69",
+      "prompt": "Use case: photorealistic-natural. Asset type: synthetic flash portrait used to test red-eye correction in the macOS photo editor FotoSort. Generate one high-resolution realistic photograph of an entirely fictional adult, frontal head-and-shoulders portrait, both eyes fully open and clearly visible looking toward the lens, face large enough to examine both pupils in detail. Landscape 3:2, preferably 2048 by 1360 pixels. Simulate an ordinary direct-camera-flash photo taken in a dim indoor room with strong but realistic red-eye reflection in BOTH pupils. Red must be sharply confined to the circular pupils; preserve natural gray-green irises, white sclera, eyelids, realistic skin texture and small white flash catchlights. This is an uncorrected camera-flash artifact, not glowing supernatural eyes or red-colored irises. Plain burgundy shirt provides a separate red region that a correct red-eye tool should leave unchanged. Neutral expression and plain unobtrusive background. No glasses, no hair covering the eyes, no makeup effect, no injury, no text, no labels, no diagrams, no interface, no split view, no watermark."
+    },
+    {
+      "file": "object-removal-synthetic.png",
+      "sha256": "22dd1dd037b92f54ec681833ab822cb5f77049481239261675b37ba9306571d2",
+      "prompt": "Use case: photorealistic-natural. Asset type: completely synthetic test photograph for an offline photo editor's object removal tool, not an interface mockup. Generate one realistic high-resolution landscape 3:2 photograph of an ordinary quiet paved courtyard in front of an unbranded brick building in soft daylight. Place one clearly separate freestanding bright blue wheeled refuse bin in the foreground, near the horizontal center and in the lower third. Show the complete bin, including lid and wheels; it should occupy roughly 20 percent of image height, surrounded on every side by generous uninterrupted beige-gray paving made of regularly laid rectangular stones. Give it a modest realistic contact shadow. The background around the bin must be easy to reconstruct continuously after removal. Keep the rest of the scene calm, realistic and sharply focused, with enough paving texture and brick detail to judge reconstruction quality. No people, vehicles, other bins, plants obscuring the bin, logos, readable text, watermarks, labels, borders, diagrams or before/after panels. This is the original unretouched benchmark photo."
+    }
+  ]
+}

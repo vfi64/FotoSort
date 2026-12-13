@@ -138,22 +138,30 @@ struct Correction: Equatable {
         guard (try? VNImageRequestHandler(ciImage:input,options:[:]).perform([request])) != nil else{return []}
         let ctx=CIContext();var found:[CGPoint]=[]
         for face in request.results ?? [] {
-            for eye in [face.landmarks?.leftEye,face.landmarks?.rightEye].compactMap({$0}) {
-                let polygon=eye.normalizedPoints.map { p in CGPoint(x:b.minX+(face.boundingBox.minX+p.x*face.boundingBox.width)*b.width,y:b.minY+(face.boundingBox.minY+p.y*face.boundingBox.height)*b.height) }
+            for (candidateEye,pupil) in [(face.landmarks?.leftEye,face.landmarks?.leftPupil),(face.landmarks?.rightEye,face.landmarks?.rightPupil)] {
+                guard let eye=candidateEye else{continue}
+                func pixel(_ p:CGPoint)->CGPoint {CGPoint(x:b.minX+(face.boundingBox.minX+p.x*face.boundingBox.width)*b.width,y:b.minY+(face.boundingBox.minY+p.y*face.boundingBox.height)*b.height)}
+                let polygon=eye.normalizedPoints.map(pixel)
+                let pupilCenter=pupil?.normalizedPoints.first.map(pixel)
                 guard let x0=polygon.map({$0.x}).min(),let x1=polygon.map({$0.x}).max(),let y0=polygon.map({$0.y}).min(),let y1=polygon.map({$0.y}).max() else{continue}
                 let roi=CGRect(x:x0,y:y0,width:x1-x0,height:y1-y0).integral.intersection(b)
                 guard roi.width>=3,roi.height>=2,roi.width*roi.height<2_000_000 else{continue}
                 let w=Int(roi.width),h=Int(roi.height);var bytes=[UInt8](repeating:0,count:w*h*4)
                 bytes.withUnsafeMutableBytes { p in ctx.render(input,toBitmap:p.baseAddress!,rowBytes:w*4,bounds:roi,format:.RGBA8,colorSpace:CGColorSpace(name:CGColorSpace.sRGB)!) }
                 let outline=CGMutablePath();outline.addLines(between:polygon);outline.closeSubpath()
+                let center=pupilCenter.flatMap{outline.contains($0) ? $0:nil}
+                let searchRadius=max(2,min(roi.width*0.2,roi.height*0.4))
                 var sx:CGFloat=0,sy:CGFloat=0,weight:CGFloat=0;var count=0
                 for y in 0..<h {for x in 0..<w {
-                    let q=CGPoint(x:roi.minX+CGFloat(x)+0.5,y:roi.minY+CGFloat(y)+0.5)
-                    guard outline.contains(q) else{continue}
+                    let q=CGPoint(x:roi.minX+CGFloat(x)+0.5,y:roi.maxY-CGFloat(y)-0.5)
+                    guard outline.contains(q),center.map({hypot(q.x-$0.x,q.y-$0.y)<=searchRadius}) ?? true else{continue}
                     let i=(y*w+x)*4,r=Int(bytes[i]),g=Int(bytes[i+1]),bl=Int(bytes[i+2]);let excess=r-max(g,bl)
-                    if r>90,excess>35,r>Int(Double(max(g,bl))*1.35) {let v=CGFloat(excess);sx+=q.x*v;sy+=q.y*v;weight+=v;count+=1}
+                    if r>90,excess>35,r>g+bl,r>Int(Double(max(g,bl))*1.35) {let v=CGFloat(excess);sx+=q.x*v;sy+=q.y*v;weight+=v;count+=1}
                 }}
-                if count>=2,weight>0 {found.append(CGPoint(x:(sx/weight-b.minX)/b.width,y:(sy/weight-b.minY)/b.height))}
+                if count>=2,weight>0 {
+                    let point=center ?? CGPoint(x:sx/weight,y:sy/weight)
+                    found.append(CGPoint(x:(point.x-b.minX)/b.width,y:(point.y-b.minY)/b.height))
+                }
             }
         }
         return found

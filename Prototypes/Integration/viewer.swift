@@ -158,7 +158,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func addMediaActions(_ menu:NSMenu,_ u:URL) {
             let ext=u.pathExtension.lowercased()
             let image=imageRotationExtensions.contains(ext), movie=videoRotationExtensions.contains(ext)
-            let actions = image ? ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","date","qualityCheck"] : movie ? ["rotate","frame","play"] : ext == "pdf" ? ["rotate"] : []
+            let actions = image ? ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","date","qualityCheck"] : movie ? ["rotate","frame","play"] : ext == "pdf" ? ["rotate"] : []
             for key in actions + (conversionKind(u) != nil ? ["convert"] : []) {
                 if let command=commands.first(where:{$0.0==key}) {
                     let item=NSMenuItem(title:command.2,action:#selector(treeEdit(_:)),keyEquivalent:"")
@@ -466,6 +466,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("perspective","",fsText("Perspektivkorrektur · P","Perspective correction · P")),
 ("color","",fsText("Farbkorrektur · C","Color correction · C")),
 ("filter","",fsText("Bildfilter · B","Image filters · B")),
+("retouch","",fsText("Objekte entfernen","Remove objects")),
 ("sharpen","",fsText("Bild schärfen · S","Sharpen image · S")),
 ("horizon","",fsText("Horizontkorrektur · H","Horizon correction · H")),
 ("date","",fsText("Aufnahmedatum korrigieren · A","Correct capture date · A")),
@@ -652,12 +653,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let time=video.player?.currentTime().seconds ?? 0
         var seconds=time.isFinite ? max(0,time):0
         video.player?.pause();playing=false
-        let modes = movie ? ["frame"] : ["horizontal","vertical","date","quality","redeye","perspective","horizon","sharpen","color","filter"]
+        let modes = movie ? ["frame"] : ["horizontal","vertical","date","quality","redeye","perspective","horizon","sharpen","color","filter","retouch"]
         let mode:String
         if let requested=requested {guard modes.contains(requested) else{return};mode=requested}
         else {
             let choose=NSAlert();choose.messageText=fsText("Medium bearbeiten","Edit media")
-            let options = movie ? [fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Farbkorrektur","Color correction"),fsText("Bildfilter","Image filters")]
+            let options = movie ? [fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Farbkorrektur","Color correction"),fsText("Bildfilter","Image filters"),fsText("Objekte entfernen","Remove objects")]
             let picker=NSPopUpButton(frame:NSRect(x:0,y:0,width:320,height:32),pullsDown:false);picker.addItems(withTitles:options);choose.accessoryView=picker
             choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(choose) == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
         }
@@ -669,6 +670,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
         let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter"):nil
         if correctionMode && correction==nil{return}
+        let retouch = mode=="retouch" ? chooseRetouch(u):nil
+        if mode=="retouch" && retouch==nil{return}
         if mode=="date" {
             guard let chosen = captureDate(u) else{return};seconds=chosen
         }
@@ -681,7 +684,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         conversionInProgress=true
         let wait=NSAlert();wait.messageText=fsText("Vorschau wird erstellt …", "Preparing preview …");wait.addButton(withTitle:fsText("Bitte warten", "Please wait")).isEnabled=false;wait.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
-            let failure:String?;do{try editCopy(u,tmp,mode,editSeconds,correction);failure=nil}catch{failure=error.localizedDescription}
+            let failure:String?;do{try editCopy(u,tmp,mode,editSeconds,correction,retouch);failure=nil}catch{failure=error.localizedDescription}
             DispatchQueue.main.async {
                 self.window.endSheet(wait.window)
                 defer{try? fm.removeItem(at:staging);close(fd);self.conversionInProgress=false;self.show()}
@@ -1029,6 +1032,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "redeye": if !repeatKey && editingAvailable(c) {editMedia("redeye")}
         case "perspective": if !repeatKey && editingAvailable(c) {editMedia("perspective")}
         case "filter": if !repeatKey && editingAvailable(c) {editMedia("filter")}
+        case "retouch": if !repeatKey && editingAvailable(c) {editMedia("retouch")}
         case "color": if !repeatKey && editingAvailable(c) {editMedia("color")}
         case "sharpen": if !repeatKey && editingAvailable(c) {editMedia("sharpen")}
         case "horizon": if !repeatKey && editingAvailable(c) {editMedia("horizon")}
@@ -1056,7 +1060,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func cycleTools(){storeLayout();if hidden {hidden=false;separate=true} else if separate {separate=false} else {hidden=true};loadLayout();rebuildGroups();layoutTools();save()}
     func editingAvailable(_ key:String)->Bool {guard valid,!conversionInProgress else{return false};let ext=paths[index].pathExtension.lowercased();return key=="frame" ? videoRotationExtensions.contains(ext) : imageRotationExtensions.contains(ext)}
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
     func layoutTools() {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
@@ -1113,13 +1117,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     let groups: [(String,[String])] = [
         ("Navigation",["first","back10","back","next","forward10","last"]),
         ("Dateioperationen",["switchState","convert","trash","undo","redo"]),
-        ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","date","qualityCheck","frame"]),
+        ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","date","qualityCheck","frame"]),
         ("Anzeigen",["all","keep","red"]),
         ("Zoom",["minus","fit","plus","actual"]),
         ("Vorschauqualität",["q1","q2","q3"]),
         ("Fenster und Hilfe",["detach","toggle","full","metadata","manageThemes","help"])]
-    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
-    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"color":fsText("Farbkorrektur","Color correction"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
+    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
+    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen","Remove objects"),"color":fsText("Farbkorrektur","Color correction"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
     func makeGroup(_ title:String,_ keys:[String]) -> NSView {
         let box=GroupBox(); box.groupName=title; box.titlePosition = .noTitle; box.boxType = .custom
         box.borderWidth=1.5; box.cornerRadius=7; box.borderColor = .separatorColor

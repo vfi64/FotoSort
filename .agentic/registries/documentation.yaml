@@ -244,6 +244,11 @@ documents:
 - path: docs/de.html
   class: generated artifact
   owner: maintainers
+- path: Tests/Fixtures/README.md
+  class: user-facing description
+  owner: maintainers
+  status: active
+  summary: Synthetic editing fixtures and provenance boundaries
 canonical_facts:
 - id: fotosort.minimum_macos
   value: macOS 27.0

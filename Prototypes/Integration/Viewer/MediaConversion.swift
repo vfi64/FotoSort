@@ -70,7 +70,7 @@ func renderConversion(_ u:URL,_ staging:URL,_ kind:String,pdfPage:Int?=nil,pdfDP
  return temporary
 }
 
-func editCopy(_ u:URL,_ dest:URL,_ mode:String,_ seconds:Double=0,_ correction:Correction?=nil)throws {
+func editCopy(_ u:URL,_ dest:URL,_ mode:String,_ seconds:Double=0,_ correction:Correction?=nil,_ retouch:RetouchRequest?=nil)throws {
     func fail()->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:fsText("Bearbeitung fehlgeschlagen", "Editing failed")])}
     var result:CGImage?;var props=[CFString:Any]()
     if mode=="frame" {
@@ -79,11 +79,16 @@ func editCopy(_ u:URL,_ dest:URL,_ mode:String,_ seconds:Double=0,_ correction:C
         let p=Process();p.executableURL=ff;p.arguments=["-v","error","-nostdin","-n","-ss",String(seconds),"-i",u.path,"-map","0:v:0","-frames:v","1",bmp.path];p.standardOutput=FileHandle.nullDevice;p.standardError=FileHandle.nullDevice;try p.run();p.waitUntilExit()
         guard p.terminationStatus==0,let src=CGImageSourceCreateWithURL(bmp as CFURL,nil),let im=CGImageSourceCreateImageAtIndex(src,0,nil) else{throw fail()};result=turnedImage(im,imageTurns(u))
     } else {
-        guard ["horizontal","vertical","date","redeye","perspective","horizon","sharpen","color"].contains(mode),let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1 else{throw fail()}
+        guard ["horizontal","vertical","date","redeye","perspective","horizon","sharpen","color","retouch"].contains(mode),let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1 else{throw fail()}
         props=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [CFString:Any] ?? [:]
+        if mode=="retouch" {
+            guard let retouch=retouch else{throw fail()}
+            try retouch.validate(u);result=retouch.renderedImage
+        } else {
         let w=props[kCGImagePropertyPixelWidth] as? Int ?? 0,h=props[kCGImagePropertyPixelHeight] as? Int ?? 0
         guard w>0,h>0,let im=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:max(w,h)] as CFDictionary) ?? tiffFallback(u),let rotated=orientedPhoto(im,u) else{throw fail()}
         if let correction=correction {guard let ci=correction.render(CIImage(cgImage:rotated)) else{throw fail()};result=CIContext().createCGImage(ci,from:ci.extent)} else if mode=="date" {result=rotated;let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX");formatter.dateFormat="yyyy:MM:dd HH:mm:ss";let value=formatter.string(from:Date(timeIntervalSince1970:seconds));var exif=props[kCGImagePropertyExifDictionary] as? [CFString:Any] ?? [:];exif[kCGImagePropertyExifDateTimeOriginal]=value;exif[kCGImagePropertyExifDateTimeDigitized]=value;props[kCGImagePropertyExifDictionary]=exif;var tiff=props[kCGImagePropertyTIFFDictionary] as? [CFString:Any] ?? [:];tiff[kCGImagePropertyTIFFDateTime]=value;props[kCGImagePropertyTIFFDictionary]=tiff} else {let source=CIImage(cgImage:rotated);let bounds=source.extent;let transform = mode=="horizontal" ? CGAffineTransform(a:-1,b:0,c:0,d:1,tx:bounds.minX+bounds.maxX,ty:0) : CGAffineTransform(a:1,b:0,c:0,d:-1,tx:0,ty:bounds.minY+bounds.maxY);let ci=source.transformed(by:transform);result=CIContext().createCGImage(ci,from:ci.extent)}
+        }
     }
     guard let im=result,let d=CGImageDestinationCreateWithURL(dest as CFURL,UTType.png.identifier as CFString,1,nil) else{throw fail()}
     if var tiff=props[kCGImagePropertyTIFFDictionary] as? [CFString:Any] {tiff[kCGImagePropertyTIFFOrientation]=1;props[kCGImagePropertyTIFFDictionary]=tiff};props[kCGImagePropertyOrientation]=1;props[kCGImagePropertyPixelWidth]=im.width;props[kCGImagePropertyPixelHeight]=im.height

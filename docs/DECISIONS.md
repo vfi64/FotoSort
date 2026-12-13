@@ -1,6 +1,6 @@
 # Entscheidungen
 
-## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -32,3 +32,18 @@ Viewer 0027 bleibt optisch unverändert. Native Kompilierung und isolierte Tests
 - Englische statische Webseite mit synthetischen Beispielen und neutralen Screenshots beider Fenster; kein Tracking, keine externen Ressourcen, keine persönlichen Daten; zunächst privat, öffentliche Freigabe separat.
 - Tests: Fremdjahre, Wiederimport, Abbruch, Berichte, Sprachwechsel/Neustart, Hilfe, Vollbild, gemeinsamer Abschluss, Konvertierungen und DMG; Datenschutzprüfung vor Veröffentlichung.
 - Reihenfolge: 1.0.1 sichern; dann Import/Steuerfenster/Viewer; dann Gestaltung/Hilfe/Lokalisierung/Webseite; abschließend Integration und 1.1.0. Auftragsnummern erst nach lokalem Status festlegen.
+
+
+## Lokale Retusche für 1.3.0
+
+Das freigegebene LaMa-Modell wird in Revision
+`5ed76e3799ab4cad31381750d29880c267477e18` mit SHA-256-Prüfung jeder Quelldatei
+und vollständiger Apache-Lizenz/Attribution kompiliert und gebündelt. Die zusätzliche
+präzise Objektauswahl nutzt die öffentliche Vision-API ab macOS 27. Die private
+Bereinigen-Funktion von Apple Fotos wird nicht aufgerufen. Apple Foundation Models
+wurde lokal für Kontextbeschreibungen erprobt, ist aber keine Laufzeitvoraussetzung
+des gewählten LaMa-Verfahrens. SDXL wurde nach der isolierten Prüfung verworfen.
+
+Der Renderer liefert das endgültige Bild bereits für die Vorschau; der Export
+verwendet dieses unveränderte Ergebnis. Die größere Bestandsrefaktorierung ist
+auf ausdrücklichen Wunsch des Owners auf 1.3.1 verschoben.
