@@ -35,7 +35,7 @@ def main():
     try:
         result = builder.retouch_regression(builder.navigation_sources()[1],output,args.model.resolve())
         (output/"test.log").write_text(result+"\n")
-        report.update(status="PASS", expected_cases=20, result=result,
+        report.update(status="PASS", expected_cases=35, result=result,
                       binary_sha256=hashlib.sha256((output/"RetouchRegression").read_bytes()).hexdigest())
     except Exception as error:
         report["error"] = str(error)

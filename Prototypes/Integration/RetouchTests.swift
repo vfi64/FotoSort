@@ -122,7 +122,53 @@ import UniformTypeIdentifiers
         var requestRejected = false
         do { try editCopy(photo, refused, "retouch") } catch { requestRejected = true }
         try check(requestRejected && !FileManager.default.fileExists(atPath: refused.path), "RT20", "retouch export requires a reviewed request")
-        guard ids.count == 20 else { throw RetouchError.invalidModel }
+        let jpeg = folder.appendingPathComponent("photo.jpg")
+        let jpegWriter = CGImageDestinationCreateWithURL(jpeg as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(jpegWriter, input, nil)
+        guard CGImageDestinationFinalize(jpegWriter) else { throw RetouchError.invalidMask }
+        // Exercise the same export boundary as B, including previously edited PNGs.
+        for filter in 1...13 {
+            var valid = true
+            for source in [photo, jpeg, destination] { for intensity in [0.5, 1.0] {
+                let unchanged = try Data(contentsOf: source)
+                let reader = CGImageSourceCreateWithURL(source as CFURL, nil)!
+                let size = CGImageSourceCopyPropertiesAtIndex(reader, 0, nil) as! [CFString: Any]
+                let maximum = max(size[kCGImagePropertyPixelWidth] as! Int, size[kCGImagePropertyPixelHeight] as! Int)
+                let sourceImage = CGImageSourceCreateThumbnailAtIndex(reader, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: maximum] as CFDictionary)!
+                let correction = Correction(filterIndex: filter, filterIntensity: intensity, filtering: true)
+                let expectedCI = correction.render(CIImage(cgImage: sourceImage))!
+                let expected = context.createCGImage(expectedCI, from: expectedCI.extent)!
+                let saved = folder.appendingPathComponent("filter-\(filter)-\(intensity)-"+source.lastPathComponent+".png")
+                do { try editCopy(source, saved, "filter", 0, correction) }
+                catch { print("FILTER_EXPORT_ERROR", filter, intensity, source.lastPathComponent, error.localizedDescription); throw error }
+                let outputSource = CGImageSourceCreateWithURL(saved as CFURL, nil)!
+                let outputImage = CGImageSourceCreateImageAtIndex(outputSource, 0, nil)!
+                let metadata = CGImageSourceCopyPropertiesAtIndex(outputSource, 0, nil) as! [CFString: Any]
+                let sourceUnchanged = try Data(contentsOf: source) == unchanged
+                valid = valid && outputImage.width == sourceImage.width && outputImage.height == sourceImage.height &&
+                    pixels(outputImage) != pixels(sourceImage) &&
+                    zip(pixels(outputImage), pixels(expected)).allSatisfy { abs(Int($0)-Int($1)) <= 1 } &&
+                    metadata[kCGImagePropertyOrientation] as? Int == 1 && sourceUnchanged
+                if filter == 1 && intensity == 1 {
+                    let gray = sample(CIImage(cgImage: outputImage), 300, 150)
+                    valid = valid && abs(Int(gray[0])-Int(gray[1])) <= 1 && abs(Int(gray[1])-Int(gray[2])) <= 1
+                }
+            }}
+            try check(valid, String(format: "RT%02d", 20+filter), "filter \(filter) PNG/JPEG/edited-PNG exports at two intensities match rendered effect and preserve source")
+        }
+        let mono = folder.appendingPathComponent("filter-1-1.0-photo.png.png"), sepia = folder.appendingPathComponent("mono-sepia.png")
+        let monoBytes = try Data(contentsOf: mono)
+        try editCopy(mono, sepia, "filter", 0, Correction(filterIndex: 4, filtering: true))
+        let sepiaImage = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithURL(sepia as CFURL, nil)!, 0, nil)!
+        let warm = sample(CIImage(cgImage: sepiaImage), 300, 150)
+        try check(warm[0] > warm[1] && warm[1] > warm[2] && Data(contentsOf: mono) == monoBytes,
+                  "RT34", "monochrome PNG can be saved again as sepia without changing previous copy")
+        let invalid = folder.appendingPathComponent("invalid-mode.png")
+        var invalidRejected = false
+        do { try editCopy(photo, invalid, "unsupported", 0, Correction(filterIndex: 1, filtering: true)) }
+        catch { invalidRejected = true }
+        try check(invalidRejected && !FileManager.default.fileExists(atPath: invalid.path), "RT35", "unsupported edit mode remains rejected")
+        guard ids.count == 35 else { throw RetouchError.invalidModel }
         print("RETOUCH_REGRESSION_PASS")
     }
 }
