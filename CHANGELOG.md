@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.2.2
+- Navigation regressions now call the production controller and viewer functions in the actual executables; replace the separately compiled function copies.
+- Preserve T01–T37 (T06 has three explicit subcases), add configured/historical topic and rejected-topic coverage, and reject missing, duplicate, failed or incomplete native test results.
+- Add a standalone native navigation runner with source/binary hashes, toolchain identity and an isolated negative control; share compilation inputs with packaging and GUI smoke tests.
+- Correct current documentation, language/help instructions and screenshot zoom instructions; regenerate bilingual help and website while preserving screenshot widths.
+- Local release candidate: full-year, CEWE and broader hardware acceptance remain open. No new editing feature or change to normal navigation behavior.
+
 ## 1.2.1
 - Limit the display width of six screenshots in both languages of the integrated help and website; preserve image zoom and resolution.
 

@@ -1,7 +1,7 @@
 # FotoSort
-Native deutschsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobücher. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
+Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobücher. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Entwicklungsstand: siehe [CHANGELOG](CHANGELOG.md).
+Entwicklungsstand: 1.2.2; siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
 
 ## Installation und Build
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.

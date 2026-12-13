@@ -1,4 +1,16 @@
 # Entwicklungsplan
+
+## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+
+Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
+Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
+sind auswählbar, persistent und werden beim nächsten Programmstart wirksam.
+Die gemeinsame Quelle `docs/help-content.json` erzeugt Offline-HTML-Hilfe und
+Webseiten DE/EN; die App öffnet die Hilfe im Standardbrowser, nicht in WKWebView.
+Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
+Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
+Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
+
 1. Repository und Werkzeuge eingerichtet (Auftrag 0001).
 2. Anforderungen akzeptiert; Dokumentation erstellen und prüfen (0002).
 3. Dokumentation committen und ins private Remote übertragen.
@@ -10,11 +22,11 @@
 9. Vergleich, Fotobuch-Vormerkung, Optimierung und Wiederherstellung.
 10. Abnahmetests, App-Paket, Installation und Bedienungsanleitung.
 
-Jede Phase mit konkretem Ergebnis und notwendiger Prüfung abschließen. Keine privaten Medien in Git. next-Aufträge ausschließlich in Download/. Keine Kit-/Cockpit-Laufzeitabhängigkeit der App; Entwicklungssteuerung durch Kit 1.4.1, Cockpit-Anbindung separat offen.
+Jede Phase mit konkretem Ergebnis und notwendiger Prüfung abschließen. Keine privaten Medien in Git. Direkte lokale Codex-Bearbeitung ist für diesen Abschnitt freigegeben; next nur bei technischer Notwendigkeit. Lokale Aufträge und Rohberichte bleiben in Download/. Keine Kit-/Cockpit-Laufzeitabhängigkeit der App; Entwicklungssteuerung durch Kit 1.4.1, Cockpit-Anbindung separat offen.
 
 Nach dem Prototyp Messwerte und offene technische Entscheidungen dokumentieren, bevor der sichere Import implementiert wird. Phasenfreigaben gemäß TEST_PLAN.md.
 
-## Geplante Version 1.1.0 (10.12.2026)
+## Historischer Plan 1.1.0 (10.12.2026)
 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.

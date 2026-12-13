@@ -16,7 +16,7 @@ Gezielte Tests für Risiken, keine unnötige Testbürokratie.
 - Abnahme: Nutzer führt alle sechs Bedienabläufe aus; Build und App-Start auf unterstützten Macs. Keine willkürliche Abdeckungsquote.
 - Vor Import-Implementierung: Prototyp-Ergebnisse und sicherheitsrelevante technische Entscheidungen dokumentieren. Vor Freigabe des Imports: kritische Importtests grün. Vor Freigabe der Sichtung: Verschiebe-, Undo-, Wiederaufnahme- und Vorschauidentitätstests grün. Vor Release: alle anwendbaren AK, Medien- und Bedienprüfungen bestanden; offene Abweichungen ausdrücklich dokumentieren und vom Nutzer entscheiden lassen.
 
-## Geplante Version 1.1.0 (10.12.2026)
+## Historischer Plan 1.1.0 (10.12.2026)
 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.
@@ -37,8 +37,10 @@ work handoff. The Kit 1.4.1 generic CI checks governance; it does not execute
 project-specific native tests. Do not treat green generic CI as native test evidence.
 
 The release version anchor is `APP_VERSION` in `Prototypes/Integration/build-dmg.py`.
-Use the Kit release preparation workflow for version changes; the builder uses
-this constant for the bundle marketing version, disk image name and install text.
+For the native 1.2.2 candidate, use the existing native build/release procedure.
+Kit 1.4.1 release preparation still requires pyproject.toml and is not the native
+version authority. The builder uses APP_VERSION for both apps, the disk image
+name and install text; do not add artificial Python project metadata.
 
 ## Praxisabnahme 1.1.0
 Repräsentative CEWE-Importe mit JPEG/PNG/MP4 und übernommenen Rotationen praktisch prüfen; Originale und bestehende Ziele unverändert nachweisen. Datenträgerwechsel und Wiederaufnahme mit entbehrlichen Testdaten prüfen. DMG auf weiteren verfügbaren unterstützten Macs installieren und starten. Nicht ausgeführte Prüfungen als offen dokumentieren, keine Freigabegarantie ableiten. Vor Integration Dokumentationsaussagen mit Code und Testnachweisen abgleichen.
@@ -134,3 +136,55 @@ Native Deinstallation im DMG: automatisierte Prüfungen für Einstellungserhalt 
 ## Abschlussstand 1.2.0 – 2026-12-12
 
 Der native Releasekandidat 0296 wurde erfolgreich gebaut, geprüft und installiert. Der Owner bestätigte anschließend die angefragte praktische Abnahme (Alles ok). Der synthetische Selbsttest der Deinstallationsanwendung des Kandidaten wurde in 0297 erfolgreich ausgeführt. Eine produktive Deinstallation wurde nicht durchgeführt. Frühere offene GUI-Abnahmeeinträge sind für die bestätigten Funktionen durch diesen Stand überholt. Vollständiges Fotojahr, CEWE-Kompatibilität, Datenträgerwechsel und breitere Hardwarevalidierung bleiben offen. Veröffentlichung und CI-Integration stehen noch aus.
+
+## Produktionsnavigation – Kandidat 1.2.2
+
+Die früheren Meldungen „T01–T37 bestanden“ stammen aus einer separat kompilierten
+Testsuite mit nachimplementierten Funktionen. Sie belegen nicht die Produktionsnavigation.
+0303 lieferte 25 direkte Diagnosefälle, aber keinen DMG- oder GUI-Nachweis.
+
+Die dauerhaften Suites sind jetzt in die tatsächlichen Viewer-/Controller-Binaries
+eingelinkt und rufen deren Funktionen über `--navigation-selftest` auf. Die gemeinsame
+Quelldateiliste im Builder wird auch vom eigenständigen Runner und GUI-Smoke benutzt.
+Keine Kopie von yearMedia, navCommand, orderedIndices oder Pfadschutz im Testtarget.
+Themenwerte liegen ausschließlich im prozesslokalen volatilen UserDefaults-Domain;
+gespeicherte Nutzereinstellungen werden nicht verändert. Fixtures sind synthetisch.
+
+Verifikation mit dem Projekt-Python (3.12+):
+
+```bash
+./.venv/bin/python scripts/test_navigation_contract.py
+./.venv/bin/python scripts/test_navigation.py Download/<neues-verzeichnis> --negative-control
+```
+
+45 Viewer- und 15 Controller-Prüfungen; T06a/b/c erhalten die drei bisherigen
+T06-Assertions. Controller: T12, T21, T22, T24, T29, T32 plus C01–C09;
+Viewer: übrige T-IDs plus V01–V12. Bekannte/konfigurierte Themen, aussortierte
+Themenmedien, Filter, Ordnergrenzen, Kollisionen, Symlinks und fremde Formate sind abgedeckt.
+T26–T28 prüfen Fixture-Dateisystemoperationen, keine GUI-Ordnerverwaltung.
+
+Die strikte Ergebnisauswertung verlangt exakte eindeutige IDs, Exitcode 0 und
+einen Abschlussmarker. Fehlende/zusätzliche/doppelte IDs, FAIL, fehlender Marker,
+Compilerfehler oder Timeout blockieren. Assertions verwenden explizite Fehler,
+keine im optimierten Swift-Build entfernbaren assert-Ausdrücke.
+Die negative Kontrolle verändert nur eine temporäre Kopie der produktiven
+Pfeilrichtung; T06a und derselbe Ergebnisvalidator des DMG-Builds müssen sie ablehnen.
+`navigation-report.json` bindet Compiler/SDK/Target, echte Inputs, Binärhashes,
+Einzel-IDs und Rückgabecodes. Nach Quelländerungen ist neue Evidenz nötig.
+
+Weitere Testverfahren: Der Builder ruft Export-, Korrektur- und Konvertierungs-
+Selftests der echten Binaries sowie den Importer auf; der Uninstaller wird gebaut
+und signaturgeprüft, sein Selbsttest ist separat auszuführen. Synthetische
+Inhalts-/Hash-/Dekodierungsprüfungen stehen im Builder. Das ist keine umfassende
+Abdeckung aller Fehler-/Abbruchpfade. GUI-Smoke kompiliert instrumentierte Kopien
+derselben Viewer-Quellen mit isolierten Einstellungen und ist separat auszuführen.
+Die bestehenden GitHub-Jobs verwenden Ubuntu und prüfen Governance/Dokumente/Pages;
+ein nativer macOS-CI-Lauf ist damit nicht belegt. Der lokale native Build bleibt Pflicht.
+
+Die neuen Tests ändern weder normale Navigation noch bestehende Themen/Shortcuts.
+Neutrale Defaults einschließlich Bestandsschutz und eine größere Codeaufteilung
+bleiben Vorschläge mit eigenem Review; sie werden nicht nebenbei umgesetzt.
+Der unerreichbare äußere catch-Block beim Export und Apple-Deprecation-Warnungen
+bleiben dokumentierte Wartungspunkte. Kein Modernisierungsumbau in diesem Testfix.
+Reales Fotojahr, CEWE, weitere Macs und die praktische Abnahme dieses Kandidaten
+werden durch synthetische Prüfungen nicht ersetzt.

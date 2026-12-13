@@ -1,4 +1,16 @@
 # Spezifikation FotoSort 1.0
+
+## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+
+Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
+Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
+sind auswählbar, persistent und werden beim nächsten Programmstart wirksam.
+Die gemeinsame Quelle `docs/help-content.json` erzeugt Offline-HTML-Hilfe und
+Webseiten DE/EN; die App öffnet die Hilfe im Standardbrowser, nicht in WKWebView.
+Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
+Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
+Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
+
 Stand: 2026-12-08. Funktionale Anforderungen einschließlich der fünf abschließend akzeptierten Ergänzungen. Technische Detailentscheidungen siehe DECISIONS.md.
 
 ## Import
@@ -51,7 +63,7 @@ Leistungsziele gelten unter dokumentierten Testbedingungen; Änderungen bedürfe
 5. Datumskorrektur: Zieltag wählen, Konflikte prüfen, zusammengehörige Medien im Ziel verschieben, Zuordnung protokollieren; keine Metadatenänderung.
 6. Bestehende Ordner: Jahresziel oder Tagesordner öffnen, Medien erfassen, vorhandene aussortiert-Struktur respektieren, fehlende benötigte Ordner anlegen; keine automatische Umorganisation ohne Bestätigung.
 
-## Geplante Version 1.1.0 (10.12.2026)
+## Historischer Plan 1.1.0 (10.12.2026)
 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.

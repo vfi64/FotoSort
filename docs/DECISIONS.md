@@ -1,4 +1,16 @@
 # Entscheidungen
+
+## Ist-Stand des Kandidaten 1.2.2 (13.12.2026)
+
+Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
+Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
+sind auswählbar, persistent und werden beim nächsten Programmstart wirksam.
+Die gemeinsame Quelle `docs/help-content.json` erzeugt Offline-HTML-Hilfe und
+Webseiten DE/EN; die App öffnet die Hilfe im Standardbrowser, nicht in WKWebView.
+Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
+Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
+Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
+
 Bestätigt: Swift, native macOS-App, FotoSort, eine rekursive Quelle, nur benötigte Tage, beliebiges Jahresziel, Originalarchiv nur lesend, keine endgültige Medienlöschung, Bildvergleich, alle fünf abschließenden Ergänzungen. Privates vfi64/FotoSort, lokales Repo ~/Dropbox/Privat/GitHub/FotoSort, next und ignoriertes Download/.
 
 Entwürfe: SwiftUI/AppKit, native Medienframeworks, SQLite am Ziel, lokaler SSD-Cache, zusätzliche Tastenkürzel, versteckter Verwaltungsordner, Messmethodik. Vor Implementierung bzw. Prototyp konkretisieren. Offene Details: Mindest-macOS, konkrete Sony-Modelle/Formate, Zeitzonen bei fehlenden Angaben, sichere Gruppierung, Cachebudget, Verhalten bei unklaren Metadaten. Keine stillschweigende Annahme eines Aufnahmedatums.
@@ -10,7 +22,7 @@ Experimentell zu klären: konkrete Sony-RAW-/Video-Unterstützung, Mindest-macOS
 ## Übergang vom Viewer zum Import (0030)
 Viewer 0027 bleibt optisch unverändert. Native Kompilierung und isolierte Tests der originalen Zustandsmethoden bestanden. Tastaturereignisse, UI-Latenz und reale Dateioperationen sind damit nicht abgenommen. Indexbasierte Zustände sind nur für unveränderliche Testmanifeste geeignet; produktiv stabile Medienidentitäten und persistentes Journal verwenden. Video-Dekodierung benötigt begrenzte Wartezeiten; veraltete AVFoundation-Benachrichtigung bei Integration ersetzen. Import zunächst mit künstlichen Beständen testen; Originale nur lesen, Kopien vor Veröffentlichung verifizieren, niemals überschreiben. Unklare Datums- und Zeitzonenfälle ausdrücklich kennzeichnen.
 
-## Geplante Version 1.1.0 (10.12.2026)
+## Historischer Plan 1.1.0 (10.12.2026)
 
 - Quelle rekursiv, unverändert; erneuter Import nur neuer Inhalte. Fremdjahre in `Andere-Jahre` innerhalb des Fotojahrs, neben Tages- und Themenordnern; unbekannte Daten separat; Duplikatprüfung und Viewer einschließen.
 - Steuerfenster: automatische Analyse vor Import, getrennte dauerhaft sichtbare Analyse- und Importberichte, Fortschritt; Aufnahmejahre automatisch bei Quellwahl; nur Viewer starten im Sichtungsbereich; Logs ins Menü.

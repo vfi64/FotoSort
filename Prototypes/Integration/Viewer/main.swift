@@ -8,6 +8,10 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
+if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--navigation-selftest" {
+    do { try navigationSelfTest(); exit(0) }
+    catch { fputs("NAVIGATION FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--conversion-selftest" {
     let input=URL(fileURLWithPath:CommandLine.arguments[2]), output=URL(fileURLWithPath:CommandLine.arguments[3]);guard let kind=conversionKind(input) else{fatalError("Kein Zielformat")};let files=try renderConversion(input,output,kind);print("PASS: Viewer-Konvertierung \(files.map{$0.lastPathComponent})");exit(0)
 }
