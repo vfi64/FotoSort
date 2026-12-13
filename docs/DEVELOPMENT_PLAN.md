@@ -247,3 +247,9 @@ grundsätzlich und verlangte O, bessere Randretusche, einen manuellen Wischfinge
 und die Fensteranpassung bei D/M/I/?. Diese vier Punkte bleiben ausdrücklich
 in 1.3.0 und werden als Build 3 gebaut; bisheriges DMG bleibt erhalten.
 Das breite Architekturvorhaben bleibt für 1.3.1 getrennt.
+
+### Nachprüfung Build 3
+
+Owner meldete verschiebende statt retuschierende Mausbedienung sowie weitere
+Vollbild-/Rückwechselprobleme. Beides wird weiterhin in 1.3.0 korrigiert (Build 4);
+keine Architekturmodernisierung oder Änderung der Medienoperationen.

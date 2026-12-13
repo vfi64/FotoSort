@@ -76,7 +76,7 @@
           "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zum Speichern einer neuen PNG-Kopie in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau. Abbrechen verwirft den Auftrag.",
           "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis.",
           "Am Bildrand verwendet die Retusche gespiegelte Bildpixel mit entsprechend fortgesetzter Auswahlmaske. Die schwarze Umgebung des Anzeigefensters wird nicht als Bildinhalt verwendet. Schwierige Muster weiterhin sorgfältig prüfen.",
-          "W oder „Manuelle Retusche – Wischfinger“ in der Bildbearbeitung oder im Kontextmenü öffnet Original und Arbeitsvorschau nebeneinander. Nach einer Objektentfernung zuerst deren PNG-Kopie auswählen. Im rechten Bild mit kurzen Strichen vorhandene Farben über kleine Rückstände ziehen; Pinselgröße und Stärke einstellen. Rückgängig, Wiederholen und Zurücksetzen helfen bei der Nacharbeit. „Vorschau erstellen“ berechnet die volle Auflösung. Erst danach mit „Übernehmen …“ eine separate PNG-Kopie speichern. Abbrechen verändert keine Datei."
+          "W oder „Manuelle Retusche – Wischfinger“ in der Bildbearbeitung oder im Kontextmenü öffnet Original und Arbeitsvorschau nebeneinander. Nach einer Objektentfernung zuerst deren PNG-Kopie auswählen. Mit gedrückter linker Maustaste in einem der beiden Bilder vorhandene Farben über kleine Rückstände ziehen. Das Original links bleibt unverändert; die Wirkung sehen Sie rechts. Nur mit ⌥-Ziehen wird der Ausschnitt verschoben; Pinselgröße und Stärke einstellen. Rückgängig, Wiederholen und Zurücksetzen helfen bei der Nacharbeit. „Vorschau erstellen“ berechnet die volle Auflösung. Erst danach mit „Übernehmen …“ eine separate PNG-Kopie speichern. Abbrechen verändert keine Datei."
         ]
       },
       {
@@ -86,7 +86,8 @@
           "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger (auch Umschalt+W), E rote Augen, P Perspektive, H Horizont, S Schärfen, C Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
           "Option + Buchstabe weist Sonderverzeichnisse zu; Option + Rücktaste kehrt zum Tagesverzeichnis zurück. Pfeile hoch/runter wechseln Bilder, links/rechts Tage (außer im Dateibaum). Shift + Pfeile verschiebt den Bildausschnitt.",
           "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
-          "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten."
+          "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
+          "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet."
         ]
       },
       {
@@ -192,7 +193,7 @@
           "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” leads to saving a new full-resolution PNG copy. Changing the selection requires a new preview. Cancel discards the operation.",
           "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed.",
           "At image edges, retouching uses reflected photo pixels with the correspondingly extended selection mask. The black surrounding area of the display window is not image content. Continue to review difficult patterns carefully.",
-          "W or “Manual retouching – Smudge” in Image editing or the context menu opens the original beside the working preview. After removing an object, select its PNG copy first. Use short strokes in the right image to move existing colours over small remnants; adjust brush size and strength. Undo, Redo and Reset help refine the edit. “Create preview” renders at full resolution. Then choose “Apply …” to save a separate PNG copy. Cancel changes no file."
+          "W or “Manual retouching – Smudge” in Image editing or the context menu opens the original beside the working preview. After removing an object, select its PNG copy first. Left-drag in either image to move existing colours over small remnants. The original on the left stays unchanged; the result appears on the right. Option-drag pans the view; adjust brush size and strength. Undo, Redo and Reset help refine the edit. “Create preview” renders at full resolution. Then choose “Apply …” to save a separate PNG copy. Cancel changes no file."
         ]
       },
       {
@@ -202,7 +203,8 @@
           "? opens the current keyboard overview. O object removal, W smudge (also Shift+W), E red-eye, P perspective, H horizon, S sharpen, C color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
           "Option + letter assigns theme folders; Option + Backspace returns to the day folder. Up/down changes images, left/right changes days (except in the file tree). Shift + arrows pans the image.",
           "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
-          "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved."
+          "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",
+          "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes."
         ]
       },
       {

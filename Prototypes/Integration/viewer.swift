@@ -533,7 +533,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         result.mutableString.setString("")
         heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
         heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
-        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: kleine Rückstände im rechten Vorschaubild nacharbeiten.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: refine small remnants in the right preview."))
+        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: in beiden Bildern mit linker Maustaste nacharbeiten; Ergebnis rechts.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: left-drag in either image; result on the right."))
         helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
     }
     func setHelpDisplay(_ value:Int){
@@ -1408,21 +1408,70 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         logSight("0069 Viewer: sichtbar=\(window.isVisible), Rahmen=\(window.frame), Hilfe=\(helpDisplay)")
     }
     @objc func toggleAutoplay(_ sender:NSMenuItem) { autoplay.toggle(); UserDefaults.standard.set(autoplay,forKey:"autoplay"); sender.state=autoplay ? .on : .off }
-    // Explicit display changes fit the viewer again; ordinary manual resizing stays free.
+    // AppKit owns the fullscreen frame; auxiliary panels reserve viewport slots.
+    var fullScreenTransition = false
+    func updateViewportReservations() {
+        let full=window.styleMask.contains(.fullScreen)
+        // A hidden bezel tab view otherwise retains alignment margins.
+        helpSide.tabViewType=helpDisplay==1 ? .topTabsBezelBorder:.noTabsNoBorder
+        treeHostWidth?.constant=treeDisplay==1 ? 260:(full && treeDisplay==2 ? 300:0)
+        metadataWidth?.constant=metadataDisplay==1 || (full && metadataDisplay==2) ? 300:0
+        helpWidth?.constant=helpDisplay==1 || (full && helpDisplay==2) ? 300:0
+        let available=max(80,window.contentRect(forFrameRect:window.frame).height-180)
+        dockHeight?.constant=hidden ? 0:(separate ? (full ? min(available,panel.frame.height+4):0):min(available,toolDocument.frame.height))
+    }
+    func synchronizeFullscreenPanels(_ full:Bool) {
+        let entries:[(NSPanel?,NSView,Bool)]=[(treePanel,treeSlot,treeDisplay==2),
+            (metadataPanel,metadataSide,metadataDisplay==2),(helpPanel,helpSide,helpDisplay==2),
+            (panel,dock,separate && !hidden)]
+        for (optional,slot,shown) in entries {
+            guard let p=optional else{continue}
+            if full && shown {
+                p.collectionBehavior.subtract([.fullScreenPrimary,.fullScreenNone])
+                p.collectionBehavior.insert(.fullScreenAuxiliary)
+                if p.parent !== window {window.addChildWindow(p,ordered:.above)}
+                let area=window.convertToScreen(slot.convert(slot.bounds,to:nil))
+                if p === panel {
+                    let width=min(p.frame.width,area.width),height=min(p.frame.height,area.height)
+                    p.setFrame(NSRect(x:area.midX-width/2,y:area.minY,width:width,height:height),display:true)
+                } else {p.setFrame(area,display:true)}
+            } else if p.parent === window {window.removeChildWindow(p)}
+        }
+    }
+    // Explicit mode changes refit; ordinary manual resizing remains free.
     func fitViewerWindow() {
-        guard !synchronizingWindows, !window.styleMask.contains(.fullScreen), let screen=window.screen ?? NSScreen.main else{return}
-        var frame=screen.visibleFrame.insetBy(dx:12,dy:12)
-        let minimum:CGFloat=650, gap:CGFloat=4
-        let right=CGFloat((metadataDisplay==2 ? 1:0)+(helpDisplay==2 ? 1:0))*304
-        if frame.width-right>=minimum {frame.size.width-=right}
-        if treeDisplay==2 && frame.width-304>=minimum {frame.origin.x+=304;frame.size.width-=304}
-        if separate && !hidden {let reserved=min(panel.frame.height+gap,max(0,frame.height-320));frame.origin.y+=reserved;frame.size.height-=reserved}
-        synchronizingWindows=true;window.setFrame(frame,display:true);synchronizingWindows=false
+        guard !synchronizingWindows,!fullScreenTransition,let screen=window.screen ?? NSScreen.main else{return}
+        updateViewportReservations()
+        if !window.styleMask.contains(.fullScreen) {
+            var frame=screen.visibleFrame.insetBy(dx:12,dy:12)
+            let minimum:CGFloat=650,gap:CGFloat=4
+            let right=CGFloat((metadataDisplay==2 ? 1:0)+(helpDisplay==2 ? 1:0))*304
+            if frame.width-right>=minimum {frame.size.width-=right}
+            if treeDisplay==2 && frame.width-304>=minimum {frame.origin.x+=304;frame.size.width-=304}
+            if separate && !hidden {let reserved=min(panel.frame.height+gap,max(0,frame.height-320));frame.origin.y+=reserved;frame.size.height-=reserved}
+            synchronizingWindows=true;window.setFrame(frame,display:true);synchronizingWindows=false
+            updateViewportReservations()
+        }
         window.contentView?.layoutSubtreeIfNeeded();synchronizeWindows(from:window)
     }
+    func windowWillEnterFullScreen(_ notification:Notification) {if notification.object as? NSWindow === window {fullScreenTransition=true}}
+    func windowDidEnterFullScreen(_ notification:Notification) {if notification.object as? NSWindow === window {fullScreenTransition=false;fitViewerWindow()}}
+    func windowWillExitFullScreen(_ notification:Notification) {if notification.object as? NSWindow === window {fullScreenTransition=true}}
+    func windowDidExitFullScreen(_ notification:Notification) {
+        guard notification.object as? NSWindow === window else{return}
+        fullScreenTransition=false;fitViewerWindow()
+        // Refit after AppKit has finished restoring the ordinary frame.
+        DispatchQueue.main.async { [weak self] in self?.fitViewerWindow() }
+    }
+    func windowDidFailToEnterFullScreen(_ sender:NSWindow) {if sender === window {fullScreenTransition=false;fitViewerWindow()}}
+    func windowDidFailToExitFullScreen(_ sender:NSWindow) {if sender === window {fullScreenTransition=false;fitViewerWindow()}}
     var synchronizingWindows = false
     func synchronizeWindows(from source: NSWindow) {
-        guard !synchronizingWindows else{return};synchronizingWindows=true;defer{synchronizingWindows=false}
+        guard !synchronizingWindows,!fullScreenTransition else{return};synchronizingWindows=true;defer{synchronizingWindows=false}
+        let full=window.styleMask.contains(.fullScreen)
+        updateViewportReservations();window.contentView?.layoutSubtreeIfNeeded()
+        synchronizeFullscreenPanels(full)
+        if full {return}
         let screen=(window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
         let w:CGFloat=300, gap:CGFloat=4
         var panels:[NSPanel]=[]
@@ -1450,7 +1499,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func windowDidMove(_ notification:Notification){if let w=notification.object as? NSWindow,w === window {synchronizeWindows(from:w)}}
     func windowDidResize(_ notification:Notification){if let w=notification.object as? NSWindow,w === window {synchronizeWindows(from:w)}}
     func windowDidEndLiveResize(_ notification: Notification) {
-        guard let w=notification.object as? NSWindow, !synchronizingWindows, w === window || (separate && w === panel) else{return}
+        guard let w=notification.object as? NSWindow, !synchronizingWindows,!fullScreenTransition, w === window || (separate && w === panel) else{return}
         synchronizeWindows(from:w)
         positions.removeAll(); rebuildGroups(); layoutTools()
     }

@@ -257,3 +257,21 @@ Abschluss Build 3: nativer Paketbau, sämtliche oben genannten Suites, GUI-Smoke
 DE/EN, neun Python-Vertragsfälle, Registry und Kit-Code-Gate PASS. Im gemounteten
 DMG sind Version 1.3.0, Buildnummer 3, Modell und bytegleiche DE/EN-Hilfe bestätigt.
 DMG SHA-256: `ba98d2366cb90f0d8e9ead3cfaec056a8a26a26a7b8bd56ac884287a51dadc4c`. Owner-Abnahme des neuen DMG steht aus.
+
+## Nachbesserung 1.3.0, Build 4
+
+Die Wischfinger-Suite läuft als regulär gestartetes App-Bundle mit AppKit-
+Ereignisschleife. Native Mausereignisse durch den Fenster-Hit-Test prüfen beide
+Bildflächen, Linksziehen, getrenntes Option-Ziehen, Sperre während des Renderns
+und Wiederfreigabe. Der alte Stand versagte reproduzierbar am linken Bild.
+31 Wischfingerfälle ersetzen den bisherigen 22-Fälle-Nachweis.
+Die zusätzliche Vollbild-Suite prüft 81 D/M/I/?-Zustandskombinationen bei echten
+Vollbildwechseln, Zoom-Erhalt, Rückkehr zur maximalen Normalgröße und eine
+deterministisch nachgestellte verspätete Rahmenwiederherstellung: 89 Fälle.
+Der alte Stand versagte bei den Geometrieprüfungen; Animation und weitere Macs
+bleiben außerhalb einer allgemeinen GUI-Garantie. Beide Suites sind Paket-Gates.
+
+Abschluss Build 4: nativer Paketbau, sämtliche oben genannten Suites, GUI-Smoke
+DE/EN, neun Python-Vertragsfälle, Registry und Kit-Code-Gate PASS. Im gemounteten
+DMG sind Version 1.3.0, Buildnummer 3, Modell und bytegleiche DE/EN-Hilfe bestätigt.
+DMG SHA-256: `49f77457e85d9cadff93b47296edf7dd81847a7b78ebe1b22e1af441bd558f4e`. Owner-Abnahme des neuen DMG steht aus.

@@ -83,3 +83,10 @@ Speicherung verwendet denselben geprüften `RetouchRequest` und Originalschutz.
 Randretusche spiegelt ausschließlich Foto und Maske gemeinsam in einen virtuellen
 Modellausschnitt. Darstellungswechsel passen das Hauptfenster an den freien
 Bildschirmbereich an, ohne den Bildzoom zu ändern. Kein breites Refactoring.
+
+Build 4: Beide Wischfinger-Ansichten liefern normalisierte Striche an denselben
+Editor; nur das Ergebnisbild ändert sich. Die native Vollbildgeometrie gehört
+AppKit. Separat dargestellte Zusatzfenster reservieren im Vollbild Randflächen
+im Inhaltslayout, anstatt das Vollbildfenster zu verkleinern. Übergangszustand
+und Abschluss-/Fehlerereignisse verhindern Eingriffe in die Systemanimation;
+nach dem Rückwechsel wird die aktuelle Normalgeometrie erneut berechnet.
