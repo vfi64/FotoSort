@@ -1,6 +1,6 @@
 # Entscheidungen
 
-## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
+## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -11,7 +11,7 @@ Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
 Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
 Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
 
-Bestätigt: Swift, native macOS-App, FotoSort, eine rekursive Quelle, nur benötigte Tage, beliebiges Jahresziel, Originalarchiv nur lesend, keine endgültige Medienlöschung, Bildvergleich, alle fünf abschließenden Ergänzungen. Privates vfi64/FotoSort, lokales Repo ~/Dropbox/Privat/GitHub/FotoSort, next und ignoriertes Download/.
+Historischer Ausgangsentscheid (08.12.2026): Swift, native macOS-App, FotoSort, eine rekursive Quelle, nur benötigte Tage, beliebiges Jahresziel, Originalarchiv nur lesend, keine endgültige Medienlöschung, Bildvergleich, alle fünf abschließenden Ergänzungen. Privates vfi64/FotoSort, lokales Repo ~/Dropbox/Privat/GitHub/FotoSort, next und ignoriertes Download/.
 
 Entwürfe: SwiftUI/AppKit, native Medienframeworks, SQLite am Ziel, lokaler SSD-Cache, zusätzliche Tastenkürzel, versteckter Verwaltungsordner, Messmethodik. Vor Implementierung bzw. Prototyp konkretisieren. Offene Details: Mindest-macOS, konkrete Sony-Modelle/Formate, Zeitzonen bei fehlenden Angaben, sichere Gruppierung, Cachebudget, Verhalten bei unklaren Metadaten. Keine stillschweigende Annahme eines Aufnahmedatums.
 
@@ -47,3 +47,12 @@ des gewählten LaMa-Verfahrens. SDXL wurde nach der isolierten Prüfung verworfe
 Der Renderer liefert das endgültige Bild bereits für die Vorschau; der Export
 verwendet dieses unveränderte Ergebnis. Die größere Bestandsrefaktorierung ist
 auf ausdrücklichen Wunsch des Owners auf 1.3.1 verschoben.
+
+## Releasefreigabe 1.3.0
+
+Owner-Freigabe zur Veröffentlichung nach Build-6-Prüfung. Finale Hilfebilder in
+Build 7 verwenden synthetische Motive; normale Screenshot-Beschriftungen sollen
+gleich groß erscheinen wie in den nativen Dialogen. Breite Vergleichsfenster
+werden deshalb nicht automatisch verkleinert, sondern seitlich verschoben.
+Die lokale Retusche und Filterexporte gehören zu 1.3.0; breitere Architekturarbeit
+bleibt ausdrücklich 1.3.1. Bestehende praktische Abnahmegrenzen bleiben sichtbar.

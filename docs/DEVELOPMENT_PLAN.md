@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
+## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -267,3 +267,19 @@ Build 6 ergänzt den fehlenden Filtermodus im bestehenden Exportpfad.
 Alle 13 B-Menü-Filter werden mit zwei Intensitäten auf PNG, JPEG und einer
 retuschierten PNG geprüft, zusätzlich Schwarz-Weiß → Sepia und Originalschutz.
 Version bleibt 1.3.0; keine Architekturänderung und keine neue Abhängigkeit.
+
+## Releaseabschluss 1.3.0
+
+Der Owner hat den Funktionsstand von Build 6 zur Veröffentlichung freigegeben.
+Build 7 ergänzt den abschließend geprüften Hilfestand: richtige Beispiele für
+rote Augen, Perspektive und schiefen Meereshorizont, einheitliche native
+Screenshot-Schriftgröße, DE/EN-Webseiten sowie konsistente Repository-Dokumente.
+Programmcode und übrige Bundle-Dateien sind beim aktualisierten Hilfepaket
+unverändert nachgewiesen; vollständige native Suites, Paket- und Browserprüfungen
+sind im Testplan belegt. Veröffentlichung und heruntergeladene Assets werden
+über den bestehenden nativen Releaseprozess verifiziert. Der Release-Tag ist
+der maßgebliche Veröffentlichungsnachweis.
+
+Nächster gesonderter Entwicklungsschritt: 1.3.1, professionelle Strukturierung
+und inkrementelle Refaktorierung der bestehenden Anwendung. Kein vorgezogener
+Umbau in 1.3.0; reales Fotojahr, CEWE und weitere Macs bleiben separat offen.

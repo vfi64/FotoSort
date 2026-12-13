@@ -1,6 +1,6 @@
-# Spezifikation FotoSort 1.0
+# Spezifikation FotoSort
 
-## Ist-Stand des Kandidaten 1.3.0 (13.12.2026)
+## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
 Ohne gespeicherte Sprachwahl startet die App auf Englisch; Deutsch und Systemmodus
@@ -11,7 +11,7 @@ Frühere Abschnitte zur geplanten Version 1.1.0 sind historische Planstände.
 Sie belegen weder Implementierung noch Abnahme. Originalschutz und anwendbare
 Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben offen.
 
-Stand: 2026-12-08. Funktionale Anforderungen einschließlich der fünf abschließend akzeptierten Ergänzungen. Technische Detailentscheidungen siehe DECISIONS.md.
+Historischer Anforderungsstand: 2026-12-08. Funktionale Anforderungen einschließlich der fünf abschließend akzeptierten Ergänzungen. Technische Detailentscheidungen siehe DECISIONS.md.
 
 ## Import
 - Ein frei wählbares Quellverzeichnis rekursiv durchsuchen; ein frei wählbares Jahresziel YYYY an beliebiger Stelle, insbesondere auf Thunderbolt, und Kalenderjahr auswählen. Pfad eindeutig anzeigen.
