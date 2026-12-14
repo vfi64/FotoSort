@@ -58,16 +58,77 @@
           "Ansicht → Zielformat filtern kombiniert den Formatfilter mit F1–F3. Die Konvertierung zeigt Verarbeitung und anschließende Ausgabeprüfung getrennt an.",
           "Im Dateibaum wählen Sie mehrere Dateien mit Command- oder Shift-Klick. Prüfen Sie die Auswahl und das Ziel vor Sammeloperationen. Leere Tagesordner können über das Kontextmenü verwaltet werden.",
           "Fertige Ordner verriegeln: Klicken Sie auf das offene Schloss neben dem Ordnernamen oder wählen Sie im Kontextmenü „Ordner verriegeln“. Ein geschlossenes Schloss markiert den Ordner. Beim Blättern überspringt FotoSort seine Medien. Klicken Sie erneut, um den Ordner zu entriegeln. Ein fokussiertes Schloss lässt sich mit der Leertaste bedienen.",
-          "Unter „Ansicht“ öffnet „Alle Ordner öffnen“ die Ordner des aktuellen Fotojahres. „Vorherige Sperren wiederherstellen“ verriegelt genau die davor gesperrten Ordner wieder. FotoSort merkt sich den Sperrstand auch nach einem Neustart. Die Ordnersperre wirkt nur in der Sichtung."
+          "Unter „Ansicht“ öffnet „Alle Ordner öffnen“ die Ordner des aktuellen Fotojahres. „Vorherige Sperren wiederherstellen“ verriegelt genau die davor gesperrten Ordner wieder. FotoSort merkt sich den Sperrstand auch nach einem Neustart. Die Ordnersperre wirkt nur in der Sichtung.",
+          "Unter „Ansicht → Dateibaum sortieren“ ordnen Sie gleichrangige Einträge nach Namen in beiden Richtungen. Offene oder verriegelte Ordner können zuerst angezeigt werden. Die Pfeiltasten behalten ihre Sichtungsreihenfolge.",
+          "Das offene Schloss unter „Anzeigen“ blendet verriegelte Ordner im Baum aus. Erneut klicken, um sie sichtbar zu machen. Der Schalter lässt sich mit Alle, Behaltene oder Aussortierte kombinieren."
         ],
         "items": [
           "Dateibaum und Tooltips: Grüner Punkt = für das Fotobuch ausgewählt; roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name.",
           "GPS und Karte: Foto mit GPS-Daten auswählen, Metadaten öffnen (M), Übersicht oder Alle wählen. Unter Standort stehen die Koordinaten. Der Link „In Google Maps öffnen“ öffnet den Standardbrowser. Erst beim Klick werden die Koordinaten an Google übertragen. Ohne gültige GPS-Daten erscheint kein Kartenlink.",
-          "Gewünschte Fotobuch-Zielformate: JPEG (JPG, JPEG), PNG, HEIC und MP4. Ein Haken bewertet die Dateiendung, nicht die tatsächliche CEWE-Kompatibilität jedes Codecs.",
-          "Bildanzeige und Konvertierung (U): BMP, GIF, TIF/TIFF → PNG; HEIF und Kamera-RAW → JPEG. RAW-Referenztests erfolgreich für NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Die Unterstützung hängt vom Kameramodell und macOS ab. WebP und PSD → PNG, HEIF → JPEG mit Referenzdateien geprüft.",
-          "Video: MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP und WebM → MP4. Bei nicht nativer Wiedergabe wird eine temporäre MP4-Datei vorbereitet. Codecabhängig; Original bleibt unverändert.",
           "PDF: Mit der Seitenleiste blättern; R oder ↷ dreht nur die aktuelle Seite, ↶ dreht links. Undo/Redo unterstützt Seitendrehungen. U exportiert einzelne oder alle Seiten als PNG/JPEG mit 150/300/600 dpi, unter Berücksichtigung der Drehungen. Die PDF-Dateidaten bleiben unverändert.",
-          "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und als neue PNG-Kopie speichern. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; optionales Hilfslinienraster; automatischer Vorschlag und Beschnitt bei gleichem Seitenverhältnis."
+          "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und als neue PNG-Kopie speichern. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; optionales Hilfslinienraster; automatischer Vorschlag und Beschnitt bei gleichem Seitenverhältnis.",
+          "Der Haken beim Zielformat bewertet die Dateiendung. Die tatsächliche CEWE-Kompatibilität hängt bei Videos auch vom Codec ab."
+        ],
+        "tables": [
+          {
+            "caption": "Zielformate für das Fotobuch",
+            "columns": [
+              "Medienart",
+              "Dateiformate"
+            ],
+            "rows": [
+              [
+                "Bild",
+                "JPEG (JPG, JPEG), PNG, HEIC"
+              ],
+              [
+                "Video",
+                "MP4"
+              ]
+            ]
+          },
+          {
+            "caption": "Bearbeitbare Bilddateien",
+            "columns": [
+              "Dateiformate",
+              "Bearbeitung und Ausgabe"
+            ],
+            "rows": [
+              [
+                "JPG, JPEG, PNG",
+                "Sichtung und Bildkorrekturen. Bildkorrekturen erzeugen in der Regel eine separate PNG-Kopie."
+              ],
+              [
+                "HEIC, HEIF",
+                "Sichtung und Bearbeitung. Format umwandeln (U) erzeugt JPEG."
+              ],
+              [
+                "BMP, GIF, TIF/TIFF, WebP, PSD",
+                "Format umwandeln (U) erzeugt PNG. WebP und PSD wurden mit Referenzdateien geprüft."
+              ],
+              [
+                "Kamera-RAW",
+                "Format umwandeln (U) erzeugt JPEG. Geprüfte Referenzen: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Die Unterstützung hängt von Kamera und macOS ab."
+              ]
+            ]
+          },
+          {
+            "caption": "Bearbeitbare Videodateien",
+            "columns": [
+              "Dateiformate",
+              "Bearbeitung und Ausgabe"
+            ],
+            "rows": [
+              [
+                "MP4",
+                "Vorschau, Ausrichtung und Standbild. Für einen rotierten Export berechnet FotoSort eine neue MP4-Datei."
+              ],
+              [
+                "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
+                "Konvertierung nach MP4. Bei Bedarf verwendet die Vorschau eine temporäre MP4-Datei. Wiedergabe und Konvertierung hängen vom Codec ab."
+              ]
+            ]
+          }
         ]
       },
       {
@@ -180,16 +241,77 @@
           "View → Filter target format combines the format filter with F1–F3. Conversion shows processing and subsequent output validation separately.",
           "In the file tree, select multiple files with Command- or Shift-click. Check the selection and destination before batch operations. Empty day folders can be managed using the context menu.",
           "Lock a finished folder by clicking the open lock beside its name or choosing “Lock folder” in its context menu. A closed lock marks the folder. FotoSort skips its media while browsing. Click again to unlock the folder. Press Space when the lock has keyboard focus.",
-          "In the View menu, “Unlock all folders” opens the folders for the current photo year. “Restore previous folder locks” restores exactly the previous set of locks. FotoSort remembers the lock state across restarts. Locks affect browsing only."
+          "In the View menu, “Unlock all folders” opens the folders for the current photo year. “Restore previous folder locks” restores exactly the previous set of locks. FotoSort remembers the lock state across restarts. Locks affect browsing only.",
+          "Under View → Sort file tree, sort sibling entries by name in either direction and optionally show unlocked or locked folders first. The arrow keys keep the browsing order.",
+          "The open-lock button under Display hides locked folders in the tree. Click again to show them. Combine the setting with All, Kept or Rejected."
         ],
         "items": [
           "File tree and tooltips: Green dot = selected for the photo book; red dot = excluded. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name.",
           "GPS and map: Select a photo with GPS data, open metadata (M), and choose Overview or All. Location shows coordinates. Open in Google Maps launches the default browser. Coordinates are sent to Google only when you click the link. No map link appears without valid GPS data.",
-          "Preferred photo book formats: JPEG (JPG, JPEG), PNG, HEIC and MP4. A check indicates the file extension, not guaranteed CEWE compatibility for every codec.",
-          "Image viewing and conversion (U): BMP, GIF, TIF/TIFF → PNG; HEIF and camera RAW → JPEG. Successful RAW reference tests: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Support depends on camera model and macOS. WebP and PSD → PNG, HEIF → JPEG tested with reference files.",
-          "Video: MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP and WebM → MP4. Non-native playback prepares a temporary MP4. Codec-dependent; original unchanged.",
           "PDF: Navigate using the page bar; R or ↷ rotates the current page only, ↶ rotates left. Undo/redo supports page rotation. U exports individual or all pages as PNG/JPEG at 150/300/600 dpi, applying rotations. PDF file contents remain unchanged.",
-          "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and save a new PNG copy. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. An optional guide grid, automatic suggestion and crop preserving the aspect ratio are available. The original remains unchanged."
+          "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and save a new PNG copy. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. An optional guide grid, automatic suggestion and crop preserving the aspect ratio are available. The original remains unchanged.",
+          "The target-format check refers to the file extension. Video compatibility with CEWE also depends on the codec."
+        ],
+        "tables": [
+          {
+            "caption": "Target formats for the photo book",
+            "columns": [
+              "Media type",
+              "File formats"
+            ],
+            "rows": [
+              [
+                "Image",
+                "JPEG (JPG, JPEG), PNG, HEIC"
+              ],
+              [
+                "Video",
+                "MP4"
+              ]
+            ]
+          },
+          {
+            "caption": "Editable image files",
+            "columns": [
+              "File formats",
+              "Editing and output"
+            ],
+            "rows": [
+              [
+                "JPG, JPEG, PNG",
+                "Review and image corrections. Corrections normally produce a separate PNG copy."
+              ],
+              [
+                "HEIC, HEIF",
+                "Review and editing. Convert format (U) produces JPEG."
+              ],
+              [
+                "BMP, GIF, TIF/TIFF, WebP, PSD",
+                "Convert format (U) produces PNG. WebP and PSD were checked with reference files."
+              ],
+              [
+                "Camera RAW",
+                "Convert format (U) produces JPEG. Tested references: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Support depends on the camera and macOS."
+              ]
+            ]
+          },
+          {
+            "caption": "Editable video files",
+            "columns": [
+              "File formats",
+              "Editing and output"
+            ],
+            "rows": [
+              [
+                "MP4",
+                "Preview, rotation and still capture. Exporting a rotated video creates a new MP4 file."
+              ],
+              [
+                "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
+                "Convert to MP4. Preview uses a temporary MP4 when needed. Playback and conversion depend on the codec."
+              ]
+            ]
+          }
         ]
       },
       {
