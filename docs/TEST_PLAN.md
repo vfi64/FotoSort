@@ -338,3 +338,7 @@ Vergrößerung. Die drei neu aufgenommenen AppKit-Dialoge prüfen ihre jeweilige
 Logo-Zuweisung gegen die gebündelte FotoSort-Datei. Der native Perspektivtest
 prüft die Ablehnung eines kleinen Fassadenausschnitts, die Auswahl eines
 größeren gültigen Kandidaten und den erhaltenen Bildausschnitt beim Rückfall.
+
+## 1.3.1 · Abnahmekriterien
+
+Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre, Wiederherstellung nach Neustart, keine Vermischung von Fotojahren. GUI: Schlossaktion mit Maus und fokussierter Leertaste, korrekte Navigation nach Verriegelung, sichtbare rote Einträge im ungesperrten Beispiel. Updates: Appcast-Signatur, DMG-Signatur und Verhalten bei manipulierten Downloads prüfen. Deinstallation ausschließlich an synthetischen Kopien prüfen, einschließlich laufender Prozesse, Einstellungserhalt und Fremdidentität. Beide Hilfen und beide Webseiten prüfen Bilder lokal, Einpassung und Esc.

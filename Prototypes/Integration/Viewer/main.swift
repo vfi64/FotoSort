@@ -8,6 +8,10 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
+if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--folder-locks-selftest" {
+    do { try folderLocksSelfTest(); try fileTreePresentationSelfTest(); exit(0) }
+    catch { fputs("FOLDER LOCKS FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--navigation-selftest" {
     do { try navigationSelfTest(); exit(0) }
     catch { fputs("NAVIGATION FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
@@ -19,7 +23,8 @@ if (CommandLine.arguments.count==5 || CommandLine.arguments.count==6) && Command
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--print-selftest" {guard abs(printResolution(3000,2400,25.4,20.32)-300)<0.0001,abs(printResolution(3000,2400,50.8,20.32)-150)<0.0001 else{exit(1)};print("PRINT PASS");exit(0)}
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--correction-selftest" {
     let bounds=CGRect(x:0,y:0,width:100,height:100)
-    let background=CIImage(color:CIColor(red:0.7,green:0.5,blue:0.4)).cropped(to:bounds)
+    // Use whole 8-bit levels for exact before/after comparison across Core Image renderers.
+    let background = CIImage(color: CIColor(red: 178.0/255, green: 131.0/255, blue: 102.0/255)).cropped(to: bounds)
     let red=CIImage(color:CIColor(red:1,green:0,blue:0)).cropped(to:CGRect(x:47,y:47,width:6,height:6))
     let remote=CIImage(color:CIColor(red:1,green:0,blue:0)).cropped(to:CGRect(x:2,y:2,width:5,height:5))
     let input=remote.composited(over:red.composited(over:background))

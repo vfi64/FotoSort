@@ -23,8 +23,9 @@ func idle(_ u:URL,_ ids:[String]) throws {
     guard !running && !output.split(separator:"\n").contains(where:{$0.contains(u.path+"/Contents/")}) else { throw fail(tr("FotoSort läuft. Bitte alle Arbeiten abschließen und FotoSort schließen.","FotoSort is running. Finish all work and quit FotoSort.")) }
 }
 func trash(_ u:URL) throws { var result:NSURL?; try fm.trashItem(at:u,resultingItemURL:&result) }
-func remove(_ u:URL,_ id:String,_ settings:[String],_ reset:Bool) throws {
-    try validate(u,id); try idle(u,[id,"local.fotosort.integration.viewer"])
+func remove(_ u:URL,_ id:String,_ settings:[String],_ reset:Bool, viewerID: String? = "local.fotosort.integration.viewer") throws {
+    let runningIDs = [id] + (viewerID.map { [$0] } ?? [])
+    try validate(u,id); try idle(u,runningIDs)
     let backup=fm.temporaryDirectory.appendingPathComponent("FotoSort-Einstellungen-"+UUID().uuidString)
     var existing:[String]=[]
     if reset {
@@ -37,7 +38,7 @@ func remove(_ u:URL,_ id:String,_ settings:[String],_ reset:Bool) throws {
         }
         if !existing.isEmpty { try trash(backup) }
     }
-    try idle(u,[id,"local.fotosort.integration.viewer"]); try validate(u,id); try trash(u)
+    try idle(u,runningIDs); try validate(u,id); try trash(u)
     guard !fm.fileExists(atPath:u.path) else { throw fail(tr("Anwendung nicht entfernt.","Application was not removed.")) }
     for d in existing { guard try command("/usr/bin/defaults",["delete",d]).0 == 0 else { throw fail(tr("Anwendung entfernt; Einstellungsreset unvollständig. Sicherung im Papierkorb.","Application removed; settings reset incomplete. Backup is in the Trash.")) } }
 }
@@ -57,7 +58,7 @@ if CommandLine.arguments == [CommandLine.arguments[0],"--selftest"] {
         let p=Process(); p.executableURL=sleeper; p.arguments=["30"]; try p.run()
         var blocked=false; do {try idle(u,[id])} catch {blocked=true}; p.terminate(); p.waitUntilExit(); guard blocked else {throw fail("Laufender Testprozess nicht erkannt")}
         guard try command("/usr/bin/defaults",["write",id,"marker","-string","test"]).0 == 0 else {throw fail("Test defaults")}
-        try remove(u,id,[id],reset)
+        try remove(u,id,[id],reset,viewerID:nil)
         guard !fm.fileExists(atPath:u.path), try Data(contentsOf:media)==bytes, (try command("/usr/bin/defaults",["read",id,"marker"]).0 == 0) == !reset else {throw fail("Test fehlgeschlagen")}
     }
     print("PASS native uninstall: preserve/reset, active process, foreign identity, media")

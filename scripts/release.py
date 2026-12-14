@@ -5,6 +5,7 @@ Ohne --publish nur Vorprüfung. Wiederaufnahme mit denselben Argumenten.
 """
 import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+from sparkle_package import signed_appcast
 REPO='vfi64/FotoSort'
 def req(ok,msg):
     if not ok: raise RuntimeError(msg)
@@ -44,12 +45,18 @@ def main():
         mount=pathlib.Path(td)/'mount'; mount.mkdir(); run('hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,image)
         try:
             import plistlib
-            app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); req(plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']==a.version,'App-Version')
+            app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); metadata=plistlib.loads((app/'Contents/Info.plist').read_bytes()); req(metadata['CFBundleShortVersionString']==a.version,'App-Version')
         finally: run('hdiutil','detach',mount)
     if not a.publish: print('PASS: Vorprüfung'); return
+    with tempfile.TemporaryDirectory(prefix='FotoSort-release-') as scratch:
+        publish(a.version,tag,image,checksum,head,metadata,pathlib.Path(scratch))
+
+def publish(version,tag,image,checksum,head,metadata,scratch):
+    updates = signed_appcast(image, version, scratch) if metadata.get("SUFeedURL") else ()
+    files = [image, checksum, *updates]
     local=run('git','tag','-l',tag)
     if local: req(run('git','rev-list','-n','1',tag)==head,'Tag verweist auf anderen Commit')
-    else: run('git','tag','-a',tag,'-m','FotoSort '+a.version)
+    else: run('git','tag','-a',tag,'-m','FotoSort '+version)
     rt=run('git','ls-remote','origin','refs/tags/'+tag,'refs/tags/'+tag+'^{}')
     if rt: req(any(x.split()[0]==head for x in rt.splitlines()),'Remote-Tag abweichend')
     if not rt: run('git','push','origin','refs/tags/'+tag)
@@ -58,12 +65,12 @@ def main():
     if p.returncode:
         # Only create if the API confirms absence; other failures stop.
         req('not found' in p.stderr.lower(),'Release-Abfrage fehlgeschlagen')
-        run('gh','release','create',tag,image,checksum,'--repo',REPO,'--verify-tag','--title','FotoSort '+a.version,'--notes','Apple Silicon; macOS 27.0+. Ad-hoc-signiert, nicht notarisiert. FFmpeg enthalten.')
+        run('gh','release','create',tag,*files,'--repo',REPO,'--verify-tag','--title','FotoSort '+version,'--notes','Apple Silicon; macOS 27.0+. Ad-hoc-signiert, nicht notarisiert. FFmpeg enthalten.')
     else:
-        assets={x['name'] for x in json.loads(p.stdout)['assets']}; missing=[x for x in (image,checksum) if x.name not in assets]
+        assets={x['name'] for x in json.loads(p.stdout)['assets']}; missing=[x for x in files if x.name not in assets]
         if missing: run('gh','release','upload',tag,*missing,'--repo',REPO)
     with tempfile.TemporaryDirectory() as td:
-        run('gh','release','download',tag,'--repo',REPO,'--dir',td); req(sha(pathlib.Path(td)/image.name)==sha(image) and (pathlib.Path(td)/checksum.name).read_bytes()==checksum.read_bytes(),'Remote Assets abweichend')
+        run('gh','release','download',tag,'--repo',REPO,'--dir',td); req(all(sha(pathlib.Path(td)/file.name) == sha(file) for file in files),'Remote Assets abweichend')
     req(run('git','ls-remote','origin','refs/heads/main').split()[0]==head,'Remote Commit'); print('PASS: Öffentliches Release verifiziert')
 if __name__=='__main__':
     try: main()

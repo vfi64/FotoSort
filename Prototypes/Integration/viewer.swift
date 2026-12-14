@@ -105,6 +105,12 @@ final class ContextOutline: NSOutlineView {
 }
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
     let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeSignature="";var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    var folderLocks = FolderLocks(root: nil)
+    var treePresentation = FileTreePresentation(
+        order: FileTreePresentation.NameOrder(rawValue: UserDefaults.standard.integer(forKey: "treeNameOrder")) ?? .standard,
+        grouping: FileTreePresentation.FolderGrouping(rawValue: UserDefaults.standard.integer(forKey: "treeFolderGrouping")) ?? .standard,
+        onlyOpen: UserDefaults.standard.bool(forKey: "treeOnlyOpen"))
+
     func validDayName(_ name:String)->Bool {
         guard let year=dayURL else{return false}
         let f=DateFormatter();f.locale=Locale(identifier:"en_US_POSIX");f.calendar=Calendar(identifier:.gregorian);f.dateFormat="yyyy-MM-dd";f.isLenient=false
@@ -195,6 +201,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 folderAction(fsText("Tagesordner anlegen …","Create day folder …"),0,year)
                 if (try? FileManager.default.contentsOfDirectory(atPath:folder.path).isEmpty)==true {folderAction(fsText("Leeren Tagesordner umbenennen …","Rename empty day folder …"),1,folder);folderAction(fsText("Leeren Tagesordner entfernen …","Remove empty day folder …"),2,folder)}
             }
+        }
+        if node.index == nil, let folder = treeFolder(node) {
+            add(lockTitle(folder), #selector(toggleFolderLockMenu(_:)), folder)
         }
         if let folder=treeFolder(node),treeSafeFolder(folder) {
             add(fsText("Hier einsetzen","Paste here"),#selector(treePaste(_:)),folder)
@@ -302,7 +311,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func outlineView(_ outlineView:NSOutlineView,rowViewForItem item:Any)->NSTableRowView? {BlueRow()}
     func outlineView(_ outlineView:NSOutlineView,viewFor tableColumn:NSTableColumn?,item:Any)->NSView? {
         guard let n=item as? TreeNode else{return nil}
-        guard let i=n.index,paths.indices.contains(i) else {let label=NSTextField(labelWithString:n.title);label.lineBreakMode = .byTruncatingMiddle;return label}
+        guard let i=n.index,paths.indices.contains(i) else { return folderRow(n) }
         let row=FormatTooltipRow();let dot=NSTextField(labelWithString:sightState(paths[i])==2 ? "🔴" : "🟢")
         let ready=Set(["jpg","jpeg","png","heic","mp4"]).contains(paths[i].pathExtension.lowercased())
         let mark=NSTextField(labelWithString:ready ? "✓" : "×");mark.alignment = .center;mark.font=NSFont.boldSystemFont(ofSize:13)
@@ -319,17 +328,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func isDayNode(_ item:Any)->Bool {guard let n=item as? TreeNode else{return false};return treeRoots.first?.children.contains(where:{$0 === n}) == true}
     func selectDayNode(_ n:TreeNode) {
-        guard isDayNode(n),let i=treeFiles.first(where:{mediaDay(paths[$0]).lastPathComponent == n.title}) else{return}
+        guard isDayNode(n),let i=visible.first(where:{mediaDay(paths[$0]).lastPathComponent == n.title}) else{return}
         selectIndex(i);show();tree.window?.makeFirstResponder(tree)
     }
-    func outlineViewSelectionDidChange(_ notification:Notification){guard !syncing,tree.selectedRowIndexes.count == 1,tree.selectedRow>=0,let n=tree.item(atRow:tree.selectedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()}}
+    func outlineViewSelectionDidChange(_ notification:Notification){guard !syncing,tree.selectedRowIndexes.count == 1,tree.selectedRow>=0,let n=tree.item(atRow:tree.selectedRow) as? TreeNode,let i=n.index,visible.contains(i) else{return};if index != i || !valid {selectIndex(i);show()}}
     @objc func treeClick(_ sender:NSOutlineView) {
         guard !syncing, tree.selectedRowIndexes.count == 1, sender.clickedRow >= 0, let n=sender.item(atRow:sender.clickedRow) as? TreeNode else{return}
         if isDayNode(n) {selectDayNode(n);return}
-        guard let i=n.index, treeFiles.contains(i) else{return}
+        guard let i=n.index, visible.contains(i) else{return}
         if index != i || !valid {selectIndex(i);show()};tree.window?.makeFirstResponder(tree)
     }
-    @objc func treeDoubleClick(_ sender:NSOutlineView){guard !syncing,sender.selectedRowIndexes.count == 1,sender.clickedRow>=0,let n=sender.item(atRow:sender.clickedRow) as? TreeNode,let i=n.index,treeFiles.contains(i) else{return};if index != i || !valid {selectIndex(i);show()};renameSelected()}
+    @objc func treeDoubleClick(_ sender:NSOutlineView){guard !syncing,sender.selectedRowIndexes.count == 1,sender.clickedRow>=0,let n=sender.item(atRow:sender.clickedRow) as? TreeNode,let i=n.index,visible.contains(i) else{return};if index != i || !valid {selectIndex(i);show()};renameSelected()}
     @objc func toggleSidebar(){setTreeDisplay((treeDisplay+1)%3)}
     func setTreeDisplay(_ mode:Int){
         defer { fitViewerWindow() }
@@ -364,12 +373,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 let p=paths[i],d=mediaDay(p).lastPathComponent
                 let day:TreeNode
                 if let n=days[d] {day=n} else {day=TreeNode(d);days[d]=day;year.children.append(day)}
-                let n=TreeNode((sightState(p)==2 ? "🔴 " : "🟢 ")+p.lastPathComponent,i);nodes[i]=n
+                let file = TreeNode((sightState(p)==2 ? "🔴 " : "🟢 ")+p.lastPathComponent,i)
+                let excluded = folderLocks.skips(p)
+                if !excluded { nodes[i] = file }
                 if sightState(p)==2 {
                     let red:TreeNode
                     if let r=reds[d] {red=r} else {red=TreeNode("aussortiert");reds[d]=red;day.children.insert(red,at:0)}
-                    red.children.append(n)
-                } else {day.children.append(n)}
+                    if !excluded { red.children.append(file) }
+                } else if !excluded { day.children.append(file) }
             }
             if let root=dayURL,safeYear(root),let folders=try? FileManager.default.contentsOfDirectory(at:root,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey],options:[.skipsHiddenFiles]) {
                 for folder in folders where validDayName(folder.lastPathComponent) && treeSafeFolder(folder) && days[folder.lastPathComponent]==nil {
@@ -377,6 +388,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 }
                 year.children.sort{$0.title<$1.title}
             }
+            for day in year.children {
+                for red in day.children where red.index == nil { red.children = arrangeTreeEntries(red.children) }
+                day.children = arrangeTreeEntries(day.children)
+            }
+            year.children = arrangeTreeEntries(year.children)
             tree.reloadData();tree.expandItem(year)
             if treeMode==2 {for day in year.children where opened.contains(day.title) {tree.expandItem(day);if openedRed.contains(day.title),let red=reds[day.title] {tree.expandItem(red)}}}
             logSight("TREE refresh: \(active.count) Dateien, \(days.count) Tage")
@@ -453,7 +469,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func targetReady(_ u:URL)->Bool { Set(["jpg","jpeg","png","heic","mp4"]).contains(u.pathExtension.lowercased()) }
     var treeFiles:[Int] { orderedIndices(paths,mode).filter { formatFilter == 0 || targetReady(paths[$0]) == (formatFilter == 1) } }
     @objc func chooseFormatFilter(_ sender:NSMenuItem) { formatFilter=sender.tag; for item in sender.menu?.items ?? [] {item.state=item.tag==formatFilter ? .on : .off};if !valid {index=visible.first ?? index};show() }
-    var visible:[Int] { treeFiles }
+    var visible:[Int] { treeFiles.filter { !folderLocks.skips(paths[$0]) } }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
     func cleanTheme(_ folder:URL) {guard let year=dayURL,themeFile(folder.appendingPathComponent("probe"),year),folder.resolvingSymlinksInPath().path==folder.path else{return};if rmdir(folder.path)==0 {logSight("RMDIR "+folder.path)}}
     var isThemeSelection:Bool { valid && (dayURL.map{themeFile(paths[index],$0)} ?? false) }
@@ -475,7 +491,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("qualityCheck","",fsText("Druckqualität prüfen · Q","Check print quality · Q")),
 ("frame","",fsText("Videostandbild · V","Capture video frame · V")),
       ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","−10",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","+10",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","🔴",fsText("Status wechseln und weiter · Leertaste", "Toggle status and advance · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","L",fsText("Papierkorb · L", "Trash · L")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
-      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Behaltene · F2", "Kept · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
+      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Behaltene · F2", "Kept · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Nur offene Ordner", "Unlocked folders only")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
       ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
 
     // Stable bindings independent of translated labels.
@@ -1062,6 +1078,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "switchState": if !repeatKey && valid { change(states[index]==1 ? 2:1,advance:true) }
         case "undo": if !repeatKey { history(true) }; case "redo": if !repeatKey { history(false) }
         case "all": filter(0); case "keep": filter(1); case "red": filter(2)
+        case "openFolders": if !repeatKey { toggleOnlyOpenFolders() }
         case "minus": zoomOut(); case "plus": zoomIn(); case "fit": resetZoom(); case "actual": picture.actualSize()
         case "left": picture.shift(40,0); case "right": picture.shift(-40,0); case "up": picture.shift(0,-40); case "down": picture.shift(0,40)
         case "q1","q2","q3": quality = c == "q1" ? 512 : (c == "q2" ? 1600 : 2560); generation += 1; cache.removeAll(); pending.removeAll(); show()
@@ -1078,7 +1095,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func cycleTools(){storeLayout();if hidden {hidden=false;separate=true} else if separate {separate=false} else {hidden=true};loadLayout();rebuildGroups();layoutTools();save()}
     func editingAvailable(_ key:String)->Bool {guard valid,!conversionInProgress else{return false};let ext=paths[index].pathExtension.lowercased();return key=="frame" ? videoRotationExtensions.contains(ext) : imageRotationExtensions.contains(ext)}
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="switchState",valid {b.contentTintColor=states[index]==1 ? .systemRed:.systemGreen;b.toolTip=(states[index]==1 ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
     func layoutTools() {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
@@ -1137,12 +1154,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         ("Navigation",["first","back10","back","next","forward10","last"]),
         ("Dateioperationen",["switchState","convert","trash","undo","redo"]),
         ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge","date","qualityCheck","frame"]),
-        ("Anzeigen",["all","keep","red"]),
+        ("Anzeigen",["all","keep","red","openFolders"]),
         ("Zoom",["minus","fit","plus","actual"]),
         ("Vorschauqualität",["q1","q2","q3"]),
         ("Fenster und Hilfe",["detach","toggle","full","metadata","manageThemes","help"])]
-    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
-    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Farbkorrektur","Color correction"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
+    let icons: [String:String] = ["manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"circle.fill","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","openFolders":"lock.open","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
+    let captions: [String:String] = ["manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Farbkorrektur","Color correction"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"openFolders":fsText("Nur offene Ordner", "Unlocked folders only"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
     func makeGroup(_ title:String,_ keys:[String]) -> NSView {
         let box=GroupBox(); box.groupName=title; box.titlePosition = .noTitle; box.boxType = .custom
         box.borderWidth=1.5; box.cornerRadius=7; box.borderColor = .separatorColor
@@ -1168,7 +1185,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     color.setFill(); let circle=NSBezierPath(ovalIn:rect.insetBy(dx:2,dy:2)); circle.fill(); NSColor.labelColor.withAlphaComponent(0.55).setStroke(); circle.lineWidth=1; circle.stroke(); return true
                 }; dot.isTemplate=false; b.image=dot
             }
-            b.setButtonType(["all","keep","red","q1","q2","q3"].contains(key) ? .pushOnPushOff : .momentaryPushIn)
+            b.setButtonType(["all","keep","red","openFolders","q1","q2","q3"].contains(key) ? .pushOnPushOff : .momentaryPushIn)
             buttons[key]=b; row.addArrangedSubview(b)
             b.heightAnchor.constraint(greaterThanOrEqualToConstant:showCaptions ? 48 : 32).isActive=true
             if !showCaptions {b.widthAnchor.constraint(equalToConstant:30).isActive=true}
@@ -1220,10 +1237,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
     var monitor: Any?
-    init(_ paths: [URL]) { self.paths = paths; super.init(); let d=UserDefaults.standard; separate=true; hidden=false; mode=0; index=visible.first ?? 0; if let root=dayURL,let last=d.string(forKey:"lastFile:"+root.path),let i=paths.firstIndex(where:{$0.path==last}){selectIndex(i)} }
+    init(_ paths: [URL]) { self.paths = paths; super.init(); folderLocks = FolderLocks(root: dayURL); let d=UserDefaults.standard; separate=true; hidden=false; mode=0; index=visible.first ?? 0; if let root=dayURL,let last=d.string(forKey:"lastFile:"+root.path),let i=paths.firstIndex(where:{$0.path==last}){selectIndex(i)} }
     let pathField = NSTextField(labelWithString: "")
  @objc func showAbout(){
-  let credits=NSMutableAttributedString(string:fsText("Fotos importieren, nach Aufnahmejahr ordnen, sichten und bearbeiten.\n\nEntwickler: Volker Fickert\nApache License 2.0\nNative macOS-Anwendung · Swift / AppKit\n\n", "Import, organize, review and edit photos.\n\nDeveloper: Volker Fickert\nApache License 2.0\nNative macOS application · Swift / AppKit\n\n"),attributes:[.font:NSFont.systemFont(ofSize:12),.foregroundColor:NSColor.labelColor])
+  let credits=NSMutableAttributedString(string:fsText("Fotos importieren, nach Aufnahmejahr ordnen, sichten und bearbeiten.\n\nEntwickler: Volker Fickert\nApache License 2.0\nNative macOS-Anwendung · Swift / AppKit\nFFmpeg · LGPL 2.1 oder neuer\n\n", "Import, organize, review and edit photos.\n\nDeveloper: Volker Fickert\nApache License 2.0\nNative macOS application · Swift / AppKit\nFFmpeg · LGPL 2.1 or later\n\n"),attributes:[.font:NSFont.systemFont(ofSize:12),.foregroundColor:NSColor.labelColor])
   credits.append(NSAttributedString(string:"GitHub-Repository",attributes:[.link:URL(string:"https://github.com/vfi64/FotoSort")!,.font:NSFont.systemFont(ofSize:12)]))
   let style=NSMutableParagraphStyle();style.alignment = .center
   credits.addAttribute(.paragraphStyle,value:style,range:NSRange(location:0,length:credits.length))
@@ -1231,13 +1248,27 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
   if let u=Bundle.main.url(forResource:"Logo",withExtension:"png"),let logo=NSImage(contentsOf:u){options[.applicationIcon]=logo}
   NSApp.orderFrontStandardAboutPanel(options:options)
  }
+    @objc func requestControllerUpdate() {
+        let name = Notification.Name("local.fotosort.integration.checkForUpdates")
+        if let controller = NSRunningApplication.runningApplications(withBundleIdentifier: "local.fotosort.integration").first {
+            controller.activate(options: [])
+            DistributedNotificationCenter.default().postNotificationName(name, object: nil, userInfo: nil, deliverImmediately: true)
+        } else {
+            let alert = NSAlert()
+            alert.messageText = fsText("Bitte FotoSort öffnen und dort nach Updates suchen.", "Open FotoSort and check for updates there.")
+            fsReadableAlert(alert)
+        }
+    }
     @objc func openOfflineHelp() {
         guard let url=Bundle.main.url(forResource:fsEnglish ? "HELP_en" : "HELP_de",withExtension:"html"), NSWorkspace.shared.open(url) else {
             let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
         }
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if fsSnapshotDirectory() != nil {themeKeys=["c":"Cartoon","e":"Enkel","f":"Familie","h":"Haus-und-Garten","k":"Kathrin","s":"Schule","v":"Volker","w":"Wir"]}
+        if fsSnapshotDirectory() != nil {
+            NSApp.appearance = NSAppearance(named: .darkAqua)
+            themeKeys = ["f": "Familie", "g": "Garten", "n": "Natur", "r": "Reisen"]
+        }
         logSight("0069 Viewer: Initialisierung beginnt")
         window.title = fsText("FotoSort – Vorschauprototyp (nur Lesen)", "FotoSort – Preview")
         let root = NSView(); window.contentView = root
@@ -1247,6 +1278,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let appMenu = NSMenu(); appItem.submenu = appMenu
         let aboutItem=appMenu.addItem(withTitle:fsText("Über FotoSort","About FotoSort"),action:#selector(showAbout),keyEquivalent:"");aboutItem.target=self;appMenu.addItem(.separator())
         appMenu.addItem(withTitle:fsText("FotoSort beenden", "Quit FotoSort"), action:#selector(NSApplication.terminate(_:)), keyEquivalent:"q")
+        let updates = appMenu.insertItem(withTitle: fsText("Nach Updates suchen …", "Check for Updates …"),
+            action: #selector(requestControllerUpdate), keyEquivalent: "", at: 1)
+        updates.target = self
         let helpItem=NSMenuItem(title:fsText("Hilfe","Help"),action:nil,keyEquivalent:"")
         let helpMenu=NSMenu(title:fsText("Hilfe","Help")); helpItem.submenu=helpMenu
         let offline=helpMenu.addItem(withTitle:fsText("FotoSort-Hilfe","FotoSort Help"),action:#selector(openOfflineHelp),keyEquivalent:""); offline.target=self
@@ -1262,6 +1296,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         panel.delegate=self; window.delegate=self; window.collectionBehavior.insert(.fullScreenPrimary)
         let formatItem=NSMenuItem(title:fsText("Zielformat filtern","Filter target format"),action:nil,keyEquivalent:"");let formatMenu=NSMenu();formatItem.submenu=formatMenu;viewMenu.addItem(formatItem)
         for (i,title) in [fsText("Alle Formate","All formats"),fsText("Zielformat vorhanden","Target format ready"),fsText("Konvertierung erforderlich","Conversion required")].enumerated(){let item=formatMenu.addItem(withTitle:title,action:#selector(chooseFormatFilter(_:)),keyEquivalent:"");item.target=self;item.tag=i;item.state=i==0 ? .on : .off}
+        viewMenu.addItem(.separator())
+        let sorting = NSMenuItem(title: fsText("Dateibaum sortieren", "Sort file tree"), action: nil, keyEquivalent: "")
+        sorting.submenu = fileTreeSortMenu()
+        viewMenu.addItem(sorting)
+        let onlyOpen = viewMenu.addItem(withTitle: fsText("Nur offene Ordner", "Unlocked folders only"), action: #selector(toggleOnlyOpenFolders), keyEquivalent: "")
+        onlyOpen.target = self
+        let openFolders = viewMenu.addItem(withTitle: fsText("Alle Ordner öffnen", "Unlock all folders"), action: #selector(openAllFolders), keyEquivalent: "")
+        openFolders.target = self
+        let restoreFolders = viewMenu.addItem(withTitle: fsText("Vorherige Sperren wiederherstellen", "Restore previous folder locks"), action: #selector(restoreFolderLocks), keyEquivalent: "")
+        restoreFolders.target = self
+        viewMenu.addItem(.separator())
         let info=viewMenu.addItem(withTitle:fsText("Metadaten integrieren/separieren", "Dock/undock metadata"),action:#selector(toggleMetadata),keyEquivalent:"");info.target=self
         let auto=viewMenu.addItem(withTitle:fsText("Videos automatisch starten", "Autoplay videos"),action:#selector(toggleAutoplay(_:)),keyEquivalent:""); auto.target=self; auto.state=autoplay ? .on : .off
         customize.target=self; customize.action=#selector(openCustomization(_:)); customize.toolTip=fsText("Werkzeuggruppen einblenden, verschieben und Beschriftungen ändern", "Show, move and label tool groups")
@@ -1341,6 +1386,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) { [weak self] event in
             guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true else { return event }
             if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {return event}
+            if NSApp.keyWindow?.firstResponder is FolderLockButton, event.keyCode == 49 { return event }
             let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
             let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
             var c:String?=nil
@@ -1389,7 +1435,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if let still=self.paths.firstIndex(where: {$0.pathExtension.lowercased()=="jpg"}) {self.index=still;self.show()}
             DispatchQueue.main.asyncAfter(deadline:.now()+2) {
                 _ = fsSnapshot(self.window,"viewer")
-                if self.panel.isVisible {_ = fsSnapshot(self.panel,"toolbar")}
+                _ = fsSnapshot(self.panel,"toolbar")
                 self.treeMode=0;self.setTreeDisplay(2);self.syncTree();if let w=self.treePanel {_ = fsSnapshot(w,"tree")}
                 self.setMetadataDisplay(2);if let w=self.metadataPanel {_ = fsSnapshot(w,"metadata")}
                 self.setHelpDisplay(2);if let w=self.helpPanel {_ = fsSnapshot(w,"help")}

@@ -107,3 +107,7 @@ nicht den Anwendungscode. Die Dokumentationsaufnahmen verwenden die echten
 Korrekturfenster mit synthetischen Motiven und dokumentierten Reglerwerten.
 Beim veröffentlichten Build 7 scrollten breite Bilder im HTML. In der
 Nachbesserung werden sie vollständig und proportional eingepasst. Breite Programmrefaktorierung bleibt für 1.3.1 reserviert.
+
+## 1.3.1 · Sichtung und App-Wartung
+
+Ordnersperren gehören zur Viewer-Navigation und werden je Fotojahr in den Viewer-Einstellungen gespeichert. Das Steuerprogramm besitzt den Sparkle-Updater und die Übergabe an den bestehenden Deinstaller. Der Viewer fordert die Update-Suche beim Steuerprogramm an. Beide App-Bundles benutzen dieselben relativen Hilfebildquellen. `AppMaintenance.swift` und `Viewer/FolderLocks.swift` kapseln die neuen Verantwortlichkeiten.

@@ -9,11 +9,11 @@ Vor work check und work finish: Generator ausführen und --check prüfen. genera
 App-Integration: HTML-Hilfe passend zur Programmsprache im Standardbrowser offline öffnen; Sprachwechsel per Link. Englisch ist die initiale Programmsprache. Viewer-Tastaturhilfe bleibt dynamisch und unverändert. HTML und FFmpeg-Lizenztexte vor Signierung in Resources kopieren; Lizenztexte auch im DMG belassen. Vollständiger Build und grundlegende GUI-Abnahme erfolgt; fehlende Ressource und Translocation separat nachweisen. Hilfe-Kapitel: installation, import, storage, viewer, settings, troubleshooting, about.
 
 
-Die Hilfe verwendet ein responsives, offlinefähiges Layout mit Sprachwahl und eingebetteten JPEG-Bildquellen aus `Prototypes/Integration/help-assets/`. Die Bilder sind redaktionelle Quellen, keine Laufzeitaufnahmen; vor Veröffentlichung auf private Inhalte und Aktualität prüfen. Der Generator bindet sie deterministisch ein; der bestehende Bundle-Bytevergleich prüft damit auch die Bilddaten.
+Die Hilfe und die Webseiten referenzieren dieselben JPEG-Dateien aus `docs/help-assets/`. Das DMG und das temporäre Viewer-Bundle enthalten den Satz für die Offline-Hilfe. Screenshots werden im Dunkelmodus aus synthetischen Beispielen aufgenommen. Dateibaumbilder zeigen offene und verriegelte Ordner sowie sichtbare aussortierte Dateien.
 
 Website: index.html (English) and de.html are generated from the same validated help content and assets. Only these two HTML files are intended for the Pages deployment artifact, not the entire docs directory. The latest published release link avoids pointing to an unpublished build. Direct versioned DMG link and Pages deployment follow release validation.
 
-Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. The artifact contains only the two generated HTML pages. Enable GitHub Actions as the Pages source after owner approval.
+Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. The artifact contains the two generated HTML pages and the shared screenshot directory. Enable GitHub Actions as the Pages source after owner approval.
 
 Screenshot-Maßstab: Die vorhandenen nativen Retina-Aufnahmen verwenden zwei
 Bildpixel je AppKit-Punkt. Der Generator setzt daher die CSS-Breite auf die halbe
