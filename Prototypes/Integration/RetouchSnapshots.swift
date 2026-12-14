@@ -17,7 +17,7 @@ import ImageIO
         let fixtures = URL(fileURLWithPath: try argument("--fixtures"))
         let model = URL(fileURLWithPath: try argument("--model"))
         let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.finishLaunching()
-        app.appearance = NSAppearance(named: .aqua)
+        app.appearance = NSAppearance(named: .darkAqua)
         let portrait = fixtures.appendingPathComponent("redeye-synthetic.png")
         let building = fixtures.appendingPathComponent("perspective-synthetic.png")
         let horizon = fixtures.appendingPathComponent("horizon-synthetic.png")
@@ -30,7 +30,7 @@ import ImageIO
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw RetouchError.invalidMask }
         let editor = try RetouchWindow(url: input, image: image, sourceDigest: retouchSourceDigest(input),
             sourceTurns: imageTurns(input), sourceMirror: imageMirror(input), modelURL: model)
-        editor.window.appearance = NSAppearance(named: .aqua)
+        editor.window.appearance = NSAppearance(named: .darkAqua)
         editor.original.mask.paint(from: CGPoint(x: 0.5, y: 0.18), to: CGPoint(x: 0.5, y: 0.30), radius: 125)
         editor.original.mask.paint(from: CGPoint(x: 0.36, y: 0.12), to: CGPoint(x: 0.56, y: 0.12), radius: 25)
         editor.original.onChange?(); editor.window.makeKeyAndOrderFront(nil)
@@ -48,7 +48,7 @@ import ImageIO
         guard CGImageDestinationFinalize(destination) else { throw RetouchError.invalidMask }
         let manual = try SmudgeWindow(url:copy,image:retouched,fullImage:retouched,sourceDigest:retouchSourceDigest(copy),
             sourceTurns:imageTurns(copy),sourceMirror:imageMirror(copy))
-        manual.window.appearance = NSAppearance(named:.aqua)
+        manual.window.appearance = NSAppearance(named:.darkAqua)
         // Software capture avoids intermittent empty backing-layer snapshots.
         manual.original.wantsLayer=false;manual.preview.wantsLayer=false
         manual.beginStroke();manual.drag(from:CGPoint(x:0.46,y:0.22),to:CGPoint(x:0.53,y:0.22));manual.endStroke()

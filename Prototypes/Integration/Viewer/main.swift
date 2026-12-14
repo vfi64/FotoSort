@@ -8,6 +8,10 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
+if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--folder-locks-selftest" {
+    do { try folderLocksSelfTest(); try fileTreePresentationSelfTest(); exit(0) }
+    catch { fputs("FOLDER LOCKS FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--navigation-selftest" {
     do { try navigationSelfTest(); exit(0) }
     catch { fputs("NAVIGATION FAIL: \(error.localizedDescription)\n", stderr); exit(1) }

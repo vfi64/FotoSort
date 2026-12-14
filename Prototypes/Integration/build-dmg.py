@@ -1,11 +1,13 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
+APP_BUILD = "9"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
 from navigation_test_contract import verify_navigation_result
 from retouch_model import prepare_model
+from sparkle_package import verified_distribution
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -17,17 +19,17 @@ def run(*args,cwd=ROOT,env=None,timeout=3600):
     print(f'{Path(args[0]).name} {args[1] if len(args)>1 else ""}: rc={p.returncode}',flush=True)
     if p.returncode: print(p.stdout[-12000:],p.stderr[-12000:],flush=True); raise RuntimeError('Befehl fehlgeschlagen: '+args[0])
     return p.stdout.strip()
-def binary(p):
+def binary(p, extra_dependencies=()):
     require(run('/usr/bin/lipo','-archs',p)=='arm64',f'Architektur: {p.name}')
     raw=run('xcrun','vtool','-show-build',p); versions=re.findall(r'\bminos\s+([0-9.]+)',raw)
     require(versions and all(tuple((list(map(int,v.split('.')))+[0,0])[:3]) <= tuple(map(int,(MIN_MACOS+'.0').split('.'))) for v in versions),f'Mindestversion: {p.name}: {versions}')
     deps=run('/usr/bin/otool','-L',p).splitlines()[1:]
-    require(all(x.strip().startswith(('/usr/lib/','/System/Library/')) for x in deps),f'Externe Bibliothek: {p.name}: {deps}')
+    require(all(x.strip().startswith(('/usr/lib/','/System/Library/',*extra_dependencies)) for x in deps),f'Externe Bibliothek: {p.name}: {deps}')
     print(p.name,versions,flush=True)
 def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
-    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "MediaConversion.swift", "Corrections.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
-    return [integ/"main.swift",integ/"Export.swift",integ/"ControllerNavigationTests.swift"], viewer_sources
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "FolderLocks.swift", "FileTreePresentation.swift", "MediaConversion.swift", "Corrections.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
+    return [integ/"main.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"ControllerNavigationTests.swift"], viewer_sources
 
 
 def red_eye_regression(viewer_sources, temporary, env=None):
@@ -95,22 +97,40 @@ def main():
         for p in src.glob('COPYING*'): shutil.copy2(p,licenses/p.name)
         (licenses/'FFmpeg-Build.txt').write_text(url+'\nSHA256: '+sha(archive)+'\n'+license_text+'\n./configure '+' '.join(flags)+'\nmake ffmpeg\n')
         for lang in ('de','en'): shutil.copy2(ROOT/'docs'/f'HELP_{lang}.html',res/f'HELP_{lang}.html')
+        shutil.copytree(ROOT/'docs/help-assets', res/'help-assets')
         bundled_licenses=res/'Lizenzhinweise'; bundled_licenses.mkdir()
         for p in licenses.iterdir():
             if p.name.startswith('COPYING') or p.name=='FFmpeg-Build.txt': shutil.copy2(p,bundled_licenses/p.name)
         shutil.copy2(ROOT/'LICENSE',res/'LICENSE')
         retouch_model = prepare_model(res, bundled_licenses, target=TARGET)
         integ=ROOT/'Prototypes/Integration'; main_patch=integ/'main.swift'; patch=integ/'viewer.swift'
+        sparkle = verified_distribution(t/'sparkle')
+        frameworks = app/'Contents/Frameworks'
+        frameworks.mkdir()
+        framework = frameworks/'Sparkle.framework'
+        shutil.copytree(sparkle/'Sparkle.framework', framework, symlinks=True)
+        shutil.copy2(sparkle/'LICENSE', bundled_licenses/'Sparkle-LICENSE.txt')
+        sparkle_version = framework/'Versions/B'
+        for helper in (sparkle_version/'Autoupdate', sparkle_version/'Updater.app', *sorted((sparkle_version/'XPCServices').glob('*.xpc')), framework):
+            run('/usr/bin/codesign','--force','--sign','-',helper)
+        run('/usr/bin/codesign','--verify','--deep','--strict',framework)
         controller_sources, viewer_sources = navigation_sources()
         for sources,dest in [(controller_sources,mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
-            run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*sources,'-o',dest,env=env); binary(dest)
+            is_controller = dest == mac/'FotoSort'
+            link = ['-F', frameworks, '-Xlinker', '-rpath', '-Xlinker', '@executable_path/../Frameworks'] if is_controller else []
+            run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*link,*sources,'-o',dest,env=env)
+            sparkle_dependency = ('@rpath/Sparkle.framework/Versions/B/Sparkle ',) if is_controller else ()
+            binary(dest, sparkle_dependency)
         print(run(mac/'FotoSort','--export-selftest'))
+        tree_result = run(res/'viewer','--folder-locks-selftest')
+        require(tree_result.splitlines() == ['FOLDER LOCKS PASS', 'FILE TREE PRESENTATION PASS'], 'Ordnersperren und Dateibaum-Anzeige')
+        print(tree_result)
         print(run(res/'viewer','--correction-selftest'))
         print(red_eye_regression(viewer_sources,t,env))
         print(retouch_regression(viewer_sources,t,retouch_model,env))
         for name,extra in [("followup-tests",[]),("smudge-tests",["--smudge"]),("fullscreen-tests",["--fullscreen"])]:
             print(run(sys.executable,ROOT/'scripts/test_editing_followup.py',out/name,retouch_model,*extra,env=env,timeout=300))
-        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion='8',CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion=APP_BUILD,CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         for suite,exe in [("controller",mac/"FotoSort"),("viewer",res/"viewer")]:
             result=run(exe,"--navigation-selftest",timeout=60); verify_navigation_result(suite,result); print(result)
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
@@ -127,8 +147,6 @@ def main():
         run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)
         run(ff,'-nostdin','-n','-i',sample,'-map','0:v:0','-map','0:a?','-vf','transpose=clock','-c:v','h264_videotoolbox','-q:v','65','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',converted,env=env)
         run(ff,'-v','error','-i',converted,'-map','0:v:0','-map','0:a:0','-f','null','-',env=env); require(converted.stat().st_size>0,'Konvertierung leer')
-        for exe in (ff,res/'viewer',res/'importer',app): run('/usr/bin/codesign','--force','--sign','-',exe)
-        run('/usr/bin/codesign','--verify','--deep','--strict',app)
         # Actual viewer executable, same temporary bundle layout as main.openDay.
         testapp=t/'Viewer Test.app'; tm=testapp/'Contents/MacOS'; tm.mkdir(parents=True)
         shutil.copy2(res/'viewer',tm/'Viewer');shutil.copy2(ff,tm/'ffmpeg')
@@ -158,11 +176,15 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
         for suffix in ('bmp','tiff'):
             image=t/('sample.'+suffix);run('/usr/bin/sips','-s','format',suffix,next((t/'viewer-output-gif').glob('*.png')),'--out',image,env=env);output=t/('output-'+suffix);output.mkdir();before=sha(image);run(tm/'Viewer','--conversion-selftest',image,output,env=env);require(len(list(output.glob('*.png')))==1 and sha(image)==before,'Bildformat '+suffix)
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
-        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} (Build 8) – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
+        (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} (Build {APP_BUILD}) – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
         uninstaller=stage/'FotoSort Uninstall.app'; um=uninstaller/'Contents/MacOS'; um.mkdir(parents=True)
         (uninstaller/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'local.fotosort.uninstaller','CFBundleExecutable':'Uninstall','CFBundleName':'FotoSort Uninstall','CFBundlePackageType':'APPL','CFBundleShortVersionString':APP_VERSION,'CFBundleVersion':'1'}))
         run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',integ/'Uninstall.swift','-o',um/'Uninstall',env=env)
         run('/usr/bin/codesign','--force','--sign','-',uninstaller); run('/usr/bin/codesign','--verify','--deep','--strict',uninstaller)
+        require(run(um/'Uninstall','--selftest') == 'PASS native uninstall: preserve/reset, active process, foreign identity, media', 'Deinstallation')
+        shutil.copytree(uninstaller, res/uninstaller.name, symlinks=True)
+        for exe in (ff,res/'viewer',res/'importer',app): run('/usr/bin/codesign','--force','--sign','-',exe)
+        run('/usr/bin/codesign','--verify','--deep','--strict',app)
         with (stage/'Installationshinweise.txt').open('a') as notes: notes.write('\nDeinstallation: FotoSort schließen, FotoSort Uninstall.app aus diesem DMG öffnen. Einstellungen optional zurücksetzen.\n')
         image=out/f'FotoSort-{APP_VERSION}-macOS-arm64.dmg'; pending=out/'candidate.dmg'; run('/usr/bin/hdiutil','create','-volname',f'FotoSort {APP_VERSION}','-srcfolder',stage,'-format','UDZO',pending); run('/usr/bin/hdiutil','verify',pending)
         mount=t/'mounted'; mount.mkdir(); run('/usr/bin/hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,pending)
@@ -170,6 +192,9 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
             mounted=mount/'FotoSort.app'; run('/usr/bin/codesign','--verify','--deep','--strict',mounted); binary(mounted/'Contents/Resources/ffmpeg'); run(mounted/'Contents/Resources/ffmpeg','-version',env=env); require((mount/'Applications').is_symlink() and os.readlink(mount/'Applications')=='/Applications','Programme-Link fehlt')
             mr=mounted/'Contents/Resources'
             for lang in ('de','en'): require((mr/f'HELP_{lang}.html').read_bytes()==(ROOT/'docs'/f'HELP_{lang}.html').read_bytes(),'Hilfe-Ressource abweichend')
+            for asset in (ROOT/'docs/help-assets').glob('*.jpg'):
+                require(sha(mr/'help-assets'/asset.name) == sha(asset), f'Hilfe-Bild abweichend: {asset.name}')
+            require((mr/'FotoSort Uninstall.app/Contents/MacOS/Uninstall').read_bytes() == (mount/'FotoSort Uninstall.app/Contents/MacOS/Uninstall').read_bytes(), 'Deinstaller abweichend')
             require((mr/'LICENSE').read_bytes()==(ROOT/'LICENSE').read_bytes(),'Lizenz abweichend')
             for p in bundled_licenses.iterdir(): require((mr/'Lizenzhinweise'/p.name).read_bytes()==p.read_bytes(),'FFmpeg-Lizenz abweichend')
             require(plistlib.loads((mounted/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']==APP_VERSION,'Bundle-Version abweichend')

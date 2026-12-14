@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+- 1.3.1 ergänzt Ordnersperren mit Wiederherstellung pro Fotojahr, eine manuelle signierte Update-Suche und den Deinstaller im FotoSort-Menü.
+- Hilfe und Webseiten teilen sich Dunkelmodus-Screenshots mit sichtbaren offenen, gesperrten und aussortierten Einträgen. Die Bilder passen proportional ins Fenster und schließen vergrößert auch mit Esc.
+- Nativer macOS-CI-Build mit fokussierten Tests für Navigation, Ordnersperren, Korrekturen und Deinstallation.
+
 - Breite Screenshots werden in Hilfe und Website vollständig und proportional eingepasst. Aufnahmedatum, Druckqualität und Sonderverzeichnisse zeigen in der App und in neuen Hilfebildern das FotoSort-Logo.
 - Die automatische Perspektivkorrektur bevorzugt das größte gültige Viereck. Bei kleinen Treffern bleibt das ganze Bild für die manuelle Eckenauswahl sichtbar.
 

@@ -23,7 +23,9 @@
         "id": "installation",
         "title": "Installation",
         "paragraphs": [
-          "Öffnen Sie das DMG und ziehen Sie FotoSort nach Applications. Apple Silicon und macOS {min_macos} oder neuer sind erforderlich. Die App ist ad-hoc-signiert und nicht notarisiert. Prüfen Sie die Herkunft vor einer Freigabe in Datenschutz & Sicherheit."
+          "Öffnen Sie das DMG und ziehen Sie FotoSort nach Applications. Apple Silicon und macOS {min_macos} oder neuer sind erforderlich. Die App ist ad-hoc-signiert und nicht notarisiert. Prüfen Sie die Herkunft vor einer Freigabe in Datenschutz & Sicherheit.",
+          "Updates: Wählen Sie im Menü „FotoSort“ den Eintrag „Nach Updates suchen …“. Im Viewer öffnet derselbe Eintrag die Prüfung im Steuerprogramm. Wenn eine neuere veröffentlichte Version vorliegt, fragt FotoSort vor Download und Installation nach. Schließen Sie laufende Arbeiten vor dem Neustart ab.",
+          "Deinstallation: Wählen Sie im Steuerprogramm „FotoSort deinstallieren …“. Beenden Sie FotoSort und bestätigen Sie anschließend im Deinstaller „In den Papierkorb“. Fotos, Arbeitsordner und Protokolle bleiben erhalten. Einstellungen können Sie optional zurücksetzen. Der Deinstaller im DMG ist ebenfalls verfügbar."
         ]
       },
       {
@@ -54,7 +56,9 @@
           "Die Werkzeugleiste gruppiert Navigation, Dateioperationen, Bildbearbeitung, Anzeigen, Zoom, Vorschauqualität sowie Fenster und Hilfe. Ziehen Sie Gruppen am Griff vor oder hinter andere Gruppen; die Reihenfolge wird gespeichert. Gruppen lassen sich über das Anpassungsmenü ausblenden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
           "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung; die vollständigen Metadaten können im separaten Fenster angezeigt werden. Fehlende EXIF-Werte sind nicht zwingend ein Fehler. Im Dateibaum zeigen farbige Punkte den Sichtungsstatus, Haken und Kreuze das gewünschte Zielformat. Beide Symbole besitzen eigene Tooltips. Alle Metadaten sind gruppiert. Bei gültigen GPS-Daten öffnet ein Link Google Maps im Standardbrowser; erst beim Öffnen werden die Koordinaten übertragen.",
           "Ansicht → Zielformat filtern kombiniert den Formatfilter mit F1–F3. Die Konvertierung zeigt Verarbeitung und anschließende Ausgabeprüfung getrennt an.",
-          "Im Dateibaum wählen Sie mehrere Dateien mit Command- oder Shift-Klick. Prüfen Sie die Auswahl und das Ziel vor Sammeloperationen. Leere Tagesordner können über das Kontextmenü verwaltet werden."
+          "Im Dateibaum wählen Sie mehrere Dateien mit Command- oder Shift-Klick. Prüfen Sie die Auswahl und das Ziel vor Sammeloperationen. Leere Tagesordner können über das Kontextmenü verwaltet werden.",
+          "Fertige Ordner verriegeln: Klicken Sie auf das offene Schloss neben dem Ordnernamen oder wählen Sie im Kontextmenü „Ordner verriegeln“. Ein geschlossenes Schloss markiert den Ordner. Beim Blättern überspringt FotoSort seine Medien. Klicken Sie erneut, um den Ordner zu entriegeln. Ein fokussiertes Schloss lässt sich mit der Leertaste bedienen.",
+          "Unter „Ansicht“ öffnet „Alle Ordner öffnen“ die Ordner des aktuellen Fotojahres. „Vorherige Sperren wiederherstellen“ verriegelt genau die davor gesperrten Ordner wieder. FotoSort merkt sich den Sperrstand auch nach einem Neustart. Die Ordnersperre wirkt nur in der Sichtung."
         ],
         "items": [
           "Dateibaum und Tooltips: Grüner Punkt = für das Fotobuch ausgewählt; roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name.",
@@ -87,7 +91,8 @@
           "Option + Buchstabe weist Sonderverzeichnisse zu; Option + Rücktaste kehrt zum Tagesverzeichnis zurück. Pfeile hoch/runter wechseln Bilder, links/rechts Tage (außer im Dateibaum). Shift + Pfeile verschiebt den Bildausschnitt.",
           "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
           "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
-          "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet."
+          "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet.",
+          "Klicken Sie ein Hilfebild an oder öffnen Sie es mit Enter. Esc oder das Schließkreuz beendet die Vergrößerung."
         ]
       },
       {
@@ -110,7 +115,7 @@
         "id": "about",
         "title": "Über FotoSort und Lizenzen",
         "paragraphs": [
-          "„Über FotoSort“ zeigt die Programminformationen. FotoSort verwendet Apache License 2.0. Die installierte App enthält LICENSE und FFmpeg-Lizenztexte im Ordner Contents/Resources/Lizenzhinweise; das DMG enthält zusätzlich das FFmpeg-Quellarchiv."
+          "FotoSorts eigener Code steht unter Apache License 2.0. Das DMG enthält FFmpeg unter LGPL 2.1 oder neuer und das zugehörige Quellarchiv. Das App-Paket enthält Lizenztexte zu FFmpeg, LaMa-CoreML (Apache 2.0) und Sparkle (MIT mit Hinweisen zu weiteren Bestandteilen)."
         ]
       }
     ]
@@ -140,7 +145,9 @@
         "id": "installation",
         "title": "Installation",
         "paragraphs": [
-          "Open the DMG and drag FotoSort to Applications. Apple Silicon and macOS {min_macos} or later are required. The app is ad-hoc signed and not notarized. Verify its origin before allowing it in Privacy & Security."
+          "Open the DMG and drag FotoSort to Applications. Apple Silicon and macOS {min_macos} or later are required. The app is ad-hoc signed and not notarized. Verify its origin before allowing it in Privacy & Security.",
+          "Updates. Choose “Check for Updates …” in the FotoSort menu. The same item in the viewer opens the check in the main window. When a newer published version is available, FotoSort asks before downloading and installing it. Finish any work before restarting.",
+          "Uninstall. Choose “Uninstall FotoSort …” in the main app. Quit FotoSort, then confirm “Move to Trash” in the uninstaller. Photos, working folders and logs are kept. You can optionally reset preferences. The uninstaller in the DMG is also available."
         ]
       },
       {
@@ -171,7 +178,9 @@
           "The toolbar groups Navigation, File operations, Image editing, Filter, Zoom, Preview quality, and Windows and help. Drag group handles before or after other groups; the order is saved. Use Customize tools to hide groups. Press I to change the toolbar arrangement.",
           "Metadata shows file format, resolution, capture time, camera, lens, exposure and image properties where available. Press M to change its arrangement; all metadata can be viewed in the separate window. Missing EXIF values do not necessarily indicate an error. In the file tree, colored dots indicate selection status, and checks and crosses indicate target format status. Both symbols have separate tooltips. All metadata is grouped. With valid GPS data a link opens Google Maps in the default browser; coordinates are shared only when opened.",
           "View → Filter target format combines the format filter with F1–F3. Conversion shows processing and subsequent output validation separately.",
-          "In the file tree, select multiple files with Command- or Shift-click. Check the selection and destination before batch operations. Empty day folders can be managed using the context menu."
+          "In the file tree, select multiple files with Command- or Shift-click. Check the selection and destination before batch operations. Empty day folders can be managed using the context menu.",
+          "Lock a finished folder by clicking the open lock beside its name or choosing “Lock folder” in its context menu. A closed lock marks the folder. FotoSort skips its media while browsing. Click again to unlock the folder. Press Space when the lock has keyboard focus.",
+          "In the View menu, “Unlock all folders” opens the folders for the current photo year. “Restore previous folder locks” restores exactly the previous set of locks. FotoSort remembers the lock state across restarts. Locks affect browsing only."
         ],
         "items": [
           "File tree and tooltips: Green dot = selected for the photo book; red dot = excluded. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name.",
@@ -204,7 +213,8 @@
           "Option + letter assigns theme folders; Option + Backspace returns to the day folder. Up/down changes images, left/right changes days (except in the file tree). Shift + arrows pans the image.",
           "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
           "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",
-          "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes."
+          "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes.",
+          "Click a help image or press Enter to magnify it. Press Escape or click the close button to dismiss the enlarged image."
         ]
       },
       {
@@ -227,7 +237,7 @@
         "id": "about",
         "title": "About FotoSort and licenses",
         "paragraphs": [
-          "“About FotoSort” displays application information. FotoSort uses Apache License 2.0. The installed app contains LICENSE and FFmpeg license texts in Contents/Resources/Lizenzhinweise; the DMG also contains the FFmpeg source archive."
+          "FotoSort’s own code is under the Apache License 2.0. The DMG contains FFmpeg under LGPL 2.1 or later and its corresponding source archive. The app bundle includes license texts for FFmpeg, LaMa-CoreML (Apache 2.0), and Sparkle (MIT with additional component notices)."
         ]
       }
     ]

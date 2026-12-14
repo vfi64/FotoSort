@@ -59,3 +59,9 @@ gleich groß erscheinen wie in den nativen Dialogen. Breite Vergleichsfenster
 werden deshalb nicht automatisch verkleinert, sondern seitlich verschoben.
 Die lokale Retusche und Filterexporte gehören zu 1.3.0; breitere Architekturarbeit
 bleibt ausdrücklich 1.3.1. Bestehende praktische Abnahmegrenzen bleiben sichtbar.
+
+## 1.3.1 · Verteilung und Komponentenlizenzen
+
+FotoSorts eigener Quellcode bleibt Apache-2.0. FFmpeg 7.1.1 läuft als separates Programm ohne GPL- und Nonfree-Build-Optionen. Das DMG enthält das geprüfte entsprechende Quellarchiv, LGPL-Lizenztexte und Buildparameter. LaMa-CoreML bleibt unter der von der Modellkarte erklärten Apache-2.0-Lizenz mit Herkunftsnachweisen. Das gepinnte Sparkle 2.10.1 enthält eine MIT-Lizenz und weitere Hinweise, die vollständig im App-Paket liegen. Die macOS-Systemframeworks werden aus dem Betriebssystem geladen. Python und das Agentic Project Kit dienen der Entwicklung und bleiben außerhalb des App-Pakets.
+
+Sparkle prüft Updates ausschließlich nach dem Menüaufruf. Signierter Appcast und EdDSA-Prüfung vor dem Entpacken binden das DMG an den projektspezifischen Schlüssel. Der private Schlüssel bleibt im Schlüsselbund. Ein eigener Release-Tag und das hochgeladene Appcast-Asset sind Voraussetzung für ein öffentlich verfügbares Update. Signaturherkunft und FFmpeg-Codec-Patentrechte sind getrennte Fragen.

@@ -46,5 +46,9 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht.
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## In Entwicklung für 1.3.1
+
+Ordner im Viewer per Schloss aus der Sichtung ausnehmen und pro Fotojahr wieder öffnen. Im FotoSort-Menü nach signierten GitHub-Updates suchen oder die Deinstallation starten. Der Deinstaller bleibt auch im DMG verfügbar.
+
 ## Lizenz
-Eigener FotoSort-Quellcode: [Apache License 2.0](LICENSE). Drittkomponenten, insbesondere FFmpeg, behalten ihre eigenen Lizenzbedingungen. FFmpeg-Quellarchiv und Lizenztexte sind im geprüften DMG enthalten; die Modelllizenz liegt im App-Paket. Die vollständige Lizenzkonformität einer öffentlichen Distribution ist vor deren Freigabe gesondert zu prüfen.
+Eigener FotoSort-Quellcode: [Apache License 2.0](LICENSE). Drittkomponenten, insbesondere FFmpeg, behalten ihre eigenen Lizenzbedingungen. FFmpeg-Quellarchiv und Lizenztexte sind im geprüften DMG enthalten; das App-Paket enthält die LaMa-CoreML-Lizenz (Apache 2.0) und die vollständigen mitgelieferten Sparkle-Lizenzhinweise (MIT und weitere Bestandteile). Die vollständige Lizenzkonformität einer öffentlichen Distribution ist vor deren Freigabe gesondert zu prüfen.

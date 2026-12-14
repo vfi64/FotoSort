@@ -109,13 +109,12 @@ def help_outputs(root):
                     captions['de'].update({'video-preview': 'Videovorschau mit extrahiertem Beispielstandbild (Dokumentationsmodus)', 'video-tree': 'Video im Beispieldateibaum', 'video-metadata': 'Metadaten des Beispielvideos'})
                     captions['en'].update({'video-preview': 'Video preview with extracted example frame (documentation mode)', 'video-tree': 'Video in the example file tree', 'video-metadata': 'Example video metadata'})
                     caption = captions[lang][asset]
-                    import base64
-                    image = (root / "Prototypes/Integration/help-assets" / (asset + "-" + lang + ".jpg")).read_bytes()
+                    filename = asset + "-" + lang + ".jpg"
+                    image = (root / "docs/help-assets" / filename).read_bytes()
                     if not image.startswith(b"\xff\xd8"):
                         raise ValueError("Invalid screenshot: " + asset)
-                    encoded = base64.b64encode(image).decode("ascii")
                     width, height = jpeg_dimensions(image)
-                    body += f'<figure class="shot-{asset}" style="--shot-width:{width/2:g}px"><img width="{width}" height="{height}" src="data:image/jpeg;base64,{encoded}" alt="{caption}" loading="lazy" tabindex="0" draggable="false"><figcaption>{caption}</figcaption></figure>'
+                    body += f'<figure class="shot-{asset}" style="--shot-width:{width/2:g}px"><img width="{width}" height="{height}" src="help-assets/{filename}" alt="{caption}" loading="lazy" tabindex="0" draggable="false"><figcaption>{caption}</figcaption></figure>'
             sections.append(f'<section id="{sid}"><h2>{title}</h2>{body}</section>')
         ids.append(current)
         other = "en" if lang == "de" else "de"
@@ -166,6 +165,8 @@ def website_outputs(root, help_pages):
         note = "Apple Silicon · macOS · Apache License 2.0" if lang == "en" else "Apple Silicon · macOS · Apache-Lizenz 2.0"
         info = "Download the published DMG from the release assets." if lang == "en" else "Die veröffentlichte DMG-Datei findest Du in den Release-Dateien."
         banner = f'<p>{note}</p><p><a style="display:inline-block;background:white;color:#183d85;padding:.7rem 1rem;border-radius:10px;font-weight:700" href="https://github.com/vfi64/FotoSort/releases/latest">{label}</a></p><p>{info}</p>'
+        ffmpeg_label = "FFmpeg source (LGPL 2.1 or later)" if lang == "en" else "FFmpeg-Quellcode (LGPL 2.1 oder neuer)"
+        banner += f'<p><a href="https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz">{ffmpeg_label}</a></p>'
         if page.count("</header>") != 1:
             raise ValueError("Missing website header anchor")
         page = page.replace("</header>", banner + "</header>")
