@@ -328,3 +328,13 @@ Gesamtansicht geprüft. Nach dem zusätzlichen Horizontwunsch wurde ausschließl
 die Hilfe im Paket aktualisiert und neu signiert; identischer Programmcode nach
 Signaturentfernung und unveränderte übrige Bundle-Dateien nachgewiesen.
 Finales DMG: `d1511b5532ad8c4ed01aa6f08713f2a0b1f3d2c2089169416f925f0efb25f816`.
+
+## Nachbesserung nach 1.3.0
+
+Die Hilfeprüfung erfasst alle 25 Bildschirmfotos in beiden Sprachen und den
+beiden Webseiten. Breite Beispiele werden proportional eingepasst. Der
+Browserlauf prüft 390, 768 und 1440 Pixel sowie Öffnen und Schließen der
+Vergrößerung. Die drei neu aufgenommenen AppKit-Dialoge prüfen ihre jeweilige
+Logo-Zuweisung gegen die gebündelte FotoSort-Datei. Der native Perspektivtest
+prüft die Ablehnung eines kleinen Fassadenausschnitts, die Auswahl eines
+größeren gültigen Kandidaten und den erhaltenen Bildausschnitt beim Rückfall.

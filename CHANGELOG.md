@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## Unveröffentlicht
+
+- Breite Screenshots werden in Hilfe und Website vollständig und proportional eingepasst. Aufnahmedatum, Druckqualität und Sonderverzeichnisse zeigen in der App und in neuen Hilfebildern das FotoSort-Logo.
+- Die automatische Perspektivkorrektur bevorzugt das größte gültige Viereck. Bei kleinen Treffern bleibt das ganze Bild für die manuelle Eckenauswahl sichtbar.
+
 ## 1.3.0
 - Build 7: richtige native Vorher-/Nachher-Beispiele für rote Augen, Perspektive und Horizont; einheitlicher Screenshot-Maßstab mit seitlich verschiebbaren breiten Ansichten in Hilfe und Website. Programmfunktionen unverändert gegenüber Build 6.
 - Nachbesserung Build 6: Speichern aller B-Menü-Filter repariert; der Modus fehlte im gemeinsamen Exportpfad. Native Prüfungen für alle 13 Filter, zwei Intensitäten, PNG/JPEG und bearbeitete PNGs sowie Schwarz-Weiß → Sepia.

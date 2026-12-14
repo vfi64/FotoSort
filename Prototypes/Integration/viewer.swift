@@ -628,12 +628,21 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         do {stopVideo();try FileManager.default.trashItem(at:u,resultingItemURL:nil);logSight("TRASH "+u.path);cleanTheme(u.deletingLastPathComponent());paths.remove(at:index);undo.removeAll();redo.removeAll();generation+=1;cache.removeAll();pending.removeAll();if let i=(next ?? previous).flatMap({paths.firstIndex(of:$0)}) {selectIndex(i)} else {index = -1};show()}catch{operationError("Papierkorb fehlgeschlagen: \(error)")}
     }
     var conversionInProgress = false
+    private func brandedAlert() -> NSAlert {
+        let alert = NSAlert()
+        if let url = Bundle.main.url(forResource: "Logo", withExtension: "png"),
+           let logo = NSImage(contentsOf: url) {
+            alert.icon = logo
+        }
+        return alert
+    }
+
     func printQuality(_ u:URL) {
         guard let source=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],let w=props[kCGImagePropertyPixelWidth] as? Int,let h=props[kCGImagePropertyPixelHeight] as? Int,w>0,h>0 else{return}
         let orientation=props[kCGImagePropertyOrientation] as? Int ?? 1
         let swap=(orientation>=5 && orientation<=8) != (imageTurns(u)%2 != 0)
         let width=Double(swap ? h:w),height=Double(swap ? w:h)
-        let dialog=NSAlert();dialog.messageText=fsText("Fotobuch-Druckqualität", "Photo book print quality")
+        let dialog=brandedAlert();dialog.messageText=fsText("Fotobuch-Druckqualität", "Photo book print quality")
         dialog.informativeText=fsText("Bildgröße auf der Seite in Zentimetern eingeben. Bewertung nur nach Pixelauflösung, nicht nach Schärfe.", "Enter printed image size in centimetres. Rating measures pixel resolution, not sharpness.")
         let box=NSStackView();box.orientation = .vertical;box.alignment = .leading;box.spacing=8
         let wf=NSTextField(string:"15"),hf=NSTextField(string:String(format:"%.2f",15*height/width))
@@ -645,7 +654,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let result=NSAlert();result.messageText=rating+" · "+String(format:"%.0f ppi",ppi);result.informativeText=fsText("Bei 300 ppi: ","At 300 ppi: ")+String(format:"%.1f × %.1f cm",width*2.54/300,height*2.54/300)+"\n"+fsText("Richtwerte: 300 / 200 / 150 ppi. Beschnitt, Druckverfahren und Bildschärfe können das Ergebnis beeinflussen.", "Guidelines: 300 / 200 / 150 ppi. Cropping, printing process and image sharpness may affect results.");fsReadableAlert(result)
     }
     func captureDate(_ u:URL) -> Double? {
-            let dialog=NSAlert();dialog.messageText=fsText("Aufnahmedatum der neuen Kopie", "Capture date of new copy")
+            let dialog=brandedAlert();dialog.messageText=fsText("Aufnahmedatum der neuen Kopie", "Capture date of new copy")
             dialog.informativeText=fsText("Das Original bleibt unverändert. Datum und Uhrzeit in lokaler Zeit eingeben.", "The original stays unchanged. Enter local date and time.")
             let picker=NSDatePicker(frame:NSRect(x:0,y:0,width:300,height:30));picker.datePickerElements=[.yearMonthDay,.hourMinuteSecond];picker.dateValue=Date()
             if let source=CGImageSourceCreateWithURL(u as CFURL,nil),let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],let exif=props[kCGImagePropertyExifDictionary] as? [CFString:Any],let value=exif[kCGImagePropertyExifDateTimeOriginal] as? String {let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX");formatter.dateFormat="yyyy:MM:dd HH:mm:ss";if let date=formatter.date(from:value){picker.dateValue=date}}
@@ -956,7 +965,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let original=themeKeys
         var rows=original.keys.sorted().map{($0,original[$0]!,$0)}
         while true {
-            let a=NSAlert();a.messageText=fsText("Sonderverzeichnisse verwalten", "Manage theme folders");a.informativeText=fsText("Alle Kürzel gelten mit der Optionstaste (⌥). Nur den Buchstaben eingeben. Änderungen gelten global, Dateiänderungen nur im geöffneten Jahr. Leere Zeilen werden ignoriert.", "All shortcuts use Option (⌥). Enter only the letter. Key changes apply globally; file changes apply only to the open year. Empty lines are ignored.")
+            let a=brandedAlert();a.messageText=fsText("Sonderverzeichnisse verwalten", "Manage theme folders");a.informativeText=fsText("Alle Kürzel gelten mit der Optionstaste (⌥). Nur den Buchstaben eingeben. Änderungen gelten global, Dateiänderungen nur im geöffneten Jahr. Leere Zeilen werden ignoriert.", "All shortcuts use Option (⌥). Enter only the letter. Key changes apply globally; file changes apply only to the open year. Empty lines are ignored.")
             a.addButton(withTitle:fsText("Übernehmen", "Apply"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("Zeile hinzufügen","Add row"))
             let height=CGFloat(min(rows.count+1,12)*30+30)
             let scroll=NSScrollView(frame:NSRect(x:0,y:0,width:470,height:height));scroll.hasVerticalScroller=true

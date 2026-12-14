@@ -30,8 +30,8 @@ D/M/I/? passen nach dem Umschalten das Bildfenster erneut an den freien Platz an
 
 Die B-Menü-Filter speichern neue PNG-Kopien, auch aus bereits bearbeiteten Bildern.
 Die Hilfe zeigt synthetische Vorher-/Nachher-Beispiele für rote Augen, Perspektive
-und Horizont. Screenshot-Beschriftungen bleiben im nativen Maßstab; breite Bilder
-lassen sich seitlich verschieben.
+und Horizont. Breite Screenshots werden vollständig und proportional eingepasst.
+Ein Klick auf das Bild zeigt die vergrößerte Ansicht.
 
 ## Dokumentation
 - [Generierte Projektinformationen](docs/GENERATED_PROJECT_FACTS.md)
