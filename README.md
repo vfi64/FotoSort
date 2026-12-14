@@ -5,9 +5,13 @@ Version 1.3.1 (Build 11); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die init
 
 ## Installation und Build
 
-[Release 1.3.1 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.1) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
+[Release 1.3.2 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
 
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
+
+## Projektarten im Teststand 1.3.2
+
+Für ein Jahrbuch wählen Sie **Kalenderjahr**. Für ein Projekt über mehrere Kalenderjahre oder einen kürzeren Zeitraum wie den Sommerurlaub wählen Sie **Zeitraum**. Sie können einen Projektordner mit eigenem Namen anlegen oder einen bestehenden öffnen. Darin liegen die Jahresordner gleichrangig, jeweils mit ihren Tagesordnern. Die [deutsche Hilfe](docs/HELP_de.html#import) und die [englische Hilfe](docs/HELP_en.html#import) zeigen alle drei Fälle.
 
 ## Lokale Objektretusche
 Mit O oder unter „Bildbearbeitung“/im Kontextmenü „Objekte entfernen“ wählen. Objekte

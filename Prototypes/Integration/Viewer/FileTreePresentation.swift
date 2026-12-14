@@ -74,7 +74,7 @@ extension Viewer {
         preferences.set(treePresentation.order.rawValue, forKey: "treeNameOrder")
         preferences.set(treePresentation.grouping.rawValue, forKey: "treeFolderGrouping")
         preferences.set(treePresentation.onlyOpen, forKey: "treeOnlyOpen")
-        treeSignature = ""
+        treeNeedsReload = true
         syncTree()
         refreshButtons()
     }

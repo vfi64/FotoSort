@@ -1,5 +1,28 @@
 # Änderungsverzeichnis
 
+## 1.3.2 – Build 21
+
+- Build 21 öffnet beim ersten Aussortieren eines Mediums den Unterordner „aussortiert“. Beim Auf- und Zuklappen sowie nach Dateioperationen behält der Dateibaum seine Scrollposition so weit wie möglich bei.
+
+- Build 20 räumt auch Tagesordner auf, in denen nur verifizierte Finder-Metadaten liegen. Im Modus „Aktuell“ öffnen die Pfeiltasten den passenden Tagesordner auch bei vollständig eingeklapptem Dateibaum.
+
+- Build 19 entfernt beim Öffnen des Viewers bereits leere, offene Tagesordner. Nach dem Kopieren oder Verschieben von Dateien folgt die Dateibaumauswahl dem eingefügten Bild wieder. Das Schema in Hilfe und Website zeigt die Reihenfolge im Viewer.
+
+- Build 18 sortiert Dateien beim Einfügen in die Jahreszeile nach dem Aufnahmedatum ein und legt fehlende Tagesordner an. „Andere-Jahre“ steht vor den datierten Ordnern. Leer gewordene Tagesordner werden automatisch entfernt. Leere Zeitraumverzeichnisse bleiben verfügbar.
+- Beim Blättern mit den Pfeiltasten klappt „Aktuell“ wieder den verlassenen Ordner zu und den nächsten auf. Das Info-Bild in Hilfe und Website zeigt das Programmsymbol und die aktuelle Version.
+
+- Build 17 zeigt bei deutscher Sprache „bis“ in Zeitraumverzeichnissen, verwendet ein Viewer-Icon mit Lupe und blendet die Gruppe „Vorschauqualität“ in der Standard-Werkzeugleiste aus. Hilfe und Webfassungen verwenden das FotoSort-Icon und kürzere Bildschirmaufnahmen.
+- Build 16 ergänzt unter „Licht und Farbe“ eine dosierbare Automatik mit optionalem Weißabgleich und Regler für Tiefen, Mitteltöne und Lichter. Der Horizont wird manuell ausgerichtet.
+- Tab und Pfeiltasten wechseln in FotoSort-Entscheidungsfenstern zwischen den Schaltflächen. Das Menü „Bearbeiten“ und die Jahreszeile bieten „Neues Zeitraumverzeichnis …“. Die Werkzeugleiste bietet HDR für eine passende Mehrfachauswahl.
+- Beim Blättern mit den Pfeiltasten verwendet der Viewer die vorbereitete Medienreihenfolge erneut. Änderungen an Dateien, Filtern und Ordnersperren aktualisieren die Liste.
+- Build 15 ordnet Zeitraumverzeichnisse nach ihrem ersten Tag und überträgt die datierten Namen beim Export. Sonderverzeichnisse stehen mit eigenem Symbol oberhalb der Trennlinie. Tagesordner können einen Zusatz zum Datum erhalten.
+- Ganze Tage lassen sich mehrfach auswählen, verschieben, kopieren und gemeinsam rückgängig machen. Ziehen, Menü „Bearbeiten“ und Kurzbefehle verwenden dieselben Ablageprüfungen. Sonderverzeichnisse werden im Verwaltungsfenster erstellt, umbenannt und nur leer gelöscht.
+
+- Zeitraumprojekte mit frei wählbarem Beginn und Ende, benanntem Projektordner, Importvorschau und parallelen Jahresordnern mit Tagesunterordnern.
+- Eigene Ordner direkt unter einem Fotojahr anlegen und verriegeln. Ganze Tagesordner innerhalb desselben Jahres per Drag-and-drop verschieben oder mit Wahltaste kopieren. Gleichnamige Ordner zusammenführen und Namenskonflikte einzeln oder für den Vorgang behandeln. Die Ablage bleibt in Sichtung, Import und Export nachvollziehbar.
+- Virtuelle Tagesgruppen bleiben für die Ansicht verfügbar.
+- Lokale HDR-Zusammenführung für Belichtungsreihen mit Vorschau, 10-Bit-HEIF und sRGB-JPEG fürs Fotobuch.
+
 ## 1.3.1 – Build 11
 
 - Ordnersperren mit Wiederherstellung pro Fotojahr, Sortierung nach Name und Sperrstatus sowie „Nur offene Ordner“ als eigener Schalter.

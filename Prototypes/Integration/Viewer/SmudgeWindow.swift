@@ -20,7 +20,8 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
     private var working: CGImage
     private let status = NSTextField(wrappingLabelWithString: "")
     private var controls = [NSControl]()
-    private var applyButton: NSButton!, undoButton: NSButton!, redoButton: NSButton!
+    private(set) var cancelButton: NSButton!
+    private(set) var applyButton: NSButton!, undoButton: NSButton!, redoButton: NSButton!
     private var cancellation = RetouchCancellation()
     var hasReviewedPreview: Bool { rendered != nil }
     private var rendered: CGImage?
@@ -89,6 +90,7 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
         zoom.widthAnchor.constraint(equalToConstant: 160).isActive = true; zoom.setAccessibilityLabel(fsText("Vergrößerung", "Zoom"))
         applyButton = button(fsText("Übernehmen …", "Apply …"), #selector(apply)); applyButton.keyEquivalent = "\r"
         let cancel = NSButton(title: fsText("Abbrechen", "Cancel"), target: self, action: #selector(cancel)); cancel.keyEquivalent = "\u{1b}"
+        cancelButton = cancel
         let actions = row([button(fsText("Vorschau erstellen", "Create preview"), #selector(renderPreview)), applyButton, cancel,
                            NSTextField(labelWithString: fsText("Zoom", "Zoom")), zoom, button(fsText("Einpassen", "Fit"), #selector(fit))])
         let layout = NSStackView(views: [heading, tools, info, images, status, actions]); layout.orientation = .vertical; layout.alignment = .leading; layout.spacing = 12
@@ -182,10 +184,12 @@ func chooseSmudge(_ url: URL) -> RetouchRequest? {
         guard let image = CIContext().createCGImage(scaled, from: scaled.extent) else { throw RetouchError.invalidMask }
         let editor = try SmudgeWindow(url: url, image: image, fullImage: full, sourceDigest: digest, sourceTurns: turns, sourceMirror: mirror)
         editor.window.center(); editor.window.makeKeyAndOrderFront(nil)
-        let code = NSApp.runModal(for: editor.window); editor.window.orderOut(nil); editor.window.close()
+        let code = withDialogKeyboard(window: editor.window, actions: [editor.cancelButton, editor.applyButton]) {
+            NSApp.runModal(for: editor.window)
+        }; editor.window.orderOut(nil); editor.window.close()
         return code == .OK ? editor.accepted : nil
     } catch {
         let alert = NSAlert(); alert.messageText = fsText("Manuelle Retusche nicht verfügbar", "Manual retouching unavailable")
-        alert.informativeText = error.localizedDescription; alert.runModal(); return nil
+        alert.informativeText = error.localizedDescription; runDecisionAlert(alert); return nil
     }
 }

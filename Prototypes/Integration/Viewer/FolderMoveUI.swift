@@ -1,0 +1,231 @@
+import AppKit
+import Darwin
+import ImageIO
+
+struct FolderMoveEdit {
+    let batch: FolderMoveBatch
+    let before: [URL]
+    let after: [URL]
+    let selectedBefore: URL?
+    let selectedAfter: URL?
+}
+
+extension Viewer {
+    func isCustomYearFolder(_ folder: URL, in year: URL) -> Bool {
+        comparisonPath(folder.deletingLastPathComponent()) == comparisonPath(year) &&
+            folder.lastPathComponent.lowercased() != "aussortiert" &&
+            yearFolderKind(folder, in: year, themes: knownThemes) == .period
+    }
+
+    func isTransferableDay(_ folder: URL, in year: URL) -> Bool {
+        guard let day = captureDayFolder(folder, in: year, themes: knownThemes), comparisonPath(day) == comparisonPath(folder),
+              validDayName(folder.lastPathComponent) else { return false }
+        let parent = folder.deletingLastPathComponent()
+        return comparisonPath(parent) == comparisonPath(year) || isCustomYearFolder(parent, in: year)
+    }
+
+    func folderDragURL(_ node: TreeNode) -> URL? {
+        guard node.index == nil, let year = dayURL, let folder = node.folder,
+              isTransferableDay(folder, in: year),
+              folder.lastPathComponent.lowercased() != "aussortiert", treeSafeFolder(folder),
+              !folderContainsLocks(folder) else { return nil }
+        return folder
+    }
+
+    func canDropFolder(_ source: URL, into parent: URL) -> Bool {
+        guard let year = dayURL, mayMoveBetweenWorkingAreas(source, parent, year: year),
+              source.lastPathComponent.lowercased() != "aussortiert",
+              parent.lastPathComponent.lowercased() != "aussortiert", source.path != parent.path,
+              source.deletingLastPathComponent().path != parent.path, !parent.path.hasPrefix(source.path + "/"),
+              treeSafeFolder(source), !folderContainsLocks(source),
+              !folderContainsLocks(parent.appendingPathComponent(source.lastPathComponent)) else { return false }
+        if isTransferableDay(source, in: year) {
+            let yearRoot = comparisonPath(parent) == comparisonPath(year)
+            guard yearRoot ? safeYear(year) : isCustomYearFolder(parent, in: year) && treeSafeFolder(parent) else { return false }
+            let key = dateKey(source.lastPathComponent, year: year.lastPathComponent)
+            let sameDay = workDirectories(parent).filter {
+                dateKey($0.lastPathComponent, year: year.lastPathComponent) == key && isTransferableDay($0, in: year)
+            }
+            return sameDay.count <= 1 && sameDay.allSatisfy { !folderContainsLocks($0) }
+        }
+        return false
+    }
+
+    func folderContainsLocks(_ folder: URL) -> Bool {
+        guard let year = dayURL else { return true }
+        let prefix = folder.pathComponents.dropFirst(year.pathComponents.count).joined(separator: "/")
+        let knownLocks = folderLocks.locked.union(folderLocks.previous)
+        return knownLocks.contains { $0 == prefix || $0.hasPrefix(prefix + "/") || prefix.hasPrefix($0 + "/") }
+    }
+
+    @objc func createYearFolder(_ item: NSMenuItem) {
+        guard !conversionInProgress, let year = dayURL, safeYear(year),
+              (item.representedObject as? URL).map({ comparisonPath($0) == comparisonPath(year) }) ?? true else { return }
+        let alert = NSAlert()
+        alert.messageText = fsText("Neues Zeitraumverzeichnis", "New Date-Range Folder")
+        alert.informativeText = fsText("Anlegen in", "Create in") + " " + year.path
+        alert.addButton(withTitle: fsText("Anlegen", "Create"))
+        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        let field = NSTextField(string: "")
+        field.frame.size = NSSize(width: 350, height: 24)
+        field.setAccessibilityLabel(fsText("Ordnername", "Folder name"))
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
+        let fd = mediaLock()
+        guard fd >= 0 else { operationError(fsText("Arbeitsbereich beschäftigt", "Workspace busy")); return }
+        defer { close(fd) }
+        guard safeYear(year) else { operationError(FolderMoveError.changed.localizedDescription); return }
+        let target: URL
+        do {
+            target = try makeYearFolder(field.stringValue, in: year)
+        } catch { operationError(error.localizedDescription); return }
+        treeNeedsReload = true
+        syncTree()
+        revealFolder(target, select: true)
+    }
+
+    func treeNode(for folder: URL, below root: TreeNode) -> TreeNode? {
+        if let candidate = root.folder, comparisonPath(candidate) == comparisonPath(folder) { return root }
+        for child in root.children where child.index == nil {
+            if let found = treeNode(for: folder, below: child) { return found }
+        }
+        return nil
+    }
+
+    func acceptsFolderSelection(_ sources: [URL], into parent: URL) -> Bool {
+        guard let year = dayURL, !sources.isEmpty,
+              Set(sources.map(comparisonPath)).count == sources.count,
+              sources.allSatisfy({ canDropFolder($0, into: parent) }) else { return false }
+        if sources.count == 1 { return true }
+        let days = sources.compactMap { isTransferableDay($0, in: year) ? dateKey($0.lastPathComponent, year: year.lastPathComponent) : nil }
+        return days.count == sources.count && Set(days).count == days.count
+    }
+
+    func acceptFolderMove(_ sources: [URL], into parent: URL, copies: Bool = false) -> Bool {
+        guard let year = dayURL, acceptsFolderSelection(sources, into: parent) else { return false }
+        let preview = NSAlert()
+        preview.messageText = copies ? fsText("Ordner kopieren?", "Copy folders?") : fsText("Ordner verschieben?", "Move folders?")
+        preview.informativeText = sources.map(\.lastPathComponent).joined(separator: ", ") + "\n→ " + parent.path
+        preview.addButton(withTitle: fsText("Weiter", "Continue"))
+        preview.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        guard fsReadableAlert(preview) == .alertFirstButtonReturn else { return false }
+        var all: FolderConflictDecision?
+        do {
+            var moves = [FolderMove]()
+            for source in sources {
+                let destinationDay = isTransferableDay(source, in: year) ? source : parent
+                guard let plan = try FolderMove.prepare(source, into: parent, year: year, copies: copies, checkFile: { url in
+                try self.validateFolderMoveDate(url, destination: destinationDay, year: year)
+            }, resolve: { incoming, existing in
+                if let all { return all }
+                let prompt = NSAlert()
+                prompt.messageText = fsText("Dateinamenskonflikt", "File name conflict")
+                prompt.informativeText = incoming.lastPathComponent + " · " + existing.deletingLastPathComponent().lastPathComponent
+                prompt.addButton(withTitle: fsText("Beide behalten", "Keep both"))
+                prompt.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+                prompt.addButton(withTitle: fsText("Überschreiben", "Replace"))
+                let checkbox = NSButton(checkboxWithTitle: fsText("Für alle Namenskonflikte anwenden", "Apply to all file name conflicts"), target: nil, action: nil)
+                checkbox.sizeToFit()
+                prompt.accessoryView = checkbox
+                let result = fsReadableAlert(prompt)
+                guard result == .alertFirstButtonReturn || result == .alertThirdButtonReturn else { return nil }
+                let decision: FolderConflictDecision = result == .alertFirstButtonReturn ? .keepBoth : .replace
+                if checkbox.state == .on { all = decision }
+                return decision
+                }) else { return false }
+                moves.append(plan)
+            }
+            let batch = try FolderMoveBatch(moves)
+            let fd = mediaLock()
+            guard fd >= 0 else { throw FolderMoveError.changed }
+            defer { close(fd) }
+            guard acceptsFolderSelection(sources, into: parent) else { throw FolderMoveError.changed }
+            let before = paths
+            let selectedBefore = paths.indices.contains(index) ? paths[index] : nil
+            let oldPaths = Set(before.map(\.path))
+            let replacedPaths = Set(moves.flatMap { $0.overwritten.map(\.path) })
+            let replacements = moves.flatMap { $0.replacements.map { ($0.key, $0.value) } }
+            let movedByPath = Dictionary(uniqueKeysWithValues: replacements.map { ($0.0.path, $0.1) })
+            var after = before.filter { !replacedPaths.contains($0.path) }
+            if !copies { after = after.map { movedByPath[$0.path] ?? $0 } }
+            after += replacements.filter {
+                (copies || !oldPaths.contains($0.0.path)) && workMediaExtensions.contains($0.1.pathExtension.lowercased())
+            }.map { $0.1 }
+            stopVideo()
+            try batch.execute(reverse: false)
+            let selectedAfter = copies ? selectedBefore : selectedBefore.map { movedByPath[$0.path] ?? $0 }
+            undo.append(.folder(FolderMoveEdit(batch: batch, before: before, after: after, selectedBefore: selectedBefore, selectedAfter: selectedAfter)))
+            redo.removeAll()
+            refreshAfterFolderMove(paths: after, selected: selectedAfter, reveal: moves[0].destination)
+            selectFolders(moves.map(\.destination))
+            return true
+        } catch { operationError(error.localizedDescription); return false }
+    }
+
+    private func validateFolderMoveDate(_ url: URL, destination: URL, year: URL) throws {
+        guard workMediaExtensions.contains(url.pathExtension.lowercased()),
+              let day = captureDayFolder(destination, in: year, themes: knownThemes), let expected = captureDay(day.lastPathComponent) else { return }
+        let image = CGImageSourceCreateWithURL(url as CFURL, nil)
+        let properties = image.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [String: Any] }
+        let exif = properties?[kCGImagePropertyExifDictionary as String] as? [String: Any]
+        let recorded = (exif?[kCGImagePropertyExifDateTimeOriginal as String] as? String).map { String($0.prefix(10)).replacingOccurrences(of: ":", with: "-") }
+        let prefix = year.lastPathComponent + "/"
+        let origin = savedOrigin(url).flatMap { $0.hasPrefix(prefix) ? captureDay(String($0.dropFirst(prefix.count))) : nil }
+        let sourceDay = captureDayFolder(url, in: year, themes: knownThemes).flatMap { captureDay($0.lastPathComponent) }
+        guard (recorded ?? origin ?? sourceDay) == expected else {
+            throw FolderMoveError.invalid(fsText("Aufnahmetag passt nicht sicher zum Ziel: ", "Capture day cannot be matched to the destination: ") + url.lastPathComponent + " → " + expected)
+        }
+    }
+
+    func refreshAfterFolderMove(paths updated: [URL], selected: URL?, reveal: URL) {
+        paths = updated
+        generation += 1
+        cache.removeAll()
+        pending.removeAll()
+        treeNeedsReload = true
+        index = selected.flatMap { wanted in paths.firstIndex { $0.path == wanted.path } } ?? visible.first ?? -1
+        if !valid { index = visible.first ?? -1 }
+        show()
+        revealFolder(reveal)
+    }
+
+    func revealFolder(_ folder: URL, select: Bool = false, expand: Bool = false, scroll: Bool = true) {
+        let target = comparisonPath(folder)
+        func branch(to target: String, from node: TreeNode) -> [TreeNode]? {
+            if let folder = node.folder, comparisonPath(folder) == target { return [node] }
+            for child in node.children where child.index == nil {
+                if let path = branch(to: target, from: child) { return [node] + path }
+            }
+            return nil
+        }
+        guard let root = treeRoots.first, let path = branch(to: target, from: root),
+              let node = path.last else { return }
+        for parent in path.dropLast() { tree.expandItem(parent) }
+        if expand { tree.expandItem(node) }
+        let row = tree.row(forItem: node)
+        if row >= 0 {
+            if select { tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
+            if scroll { tree.scrollRowToVisible(row) }
+        }
+    }
+
+    func folderHistory(_ edit: FolderMoveEdit, reverse: Bool) -> Bool {
+        guard paths.map(\.path) == (reverse ? edit.after : edit.before).map(\.path) else {
+            operationError(FolderMoveError.changed.localizedDescription); return false
+        }
+        let fd = mediaLock()
+        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return false }
+        defer { close(fd) }
+        do {
+            stopVideo()
+            try edit.batch.execute(reverse: reverse)
+            let folders = edit.batch.moves.map { reverse ? $0.source : $0.destination }
+            refreshAfterFolderMove(paths: reverse ? edit.before : edit.after,
+                                   selected: reverse ? edit.selectedBefore : edit.selectedAfter,
+                                   reveal: folders[0])
+            selectFolders(folders)
+            return true
+        } catch { operationError(error.localizedDescription); return false }
+    }
+}

@@ -7,6 +7,35 @@ import generate_docs
 ROOT = Path(__file__).resolve().parents[1]
 
 class HelpImageTests(unittest.TestCase):
+    def test_offline_help_and_website_use_the_fotosort_tab_icon(self):
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        icon = ROOT / "docs/help-assets/fotosort-icon.png"
+        self.assertTrue(all('rel="icon" type="image/png" href="help-assets/fotosort-icon.png"' in page.decode()
+                            for page in pages.values()))
+        self.assertEqual(icon.read_bytes(), (ROOT / "Prototypes/Integration/Logo.png").read_bytes())
+
+    def test_folder_display_uses_the_language_but_export_name_is_stable(self):
+        pages = generate_docs.help_outputs(ROOT)
+        german = pages[Path("docs/HELP_de.html")].decode()
+        english = pages[Path("docs/HELP_en.html")].decode()
+        self.assertIn("07-02-bis-07-06-Sommerferien", german)
+        self.assertIn("07-02-until-07-06-Sommerferien", german)
+        self.assertIn("07-02-until-07-06-Summer trip", english)
+
+    def test_workspace_captures_use_the_compact_default_layout(self):
+        for language in ("de", "en"):
+            assets = ROOT / "docs/help-assets"
+            def size(name):
+                return generate_docs.jpeg_dimensions((assets / f"{name}-{language}.jpg").read_bytes())
+
+            width, height = size("tools")
+            self.assertGreater(width, 12 * height, "toolbar capture must fit in one row")
+            width, height = size("metadata")
+            self.assertLess(height, 1.25 * width, "metadata capture should end near the shown content")
+            width, height = size("tree")
+            self.assertLess(height, 2.3 * width, "file-tree capture should omit empty rows below the example")
+
     def test_native_width_is_capped_by_available_space(self):
         pages = generate_docs.help_outputs(ROOT)
         pages.update(generate_docs.website_outputs(ROOT, pages))
@@ -33,6 +62,63 @@ class HelpImageTests(unittest.TestCase):
                 self.assertFalse('overflow-x:auto' in page)
                 self.assertFalse('class="shot-frame"' in page)
                 self.assertTrue('.holdzoom img{width:100%;height:100%;object-fit:contain;' in page)
+
+    def test_example_tree_and_editing_are_documented_in_both_languages(self):
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        for path, content in pages.items():
+            with self.subTest(page=str(path)):
+                page = content.decode()
+                example = page.split('<section id="folder-types">', 1)[1].split('</section>', 1)[0]
+                self.assertIn('<pre ', example)
+                self.assertIn('07-02/', example)
+                self.assertIn('07-06/', example)
+                self.assertIn('aussortiert/', example)
+                for phrase in ('Andere-Jahre', 'Datum_unbekannt'):
+                    self.assertIn(phrase, example)
+                german = path.name in ('HELP_de.html', 'de.html')
+                self.assertIn('Sobald ein Tagesordner' if german else 'when moving or trashing the last file', example)
+                self.assertIn('auf die Jahreszeile' if german else 'onto the year row', example)
+                tree = example.split('<code>', 1)[1].split('</code>', 1)[0]
+                names_in_order = (
+                    'Familie/', 'Natur/', '────', 'Herbstreise/' if german else 'Autumn trip/',
+                    'Andere-Jahre/', '05-29-', '06-02/', '07-02-bis-' if german else '07-02-until-',
+                    '09-01/', 'Datum_unbekannt/',
+                )
+                positions = [tree.index(name) for name in names_in_order]
+                self.assertEqual(positions, sorted(positions))
+                self.assertIn('Beim Öffnen des Viewers' if german else 'When the Viewer opens', example)
+                self.assertIn('.DS_Store', example)
+                self.assertIn('vollständig eingeklapptem Dateibaum' if german else 'the entire file tree is collapsed', example)
+                self.assertIn('Beim ersten Aussortieren' if german else 'On the first rejection', example)
+                self.assertEqual(len(re.findall(r'<th scope="row">', example)), 6)
+                editing = page.split('<section id="edit-copies">', 1)[1].split('</section>', 1)[0]
+                names = ('Tiefen', 'Mitteltöne', 'Lichter') if path.name in ('HELP_de.html', 'de.html') else ('Shadows', 'Midtones', 'Highlights')
+                for name in (*names, 'HDR'):
+                    self.assertIn(name, editing)
+                self.assertIn('<a href="#folder-types">', page)
+
+    def test_import_examples_cover_the_three_project_types(self):
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        for path, content in pages.items():
+            with self.subTest(page=str(path)):
+                german = path.name in ("HELP_de.html", "de.html")
+                section = content.decode().split('<section id="import">', 1)[1].split('</section>', 1)[0]
+                table = re.findall(r'<table>(.*?)</table>', section, re.DOTALL)
+                self.assertEqual(len(table), 1)
+                rows = re.findall(r'<tr>(.*?)</tr>', table[0], re.DOTALL)[1:]
+                self.assertEqual(len(rows), 3)
+                for row, name, folders in zip(
+                    rows,
+                    ("Jahrbuch", "Lenas erstes Lebensjahr", "Sommerurlaub") if german
+                    else ("yearbook", "Lena’s first year", "Summer vacation"),
+                    (("2026/07-04/",), ("2025/10-15/", "2026/10-14/"), ("2026/07-04/", "2026/07-18/")),
+                    strict=True,
+                ):
+                    self.assertIn(name, row)
+                    for folder in folders:
+                        self.assertIn(folder, row)
 
     def test_viewer_formats_have_separate_tables(self):
         pages = generate_docs.help_outputs(ROOT)

@@ -64,7 +64,11 @@ func navigationSelfTest() throws {
     try check(try identities(yearMedia(year)).contains(historical.path), "C02", "historical topic loaded")
     let unsupported = day.appendingPathComponent("notes.txt")
     try Data([5]).write(to: unsupported)
-    try check(try !identities(yearMedia(year)).contains(unsupported.path), "C03", "unsupported extension excluded")
+    let nested = year.appendingPathComponent("01-01/Unterordner/aussortiert/nested.jpg")
+    try fm.createDirectory(at: nested.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("nested".utf8).write(to: nested)
+    let newScan = try identities(yearMedia(year))
+    try check(!newScan.contains(unsupported.path) && newScan.contains(nested.path), "C03", "unsupported extension excluded; nested work file included")
     try check(identities(all).contains(otherFile.path) && identities(all).contains(otherRed.path), "C04", "other years in both states")
     try check(mediaDay(rejectedTopic).path == topic.path, "C05", "rejected topic parent")
     try check(canonicalExisting(alias)?.path == year.path && canonicalExisting(base.appendingPathComponent("missing")) == nil,
@@ -77,4 +81,33 @@ func navigationSelfTest() throws {
     try check(try Data(contentsOf: external) == Data([2]) && Data(contentsOf: a) == Data([1]),
               "C09", "synthetic originals unchanged")
     print("NAVIGATION CONTROLLER PASS \(count)")
+}
+
+func periodProjectSelfTest(_ root: URL, _ source: URL, _ target: URL, _ export: URL) throws {
+    let period = try CapturePeriod.read(in: root)
+    var files = [URL]()
+    var days = Set<String>()
+    for number in period.years {
+        let year = root.appendingPathComponent(String(number), isDirectory: true)
+        let media = try yearMedia(year, period: period)
+        files.append(contentsOf: media)
+        for file in media {
+            if let day = captureDayFolder(file, in: year) {
+                if let key = dateKey(day.lastPathComponent, year: String(number)) { days.insert(String(number) + "-" + key) }
+            }
+        }
+    }
+    guard days == Set([period.start, period.end]), files.count == 3 else {
+        fputs("PERIOD CONTROLLER days=\(days.sorted()) files=\(files.map(\.path))\n", stderr)
+        throw PhotoExport.problem("Falsche Tage im Zeitraumviewer", "Incorrect days in the date-range viewer")
+    }
+    let plan = try PhotoExport.plan(root: root, archive: source, work: target, parent: export, mode: 0, period: period)
+    let exportedSources = Set(plan.entries.map { $0.source.resolvingSymlinksInPath().path })
+    let viewerSources = Set(files.map { $0.resolvingSymlinksInPath().path })
+    guard plan.entries.count == files.count, exportedSources == viewerSources else {
+        throw PhotoExport.problem("Zeitraumexport und Viewer verwenden unterschiedliche Quellen",
+                                  "Date-range export and viewer use different sources")
+    }
+    try PhotoExport.execute(plan, cancel: ExportCancellation()) { _ in }
+    print("PERIOD CONTROLLER PASS: date folders, viewer and verified export")
 }

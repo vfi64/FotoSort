@@ -1,0 +1,642 @@
+import AppKit
+import ImageIO
+import UniformTypeIdentifiers
+
+func folderMoveSelfTest() throws {
+    let fm = FileManager.default
+    let scratch = fm.temporaryDirectory.appendingPathComponent("FotoSort-folder-tests-" + UUID().uuidString).resolvingSymlinksInPath()
+    let root = scratch.appendingPathComponent("2026", isDirectory: true)
+    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: scratch) }
+    let first = root.appendingPathComponent("01-01")
+    let second = root.appendingPathComponent("01-02")
+    let source = first.appendingPathComponent("Sommer")
+    let target = second.appendingPathComponent("Sommer")
+    let inner = source.appendingPathComponent("Unter")
+    for dir in [inner, target] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    let incoming = source.appendingPathComponent("Foto.jpg")
+    let current = target.appendingPathComponent("Foto.jpg")
+    let nested = inner.appendingPathComponent("Detail.jpg")
+    let unique = target.appendingPathComponent("Foto_1.jpg")
+    try Data("neu".utf8).write(to: incoming)
+    try Data("alt".utf8).write(to: current)
+    try Data("detail".utf8).write(to: nested)
+    try Data("vorhanden".utf8).write(to: unique)
+    func check(_ ok: Bool, _ label: String) throws {
+        guard ok else { throw FolderMoveError.invalid(label) }
+        print("FOLDER MOVE PASS \(label)")
+    }
+    func value(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+    func plan(_ resolve: (URL, URL) -> FolderConflictDecision?) throws -> FolderMove {
+        try FolderMove.prepare(source, into: second, year: root, checkFile: { _ in }, resolve: resolve)!
+    }
+    let cancelled = try FolderMove.prepare(source, into: second, year: root, checkFile: { _ in }, resolve: { _, _ in nil })
+    try check(cancelled == nil && value(incoming) == "neu" && value(current) == "alt", "cancel before changes")
+    do {
+        _ = try FolderMove.prepare(source, into: second, year: root, checkFile: { _ in throw FolderMoveError.invalid("date") }, resolve: { _, _ in .replace })
+        throw FolderMoveError.invalid("date veto ignored")
+    } catch FolderMoveError.invalid(let label) where label == "date" { }
+    try check(value(incoming) == "neu" && value(current) == "alt", "date veto before changes")
+    let keep = try plan { _, _ in .keepBoth }
+    try keep.apply()
+    let extra = target.appendingPathComponent("Foto_2.jpg")
+    try check(value(current) == "alt" && value(unique) == "vorhanden" && value(extra) == "neu" && !fm.fileExists(atPath: source.path), "keep both and nested move")
+    try keep.undo()
+    try check(value(incoming) == "neu" && value(nested) == "detail" && value(extra) == nil, "undo keep both")
+    let replace = try plan { _, _ in .replace }
+    try replace.apply()
+    try check(value(current) == "neu" && value(target.appendingPathComponent("Unter/Detail.jpg")) == "detail", "replace and merge")
+    try replace.undo()
+    try check(value(current) == "alt" && value(incoming) == "neu" && value(nested) == "detail", "undo restores replaced file")
+    try replace.apply()
+    try check(value(current) == "neu" && value(incoming) == nil, "redo replaces again")
+    try Data("extern".utf8).write(to: current)
+    do { try replace.undo(); throw FolderMoveError.invalid("external modification ignored") }
+    catch FolderMoveError.changed { }
+    try check(value(current) == "extern" && !fm.fileExists(atPath: source.path), "undo protects external edit")
+    let undated = root.appendingPathComponent("Datum_unbekannt")
+    let foreign = root.appendingPathComponent("Andere-Jahre")
+    try fm.createDirectory(at: undated, withIntermediateDirectories: false)
+    try fm.createDirectory(at: foreign, withIntermediateDirectories: false)
+    for bucket in [undated, foreign] {
+        do { _ = try FolderMove.prepare(target, into: bucket, year: root, checkFile: { _ in }, resolve: { _, _ in .replace }); throw FolderMoveError.invalid("misclassified dates") }
+        catch FolderMoveError.unsafe { }
+        try check(mayMoveBetweenWorkingAreas(bucket.appendingPathComponent("abc"), bucket, year: root), "permits moves within an established date category")
+    }
+    try check(!mayMoveBetweenWorkingAreas(undated.appendingPathComponent("abc"), first, year: root), "preserves the unknown-date category")
+    let link = second.appendingPathComponent("Link")
+    try fm.createSymbolicLink(at: link, withDestinationURL: target)
+    do { _ = try FolderMove.prepare(target, into: link, year: root, checkFile: { _ in }, resolve: { _, _ in .replace }); throw FolderMoveError.invalid("symlink accepted") }
+    catch FolderMoveError.unsafe { }
+    var groups = DayGroups()
+    groups.place(["01-01", "01-02"], in: "Sommer")
+    let one = TreeNode("01-01", folder: first)
+    let two = TreeNode("01-02", folder: second)
+    let grouped = groups.arranged([one, two])
+    try check(grouped.count == 1 && grouped[0].children.map(\.folder) == [first, second], "day group preserves working paths")
+    groups.place(["01-02"], in: "Reise")
+    try check(groups.arranged([one,two]).map(\.title) == ["Sommer", "Reise"], "day belongs to a single group")
+    let event = root.appendingPathComponent("Sommerferien")
+    let date = event.appendingPathComponent("07-04")
+    let rejected = date.appendingPathComponent("aussortiert")
+    try fm.createDirectory(at: rejected, withIntermediateDirectories: true)
+    let photo = rejected.appendingPathComponent("Test.jpg")
+    let returned = root.appendingPathComponent("07-04/aussortiert/Test.jpg")
+    try Data("aussortiert".utf8).write(to: photo)
+    let moveDay = try FolderMove.prepare(date, into: root, year: root, checkFile: { _ in }, resolve: { _, _ in .keepBoth })!
+    try moveDay.apply()
+    try check(value(returned) == "aussortiert" && value(photo) == nil, "whole day returned to year, including rejected photos")
+    try moveDay.undo()
+    try check(value(photo) == "aussortiert" && value(returned) == nil, "whole day undo")
+    let copied = root.appendingPathComponent("Ferien")
+    try fm.createDirectory(at: copied, withIntermediateDirectories: false)
+    let copiedPhoto = copied.appendingPathComponent("07-04/aussortiert/Test.jpg")
+    let copyDay = try FolderMove.prepare(date, into: copied, year: root, copies: true, checkFile: { _ in }, resolve: { _, _ in .keepBoth })!
+    try copyDay.apply()
+    try check(value(copiedPhoto) == "aussortiert" && value(photo) == "aussortiert", "copy preserves whole day and source")
+    try copyDay.undo()
+    try check(value(copiedPhoto) == nil && value(photo) == "aussortiert", "undo copy preserves source")
+    try copyDay.apply()
+    try check(value(copiedPhoto) == "aussortiert", "redo whole-day copy")
+    let merged = try FolderMove.prepare(date, into: copied, year: root, copies: true, checkFile: { _ in }, resolve: { _, _ in .keepBoth })!
+    try merged.apply()
+    let duplicate = copiedPhoto.deletingLastPathComponent().appendingPathComponent("Test_1.jpg")
+    try check(value(duplicate) == "aussortiert" && value(photo) == "aussortiert", "copy merges and keeps both")
+    try merged.undo()
+    try check(value(duplicate) == nil && value(copiedPhoto) == "aussortiert", "undo copy merge restores target")
+    try fm.createDirectory(at: root.appendingPathComponent("2018"), withIntermediateDirectories: false)
+    let calendar = root.appendingPathComponent("2018")
+    let archive = root.appendingPathComponent("Archiv")
+    let workspace = root.appendingPathComponent("Sichtung")
+    try fm.createDirectory(at: archive, withIntermediateDirectories: false)
+    try fm.createDirectory(at: workspace, withIntermediateDirectories: false)
+    let year = workspace.appendingPathComponent("2018")
+    try fm.createDirectory(at: year, withIntermediateDirectories: false)
+    try check(safeWorkYear(year, workspace, archive) && !safeWorkYear(calendar, workspace, archive), "only direct safe year")
+    let trip = try makeYearFolder("Sommerferien", in: year)
+    try check(workDirectories(year).contains(where: { comparisonPath($0) == comparisonPath(trip) }) &&
+              (try? fm.contentsOfDirectory(atPath: trip.path).isEmpty) == true, "new empty folder directly in year")
+    for invalid in ["Sommerferien", "aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
+        do {
+            _ = try makeYearFolder(invalid, in: year)
+            throw FolderMoveError.unsafe
+        } catch FolderMoveError.invalid { }
+    }
+    try check(workDirectories(year).map(\.lastPathComponent) == ["Sommerferien"], "duplicate and invalid names leave tree unchanged")
+    let day = trip.appendingPathComponent("07-04")
+    try fm.createDirectory(at: day, withIntermediateDirectories: false)
+    try check(captureDayFolder(day.appendingPathComponent("Foto.jpg"), in: year).map(comparisonPath) == comparisonPath(day),
+              "nested date identified")
+    try check(groupedDayLocations(in: year)["07-04"]?.first.map(comparisonPath) == comparisonPath(day),
+              "import finds nested day")
+    let suite = "FotoSort.GroupedDayTests." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: suite)!
+    defer { prefs.removePersistentDomain(forName: suite) }
+    var locks = FolderLocks(root: year, defaults: prefs)
+    locks.toggle(trip)
+    try check(FolderLocks(root: year, defaults: prefs).skips(day.appendingPathComponent("Foto.jpg")), "named folder lock covers its days after reload")
+    let named = year.appendingPathComponent("05-29-Himmelfahrt")
+    try fm.createDirectory(at: named, withIntermediateDirectories: false)
+    let namedFile = named.appendingPathComponent("Wanderung.jpg")
+    try Data("Himmelfahrt".utf8).write(to: namedFile)
+    try check(dateKey(named.lastPathComponent, year: "2018") == "05-29", "day name preserves capture date")
+    try check(yearFolderKind(named, in: year, themes: []) == .day &&
+              captureDayFolder(namedFile, in: year).map(comparisonPath) == comparisonPath(named),
+              "named day is recognized in the tree")
+    let next = year.appendingPathComponent("07-06")
+    try fm.createDirectory(at: next, withIntermediateDirectories: false)
+    let nextFile = next.appendingPathComponent("Reise.jpg")
+    try Data("Reise".utf8).write(to: nextFile)
+    let destinations = try [named, next].map { source in
+        try FolderMove.prepare(source, into: trip, year: year, copies: true, checkFile: { _ in },
+                               resolve: { _, _ in .keepBoth })!
+    }
+    let batch = try FolderMoveBatch(destinations)
+    let changed = trip.appendingPathComponent("07-06")
+    try fm.createDirectory(at: changed, withIntermediateDirectories: false)
+    do {
+        try batch.execute(reverse: false)
+        throw FolderMoveError.unsafe
+    } catch FolderMoveError.changed { }
+    try check(value(namedFile) == "Himmelfahrt" && !fm.fileExists(atPath: destinations[0].destination.path), "batch checks every target before the first copy")
+    try fm.removeItem(at: changed)
+    try batch.execute(reverse: false)
+    try check(value(destinations[0].destination.appendingPathComponent("Wanderung.jpg")) == "Himmelfahrt" &&
+              value(destinations[1].destination.appendingPathComponent("Reise.jpg")) == "Reise",
+              "batch copies two whole days")
+    try batch.execute(reverse: true)
+    try check(destinations.allSatisfy { !fm.fileExists(atPath: $0.destination.path) }, "one undo restores the entire batch")
+    try batch.execute(reverse: false)
+    try check(periodTitle(trip, days: ["07-06", "05-29", "07-04"]) == "05-29-until-07-06-Sommerferien",
+              "period title uses earliest and latest days")
+    try check(periodTitle(trip, days: ["07-06", "05-29"], connector: "bis") == "05-29-bis-07-06-Sommerferien",
+              "German period display uses bis")
+    let legacy = year.appendingPathComponent("07-13-bis-20-Gasthaus-Saegfeiler")
+    try fm.createDirectory(at: legacy.appendingPathComponent("07-13"), withIntermediateDirectories: true)
+    try check(yearFolderKind(legacy, in: year, themes: []) == .period &&
+              periodTitle(legacy, days: ["07-13"]) == "07-13-Gasthaus-Saegfeiler", "keeps legacy range folders recognizable")
+    let topicRow = TreeNode("Enkel", kind: .theme)
+    let emptyRow = TreeNode("Sommerreise", kind: .period)
+    let periodRow = TreeNode("Sommerferien", kind: .period); periodRow.sortDate = "07-02"
+    let june = TreeNode("06-02", kind: .day); june.sortDate = "06-02"
+    let july = TreeNode("07-12", kind: .day); july.sortDate = "07-12"
+    let order = orderedYearRows([july, periodRow, emptyRow, june, topicRow], arrange: { $0 })
+    try check(order.map(\.title) == ["Enkel", "", "Sommerreise", "06-02", "Sommerferien", "07-12"],
+              "theme section, empty periods and dated periods have the agreed order")
+    print("FOLDER MOVE SELFTEST PASS")
+}
+
+
+func treeOperationsSelfTest() throws {
+    let fm = FileManager.default
+    let app = NSApplication.shared
+    guard let manifest = Bundle.main.url(forResource: "day", withExtension: "json"),
+          let path = try? JSONDecoder().decode(String.self, from: Data(contentsOf: manifest)) else {
+        throw NSError(domain: "TreeOperations", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing test application manifest"])
+    }
+    let year = URL(fileURLWithPath: path, isDirectory: true)
+    func url(_ relative: String) -> URL { year.appendingPathComponent(relative) }
+    func check(_ condition: Bool, _ label: String) throws {
+        guard condition else {
+            throw NSError(domain: "TreeOperations", code: 1, userInfo: [NSLocalizedDescriptionKey: label])
+        }
+        print("TREE OPERATIONS PASS " + label)
+    }
+    func fixture(_ relative: String, _ value: String) throws -> URL {
+        let path = url(relative)
+        try fm.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(value.utf8).write(to: path)
+        return path
+    }
+    func answer(_ responses: [NSApplication.ModalResponse], applyConflictToAll: Bool = false, _ action: () -> Void) {
+        var pending = responses
+        let tick = Timer(timeInterval: 0.06, repeats: true) { _ in
+            guard let window = app.modalWindow else { return }
+            guard !pending.isEmpty else { app.stopModal(withCode: .alertSecondButtonReturn); return }
+            if applyConflictToAll && pending.count == 1 {
+                func checkbox(in view: NSView) -> NSButton? {
+                    if let button = view as? NSButton,
+                       button.title == fsText("Für alle Namenskonflikte anwenden", "Apply to all file name conflicts") {
+                        return button
+                    }
+                    return view.subviews.lazy.compactMap(checkbox(in:)).first
+                }
+                window.contentView.flatMap(checkbox(in:))?.state = .on
+            }
+            app.stopModal(withCode: pending.removeFirst())
+        }
+        RunLoop.current.add(tick, forMode: .modalPanel)
+        defer { tick.invalidate() }
+        action()
+    }
+    let first = try fixture("07-02/Fahrt.jpg", "first")
+    let rejected = try fixture("07-02/aussortiert/Unscharf.jpg", "rejected")
+    let later = try fixture("07-06/Wanderung.jpg", "later")
+    let oldTheme = try fixture("Familie/Bestand.jpg", "theme")
+    let foreign = try fixture("Andere-Jahre/Aelter.jpg", "foreign")
+    let period = try makeYearFolder("Sommerferien", in: year)
+    let empty = try makeYearFolder("Winterferien", in: year)
+    let viewer = Viewer([first, rejected, later, oldTheme])
+    let settings = UserDefaults.standard
+    settings.set(["Zoom"], forKey: "sharedHidden")
+    viewer.loadLayout()
+    try check(viewer.hiddenGroups == ["Zoom", "Vorschauqualität"], "preview quality hidden by default, preserving other settings")
+    settings.set(["Zoom"], forKey: "sharedHidden")
+    viewer.loadLayout()
+    try check(viewer.hiddenGroups == ["Zoom"], "explicitly visible preview quality stays visible")
+    let tree = viewer.tree
+    tree.frame = NSRect(x: 0, y: 0, width: 400, height: 600)
+    let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("folder-test"))
+    tree.addTableColumn(column)
+    tree.outlineTableColumn = column
+    tree.allowsMultipleSelection = true
+    tree.dataSource = viewer
+    tree.delegate = viewer
+    viewer.treeMode = 0
+    viewer.treePresentation = FileTreePresentation()
+    viewer.window.contentView?.addSubview(tree)
+    viewer.syncTree()
+    let menu = NSMenu()
+    viewer.installTreeEditMenu(in: menu)
+    try check(menu.items.flatMap { $0.submenu?.items ?? [] }.contains {
+        $0.action == #selector(Viewer.createYearFolder(_:))
+    }, "Edit menu creates a date-range folder in the open year")
+    let rootPoint = tree.convert(NSPoint(x: 120, y: tree.rect(ofRow: 0).midY), to: nil)
+    let contextClick = NSEvent.mouseEvent(with: .rightMouseDown, location: rootPoint, modifierFlags: [],
+                                           timestamp: 0, windowNumber: viewer.window.windowNumber,
+                                           context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+    try check(viewer.treeContext(contextClick)?.items.contains {
+        $0.action == #selector(Viewer.createYearFolder(_:)) && $0.isEnabled
+    } == true, "year context menu creates a date-range folder")
+    let hdr = NSButton()
+    viewer.buttons["hdr"] = hdr
+    let imageRows = IndexSet([0, 1].compactMap { viewer.nodes[$0].map { tree.row(forItem: $0) } }.filter { $0 >= 0 })
+    tree.selectRowIndexes(imageRows, byExtendingSelection: false)
+    try check(imageRows.count == 2 && hdr.isEnabled, "HDR toolbar action enables for a photo selection")
+    tree.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+    try check(!hdr.isEnabled, "HDR toolbar action disables for a year row")
+    let day = first.deletingLastPathComponent()
+    let last = later.deletingLastPathComponent()
+    let root = viewer.treeRoots[0]
+    func node(_ folder: URL) -> TreeNode? { viewer.treeRoots.first.flatMap { viewer.treeNode(for: folder, below: $0) } }
+
+    try check(root.children.map(\.displayTitle) == ["Familie", "", "Sommerferien", "Winterferien", "Andere-Jahre", "07-02", "07-06"],
+              "theme divider and empty periods")
+    try check(viewer.acceptsFolderSelection([day, last], into: period) &&
+              !viewer.acceptsFolderSelection([day, oldTheme.deletingLastPathComponent()], into: period) &&
+              !viewer.acceptsFolderSelection([day], into: last) &&
+              !viewer.acceptsFolderSelection([last], into: oldTheme.deletingLastPathComponent()) &&
+              !viewer.acceptsFolderSelection([last], into: rejected.deletingLastPathComponent()),
+              "folder targets and mixed selections")
+    try check(!viewer.canPlaceMedia(in: period) && viewer.canPlaceMedia(in: year) &&
+              viewer.canPlaceMedia(in: day) && viewer.canPlaceMedia(in: rejected.deletingLastPathComponent()) &&
+              viewer.canPlaceMedia(in: oldTheme.deletingLastPathComponent()), "media targets")
+    viewer.folderLocks.toggle(period)
+    try check(!viewer.acceptsFolderSelection([day, last], into: period), "locked destination")
+    viewer.folderLocks.toggle(period)
+    viewer.folderLocks.toggle(day)
+    try check(!viewer.visible.contains(0) && !viewer.visible.contains(1) && viewer.visible.contains(2) &&
+              !viewer.acceptsFolderSelection([day, last], into: period), "lock refreshes navigation and blocks a batch")
+    viewer.folderLocks.toggle(day)
+    viewer.mode = 2
+    try check(viewer.visible == [1], "rejected filter refreshes navigation")
+    viewer.mode = 0
+    viewer.selectFolders([day, last])
+    try check(viewer.treeSelectedNodes().allSatisfy { $0.kind == .day } &&
+              viewer.treeSelectedNodes().count == 2, "folder rows selected without selecting their media")
+    viewer.treeTransferCommand("x")
+    try check(viewer.folderClipboard?.folders.count == 2 && fm.fileExists(atPath: first.path),
+              "cut waits for paste")
+    viewer.selectFolders([period])
+    answer([.alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
+    try check(viewer.folderClipboard?.matches == true && fm.fileExists(atPath: first.path), "cancel leaves both folders in place")
+    var moved = false
+    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v"); moved = viewer.folderClipboard == nil }
+    try check(moved && !fm.fileExists(atPath: first.path), "paste moves both source days")
+    try check(fm.fileExists(atPath: url("Sommerferien/07-02/aussortiert/Unscharf.jpg").path), "moved day keeps rejected media")
+    try check(node(period)?.displayTitle == fsText("07-02-bis-07-06-Sommerferien", "07-02-until-07-06-Sommerferien"), "period name expands with its day range")
+    try check(viewer.treeSelectedNodes().count == 2 && viewer.treeSelectedNodes().allSatisfy { $0.kind == .day },
+              "destination is expanded and both moved days are selected")
+    viewer.history(true)
+    try check(fm.fileExists(atPath: first.path) && node(period)?.displayTitle == "Sommerferien", "undo moves the entire batch back")
+    viewer.history(false)
+    try check(!fm.fileExists(atPath: first.path) && node(period)?.sortDate == "07-02", "redo and chronological placement")
+    viewer.history(true)
+
+    viewer.selectFolders([day, last])
+    viewer.treeTransferCommand("c")
+    viewer.selectFolders([period])
+    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v") }
+    try check(fm.fileExists(atPath: first.path) && fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt.jpg").path), "copy keeps both days and originals")
+
+    viewer.selectFolders([period])
+    answer([.alertFirstButtonReturn, .alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
+    try check(!fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
+              fm.fileExists(atPath: later.path), "cancel at the conflict leaves all selected days unchanged")
+    answer([.alertFirstButtonReturn, .alertFirstButtonReturn], applyConflictToAll: true) {
+        viewer.treeTransferCommand("v")
+    }
+    try check(fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
+              fm.fileExists(atPath: url("Sommerferien/07-06/Wanderung_1.jpg").path),
+              "merge matching days and keep both files for all conflicts")
+    viewer.history(true)
+    try check(!fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
+              fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt.jpg").path), "undo a multi-day merge")
+
+    let renamed = url("07-02-Ausflug")
+    let rename = FolderRenameEdit(old: day, new: renamed, identity: workFolderIdentity(day)!)
+    try check(viewer.renameFolder(rename, reverse: false) && node(renamed)?.sortDate == "07-02" &&
+              viewer.folderClipboard?.matches == false, "rename keeps the date and invalidates a stale clipboard")
+    try check(viewer.renameFolder(rename, reverse: true) && fm.fileExists(atPath: rejected.path), "reverse rename preserves media")
+
+    guard let index = viewer.paths.firstIndex(of: first) else { throw FolderMoveError.changed }
+    let renamedFile = url("07-02/Reise.jpg")
+    try check(viewer.checkedMedia(viewer.paths[index]), "renamed folder keeps a valid working file path")
+    try check(viewer.renameFile(index, renamedFile) && fm.fileExists(atPath: renamedFile.path), "rename a media file")
+    viewer.treeTransfer(renamedFile, day, false, true)
+    try check(fm.fileExists(atPath: url("07-02/Reise Kopie.jpg").path), "duplicate a media file")
+    viewer.treeTransfer(renamedFile, oldTheme.deletingLastPathComponent(), false, false)
+    try check(fm.fileExists(atPath: renamedFile.path) && savedOrigin(url("Familie/Reise.jpg")) == year.lastPathComponent + "/07-02",
+              "copy a file into a theme and record its day")
+    try check(viewer.transition(index, 2) && fm.fileExists(atPath: url("07-02/aussortiert/Reise.jpg").path) &&
+              viewer.transition(index, 1) && fm.fileExists(atPath: renamedFile.path), "reject and restore a media file")
+
+    let suite = "FotoSort.TreeOperations." + UUID().uuidString
+    let preferences = UserDefaults(suiteName: suite)!
+    defer { preferences.removePersistentDomain(forName: suite) }
+    let removal = ThemeFolderRow(key: "f", name: "Familie", original: "Familie", create: false, remove: true)
+    do {
+        try viewer.updateThemeFolders([removal], in: year, preferences: preferences)
+        throw FolderMoveError.unsafe
+    } catch FolderMoveError.invalid { }
+    try check(fm.fileExists(atPath: oldTheme.path), "refuse to delete a nonempty theme")
+    let newTheme = ThemeFolderRow(key: "f", name: "Testthema", original: nil, create: true)
+    try viewer.updateThemeFolders([newTheme], in: year, preferences: preferences)
+    try check(node(url("Testthema"))?.kind == .theme, "create a theme and display it while empty")
+    let renamedTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "Testthema", create: false)
+    try viewer.updateThemeFolders([renamedTheme], in: year, preferences: preferences)
+    try check(node(url("NeuesThema"))?.kind == .theme && !fm.fileExists(atPath: url("Testthema").path), "rename from theme management")
+    let deleteTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "NeuesThema", create: false, remove: true)
+    try viewer.updateThemeFolders([deleteTheme], in: year, preferences: preferences)
+    try check(!fm.fileExists(atPath: url("NeuesThema").path), "delete an empty theme from management")
+    try check(node(empty)?.kind == .period && fm.fileExists(atPath: oldTheme.path), "unrelated folders and media remain")
+
+    let dated = try fixture("Familie/Erinnerung.jpg", "with origin")
+    let unknown = try fixture("Familie/OhneDatum.jpg", "without origin")
+    let older = try fixture("Familie/Vorjahr.jpg", "from other year")
+    try storeOrigin(dated, "2025/03-14")
+    try storeOrigin(older, "2024/03-14")
+    viewer.paths.append(contentsOf: [dated, unknown, older, foreign])
+    viewer.batchTransfer([dated, older, unknown], year, false, false)
+    try check(fm.fileExists(atPath: dated.path) && fm.fileExists(atPath: url("03-14/Erinnerung.jpg").path) &&
+              fm.fileExists(atPath: url("Andere-Jahre/Vorjahr.jpg").path) &&
+              fm.fileExists(atPath: url("Datum_unbekannt/OhneDatum.jpg").path), "copy into year routes by capture day, with other and unknown years")
+    let moveOne = try fixture("Familie/Verschieben.jpg", "cut working file")
+    let moveTwo = try fixture("Familie/Ebenfalls.jpg", "second cut working file")
+    try storeOrigin(moveOne, "2025/03-14")
+    try storeOrigin(moveTwo, "2025/02-08")
+    viewer.paths.append(contentsOf: [moveOne, moveTwo])
+    viewer.writeWorkingFileClipboard([moveOne, moveTwo], cut: true)
+    viewer.selectFolders([year])
+    let paste = menu.items.compactMap(\.submenu).flatMap(\.items).first { $0.representedObject as? String == "v" }!
+    try check(viewer.validateMenuItem(paste), "Edit menu enables paste into a selected year")
+    viewer.treeEditMenu(paste)
+    try check(!fm.fileExists(atPath: moveOne.path) && !fm.fileExists(atPath: moveTwo.path) &&
+              fm.fileExists(atPath: url("03-14/Verschieben.jpg").path) &&
+              fm.fileExists(atPath: url("02-08/Ebenfalls.jpg").path), "cut and paste resolves separate destinations")
+
+    let moveFromDay = try fixture("04-24/FalschesDatum.jpg", "")
+    let pixel = CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let jpg = CGImageDestinationCreateWithURL(moveFromDay as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(jpg, pixel.makeImage()!, [
+        kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: "2025:07:06 10:15:21"]
+    ] as CFDictionary)
+    try check(CGImageDestinationFinalize(jpg), "write synthetic capture date metadata")
+    viewer.paths.append(moveFromDay)
+    try check(viewer.placeFilesInYear([moveFromDay], move: true) &&
+              fm.fileExists(atPath: url("07-06/FalschesDatum.jpg").path) &&
+              !fm.fileExists(atPath: url("04-24").path), "capture metadata routes a day file to a matching direct day")
+    let moveConflict = try fixture("Familie/Erinnerung.jpg", "existing destination")
+    try storeOrigin(moveConflict, "2025/03-14")
+    let noCollision = try fixture("Familie/NochNicht.jpg", "batch should stay untouched")
+    try storeOrigin(noCollision, "2025/02-09")
+    viewer.paths.append(contentsOf: [moveConflict, noCollision])
+    answer([.alertFirstButtonReturn]) { viewer.batchTransfer([noCollision, moveConflict], year, true, false) }
+    try check(fm.fileExists(atPath: noCollision.path) && fm.fileExists(atPath: moveConflict.path) &&
+              !fm.fileExists(atPath: url("02-09").path), "a name conflict blocks the complete year transfer")
+
+    let lastFile = try fixture("Winterferien/01-09/aussortiert/Schnee.jpg", "last file")
+    viewer.paths.append(lastFile)
+    viewer.treeTransfer(lastFile, oldTheme.deletingLastPathComponent(), true, false)
+    try check(!fm.fileExists(atPath: url("Winterferien/01-09").path) && fm.fileExists(atPath: empty.path) &&
+              node(empty)?.sortDate == nil, "last moved file removes its day and keeps the period")
+    viewer.history(true)
+    try check(fm.fileExists(atPath: lastFile.path), "undo recreates the grouped day and rejected folder")
+    viewer.history(false)
+    try check(!fm.fileExists(atPath: url("Winterferien/01-09").path), "redo removes the empty day again")
+
+    let finderInfo = Data([0, 0, 0, 1, 0x42, 0x75, 0x64, 0x31])
+    let gone = try fixture("04-01/Leer.jpg", "trashed")
+    try finderInfo.write(to: url("04-01/.DS_Store"))
+    viewer.paths.append(gone)
+    answer([.alertSecondButtonReturn]) { viewer.batchTrash([gone]) }
+    try check(!fm.fileExists(atPath: url("04-01").path), "trash removes the day after the last file despite Finder metadata")
+
+    let keptNote = try fixture("04-02/.annotation", "preserve unrelated file")
+    let removed = try fixture("04-02/Leer.jpg", "trashed")
+    viewer.paths.append(removed)
+    answer([.alertSecondButtonReturn]) { viewer.batchTrash([removed]) }
+    try check(fm.fileExists(atPath: keptNote.path), "trash preserves a day with a hidden user file")
+
+    let winterFirst = try fixture("Winterferien/01-10/Eins.jpg", "first winter day")
+    let winterSecond = try fixture("Winterferien/01-11/Zwei.jpg", "second winter day")
+    viewer.paths.append(contentsOf: [winterFirst, winterSecond])
+    viewer.treeMode = 1
+    viewer.treeNeedsReload = true
+    viewer.preserveTreeSelection = false
+    viewer.index = viewer.paths.firstIndex(of: winterFirst)!
+    viewer.syncTree()
+    try check(viewer.stepCurrentTree(125, repeatKey: false) && viewer.paths[viewer.index] == winterSecond &&
+              node(winterFirst.deletingLastPathComponent()).map { !tree.isItemExpanded($0) } == true &&
+              node(winterSecond.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
+              "Down opens the next day and closes the previous day in the same period")
+    try check(viewer.stepCurrentTree(126, repeatKey: true) && viewer.paths[viewer.index] == winterFirst,
+              "Up and repeated arrows browse the previous image")
+    var regressions: [String] = []
+    func regression(_ passes: Bool, _ label: String) {
+        print("TREE OPERATIONS " + (passes ? "PASS " : "FAIL ") + label)
+        if !passes { regressions.append(label) }
+    }
+    let copyFrom = try fixture("Familie/Erstes.jpg", "copied into a day")
+    let cutFrom = try fixture("Familie/Zweites.jpg", "moved into a day")
+    let copyDay = url("01-08")
+    try fm.createDirectory(at: copyDay, withIntermediateDirectories: false)
+    viewer.paths.append(contentsOf: [copyFrom, cutFrom])
+    viewer.treeNeedsReload = true
+    viewer.syncTree()
+    let pasteIntoDay = NSMenuItem()
+    pasteIntoDay.representedObject = copyDay
+    viewer.selectFolders([copyDay])
+    viewer.writeWorkingFileClipboard([copyFrom], cut: false)
+    viewer.treePaste(pasteIntoDay)
+    let selectedCopy = viewer.treeSelectedNodes().first?.index.map { viewer.paths[$0].path }
+    let browsedAfterCopy = viewer.stepCurrentTree(125, repeatKey: false)
+    regression(selectedCopy == url("01-08/Erstes.jpg").path && browsedAfterCopy && viewer.paths[viewer.index] == winterFirst &&
+               node(copyDay).map { !tree.isItemExpanded($0) } == true &&
+               node(winterFirst.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
+               "context paste copies a file and arrow navigation follows the next day")
+    viewer.selectFolders([copyDay])
+    viewer.writeWorkingFileClipboard([cutFrom], cut: true)
+    viewer.treePaste(pasteIntoDay)
+    let browsedAfterCut = viewer.stepCurrentTree(125, repeatKey: false)
+    regression(!fm.fileExists(atPath: cutFrom.path) && browsedAfterCut && viewer.paths[viewer.index] == winterFirst,
+               "context paste moves a cut file and arrow navigation follows the next day")
+
+    let emptyOnOpen = url("03-11")
+    let emptyInPeriod = url("Winterferien/03-12")
+    let emptyLocked = url("03-13")
+    for folder in [emptyOnOpen, emptyInPeriod.appendingPathComponent("aussortiert"), emptyLocked] {
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+    for folder in [emptyOnOpen, emptyInPeriod, emptyInPeriod.appendingPathComponent("aussortiert"), emptyLocked] {
+        try finderInfo.write(to: folder.appendingPathComponent(".DS_Store"))
+    }
+    try finderInfo.write(to: keptNote.deletingLastPathComponent().appendingPathComponent(".DS_Store"))
+    let fakeFinderInfo = try fixture("03-16/.DS_Store", "preserve a file with an unrecognized format")
+    let foreignFinderInfo = year.deletingLastPathComponent().appendingPathComponent(".foreign-finder-info")
+    let linkedFinderInfo = url("03-17/.DS_Store")
+    try finderInfo.write(to: foreignFinderInfo)
+    try fm.createDirectory(at: linkedFinderInfo.deletingLastPathComponent(), withIntermediateDirectories: false)
+    try fm.createSymbolicLink(at: linkedFinderInfo, withDestinationURL: foreignFinderInfo)
+    let separateYear = year.deletingLastPathComponent().appendingPathComponent("2024/03-11")
+    let linkedDay = url("03-15")
+    try fm.createDirectory(at: separateYear, withIntermediateDirectories: true)
+    try fm.createSymbolicLink(at: linkedDay, withDestinationURL: separateYear)
+    viewer.folderLocks.toggle(emptyLocked)
+    defer { viewer.folderLocks.toggle(emptyLocked) }
+    let reopened = Viewer(viewer.paths)
+    withExtendedLifetime(reopened) {
+        regression(!fm.fileExists(atPath: emptyOnOpen.path) && !fm.fileExists(atPath: emptyInPeriod.path) &&
+                   fm.fileExists(atPath: emptyLocked.path) && fm.fileExists(atPath: empty.path) &&
+                   fm.fileExists(atPath: keptNote.path) && fm.fileExists(atPath: separateYear.path) &&
+                   fm.fileExists(atPath: emptyLocked.appendingPathComponent(".DS_Store").path) &&
+                   fm.fileExists(atPath: keptNote.deletingLastPathComponent().appendingPathComponent(".DS_Store").path) &&
+                   fm.fileExists(atPath: fakeFinderInfo.path) && fm.fileExists(atPath: foreignFinderInfo.path) &&
+                   (try? fm.destinationOfSymbolicLink(atPath: linkedFinderInfo.path)) == foreignFinderInfo.path &&
+                   (try? fm.destinationOfSymbolicLink(atPath: linkedDay.path)) == separateYear.path,
+                   "viewer startup removes Finder-only days and preserves locked, nonempty, and external folders")
+    }
+
+    viewer.preserveTreeSelection = false
+    viewer.index = viewer.paths.firstIndex(of: winterFirst)!
+    viewer.syncTree()
+    guard let yearRow = viewer.treeRoots.first else { throw FolderMoveError.changed }
+    tree.collapseItem(yearRow, collapseChildren: true)
+    tree.selectRowIndexes(IndexSet(integer: tree.row(forItem: yearRow)), byExtendingSelection: false)
+    let steppedFromClosedTree = viewer.stepCurrentTree(125, repeatKey: false)
+    regression(steppedFromClosedTree && viewer.paths[viewer.index] == winterSecond &&
+               node(winterSecond.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
+               "Down starts browsing from a collapsed tree with a folder row selected")
+
+    viewer.index = viewer.visible.first!
+    viewer.preserveTreeSelection = false
+    viewer.syncTree()
+    tree.collapseItem(yearRow, collapseChildren: true)
+    tree.deselectAll(nil)
+    let steppedAtStart = viewer.stepCurrentTree(126, repeatKey: false)
+    let firstFileVisible = viewer.nodes[viewer.index].map { tree.row(forItem: $0) >= 0 } ?? false
+    regression(steppedAtStart && viewer.index == viewer.visible.first && firstFileVisible,
+               "Up at the first file reopens its folder when the tree has no selection")
+    let firstRejection = try fixture("01-05/Weg.jpg", "first rejection of the day")
+    let nextImage = try fixture("01-06/Bleibt.jpg", "next day")
+    viewer.paths.append(contentsOf: [firstRejection, nextImage])
+    viewer.preserveTreeSelection = false
+    viewer.index = viewer.paths.firstIndex(of: firstRejection)!
+    viewer.syncTree()
+
+    let folderScroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 170, height: 110))
+    folderScroll.hasVerticalScroller = true
+    folderScroll.hasHorizontalScroller = true
+    tree.removeFromSuperview()
+    tree.columnAutoresizingStyle = .noColumnAutoresizing
+    column.width = 400
+    tree.setFrameSize(NSSize(width: 400, height: tree.frame.height))
+    folderScroll.documentView = tree
+    viewer.window.contentView?.addSubview(folderScroll)
+    folderScroll.tile()
+    folderScroll.contentView.scroll(to: NSPoint(x: 65, y: 0))
+    let startX = folderScroll.contentView.bounds.origin.x
+
+    viewer.change(2, advance: true)
+    let rejectFolder = url("01-05/aussortiert")
+    regression(fm.fileExists(atPath: rejectFolder.appendingPathComponent("Weg.jpg").path) &&
+               viewer.paths[viewer.index] == nextImage &&
+               node(rejectFolder).map { tree.isItemExpanded($0) } == true,
+               "first rejection opens the rejected folder and still advances")
+    let afterRejectionX = folderScroll.contentView.bounds.origin.x
+    if let currentYear = viewer.treeRoots.first {
+        tree.collapseItem(currentYear, collapseChildren: true)
+        tree.expandItem(currentYear)
+    }
+    viewer.syncTree()
+    regression(startX > 0 && abs(afterRejectionX - startX) < 0.5 &&
+               abs(folderScroll.contentView.bounds.origin.x - startX) < 0.5,
+               "rejection, collapsing and reopening keep the horizontal scroll position")
+    let conversion = try fixture("01-07/Bild-13.tiff", "")
+    let tiff = CGImageDestinationCreateWithURL(conversion as CFURL, UTType.tiff.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(tiff, pixel.makeImage()!, nil)
+    try check(CGImageDestinationFinalize(tiff), "write synthetic TIFF for the U key")
+    viewer.paths.append(conversion)
+    for number in 1...25 where number != 13 {
+        let name = String(format: "Bild-%02d.jpg", number)
+        viewer.paths.append(try fixture("01-07/" + name, "synthetic tree row"))
+    }
+    viewer.index = viewer.paths.firstIndex(of: conversion)!
+    viewer.syncTree()
+    let conversionRow = tree.row(forItem: viewer.nodes[viewer.index]!)
+    let desiredPosition = NSPoint(x: startX, y: tree.rect(ofRow: conversionRow).minY - 36)
+    folderScroll.contentView.scroll(to: desiredPosition)
+    let beforeConversion = folderScroll.contentView.bounds.origin
+    viewer.window.makeKeyAndOrderFront(nil)
+    viewer.perform("convert")
+    let deadline = Date().addingTimeInterval(6)
+    while viewer.conversionInProgress && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    let afterConversion = folderScroll.contentView.bounds.origin
+    let converted = url("01-07/Bild-13.png")
+    regression(fm.fileExists(atPath: converted.path) && viewer.paths[viewer.index] == converted &&
+               beforeConversion.y > 0 && abs(beforeConversion.x - afterConversion.x) < 0.5 &&
+               abs(beforeConversion.y - afterConversion.y) < 0.5,
+               "U converts the TIFF and keeps a visible result at the same scroll position (\(beforeConversion) → \(afterConversion))")
+    if !regressions.isEmpty { try check(false, regressions.joined(separator: " / ")) }
+    func verifyDialog(_ keys: [(UInt16, String, NSEvent.ModifierFlags)], expected: NSApplication.ModalResponse) throws {
+        let alert = NSAlert()
+        alert.messageText = "Synthetic irreversible decision"
+        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        alert.addButton(withTitle: "Second button")
+        let visual = alert.window
+        let tick = Timer(timeInterval: 0.06, repeats: false) { _ in
+            for (key, characters, flags) in keys {
+                let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                             timestamp: 0, windowNumber: visual.windowNumber, context: nil,
+                                             characters: characters, charactersIgnoringModifiers: characters,
+                                             isARepeat: false, keyCode: key)!
+                app.postEvent(event, atStart: false)
+            }
+        }
+        let guardTimer = Timer(timeInterval: 1.5, repeats: false) { _ in app.stopModal(withCode: .abort) }
+        RunLoop.current.add(tick, forMode: .modalPanel)
+        RunLoop.current.add(guardTimer, forMode: .modalPanel)
+        defer { tick.invalidate(); guardTimer.invalidate(); visual.orderOut(nil) }
+        let result = runDecisionAlert(alert)
+        try check(result == expected, "keyboard dialog keys \(keys.map(\.0)), response \(result.rawValue)")
+    }
+    try verifyDialog([(36, "\r", [])], expected: .alertFirstButtonReturn)
+    try verifyDialog([(48, "\t", []), (36, "\r", [])], expected: .alertSecondButtonReturn)
+    try verifyDialog([(48, "\t", [.shift]), (36, "\r", [])], expected: .alertSecondButtonReturn)
+    try verifyDialog([(125, "\u{f701}", []), (36, "\r", [])], expected: .alertSecondButtonReturn)
+    try verifyDialog([(125, "\u{f701}", []), (53, "\u{1b}", [])], expected: .alertFirstButtonReturn)
+    print("TREE OPERATIONS SELFTEST PASS")
+}

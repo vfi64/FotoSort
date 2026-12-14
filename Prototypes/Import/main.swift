@@ -41,7 +41,11 @@ func stamp(_ u:URL)throws -> String {
  return try identity(u)+":\(v.fileSize ?? -1):\(v.contentModificationDate?.timeIntervalSince1970 ?? -1)"
 }
 struct Entry:Codable {let path:String; let stamp:String; let hash:String; let bytes:Int; let day:String; let provenance:String}
-struct Plan:Codable {let source:String; let target:String; let sourceID:String; let targetID:String; let year:Int; let entries:[Entry]; let outside:Int; let ignored:Int}
+struct Plan: Codable {
+ let source: String; let target: String; let sourceID: String; let targetID: String
+ let year: Int?; let period: CapturePeriod?
+ let entries: [Entry]; let outside: Int; let ignored: Int; let undated: Int?
+}
 func validDay(_ s:String)->String? {
  let f=DateFormatter(); f.locale=Locale(identifier:"en_US_POSIX"); f.calendar=Calendar(identifier:.gregorian); f.timeZone=TimeZone(secondsFromGMT:0); f.dateFormat="yyyy-MM-dd"; f.isLenient=false
  guard let d=f.date(from:s),f.string(from:d)==s else{return nil}; return s
@@ -82,8 +86,29 @@ func analyze(_ source:URL,_ target:URL,_ year:Int)throws -> Plan {
  try roots(source,target); try require((1900...2200).contains(year),"Ungültiges Jahr")
  var entries=[Entry](),outside=0,ignored=0
  for u in try walk(source) {if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}; let s=try stamp(u); let (d,p)=dateInfo(u); diagnostic("Analyse \(u.path) | \(d) | \(p)",file:"Import.log"); if d != "Datum_unbekannt" && !d.hasPrefix("\(year)-"){outside+=1}; let hash=try digest(u); try require(tryStamp(u)==s,"Quelle verändert"); let size=try u.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0; entries.append(Entry(path:u.path,stamp:s,hash:hash,bytes:size,day:d,provenance:p))}
- return Plan(source:source.path,target:target.path,sourceID:try identity(source),targetID:try identity(target),year:year,entries:entries,outside:outside,ignored:ignored)
+ return Plan(source:source.path,target:target.path,sourceID:try identity(source),targetID:try identity(target),year:year,period:nil,entries:entries,outside:outside,ignored:ignored,undated:nil)
 }
+func analyzePeriod(_ source: URL, _ target: URL, _ period: CapturePeriod) throws -> Plan {
+ try roots(source, target)
+ let sourceID = try identity(source), targetID = try identity(target)
+ var entries = [Entry](), outside = 0, ignored = 0, undated = 0
+ for url in try walk(source) {
+  guard extensions.contains(url.pathExtension.lowercased()) else { ignored += 1; continue }
+  let original = try stamp(url)
+  let (day, provenance) = dateInfo(url)
+  guard CapturePeriod.validDate(day) else { undated += 1; continue }
+  guard period.contains(day) else { outside += 1; continue }
+  let hash = try digest(url)
+  try require(tryStamp(url) == original, "Quelle verändert")
+  let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+  entries.append(Entry(path: url.path, stamp: original, hash: hash, bytes: size, day: day, provenance: provenance))
+  diagnostic("Zeitraumanalyse \(url.path) | \(day) | \(provenance)", file: "Import.log")
+ }
+ try require((try? identity(source)) == sourceID && (try? identity(target)) == targetID, "Quelle/Ziel gewechselt")
+ return Plan(source: source.path, target: target.path, sourceID: sourceID, targetID: targetID, year: nil, period: period,
+             entries: entries, outside: outside, ignored: ignored, undated: undated)
+}
+
 func tryStamp(_ u:URL)->String? {try? stamp(u)}
 func mkdir(_ u:URL)throws {if !fm.fileExists(atPath:u.path){try fm.createDirectory(at:u,withIntermediateDirectories:false)}; try safeDirectory(u)}
 func save<T:Encodable>(_ x:T,_ u:URL)throws {let e=JSONEncoder(); e.outputFormatting=[.prettyPrinted,.sortedKeys]; try e.encode(x).write(to:u,options:.atomic)}
@@ -93,12 +118,37 @@ func recover(_ year:URL,_ journal:URL)throws {
   _ = try stamp(r)
   let e=try JSONDecoder().decode(Event.self,from:Data(contentsOf:r))
   let t=URL(fileURLWithPath:e.temporary), d=URL(fileURLWithPath:e.destination)
-  let id=r.deletingPathExtension().lastPathComponent
-  try require(UUID(uuidString:id) != nil && t.lastPathComponent==".fotosort-\(id).part" && t.deletingLastPathComponent().deletingLastPathComponent().path==year.path,"Ungültiger Journalpfad")
-  try safeDirectory(t.deletingLastPathComponent())
-  try require(d.deletingLastPathComponent().path==t.deletingLastPathComponent().path,"Ungültiges Journalziel")
-  if fm.fileExists(atPath:t.path) { _ = try stamp(t); try fm.removeItem(at:t) }
-  if e.status != "complete" {try save(Event(hash:e.hash,destination:e.destination,status:"recovered",temporary:e.temporary),r)}
+  let id = r.deletingPathExtension().lastPathComponent
+  let folder = t.deletingLastPathComponent()
+  let parent = folder.deletingLastPathComponent()
+  let dayName = dateKey(folder.lastPathComponent, year: year.lastPathComponent)
+  let dated = dayName != nil
+  let direct = parent.path == year.path
+  let grouped = dated && parent.deletingLastPathComponent().path == year.path &&
+      !isSystemYearFolder(parent.lastPathComponent) && parent.lastPathComponent != "aussortiert" &&
+      !parent.lastPathComponent.hasPrefix(".")
+  try require(UUID(uuidString:id) != nil && t.lastPathComponent==".fotosort-\(id).part" &&
+              (direct || grouped), "Ungültiger Journalpfad: " + r.lastPathComponent)
+  try require(d.deletingLastPathComponent().path == folder.path, "Ungültiges Journalziel")
+  // Completed imports are historical records. The viewer can move their days.
+  if e.status == "complete" || e.status == "recovered" { continue }
+  var candidates = [folder]
+  if let dayName {
+   candidates += (directDayLocations(in: year, themes: importerThemeNames())[dayName] ?? []) +
+       (groupedDayLocations(in: year, themes: importerThemeNames())[dayName] ?? [])
+  }
+  var seen = Set<String>()
+  let partials = candidates.filter { seen.insert($0.path).inserted }.map { $0.appendingPathComponent(t.lastPathComponent) }.filter { candidate in
+   var info = stat()
+   return lstat(candidate.path, &info) == 0
+  }
+  try require(partials.count <= 1, "Importjournal verweist auf mehrere Teildateien")
+  if let partial = partials.first {
+   try safeDirectory(partial.deletingLastPathComponent())
+   _ = try stamp(partial)
+   try fm.removeItem(at: partial)
+  }
+  try save(Event(hash:e.hash,destination:e.destination,status:"recovered",temporary:e.temporary),r)
  }
 }
 func preserveDates(_ source:URL,_ target:URL)throws {
@@ -114,18 +164,73 @@ func preserveDates(_ source:URL,_ target:URL)throws {
 func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
  let source=URL(fileURLWithPath:plan.source),target=URL(fileURLWithPath:plan.target)
  try roots(source,target); try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Datenträger/Verzeichnis gewechselt")
+ if let period = plan.period {
+  try require(plan.year == nil && !plan.entries.isEmpty && plan.entries.allSatisfy { period.contains($0.day) }, "Ungültiger Plantag für Zeitraumprojekt")
+ }
  let lock=target.appendingPathComponent(".fotosort-import.lock"); let fd=open(lock.path,O_CREAT|O_RDWR|O_NOFOLLOW,0o600); try require(fd>=0,"Sperre nicht verfügbar"); defer{close(fd)}; try require(flock(fd,LOCK_EX|LOCK_NB)==0,"Import bereits aktiv")
- let year=target.appendingPathComponent(String(plan.year)); try mkdir(year)
- let journal=year.appendingPathComponent(".fotosort-journal"); try mkdir(journal)
- try recover(year,journal)
- var known=Set<String>(); for u in try walk(year) {if extensions.contains(u.pathExtension.lowercased()){known.insert(try digest(u))}}
+ let years: [Int: URL]
+ if let period = plan.period, plan.year == nil {
+  try period.attach(to: target)
+  let requested = Set(plan.entries.compactMap { Int($0.day.prefix(4)) })
+  var directories: [Int: URL] = [:]
+  for number in period.years {
+   let folder = target.appendingPathComponent(String(number))
+   if requested.contains(number) { try mkdir(folder); directories[number] = folder }
+   else if fm.fileExists(atPath: folder.path) { try safeDirectory(folder); directories[number] = folder }
+  }
+  years = directories
+ } else if let selectedYear = plan.year, plan.period == nil {
+  try require((1900...2200).contains(selectedYear), "Ungültiges Jahr")
+  let folder = target.appendingPathComponent(String(selectedYear)); try mkdir(folder)
+  try mkdir(folder.appendingPathComponent(".fotosort-journal"))
+  years = [selectedYear: folder]
+ } else { throw Failure("Ungültiger Importmodus") }
+ let themes = importerThemeNames()
+ var known = Set<String>()
+ for (number, folder) in years.sorted(by: { $0.key < $1.key }) {
+  let journal = folder.appendingPathComponent(".fotosort-journal")
+  if fm.fileExists(atPath: journal.path) { try safeDirectory(journal); try recover(folder, journal) }
+  for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
+   if let period = plan.period, let day = captureDayFolder(file, in: folder, themes: themes),
+      let key = dateKey(day.lastPathComponent, year: String(number)),
+      !period.contains(folder: key, inYear: String(number)) { continue }
+   known.insert(try digest(file))
+  }
+ }
+ let groupedDays = years.mapValues { groupedDayLocations(in: $0, themes: themes) }
+ let directDays = years.mapValues { directDayLocations(in: $0, themes: themes) }
+ func destination(for entry: Entry) throws -> (year: URL, day: URL) {
+  guard let number = plan.year ?? Int(entry.day.prefix(4)), let year = years[number] else {
+   throw Failure("Ungültiges Zieljahr")
+  }
+  if plan.period == nil {
+   if entry.day == "Datum_unbekannt" { return (year, year.appendingPathComponent(entry.day)) }
+   if !entry.day.hasPrefix("\(number)-") { return (year, year.appendingPathComponent("Andere-Jahre")) }
+  }
+  let name = String(entry.day.suffix(5))
+  let direct = year.appendingPathComponent(name, isDirectory: true)
+  var info = stat()
+  if lstat(direct.path, &info) == 0 { try safeDirectory(direct); return (year, direct) }
+  let top = directDays[number]?[name] ?? []
+  let matching = top.isEmpty ? groupedDays[number]?[name] ?? [] : top
+  try require(matching.count <= 1, fsReport("Aufnahmetag ist mehreren Ordnern zugeordnet: ", "Capture day belongs to multiple folders: ") + entry.day)
+  return (year, matching.first ?? direct)
+ }
+ var destinations: [String: (year: URL, day: URL)] = [:]
+ for entry in plan.entries where !known.contains(entry.hash) && destinations[entry.day] == nil {
+  try require(entry.day=="Datum_unbekannt" || validDay(entry.day) != nil,"Ungültiger Plantag")
+  destinations[entry.day] = try destination(for: entry)
+ }
  var done=0
  for e in plan.entries {
   try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Quelle/Ziel gewechselt")
   let u=URL(fileURLWithPath:e.path); try require(u.resolvingSymlinksInPath().path.hasPrefix(source.resolvingSymlinksInPath().path+"/") && tryStamp(u)==e.stamp,"Quelle verändert")
+  if plan.period != nil { try require(dateInfo(u).0 == e.day, "Aufnahmedatum stimmt nicht mit dem Importplan überein") }
   if known.contains(e.hash){diagnostic("Duplikat \(e.path)",file:"Import.log");continue}
-  try require(e.day=="Datum_unbekannt" || validDay(e.day) != nil,"Ungültiger Plantag")
-  let day=year.appendingPathComponent(e.day=="Datum_unbekannt" ? e.day : (e.day.hasPrefix("\(plan.year)-") ? String(e.day.suffix(5)) : "Andere-Jahre")); try mkdir(day); try mkdir(day.appendingPathComponent("aussortiert"))
+  guard let (year, day) = destinations[e.day] else { throw Failure("Ungültiges Zielverzeichnis") }
+  let journal = year.appendingPathComponent(".fotosort-journal"); try mkdir(journal)
+  try mkdir(day)
+  if !isSystemYearFolder(day.lastPathComponent) { try mkdir(day.appendingPathComponent("aussortiert")) }
   let available=try target.resourceValues(forKeys:[.volumeAvailableCapacityKey]).volumeAvailableCapacity ?? 0; try require(available>=e.bytes,"Nicht genügend Speicherplatz")
   let id=UUID().uuidString; let temp=day.appendingPathComponent(".fotosort-\(id).part"); let record=journal.appendingPathComponent(id+".json")
   try save(Event(hash:e.hash,destination:temp.path,status:"intent",temporary:temp.path),record)
@@ -160,6 +265,13 @@ func main()throws {
   print(String(decoding:try JSONSerialization.data(withJSONObject:obj),as:UTF8.self));return
  }
  if a.count==6 && a[1]=="analyze" {guard let year=Int(a[4]) else{throw Failure("Jahr")}; let p=try analyze(URL(fileURLWithPath:a[2]),URL(fileURLWithPath:a[3]),year); try save(p,URL(fileURLWithPath:a[5]));print(fsReport("Analyse: \(p.entries.count), davon andere Jahre: \(p.outside), ignoriert: \(p.ignored)", "Analysis: \(p.entries.count), other years: \(p.outside), ignored: \(p.ignored)"))}
+ else if a.count == 6 && a[1] == "analyze-period" {
+  let period = try JSONDecoder().decode(CapturePeriod.self, from: Data(a[4].utf8))
+  let plan = try analyzePeriod(URL(fileURLWithPath: a[2]), URL(fileURLWithPath: a[3]), period)
+  try save(plan, URL(fileURLWithPath: a[5]))
+  print(fsReport("Im Zeitraum: \(plan.entries.count); außerhalb: \(plan.outside); ohne Datum: \(plan.undated ?? 0)",
+                 "In range: \(plan.entries.count); outside range: \(plan.outside); undated: \(plan.undated ?? 0)"))
+ }
  else if a.count==3 && a[1]=="execute" {let p=try JSONDecoder().decode(Plan.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])));try execute(p)}
  else {throw Failure("analyze QUELLE ZIEL JAHR PLAN | execute PLAN")}
 }

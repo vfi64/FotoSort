@@ -32,19 +32,49 @@
         "id": "import",
         "title": "Import vorbereiten",
         "paragraphs": [
-          "Wählen Sie unter QUELLE und ZIEL jeweils „Ändern …“. Die Aufnahmejahre werden bei der Quellwahl ermittelt. Wählen Sie das Fotojahr. „Import starten“ analysiert zunächst; prüfen Sie den Bericht und bestätigen Sie erst dann „Importieren“.",
-          "Export … kopiert das gewählte Fotojahr in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Zwei unabhängige Filter (Dateiformat und Selektionsstatus), neun Kombinationen, dynamische Vorschau, SHA-256-Prüfung und Abbruch; Viewer vorher schließen. Keine Konvertierung oder Überschreibung."
+          "Wählen Sie unter QUELLE „Ändern …“. Unter ZIEL wählen Sie „Kalenderjahr“ oder „Zeitraum“. Die drei Beispiele zeigen, welche Auswahl zum jeweiligen Fotoprojekt passt.",
+          "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Zwei unabhängige Filter (Dateiformat und Selektionsstatus), neun Kombinationen, dynamische Vorschau, SHA-256-Prüfung und Abbruch; Viewer vorher schließen. Keine Konvertierung oder Überschreibung."
         ],
         "items": [
-          "Analyse- und Importbericht getrennt prüfen.",
-          "Bei Bedarf „Abbrechen“ während des Kopierens verwenden."
+          "Für einen Zeitraum wählen Sie „Neuen Ordner anlegen …“, suchen den übergeordneten Ordner aus und geben einen Projektnamen ein. Bei „Bestehenden Ordner wählen …“ wählen Sie den Projektordner selbst. FotoSort stellt die gespeicherten Daten wieder her. Für ein bestehendes Verzeichnis ohne Projektdaten geben Sie den Zeitraum einmal an.",
+          "„Import starten“ zeigt zuerst eine Analyse. Im Zeitraum gelten Anfangs- und Endtag einschließlich. Die Analyse weist Ersatzdaten, Aufnahmen außerhalb des Zeitraums und Dateien ohne verwertbares Datum aus.",
+          "Für die Vorschau wählen Sie bei einem Zeitraumprojekt das „Sichtungsjahr“. „Export …“ berücksichtigt alle Jahre des gewählten Projekts und bewahrt die Jahres- und Tagesordner.",
+          "Analyse- und Importbericht getrennt prüfen. Bei Bedarf „Abbrechen“ während des Kopierens verwenden."
+        ],
+        "tables": [
+          {
+            "caption": "Projektarten und Ordnerstruktur",
+            "columns": [
+              "Projektbeispiel",
+              "Auswahl im Steuerprogramm",
+              "Ablage"
+            ],
+            "rows": [
+              [
+                "Einjahresprojekt · Jahrbuch 2026",
+                "Kalenderjahr → 2026",
+                "Ziel/2026/07-04/"
+              ],
+              [
+                "Mehrjahresprojekt · Lenas erstes Lebensjahr",
+                "Zeitraum → 15.10.2025 bis 14.10.2026",
+                "Lenas erstes Lebensjahr/2025/10-15/ und Lenas erstes Lebensjahr/2026/10-14/"
+              ],
+              [
+                "Zeitraum in einem Jahr · Sommerurlaub",
+                "Zeitraum → 04.07.2026 bis 18.07.2026",
+                "Sommerurlaub/2026/07-04/ bis Sommerurlaub/2026/07-18/"
+              ]
+            ]
+          }
         ]
       },
       {
         "id": "storage",
         "title": "Ablage und Sicherheit",
         "paragraphs": [
-          "Originale in der Quelle bleiben unverändert. Medien anderer Jahre werden unter Andere-Jahre im gewählten Fotojahr abgelegt. Identische Inhalte werden nicht erneut kopiert. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort.",
+          "Ein Zeitraumprojekt hat einen eigenen Projektordner. Die Jahresordner liegen gleichrangig darin; unter jedem Jahr liegen die Tagesordner im Format MM-TT. Der Import übernimmt die Tage im Zeitraum. Quelldateien bleiben unverändert.",
+          "Originale in der Quelle bleiben unverändert. Im Modus „Kalenderjahr“ werden Medien anderer Jahre unter Andere-Jahre im gewählten Fotojahr abgelegt. Identische Inhalte werden nicht erneut kopiert. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort.",
           "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Ordnen Sie einer Taste einen Verzeichnisnamen zu, ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr. Prüfen Sie die Auswahl vor dem Übernehmen."
         ]
       },
@@ -52,8 +82,17 @@
         "id": "viewer",
         "title": "Sichtung",
         "paragraphs": [
-          "Wählen Sie Quelle, Ziel und Fotojahr und öffnen Sie „Viewer starten“. Nutzen Sie die sichtbaren Bedienelemente für Sichtung, Filter, Vorschau und Navigation. Prüfen Sie die Auswahl vor einer Dateiaktion. Im Viewer zeigt ? die aktuelle Tastaturübersicht.",
-          "Die Werkzeugleiste gruppiert Navigation, Dateioperationen, Bildbearbeitung, Anzeigen, Zoom, Vorschauqualität sowie Fenster und Hilfe. Ziehen Sie Gruppen am Griff vor oder hinter andere Gruppen; die Reihenfolge wird gespeichert. Gruppen lassen sich über das Anpassungsmenü ausblenden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
+          "Wählen Sie im Viewer „Bearbeiten → Neues Zeitraumverzeichnis …“. Derselbe Eintrag steht im Kontextmenü der Jahreszeile, das Sie per Rechtsklick oder Ctrl-Klick öffnen. Der Dialog zeigt das Zieljahr. Bei einem umbenannten Tagesverzeichnis bleibt das Datum vorn stehen, etwa 05-29-Himmelfahrt.",
+          "Ein Kalenderblatt steht für einen Aufnahmetag. Der Kalender mit Uhr steht für einen Zeitraum, das Etikett für ein Sonderverzeichnis. Der Kreis mit Minus kennzeichnet „aussortiert“, das Ablagesymbol einen Systemordner. Die Schlösser zeigen den Sperrstatus der jeweiligen Ordner.",
+          "Über der Trennlinie stehen Sonderverzeichnisse. Gleich darunter erscheinen leere Zeitraumverzeichnisse alphabetisch. Die Standardreihenfolge ordnet Tagesordner und gefüllte Zeitraumverzeichnisse nach Datum ein. Für einen gefüllten Zeitraum zählt sein frühester Tag.",
+          "Klicken Sie auf die Tageszeile, um den Ordner zu markieren. Mit Umschalt-Klick wählen Sie einen Bereich und mit ⌘-Klick einzelne Zeilen. Ziehen Sie die markierten Tage in ein Zeitraumverzeichnis desselben Jahres. Halten Sie beim Ziehen die Wahltaste zum Kopieren. Das Menü „Bearbeiten“ bietet Ausschneiden, Kopieren und Einsetzen (⌘X, ⌘C, ⌘V). Bei aktivem Dateibaum funktionieren auch Strg+X, Strg+K und Strg+V.",
+          "Nach dem Verschieben oder Kopieren klappt FotoSort das Ziel auf und markiert die eingefügten Tage. Ein Zug auf die Jahreszeile bringt Tagesordner auf die Jahresebene zurück. Mit den Schloss-Symbolen verriegeln Sie Ordner. Sonderverzeichnisse werden über „Sonderverzeichnisse verwalten …“ angelegt, umbenannt oder leer gelöscht.",
+          "Bei deutscher Sprache erscheint der Zeitraum im Dateibaum als 07-02-bis-07-06-Sommerferien. Der Exportordner verwendet 07-02-until-07-06-Sommerferien. Der Name im Arbeitsordner bleibt beim Hinzufügen und Entfernen von Tagen bestehen. Verwenden Sie den Exportordner als Ausgangspunkt für CEWE.",
+          "Legen Sie für Weihnachtsferien über den Jahreswechsel in beiden Jahren je ein Zeitraumverzeichnis an. Import und Export berücksichtigen verschobene und beschriftete Tage.",
+          "Gleichnamige Ordner werden zusammengeführt. Bei Dateinamenskonflikten können Sie beide Dateien behalten, überschreiben oder den Vorgang abbrechen. Die Auswahl lässt sich auf alle Namenskonflikte desselben Vorgangs anwenden. FotoSort prüft Datumszuordnung, Pfade und Sperren vorab. ⌘Z macht den Vorgang rückgängig, solange die betroffenen Dateien und Ordner noch zum geprüften Zustand passen.",
+          "Mit „Tage gruppieren …“ können Sie Tage auch unter einem gemeinsamen Namen im Dateibaum anzeigen. Diese Ansicht behält die Ablage auf dem Datenträger bei.",
+          "Wählen Sie Quelle, Ziel und Sichtungsjahr und öffnen Sie „Viewer starten“. Nutzen Sie die sichtbaren Bedienelemente für Sichtung, Filter, Vorschau und Navigation. Prüfen Sie die Auswahl vor einer Dateiaktion. Im Viewer zeigt ? die aktuelle Tastaturübersicht.",
+          "Die Werkzeugleiste gruppiert Navigation, Dateioperationen, Bildbearbeitung, Anzeigen, Zoom sowie Fenster und Hilfe. Blenden Sie die Gruppe „Vorschauqualität“ bei Bedarf über „Werkzeuge anpassen“ ein oder verwenden Sie die Tasten 1, 2 und 3. Ziehen Sie Gruppen am Griff vor oder hinter andere Gruppen; die Reihenfolge wird gespeichert. Gruppen lassen sich über das Anpassungsmenü ausblenden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
           "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung; die vollständigen Metadaten können im separaten Fenster angezeigt werden. Fehlende EXIF-Werte sind nicht zwingend ein Fehler. Im Dateibaum zeigen farbige Punkte den Sichtungsstatus, Haken und Kreuze das gewünschte Zielformat. Beide Symbole besitzen eigene Tooltips. Alle Metadaten sind gruppiert. Bei gültigen GPS-Daten öffnet ein Link Google Maps im Standardbrowser; erst beim Öffnen werden die Koordinaten übertragen.",
           "Ansicht → Zielformat filtern kombiniert den Formatfilter mit F1–F3. Die Konvertierung zeigt Verarbeitung und anschließende Ausgabeprüfung getrennt an.",
           "Im Dateibaum wählen Sie mehrere Dateien mit Command- oder Shift-Klick. Prüfen Sie die Auswahl und das Ziel vor Sammeloperationen. Leere Tagesordner können über das Kontextmenü verwaltet werden.",
@@ -66,7 +105,7 @@
           "Dateibaum und Tooltips: Grüner Punkt = für das Fotobuch ausgewählt; roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name.",
           "GPS und Karte: Foto mit GPS-Daten auswählen, Metadaten öffnen (M), Übersicht oder Alle wählen. Unter Standort stehen die Koordinaten. Der Link „In Google Maps öffnen“ öffnet den Standardbrowser. Erst beim Klick werden die Koordinaten an Google übertragen. Ohne gültige GPS-Daten erscheint kein Kartenlink.",
           "PDF: Mit der Seitenleiste blättern; R oder ↷ dreht nur die aktuelle Seite, ↶ dreht links. Undo/Redo unterstützt Seitendrehungen. U exportiert einzelne oder alle Seiten als PNG/JPEG mit 150/300/600 dpi, unter Berücksichtigung der Drehungen. Die PDF-Dateidaten bleiben unverändert.",
-          "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und als neue PNG-Kopie speichern. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; optionales Hilfslinienraster; automatischer Vorschlag und Beschnitt bei gleichem Seitenverhältnis.",
+          "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und als neue PNG-Kopie speichern. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; Hilfslinienraster und Beschnitt bei gleichem Seitenverhältnis helfen bei der Kontrolle.",
           "Der Haken beim Zielformat bewertet die Dateiendung. Die tatsächliche CEWE-Kompatibilität hängt bei Videos auch vom Codec ab."
         ],
         "tables": [
@@ -132,11 +171,88 @@
         ]
       },
       {
+        "id": "folder-types",
+        "title": "Verzeichnisse im Beispielprojekt",
+        "paragraphs": [
+          "Das Schema zeigt die Reihenfolge im Dateibaum des Viewers. Sonderverzeichnisse wie Familie und Natur stehen über der Trennlinie. Darunter folgen leere Zeitraumverzeichnisse, Andere-Jahre und die chronologisch sortierten Tages- und Zeitraumordner. Datum_unbekannt steht am Ende. Beim Export lautet der Name des Sommerferienordners 07-02-until-07-06-Sommerferien.",
+          "Für Weihnachtsferien über den Jahreswechsel legen Sie den Zeitraumordner in beiden Jahresverzeichnissen an. Jeder Teil enthält die Tage seines Jahres.",
+          "Ziehen Sie eine oder mehrere Arbeitsdateien auf die Jahreszeile oder wählen Sie im Menü „Bearbeiten“ „Kopieren“ oder „Ausschneiden“ und am Jahresordner „Einsetzen“. Beim Ziehen mit gedrückter Wahltaste wird kopiert. FotoSort verwendet pro Datei den passenden Tagesordner. Es bevorzugt einen passenden Ordner direkt im Jahr, nutzt sonst einen eindeutigen Tag in einem Zeitraum und legt bei Bedarf den Tag direkt im Jahr an.",
+          "Medien aus anderen Aufnahmejahren kommen nach Andere-Jahre, Medien ohne ermittelbares Datum nach Datum_unbekannt. Bei einer Namenskollision bleibt die gesamte Auswahl unverändert. In einem Projekt mit festem Datumsbereich müssen Aufnahmetage des geöffneten Jahres im Projektzeitraum liegen.",
+          "Beim Öffnen des Viewers entfernt FotoSort bereits leere Tagesordner im geöffneten Arbeitsjahr. Gesperrte Ordner bleiben erhalten. Die Finder-Datei .DS_Store darf dabei als einziger Dateiinhalt vorliegen. Andere versteckte Dateien schützen den Ordner vor der Bereinigung. Sobald ein Tagesordner durch Verschieben oder den Papierkorb leer wird, entfernt FotoSort ihn automatisch. Leere Zeitraumverzeichnisse bleiben verfügbar. Sie können einen leeren Zeitraumordner im Kontextmenü entfernen. Beim Blättern mit den Pfeiltasten im Modus „Aktuell“ klappt der Viewer den verlassenen Tagesordner zu und den nächsten auf. Pfeil hoch und Pfeil runter funktionieren auch bei vollständig eingeklapptem Dateibaum. Beim ersten Aussortieren klappt der Unterordner aussortiert in Ansichten auf, die aussortierte Medien zeigen. Die Leertaste blättert dabei wie gewohnt zum nächsten Bild weiter."
+        ],
+        "tree": [
+          "Fotoprojekt/",
+          "└── 2025/",
+          "    ├── Familie/",
+          "    │   └── Portraet.jpg",
+          "    ├── Natur/",
+          "    │   └── Kueste.jpg",
+          "    │   ────────────────────",
+          "    ├── Herbstreise/",
+          "    ├── Andere-Jahre/",
+          "    │   └── 01.jpg",
+          "    ├── 05-29-Himmelfahrt/",
+          "    │   └── Platz.jpg",
+          "    ├── 06-02/",
+          "    │   └── 01.jpg",
+          "    ├── 07-02-bis-07-06-Sommerferien/",
+          "    │   ├── 07-02/",
+          "    │   │   ├── aussortiert/",
+          "    │   │   │   └── Kueste-02.jpg",
+          "    │   │   └── Kueste.jpg",
+          "    │   └── 07-06/",
+          "    │       └── Platz.jpg",
+          "    ├── 09-01/",
+          "    │   └── 01.jpg",
+          "    └── Datum_unbekannt/",
+          "        └── 01.jpg"
+        ],
+        "tables": [
+          {
+            "caption": "Die sechs Verzeichnisarten",
+            "columns": [
+              "Verzeichnis",
+              "Ort und Inhalt"
+            ],
+            "rows": [
+              [
+                "Jahr · 2025",
+                "Liegt direkt im gewählten Ziel oder im Projektordner. Der Jahresname bleibt fest."
+              ],
+              [
+                "Tag · 05-29-Himmelfahrt",
+                "Liegt im Jahr oder in einem Zeitraum desselben Jahres. Enthält Medien und bei Bedarf aussortiert."
+              ],
+              [
+                "Zeitraum · Sommerferien",
+                "Liegt direkt unter dem Jahr. Nimmt ganze Tagesordner auf."
+              ],
+              [
+                "Aussortiert · aussortiert",
+                "Liegt unter einem Tages- oder Sonderverzeichnis und enthält aussortierte Medien."
+              ],
+              [
+                "Sonderverzeichnis · Familie",
+                "Liegt direkt unter dem Jahr. Enthält einzelne thematisch zugeordnete Dateien und bei Bedarf aussortiert. Anlegen, Umbenennen und leere Ordner löschen erfolgen in der Verwaltung."
+              ],
+              [
+                "Systemordner · Andere-Jahre und Datum_unbekannt",
+                "FotoSort verwendet diese Ordner für andere Aufnahmejahre oder fehlende Datumsangaben."
+              ]
+            ]
+          }
+        ]
+      },
+      {
         "id": "edit-copies",
         "title": "Medien bearbeiten",
         "paragraphs": [
           "Drehen und Spiegeln wirken unmittelbar über Orientierungsinformationen der Arbeitsdatei. Rote Augen, Perspektive und Horizont besitzen eigene Fenster mit Original, Vorschau und Zoom. Korrekturkopien werden separat gespeichert und nur nach Bestätigung ersetzt. Abbrechen verwirft die Vorschau. Die Darstellung in externen Programmen ist bei Orientierungsinformationen separat zu prüfen.",
-          "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. Wenn kein großflächiger Vorschlag gefunden wird, bleibt das ganze Bild sichtbar. Setzen Sie dann die vier Ecken manuell. S öffnet die Schärfung, C die Farbkorrektur mit Histogramm und getrennten RGB-Kanälen, B die Filter. Schwarz-Weiß, Sepia und die übrigen Filter werden als neue PNG-Kopie gespeichert; auch bereits bearbeitete PNGs können erneut gefiltert werden. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
+          "HDR: Markiere im Dateibaum zwei bis fünf Fotos derselben Belichtungsreihe. Klicke in der Werkzeuggruppe „Bildbearbeitung“ auf das HDR-Symbol mit den gestapelten Quadraten oder wähle im Kontextmenü „Zu HDR zusammenführen …“. Das Symbol ist bei zwei bis fünf ausgewählten Fotos verfügbar. FotoSort richtet die Fotos lokal aus und prüft Belichtungsdaten und Motivabweichungen. Vergleiche die mittlere Belichtung mit der Druckvorschau. Speichere ein 10-Bit-HEIF für HDR und bei Bedarf eine separate sRGB-JPEG-Kopie fürs Fotobuch.",
+          "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. Wenn kein großflächiger Vorschlag gefunden wird, bleibt das ganze Bild sichtbar. Setzen Sie dann die vier Ecken manuell. S öffnet die Schärfung, C „Licht und Farbe“, B die Bildfilter. Schwarz-Weiß, Sepia und die übrigen Filter werden als neue PNG-Kopie gespeichert; auch bereits bearbeitete PNGs können erneut gefiltert werden. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
+          "Unter „Licht und Farbe“ zeigt „Automatisch optimieren“ einen Vorschlag für die Belichtung und Zeichnung in hellen und dunklen Bereichen. Mit „Stärke der Automatik“ dosieren Sie die Wirkung. „Weißabgleich mitoptimieren“ ist verfügbar, wenn FotoSort ausreichend neutrale Bildpartien findet. Klicken Sie zum Vergleich auf „Automatik ausschalten“.",
+          "Die drei Regler „Tiefen“, „Mitteltöne“ und „Lichter“ hellen ihren jeweiligen Helligkeitsbereich auf oder dunkeln ihn ab. Die Mitte bei 0 ist neutral. Histogramm, Warnfarben und Gradationskurven bleiben zur Kontrolle verfügbar. „Übernehmen“ speichert eine PNG-Kopie mit dem RGB-Farbprofil des Ausgangsbilds.",
+          "H öffnet die manuelle Horizontkorrektur. Klicken Sie zwei Punkte auf der Horizontlinie an oder stellen Sie den Winkel per Regler, Eingabefeld oder Tasten in Schritten von 0,1° ein. Das Raster hilft beim Ausrichten. Die Vorschau zeigt den Beschnitt.",
           "O oder „Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
           "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zum Speichern einer neuen PNG-Kopie in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau. Abbrechen verwirft den Auftrag.",
           "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis.",
@@ -148,7 +264,8 @@
         "id": "keyboard",
         "title": "Tastatursteuerung",
         "paragraphs": [
-          "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger (auch Umschalt+W), E rote Augen, P Perspektive, H Horizont, S Schärfen, C Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
+          "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger (auch Umschalt+W), E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
+          "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Im Papierkorbdialog ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
           "Option + Buchstabe weist Sonderverzeichnisse zu; Option + Rücktaste kehrt zum Tagesverzeichnis zurück. Pfeile hoch/runter wechseln Bilder, links/rechts Tage (außer im Dateibaum). Shift + Pfeile verschiebt den Bildausschnitt.",
           "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
           "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
@@ -199,7 +316,7 @@
           "Organize by capture day and topic; separate other years.",
           "Detect identical content on repeated imports.",
           "Ordinary folders rather than a proprietary library; local operation without an account or cloud.",
-          "Edit: choose red-eye, perspective or horizon correction. In the resizable correction window click pupils or drag four corners, use zoom and geometry controls, review preview and save a new PNG copy. Horizon: select two points or enter rotation directly (comma or decimal point), adjust by 0.1° with Up/Down or stepper buttons; optional alignment grid; automatic suggestion and crop preserving aspect ratio."
+          "Edit: choose red-eye, perspective or horizon correction. In the resizable correction window click pupils or drag four corners, use zoom and geometry controls, review preview and save a new PNG copy. Horizon: select two points or enter rotation directly (comma or decimal point), adjust by 0.1° with Up/Down or stepper buttons; with an optional alignment grid and a crop that keeps the aspect ratio."
         ]
       },
       {
@@ -215,19 +332,49 @@
         "id": "import",
         "title": "Prepare import",
         "paragraphs": [
-          "Choose “Change …” under SOURCE and DESTINATION. Capture years are detected when selecting the source. Select the photo year. “Start import” analyzes first; review the report before confirming “Import”.",
-          "Export … copies the selected photo year to a new folder outside the archive and working tree. Two independent filters (file format and selection status), nine combinations, live preview, SHA-256 verification and cancellation; close viewers first. No conversion or overwrite."
+          "Choose “Change …” under SOURCE. Under DESTINATION choose Calendar year or Date range. The three examples show which selection fits each photo project.",
+          "Export … copies the selected project to a new folder outside the archive and working tree. Two independent filters (file format and selection status), nine combinations, live preview, SHA-256 verification and cancellation; close viewers first. No conversion or overwrite."
         ],
         "items": [
-          "Review the analysis and import reports separately.",
-          "Use “Cancel” during copying if necessary."
+          "For a date range, choose “Create a folder …”, select the parent folder and enter a project name. With “Select an existing folder …”, choose the project folder itself. FotoSort reloads its saved dates. For an existing folder with no project settings, enter the date range once.",
+          "“Start import” shows an analysis first. Both dates are inclusive. The analysis shows fallback dates, photos outside the range and files without a usable date.",
+          "To review a date-range project, select a “Review year”. “Export …” includes all years in the selected project and keeps the year and day folder layout.",
+          "Review the analysis and import reports separately. Use “Cancel” during copying if needed."
+        ],
+        "tables": [
+          {
+            "caption": "Project types and folder layout",
+            "columns": [
+              "Example project",
+              "Controller selection",
+              "Folder layout"
+            ],
+            "rows": [
+              [
+                "One-year project · 2026 yearbook",
+                "Calendar year → 2026",
+                "Destination/2026/07-04/"
+              ],
+              [
+                "Multi-year project · Lena’s first year",
+                "Date range → 15 Oct 2025 through 14 Oct 2026",
+                "Lena’s first year/2025/10-15/ and Lena’s first year/2026/10-14/"
+              ],
+              [
+                "Date range within one year · Summer vacation",
+                "Date range → 4 Jul 2026 through 18 Jul 2026",
+                "Summer vacation/2026/07-04/ through Summer vacation/2026/07-18/"
+              ]
+            ]
+          }
         ]
       },
       {
         "id": "storage",
         "title": "Storage and safety",
         "paragraphs": [
-          "Source originals remain unchanged. Media from other years go into Andere-Jahre within the selected photo year. Identical content is not copied again. Review unknown or uncertain dates and maintain independent backups.",
+          "Each date-range project has its own folder. Year folders are siblings inside it, with MM-DD day folders inside each year. The import includes days in the selected range. Source files remain untouched.",
+          "Source originals remain unchanged. In Calendar year mode, media from other years go into Andere-Jahre within the selected photo year. Identical content is not copied again. Review unknown or uncertain dates and maintain independent backups.",
           "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign a key to a folder name, add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year. Review the selection before applying."
         ]
       },
@@ -235,8 +382,17 @@
         "id": "viewer",
         "title": "Review media",
         "paragraphs": [
-          "Select source, destination and photo year, then choose “Open viewer”. Use the visible controls for reviewing, filtering, previewing and navigating media. Check the selection before a file operation. In the viewer, ? shows the current keyboard overview.",
-          "The toolbar groups Navigation, File operations, Image editing, Filter, Zoom, Preview quality, and Windows and help. Drag group handles before or after other groups; the order is saved. Use Customize tools to hide groups. Press I to change the toolbar arrangement.",
+          "In the Viewer, choose Edit → New Date-Range Folder. The same command appears when you right-click or Control-click the year row. The dialog shows the destination year. A renamed day folder retains its date prefix, for example 05-29-Ascension.",
+          "A calendar page marks a capture day. A calendar with a clock marks a date range, and a tag marks a theme folder. A minus in a circle marks the rejected folder, and a tray marks a system folder. Padlocks show the lock status of each folder.",
+          "Theme folders appear above the separator. Empty date-range folders appear alphabetically just below it. The default order places day folders and populated date-range folders by date. A populated date range uses its earliest day.",
+          "Click the day row to select the folder. Shift-click selects a range and Command-click adds individual rows. Drag selected days to a date-range folder in the same year. Hold Option while dragging to copy. The Edit menu offers Cut, Copy and Paste (Command-X, Command-C, Command-V). Control-X, Control-K and Control-V also work when the file tree has focus.",
+          "After a transfer, FotoSort expands the destination and selects the transferred days. Drop days on the year row to return them to the top level. Use the padlock to lock folders. Create, rename or remove empty theme folders in “Manage theme folders …”.",
+          "The file tree and export use names like 07-02-until-07-06-Summer vacation. Adding or removing days preserves the working folder name. Use the export folder as the starting point for CEWE.",
+          "For a holiday spanning New Year, create a date-range folder in each year. Import and export also use relocated and renamed day folders.",
+          "Same-named folders are merged. For file name conflicts, choose Keep Both, Replace or Cancel. You can apply your choice to all name conflicts in that operation. FotoSort checks dates, paths and locks first. Command-Z undoes the operation while affected files and folders still match the checked state.",
+          "For a group displayed only in the file tree, use “Group days …”. The on-disk layout is preserved.",
+          "Select source, destination and review year, then choose “Open viewer”. Use the visible controls for reviewing, filtering, previewing and navigating media. Check the selection before a file operation. In the viewer, ? shows the current keyboard overview.",
+          "The toolbar groups Navigation, File operations, Image editing, Filter, Zoom, and Windows and help. To access preview quality, use keys 1, 2 and 3 or show the Preview quality group through Customize tools. Drag group handles before or after other groups; the order is saved. Use Customize tools to hide groups. Press I to change the toolbar arrangement.",
           "Metadata shows file format, resolution, capture time, camera, lens, exposure and image properties where available. Press M to change its arrangement; all metadata can be viewed in the separate window. Missing EXIF values do not necessarily indicate an error. In the file tree, colored dots indicate selection status, and checks and crosses indicate target format status. Both symbols have separate tooltips. All metadata is grouped. With valid GPS data a link opens Google Maps in the default browser; coordinates are shared only when opened.",
           "View → Filter target format combines the format filter with F1–F3. Conversion shows processing and subsequent output validation separately.",
           "In the file tree, select multiple files with Command- or Shift-click. Check the selection and destination before batch operations. Empty day folders can be managed using the context menu.",
@@ -249,7 +405,7 @@
           "File tree and tooltips: Green dot = selected for the photo book; red dot = excluded. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name.",
           "GPS and map: Select a photo with GPS data, open metadata (M), and choose Overview or All. Location shows coordinates. Open in Google Maps launches the default browser. Coordinates are sent to Google only when you click the link. No map link appears without valid GPS data.",
           "PDF: Navigate using the page bar; R or ↷ rotates the current page only, ↶ rotates left. Undo/redo supports page rotation. U exports individual or all pages as PNG/JPEG at 150/300/600 dpi, applying rotations. PDF file contents remain unchanged.",
-          "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and save a new PNG copy. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. An optional guide grid, automatic suggestion and crop preserving the aspect ratio are available. The original remains unchanged.",
+          "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and save a new PNG copy. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. The optional guide grid helps with alignment. The crop keeps the aspect ratio. The original remains unchanged.",
           "The target-format check refers to the file extension. Video compatibility with CEWE also depends on the codec."
         ],
         "tables": [
@@ -315,11 +471,88 @@
         ]
       },
       {
+        "id": "folder-types",
+        "title": "Folder types in an example project",
+        "paragraphs": [
+          "The example follows the order in the Viewer. Theme folders such as Familie and Natur sit above the divider. Below it are empty date ranges, Andere-Jahre, and day and date-range folders in chronological order. Datum_unbekannt appears at the end. The export uses the same dated name for Summer trip.",
+          "For a holiday that crosses New Year, create the date-range folder in each year directory. Each part contains the days from its own year.",
+          "Drag one or more working files onto the year row, or choose Copy or Cut from Edit and then Paste on the year row. Hold Option while dragging to copy. FotoSort finds the matching day for each file. It looks first directly under the year, then for a unique matching day in a date range, and creates a day directly under the year when needed.",
+          "Media captured in other years go to Andere-Jahre. Media without a usable date go to Datum_unbekannt. A name conflict leaves the entire selection in place. In a project with a fixed date range, capture days from the open year must fall inside the project range.",
+          "When the Viewer opens, FotoSort removes already empty day folders in the open working year. Locked folders stay in place. A folder with only the Finder metadata file .DS_Store is eligible for cleanup. Other hidden files keep the folder in place. FotoSort removes a day folder automatically when moving or trashing the last file leaves it empty. Empty date-range folders stay available. You can remove an empty date range from its context menu. When you browse with the arrow keys in Current mode, the Viewer closes the day folder you left and opens the next one. Up and Down also work when the entire file tree is collapsed. On the first rejection, the aussortiert subfolder opens in views that show rejected media. Space still advances to the next image."
+        ],
+        "tree": [
+          "Photo project/",
+          "└── 2025/",
+          "    ├── Familie/",
+          "    │   └── Portraet.jpg",
+          "    ├── Natur/",
+          "    │   └── Kueste.jpg",
+          "    │   ────────────────────",
+          "    ├── Autumn trip/",
+          "    ├── Andere-Jahre/",
+          "    │   └── 01.jpg",
+          "    ├── 05-29-Ascension/",
+          "    │   └── Square.jpg",
+          "    ├── 06-02/",
+          "    │   └── 01.jpg",
+          "    ├── 07-02-until-07-06-Summer trip/",
+          "    │   ├── 07-02/",
+          "    │   │   ├── aussortiert/",
+          "    │   │   │   └── Coast-02.jpg",
+          "    │   │   └── Coast.jpg",
+          "    │   └── 07-06/",
+          "    │       └── Square.jpg",
+          "    ├── 09-01/",
+          "    │   └── 01.jpg",
+          "    └── Datum_unbekannt/",
+          "        └── 01.jpg"
+        ],
+        "tables": [
+          {
+            "caption": "The six folder types",
+            "columns": [
+              "Folder",
+              "Location and content"
+            ],
+            "rows": [
+              [
+                "Year · 2025",
+                "Sits directly in the selected destination or project folder. Its year name is fixed."
+              ],
+              [
+                "Day · 05-29-Ascension",
+                "Sits in the year or in a date range of the same year. Holds media and an optional aussortiert folder."
+              ],
+              [
+                "Date range · Summer trip",
+                "Sits directly below the year and holds entire day folders."
+              ],
+              [
+                "Rejected · aussortiert",
+                "Sits below a day or theme folder and holds rejected media."
+              ],
+              [
+                "Theme folder · Familie",
+                "Sits directly below the year and holds individual themed files and an optional aussortiert folder. Use Manage theme folders to create, rename or delete empty theme folders."
+              ],
+              [
+                "System folder · Andere-Jahre and Datum_unbekannt",
+                "FotoSort uses these folders for other capture years or missing dates."
+              ]
+            ]
+          }
+        ]
+      },
+      {
         "id": "edit-copies",
         "title": "Edit media",
         "paragraphs": [
           "Rotation and flipping apply immediately through working-file orientation information. Red-eye, perspective and horizon corrections have dedicated windows with original, preview and zoom. Correction copies are saved separately and replaced only after confirmation. Cancel discards the preview. Check orientation handling in external applications separately.",
-          "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. If no broad selection is found, the full image stays visible. Set the four corners manually. S opens sharpening, C color correction with histogram and separate RGB channels, B filters. Monochrome, Sepia and the other filters save as a new PNG copy; previously edited PNGs can also be filtered again. A opens capture date, Q print quality. Check the preview before saving.",
+          "HDR: select two to five photos from one exposure bracket in the file tree. Use the stacked-squares HDR button in the Image editing toolbar group or choose “Merge to HDR …” in the context menu. The button is enabled when you select two to five photos. FotoSort aligns the photos locally and checks exposure metadata and scene differences. Compare the middle exposure with the print preview. Save a 10-bit HEIF for HDR and optionally a separate sRGB JPEG for your photo book.",
+          "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. If no broad selection is found, the full image stays visible. Set the four corners manually. S opens sharpening, C opens Light and color, and B opens Image filters. Monochrome, Sepia and the other filters save as a new PNG copy; previously edited PNGs can also be filtered again. A opens capture date, Q print quality. Check the preview before saving.",
+          "In Light and color, Auto enhance proposes an exposure and adjusts detail in bright and dark areas. Use Auto enhancement strength to control the amount. Include white balance is available when FotoSort finds enough neutral areas. Use Turn off auto enhancement to compare the preview.",
+          "The Shadows, Midtones and Highlights sliders brighten or darken their respective tonal ranges. Zero is neutral. The histogram, clipping warnings and tone curves remain available for fine adjustment. Apply saves a PNG copy with the source image’s RGB profile.",
+          "Press H for manual horizon correction. Select two points on the horizon or set the angle with the slider, the field or the keys in 0.1° steps. The alignment grid helps you straighten the photo. The preview shows the crop.",
           "Press O or choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
           "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” leads to saving a new full-resolution PNG copy. Changing the selection requires a new preview. Cancel discards the operation.",
           "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed.",
@@ -331,7 +564,8 @@
         "id": "keyboard",
         "title": "Keyboard controls",
         "paragraphs": [
-          "? opens the current keyboard overview. O object removal, W smudge (also Shift+W), E red-eye, P perspective, H horizon, S sharpen, C color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
+          "? opens the current keyboard overview. O object removal, W smudge (also Shift+W), E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
+          "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default in the Trash confirmation. Arrow keys keep their normal function in text fields and sliders.",
           "Option + letter assigns theme folders; Option + Backspace returns to the day folder. Up/down changes images, left/right changes days (except in the file tree). Shift + arrows pans the image.",
           "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
           "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",
