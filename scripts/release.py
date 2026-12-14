@@ -52,8 +52,8 @@ def main():
         publish(a.version,tag,image,checksum,head,metadata,pathlib.Path(scratch))
 
 def publish(version,tag,image,checksum,head,metadata,scratch):
-    appcast = signed_appcast(image,version,scratch) if metadata.get('SUFeedURL') else None
-    files = [image,checksum] + ([appcast] if appcast else [])
+    updates = signed_appcast(image, version, scratch) if metadata.get("SUFeedURL") else ()
+    files = [image, checksum, *updates]
     local=run('git','tag','-l',tag)
     if local: req(run('git','rev-list','-n','1',tag)==head,'Tag verweist auf anderen Commit')
     else: run('git','tag','-a',tag,'-m','FotoSort '+a.version)

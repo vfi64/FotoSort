@@ -25,8 +25,20 @@ def verified_distribution(destination: Path) -> Path:
     return destination
 
 
-def signed_appcast(image: Path, version: str, scratch: Path) -> Path:
-    """Prepare and verify the appcast for the exact release DMG."""
+def _app_manifest(bundle: Path) -> dict:
+    entries = {}
+    for path in bundle.rglob("*"):
+        name = path.relative_to(bundle)
+        if path.is_symlink():
+            entries[name] = ("link", os.readlink(path))
+        elif path.is_file():
+            with path.open("rb") as stream:
+                entries[name] = ("file", hashlib.file_digest(stream, "sha256").hexdigest())
+    return entries
+
+
+def signed_appcast(image: Path, version: str, scratch: Path) -> tuple[Path, Path]:
+    """Prepare a signed update archive containing the exact app in the tested DMG."""
     import shutil
     import xml.etree.ElementTree as ET
 
@@ -35,29 +47,55 @@ def signed_appcast(image: Path, version: str, scratch: Path) -> Path:
     sparkle = verified_distribution(scratch / "sparkle")
     updates = scratch / "updates"
     updates.mkdir()
+    archive = updates / (image.stem + "-update.zip")
     appcast = updates / "appcast.xml"
-    saved = image.with_name("appcast.xml")
+    saved_archive = image.with_name(archive.name)
+    saved_appcast = image.with_name(appcast.name)
+    mount = scratch / "mounted"
+    mount.mkdir()
     prefix = f"https://github.com/vfi64/FotoSort/releases/download/v{version}/"
-    if saved.is_file():
-        shutil.copyfile(saved, appcast)
-    else:
-        shutil.copy2(image, updates / image.name)
-        subprocess.run([str(sparkle / "bin/generate_appcast"), "--account", SIGNING_ACCOUNT,
-                        "--maximum-deltas", "0", "--download-url-prefix", prefix, str(updates)], check=True)
-    verifier = [str(sparkle / "bin/sign_update"), "--account", SIGNING_ACCOUNT, "--verify"]
-    subprocess.run([*verifier, str(appcast)], check=True)
-    items = ET.parse(appcast).findall("./channel/item")
-    if len(items) != 1:
-        raise ValueError("Expected one release in the signed appcast")
-    enclosure = items[0].find("enclosure")
-    namespace = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
-    if enclosure is None or enclosure.get("url") != prefix + image.name or enclosure.get("length") != str(image.stat().st_size):
-        raise ValueError("Signed appcast does not match the release DMG")
-    signature = enclosure.get(namespace + "edSignature")
-    if not signature:
-        raise ValueError("Signed DMG has no EdDSA signature in the appcast")
-    subprocess.run([*verifier, str(image), signature], check=True)
-    if not saved.exists():
-        with saved.open("xb") as stream:
-            stream.write(appcast.read_bytes())
-    return appcast
+
+    def run(*args):
+        subprocess.run(list(map(str, args)), check=True, timeout=180)
+
+    run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image)
+    try:
+        app = mount / "FotoSort.app"
+        run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
+        expected = _app_manifest(app)
+        cached = saved_archive.is_file() and saved_appcast.is_file()
+        if cached:
+            shutil.copyfile(saved_archive, archive)
+            shutil.copyfile(saved_appcast, appcast)
+        else:
+            run("/usr/bin/ditto", "-c", "-k", "--keepParent", app, archive)
+            run(sparkle / "bin/generate_appcast", "--account", SIGNING_ACCOUNT, "--maximum-deltas", "0",
+                "--download-url-prefix", prefix, updates)
+        verifier = [sparkle / "bin/sign_update", "--account", SIGNING_ACCOUNT, "--verify"]
+        run(*verifier, appcast)
+        items = ET.parse(appcast).findall("./channel/item")
+        if len(items) != 1:
+            raise ValueError("Expected one release in the signed appcast")
+        enclosure = items[0].find("enclosure")
+        namespace = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+        if enclosure is None or enclosure.get("url") != prefix + archive.name or enclosure.get("length") != str(archive.stat().st_size):
+            raise ValueError("Signed appcast does not match the Sparkle update archive")
+        signature = enclosure.get(namespace + "edSignature")
+        if not signature:
+            raise ValueError("Update archive has no EdDSA signature in the appcast")
+        run(*verifier, archive, signature)
+        unpacked = scratch / "unpacked"
+        unpacked.mkdir()
+        run("/usr/bin/ditto", "-x", "-k", archive, unpacked)
+        restored_app = unpacked / app.name
+        run("/usr/bin/codesign", "--verify", "--deep", "--strict", restored_app)
+        if _app_manifest(restored_app) != expected or sorted(p.name for p in unpacked.glob("*.app")) != [app.name]:
+            raise ValueError("Update archive and DMG app differ")
+        if not cached:
+            for source, target in [(archive, saved_archive), (appcast, saved_appcast)]:
+                staging = target.with_name(target.name + ".pending")
+                shutil.copyfile(source, staging)
+                staging.replace(target)
+    finally:
+        run("/usr/bin/hdiutil", "detach", mount)
+    return archive, appcast
