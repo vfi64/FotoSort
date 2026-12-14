@@ -56,7 +56,7 @@ def publish(version,tag,image,checksum,head,metadata,scratch):
     files = [image, checksum, *updates]
     local=run('git','tag','-l',tag)
     if local: req(run('git','rev-list','-n','1',tag)==head,'Tag verweist auf anderen Commit')
-    else: run('git','tag','-a',tag,'-m','FotoSort '+a.version)
+    else: run('git','tag','-a',tag,'-m','FotoSort '+version)
     rt=run('git','ls-remote','origin','refs/tags/'+tag,'refs/tags/'+tag+'^{}')
     if rt: req(any(x.split()[0]==head for x in rt.splitlines()),'Remote-Tag abweichend')
     if not rt: run('git','push','origin','refs/tags/'+tag)

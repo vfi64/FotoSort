@@ -1,11 +1,12 @@
 # Änderungsverzeichnis
 
-## Unveröffentlicht
+## 1.3.1 – Build 11
 
-- 1.3.1 ergänzt Ordnersperren mit Wiederherstellung pro Fotojahr, eine manuelle signierte Update-Suche und den Deinstaller im FotoSort-Menü.
+- Ordnersperren mit Wiederherstellung pro Fotojahr, Sortierung nach Name und Sperrstatus sowie „Nur offene Ordner“ als eigener Schalter.
+- Manuelle Suche nach signierten GitHub-Updates und Deinstallation im FotoSort-Menü. Der eigenständige Deinstaller ist weiterhin im DMG enthalten.
 - Hilfe und Webseiten teilen sich Dunkelmodus-Screenshots mit sichtbaren offenen, gesperrten und aussortierten Einträgen. Die Bilder passen proportional ins Fenster und schließen vergrößert auch mit Esc.
+- Die zweisprachige Hilfe enthält eine Viewer-Gesamtansicht, drei Formattabellen und neue Beispiele für Wischfinger und Videovorschau.
 - Nativer macOS-CI-Build mit fokussierten Tests für Navigation, Ordnersperren, Korrekturen und Deinstallation.
-
 - Breite Screenshots werden in Hilfe und Website vollständig und proportional eingepasst. Aufnahmedatum, Druckqualität und Sonderverzeichnisse zeigen in der App und in neuen Hilfebildern das FotoSort-Logo.
 - Die automatische Perspektivkorrektur bevorzugt das größte gültige Viereck. Bei kleinen Treffern bleibt das ganze Bild für die manuelle Eckenauswahl sichtbar.
 
