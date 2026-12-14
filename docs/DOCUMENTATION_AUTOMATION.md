@@ -17,10 +17,9 @@ Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or 
 
 Screenshot-Maßstab: Die vorhandenen nativen Retina-Aufnahmen verwenden zwei
 Bildpixel je AppKit-Punkt. Der Generator setzt daher die CSS-Breite auf die halbe
-JPEG-Breite. Alle normalen Beschriftungen behalten so ihren nativen Maßstab.
-Breite Ansichten scrollen in einem per Tastatur fokussierbaren Bereich; sie
-verkleinern die Schrift nicht automatisch. Die Lightbox passt weiterhin das
-vollständige Bild ein. `test_help_images.py` bindet diesen Vertrag für DE/EN.
+JPEG-Breite und begrenzt sie auf die Breite der Inhaltsspalte. Breite Aufnahmen
+werden proportional eingepasst. Kleinere Aufnahmen behalten ihren nativen
+Maßstab. Die Lightbox passt das vollständige Bild in das Browserfenster ein. `test_help_images.py` bindet diesen Vertrag für DE/EN.
 Rote Augen: Beispiel mit automatisch gesetzten Pupillen und manuell auf 0,025/1,0
 angepasster Größe/Stärke; Perspektive: vier manuell gesetzte Gebäudeecken.
 Horizont: synthetische Küste mit zwei manuell gewählten Punkten und 8° Drehung;

@@ -27,6 +27,18 @@ if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--correction-sel
     guard let straight=Correction(horizon:0).render(input),straight.extent==input.extent,let tilted=Correction(horizon:0.2).render(input),tilted.extent.width<input.extent.width,tilted.extent.height<input.extent.height else {print("HORIZON FAIL");exit(1)}
     let quad=Correction(perspective:true,points:[CGPoint(x:0.1,y:0.9),CGPoint(x:0.9,y:0.9),CGPoint(x:0.9,y:0.1),CGPoint(x:0.1,y:0.1)])
     guard let e=eye.render(input),let q=quad.render(input),e.extent==input.extent,q.extent.width>70,q.extent.width<90,Correction(perspective:true,points:Array(repeating:.zero,count:4)).render(input)==nil else{print("CORRECTION FAIL geometry or render");exit(1)}
+    // Geometry from the reported false proposal, alongside a broad facade candidate.
+    let small=[CGPoint(x:0.159,y:0.505),CGPoint(x:0.443,y:0.500),CGPoint(x:0.513,y:0.067),CGPoint(x:0.097,y:0.066)]
+    let facade=[CGPoint(x:0.205,y:0.909),CGPoint(x:0.799,y:0.906),CGPoint(x:0.917,y:0.055),CGPoint(x:0.085,y:0.055)]
+    let invalid=[facade[1],facade[0],facade[2],facade[3]]
+    guard Correction.perspectiveProposal(in:input,candidates:[small])==nil,
+          Correction.perspectiveProposal(in:input,candidates:[small,invalid,facade])?.points==facade else {
+        print("PERSPECTIVE PROPOSAL FAIL: expected a broad valid candidate or no proposal");exit(1)
+    }
+    guard let fullFrame = Correction.fullImagePerspective.render(input), fullFrame.extent == input.extent else {
+        print("PERSPECTIVE FALLBACK FAIL: the full frame must stay visible");exit(1)
+    }
+    print("PERSPECTIVE PROPOSAL PASS")
     let context=CIContext();let color=CGColorSpace(name:CGColorSpace.sRGB)!
     func sample(_ image:CIImage,_ x:Int,_ y:Int)->[UInt8] {
         var pixel=[UInt8](repeating:0,count:4)

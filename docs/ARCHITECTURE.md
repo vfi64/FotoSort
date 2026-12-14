@@ -105,5 +105,5 @@ Objektmaske dort in beiden Achsen gespiegelt wird. Innenausschnitte und Exportpf
 Build 7 verändert gegenüber dem abgenommenen Build 6 die Hilfe und Paketressourcen,
 nicht den Anwendungscode. Die Dokumentationsaufnahmen verwenden die echten
 Korrekturfenster mit synthetischen Motiven und dokumentierten Reglerwerten.
-Der Generator hält Retina-Aufnahmen im nativen Punktmaßstab; breite Bilder
-scrollen lokal im HTML. Breite Programmrefaktorierung bleibt für 1.3.1 reserviert.
+Beim veröffentlichten Build 7 scrollten breite Bilder im HTML. In der
+Nachbesserung werden sie vollständig und proportional eingepasst. Breite Programmrefaktorierung bleibt für 1.3.1 reserviert.

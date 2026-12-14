@@ -38,7 +38,10 @@ Viewer 0027 bleibt optisch unverändert. Native Kompilierung und isolierte Tests
 
 Das freigegebene LaMa-Modell wird in Revision
 `5ed76e3799ab4cad31381750d29880c267477e18` mit SHA-256-Prüfung jeder Quelldatei
-und vollständiger Apache-Lizenz/Attribution kompiliert und gebündelt. Die zusätzliche
+und vollständiger Apache-Lizenz/Attribution kompiliert und gebündelt. Die gepinnte,
+mitgelieferte Modellkarte deklariert Apache 2.0 ausdrücklich für die Core-ML-
+Konvertierung und nennt deren Autor. Der Build bündelt zusätzlich die
+Apache-2.0-Lizenz des Upstream-Projekts, Attribution und Dateiprüfsummen. Die zusätzliche
 präzise Objektauswahl nutzt die öffentliche Vision-API ab macOS 27. Die private
 Bereinigen-Funktion von Apple Fotos wird nicht aufgerufen. Apple Foundation Models
 wurde lokal für Kontextbeschreibungen erprobt, ist aber keine Laufzeitvoraussetzung

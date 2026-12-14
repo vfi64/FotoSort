@@ -24,6 +24,37 @@ struct Correction: Equatable {
     var luminanceAmount: CGFloat = 0.2
     var noiseReduction: CGFloat = 0
     var previewScale: CGFloat = 1
+    static let fullImagePerspective = Correction(perspective: true, points: [
+        CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), .zero
+    ])
+
+    static func perspectiveProposal(in image: CIImage, candidates: [[CGPoint]]) -> Correction? {
+        var best: Correction?
+        // A small internal rectangle can be a window or another detail of the subject.
+        var bestArea: CGFloat = 0.25
+        for points in candidates {
+            guard points.count == 4, points.allSatisfy({ (0...1).contains($0.x) && (0...1).contains($0.y) }) else { continue }
+            let pairs = zip(points, points.dropFirst() + [points[0]])
+            let area = abs(pairs.reduce(CGFloat.zero) { $0 + $1.0.x * $1.1.y - $1.1.x * $1.0.y }) / 2
+            guard area >= bestArea, best == nil || area > bestArea else { continue }
+            let candidate = Correction(perspective: true, points: points)
+            guard candidate.render(image) != nil else { continue }
+            best = candidate
+            bestArea = area
+        }
+        return best
+    }
+
+    static func automaticPerspectiveProposal(_ image: CGImage) -> Correction? {
+        let request = VNDetectRectanglesRequest()
+        request.maximumObservations = 12
+        request.minimumConfidence = 0.85
+        request.minimumSize = 0.3
+        guard (try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])) != nil else { return nil }
+        let candidates = (request.results ?? []).map { [$0.topLeft, $0.topRight, $0.bottomRight, $0.bottomLeft] }
+        return perspectiveProposal(in: CIImage(cgImage: image), candidates: candidates)
+    }
+
     func render(_ input: CIImage) -> CIImage? {
         let b = input.extent
         func pixel(_ p: CGPoint) -> CGPoint { CGPoint(x:b.minX+p.x*b.width,y:b.minY+p.y*b.height) }
@@ -235,12 +266,7 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1,let thumb=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:1200] as CFDictionary),let im=orientedPhoto(thumb,u) else{return nil}
     let canvas=CorrectionCanvas(im,perspective)
     if perspective {
-        let request=VNDetectRectanglesRequest()
-        request.maximumObservations=1;request.minimumConfidence=0.85;request.minimumSize=0.3
-        if (try? VNImageRequestHandler(cgImage:im,options:[:]).perform([request])) != nil, let r=request.results?.first {
-            let proposal=Correction(perspective:true,points:[r.topLeft,r.topRight,r.bottomRight,r.bottomLeft])
-            if proposal.render(CIImage(cgImage:im)) != nil {canvas.correction=proposal}
-        }
+        canvas.correction = Correction.automaticPerspectiveProposal(im) ?? .fullImagePerspective
     }
     if horizon {canvas.correction.horizon=0;canvas.correction.points=[]}
     if !perspective && !horizon && !sharpening && !coloring && !filtering {canvas.correction.points=Correction.detect(CIImage(cgImage:im));canvas.correction.automatic=false}
@@ -409,6 +435,10 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
             result.preview=coloring ? warningImage(rendered) : rendered;if coloring {histogram.update(rendered);let bins=histogram.bins[3];let total=max(1,bins.reduce(0,+));clipping.stringValue=String(format:fsText("Schwarz: %.1f%% · Weiß: %.1f%%","Black: %.1f%% · White: %.1f%%"),100*Double(bins[0])/Double(total),100*Double(bins[255])/Double(total))};apply.isEnabled=(filtering && canvas.correction.filterIndex != 0 && canvas.correction.filterIntensity > 0) || coloring || sharpening || horizon || perspective || !canvas.correction.points.isEmpty
             if perspective && canvas.guidedCorner != nil {apply.isEnabled=false}
             status.stringValue=filtering ? fsText("Filtervorschau · Original bleibt unverändert","Filter preview · original remains unchanged") : coloring ? fsText("RGB / Luminanz · Vorschau","RGB / luminance · preview") : sharpening ? String(format:"%.2f · %.1f px · %.2f · %.3f",amount.doubleValue,detailRadius.doubleValue,luminance.doubleValue,noise.doubleValue) : horizon ? fsText("\(String(format:"%.1f",angle.doubleValue))° · Zwei Punkte auf dem Horizont wählen · automatischer Beschnitt", "\(String(format:"%.1f",angle.doubleValue))° · Select two horizon points · automatic crop") : perspective ? fsText("Ecken ziehen · ⌥ ziehen zum Verschieben","Drag corners · Option-drag to pan") : fsText("Pupillen: \(canvas.correction.points.count) · Anklicken zum Hinzufügen/Entfernen","Pupils: \(canvas.correction.points.count) · Click to add/remove")
+            if perspective, canvas.guidedCorner == nil, canvas.correction.points == Correction.fullImagePerspective.points {
+                status.stringValue = fsText("Kein eindeutiger Vorschlag. Setzen Sie die vier Ecken manuell.",
+                                            "No clear suggestion. Set the four corners manually.")
+            }
         } else {result.preview=im;apply.isEnabled=false;status.stringValue=fsText("Ungültige Auswahl","Invalid selection")}
         canvas.needsDisplay=true;result.needsDisplay=true
     }
