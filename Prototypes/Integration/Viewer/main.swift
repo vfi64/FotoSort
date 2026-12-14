@@ -8,6 +8,18 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
+if CommandLine.arguments == [CommandLine.arguments[0], "--tree-operations-selftest"] {
+    do { try treeOperationsSelfTest(); exit(0) }
+    catch { fputs("TREE OPERATIONS FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+}
+if CommandLine.arguments == [CommandLine.arguments[0], "--hdr-selftest"] {
+    do { try hdrMergeSelfTest(); exit(0) }
+    catch { fputs("HDR FAIL: \(error)\n", stderr); exit(1) }
+}
+if CommandLine.arguments == [CommandLine.arguments[0], "--folder-move-selftest"] {
+    do { try folderMoveSelfTest(); exit(0) }
+    catch { fputs("FOLDER MOVE FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--folder-locks-selftest" {
     do { try folderLocksSelfTest(); try fileTreePresentationSelfTest(); exit(0) }
     catch { fputs("FOLDER LOCKS FAIL: \(error)\n", stderr); exit(1) }
@@ -50,6 +62,72 @@ if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--correction-sel
         pixel.withUnsafeMutableBytes {context.render(image,toBitmap:$0.baseAddress!,rowBytes:4,bounds:CGRect(x:x,y:y,width:1,height:1),format:.RGBA8,colorSpace:color)}
         return pixel
     }
+    let patches = [0.2, 0.5, 0.8].enumerated().reduce(CIImage.empty()) { image, patch in
+        let band = CGRect(x: patch.offset * 10, y: 0, width: 10, height: 10)
+        let gray = patch.element
+        return CIImage(color: CIColor(red: gray, green: gray, blue: gray)).cropped(to: band).composited(over: image)
+    }
+    let baseline = [5, 15, 25].map { Int(sample(patches, $0, 5)[0]) }
+    for (band, control) in [5, 16, 4].enumerated() {
+        for shift in [-1.0, 1.0] {
+            var grade = Correction(coloring: true)
+            grade.colorValues[control] = shift
+            guard let rendered = grade.render(patches) else { print("TONAL RANGES FAIL: missing render"); exit(1) }
+            let delta = zip([5, 15, 25].map { Int(sample(rendered, $0, 5)[0]) }, baseline).map { $0 - $1 }
+            guard Double(delta[band]) * shift >= 4,
+                  delta.enumerated().allSatisfy({ $0.offset == band || abs($0.element) < abs(delta[band]) }) else {
+                print("TONAL RANGES FAIL: band \(band), adjustment \(shift), changes \(delta)"); exit(1)
+            }
+        }
+    }
+    print("TONAL RANGES PASS")
+    let dark = CIImage(color: CIColor(red: 0.28, green: 0.25, blue: 0.22)).cropped(to: bounds)
+    let wideGamut = CGColorSpace(name: CGColorSpace.displayP3)!
+    guard let source = context.createCGImage(dark, from: dark.extent, format: .RGBA8, colorSpace: wideGamut),
+          let lightSample = LightSample(source, estimateWhiteBalance: true),
+          let auto = LightOptimization(sample: lightSample), auto.exposure > 0, auto.neutralGains != nil else {
+        print("AUTO ENHANCE FAIL: dark neutral fixture"); exit(1)
+    }
+    let unchanged = sample(dark, 50, 50)
+    let half = sample(auto.apply(to: dark, strength: 0.5, whiteBalance: false), 50, 50)
+    let full = sample(auto.apply(to: dark, strength: 1, whiteBalance: false), 50, 50)
+    let balanced = sample(auto.apply(to: dark, strength: 1, whiteBalance: true), 50, 50)
+    guard sample(auto.apply(to: dark, strength: 0, whiteBalance: true), 50, 50) == unchanged,
+          half[1] > unchanged[1], full[1] > half[1],
+          Int(balanced[0]) - Int(balanced[2]) < Int(full[0]) - Int(full[2]),
+          let output = Correction(coloring: true).outputImage(dark, source: source, context: context),
+          output.colorSpace?.copyICCData() as Data? == wideGamut.copyICCData() as Data? else {
+        print("AUTO ENHANCE FAIL: strength, optional balance or ICC profile"); exit(1)
+    }
+    let saturated = CIImage(color: CIColor(red: 0.5, green: 0.16, blue: 0.1)).cropped(to: bounds)
+    guard let vivid = context.createCGImage(saturated, from: bounds),
+          let vividSample = LightSample(vivid, estimateWhiteBalance: true), vividSample.neutralChannels == nil else {
+        print("AUTO ENHANCE FAIL: strongly colored fixture is not neutral"); exit(1)
+    }
+    print("AUTO ENHANCE PASS: strength, optional white balance, RGB profile")
+    do {
+        let fm = FileManager.default
+        let scratch = fm.temporaryDirectory.appendingPathComponent("FotoSort-color-test-" + UUID().uuidString)
+        try fm.createDirectory(at: scratch, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: scratch) }
+        let profileSource = scratch.appendingPathComponent("original.png")
+        let profileCopy = scratch.appendingPathComponent("copy.png")
+        guard let writer = CGImageDestinationCreateWithURL(profileSource as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            print("COLOR COPY FAIL: create fixture"); exit(1)
+        }
+        CGImageDestinationAddImage(writer, source, nil)
+        guard CGImageDestinationFinalize(writer) else { print("COLOR COPY FAIL: write fixture"); exit(1) }
+        let original = try Data(contentsOf: profileSource)
+        try setImageTurns(profileSource, 1)
+        try editCopy(profileSource, profileCopy, "color", 0, Correction(coloring: true, optimization: auto))
+        guard let reader = CGImageSourceCreateWithURL(profileCopy as CFURL, nil),
+              let copy = CGImageSourceCreateImageAtIndex(reader, 0, nil),
+              copy.colorSpace?.copyICCData() as Data? == wideGamut.copyICCData() as Data?,
+              try Data(contentsOf: profileSource) == original else {
+            print("COLOR COPY FAIL: ICC profile or original bytes"); exit(1)
+        }
+    } catch { print("COLOR COPY FAIL: \(error)"); exit(1) }
+    print("COLOR COPY PASS: rotated Display P3 profile and unchanged original")
     let before=sample(input,50,50),after=sample(e,50,50)
     let outside=sample(e,3,3),outsideBefore=sample(input,3,3)
     let skin=sample(e,20,20),skinBefore=sample(input,20,20)
@@ -60,5 +138,6 @@ if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--correction-sel
 let manifest = Bundle.main.url(forResource:"paths",withExtension:"json")!
 let paths = try JSONDecoder().decode([String].self,from:Data(contentsOf:manifest)).map { URL(fileURLWithPath:$0) }
 let app=NSApplication.shared
+if let icon = fotoSortBundleIcon() { app.applicationIconImage = icon }
 let viewer=Viewer(paths)
 app.setActivationPolicy(.regular); app.delegate=viewer; app.run()

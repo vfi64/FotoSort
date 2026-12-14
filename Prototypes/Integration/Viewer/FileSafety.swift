@@ -36,9 +36,19 @@ func themeCandidate(_ u:URL,_ folder:URL,_ n:Int)->URL {
 }
 
 func safeSightRoot(_ day:URL,_ target:URL,_ source:URL)->Bool {
-    let d=day.standardizedFileURL, t=target.standardizedFileURL, s=source.standardizedFileURL
-    let a=s.path,b=t.path
-    guard a != b, !a.hasPrefix(b+"/"), !b.hasPrefix(a+"/"), b != "/", d.deletingLastPathComponent().deletingLastPathComponent().path == b else{return false}
+    safeWorkRoot(day, target, source, containingYear: false)
+}
+
+func safeWorkYear(_ year: URL, _ target: URL, _ source: URL) -> Bool {
+    safeWorkRoot(year, target, source, containingYear: true)
+}
+
+private func safeWorkRoot(_ root: URL, _ target: URL, _ source: URL, containingYear: Bool) -> Bool {
+    let d = root.standardizedFileURL, t = target.standardizedFileURL, s = source.standardizedFileURL
+    let a = s.path, b = t.path
+    let parent = d.deletingLastPathComponent()
+    let destination = containingYear ? parent : parent.deletingLastPathComponent()
+    guard a != b, !a.hasPrefix(b+"/"), !b.hasPrefix(a+"/"), b != "/", destination.path == b else { return false }
     for u in [d,t,s] {guard u.resolvingSymlinksInPath().path == u.path, let r=try? u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]),r.isDirectory==true,r.isSymbolicLink != true else{return false}}
     return true
 }

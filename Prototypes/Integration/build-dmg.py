@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.1"
-APP_BUILD = "11"
+APP_VERSION = "1.3.2"
+APP_BUILD = "21"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -28,8 +28,14 @@ def binary(p, extra_dependencies=()):
     print(p.name,versions,flush=True)
 def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
-    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "FileSafety.swift", "Navigation.swift", "FolderLocks.swift", "FileTreePresentation.swift", "MediaConversion.swift", "Corrections.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
-    return [integ/"main.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"ControllerNavigationTests.swift"], viewer_sources
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "Corrections.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
+    period = ROOT / "Prototypes/Shared/CapturePeriod.swift"
+    return [integ/"main.swift",integ/"DialogKeyboard.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"Viewer/WorkingFolders.swift",integ/"ControllerNavigationTests.swift",integ/"CapturePeriodUI.swift",period], viewer_sources + [period]
+
+
+def importer_sources():
+    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
+            ROOT / "Prototypes/Integration/Viewer/WorkingFolders.swift"]
 
 
 def red_eye_regression(viewer_sources, temporary, env=None):
@@ -115,7 +121,7 @@ def main():
             run('/usr/bin/codesign','--force','--sign','-',helper)
         run('/usr/bin/codesign','--verify','--deep','--strict',framework)
         controller_sources, viewer_sources = navigation_sources()
-        for sources,dest in [(controller_sources,mac/'FotoSort'),(viewer_sources,res/'viewer'),([ROOT/'Prototypes/Import/main.swift'],res/'importer')]:
+        for sources,dest in [(controller_sources,mac/'FotoSort'),(viewer_sources,res/'viewer'),(importer_sources(),res/'importer')]:
             is_controller = dest == mac/'FotoSort'
             link = ['-F', frameworks, '-Xlinker', '-rpath', '-Xlinker', '@executable_path/../Frameworks'] if is_controller else []
             run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',*link,*sources,'-o',dest,env=env)
@@ -126,11 +132,12 @@ def main():
         require(tree_result.splitlines() == ['FOLDER LOCKS PASS', 'FILE TREE PRESENTATION PASS'], 'Ordnersperren und Dateibaum-Anzeige')
         print(tree_result)
         print(run(res/'viewer','--correction-selftest'))
+        print(run(res/'viewer','--hdr-selftest'))
         print(red_eye_regression(viewer_sources,t,env))
         print(retouch_regression(viewer_sources,t,retouch_model,env))
         for name,extra in [("followup-tests",[]),("smudge-tests",["--smudge"]),("fullscreen-tests",["--fullscreen"])]:
             print(run(sys.executable,ROOT/'scripts/test_editing_followup.py',out/name,retouch_model,*extra,env=env,timeout=300))
-        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion=APP_BUILD,CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
+        info=plistlib.loads((integ/'Info.plist').read_bytes()); info.update(CFBundleShortVersionString=APP_VERSION,CFBundleVersion=APP_BUILD,CFBundleIconFile='AppIcon.icns',LSMinimumSystemVersion=MIN_MACOS+'.0'); (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info)); shutil.copy2(icon,res/'AppIcon.icns'); shutil.copy2(integ/'ViewerIcon.icns',res/'ViewerIcon.icns'); shutil.copy2(integ/'Logo.png',res/'Logo.png')
         for suite,exe in [("controller",mac/"FotoSort"),("viewer",res/"viewer")]:
             result=run(exe,"--navigation-selftest",timeout=60); verify_navigation_result(suite,result); print(result)
         source=t/'source'; dest=t/'target'; source.mkdir(); dest.mkdir(); f=source/'20200102.jpg'; f.write_bytes(b'FotoSort date test'); os.utime(f,(1578000000,1578000000)); plan=t/'plan.json'; imp=res/'importer'
@@ -142,6 +149,7 @@ def main():
         require(other.is_file() and sha(other)==sha(foreign),'Fremdjahr Import')
         run(imp,'execute',plan); require(len(list(dest.rglob('*.jpg')))==2,'Wiederimport')
         require(sha(foreign)==sha(other),'Originalschutz')
+        print(run(sys.executable, ROOT/'scripts/test_period_import.py', imp, mac/'FotoSort', env=env, timeout=60))
         # Realer Encoder- und Rotationstest mit synthetischem Video und Audio.
         sample=t/'sample.mov'; converted=t/'converted.mp4'
         run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)
@@ -178,8 +186,11 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
         print('PASS: tatsächlicher Viewer im temporären App-Bundle: MOV und animiertes GIF, Originale unverändert')
         (stage/'Applications').symlink_to('/Applications'); (stage/'Installationshinweise.txt').write_text(f'FotoSort {APP_VERSION} (Build {APP_BUILD}) – Apple Silicon, macOS {MIN_MACOS} oder neuer.\nFotoSort.app auf Applications ziehen.\nAd-hoc-signiert, nicht notarisiert. Bei Gatekeeper-Hinweis nur nach eigener Prüfung über Systemeinstellungen > Datenschutz & Sicherheit freigeben. Keine globale Sicherheitsabschaltung.\nFFmpeg ist enthalten; Videokonvertierung verwendet Apple VideoToolbox.\n')
         uninstaller=stage/'FotoSort Uninstall.app'; um=uninstaller/'Contents/MacOS'; um.mkdir(parents=True)
-        (uninstaller/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'local.fotosort.uninstaller','CFBundleExecutable':'Uninstall','CFBundleName':'FotoSort Uninstall','CFBundlePackageType':'APPL','CFBundleShortVersionString':APP_VERSION,'CFBundleVersion':'1'}))
-        run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',integ/'Uninstall.swift','-o',um/'Uninstall',env=env)
+        uninstall_resources = uninstaller/'Contents/Resources'
+        uninstall_resources.mkdir()
+        shutil.copy2(icon, uninstall_resources/'AppIcon.icns')
+        (uninstaller/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'local.fotosort.uninstaller','CFBundleExecutable':'Uninstall','CFBundleName':'FotoSort Uninstall','CFBundleIconFile':'AppIcon.icns','CFBundlePackageType':'APPL','CFBundleShortVersionString':APP_VERSION,'CFBundleVersion':'1'}))
+        run('xcrun','swiftc','-target',TARGET,'-swift-version','5','-O',integ/'Uninstall.swift',integ/'DialogKeyboard.swift','-o',um/'Uninstall',env=env)
         run('/usr/bin/codesign','--force','--sign','-',uninstaller); run('/usr/bin/codesign','--verify','--deep','--strict',uninstaller)
         require(run(um/'Uninstall','--selftest') == 'PASS native uninstall: preserve/reset, active process, foreign identity, media', 'Deinstallation')
         shutil.copytree(uninstaller, res/uninstaller.name, symlinks=True)

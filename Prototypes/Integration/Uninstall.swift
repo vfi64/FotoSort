@@ -42,34 +42,39 @@ func remove(_ u:URL,_ id:String,_ settings:[String],_ reset:Bool, viewerID: Stri
     guard !fm.fileExists(atPath:u.path) else { throw fail(tr("Anwendung nicht entfernt.","Application was not removed.")) }
     for d in existing { guard try command("/usr/bin/defaults",["delete",d]).0 == 0 else { throw fail(tr("Anwendung entfernt; Einstellungsreset unvollständig. Sicherung im Papierkorb.","Application removed; settings reset incomplete. Backup is in the Trash.")) } }
 }
-if CommandLine.arguments == [CommandLine.arguments[0],"--selftest"] {
-    let root=fm.temporaryDirectory.appendingPathComponent("FotoSort-test-"+UUID().uuidString)
-    try fm.createDirectory(at:root,withIntermediateDirectories:false); defer {try? fm.removeItem(at:root)}
-    let id="local.fotosort.uninstalltest."+UUID().uuidString
-    defer {_ = try? command("/usr/bin/defaults",["delete",id])}
-    let media=root.appendingPathComponent("media.jpg"); let bytes=Data("synthetic".utf8); try bytes.write(to:media)
-    for reset in [false,true] {
-        let u=root.appendingPathComponent("Test-\(reset).app"); let contents=u.appendingPathComponent("Contents"); try fm.createDirectory(at:contents,withIntermediateDirectories:true)
-        let info:[String:Any]=["CFBundleIdentifier":id,"CFBundlePackageType":"APPL"]
-        try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0).write(to:contents.appendingPathComponent("Info.plist"))
-        do {try validate(u,"foreign"); fatalError("foreign accepted")} catch {}
-        let mac=contents.appendingPathComponent("MacOS"); try fm.createDirectory(at:mac,withIntermediateDirectories:false)
-        let sleeper=mac.appendingPathComponent("test-sleep"); try fm.copyItem(at:URL(fileURLWithPath:"/bin/sleep"),to:sleeper)
-        let p=Process(); p.executableURL=sleeper; p.arguments=["30"]; try p.run()
-        var blocked=false; do {try idle(u,[id])} catch {blocked=true}; p.terminate(); p.waitUntilExit(); guard blocked else {throw fail("Laufender Testprozess nicht erkannt")}
-        guard try command("/usr/bin/defaults",["write",id,"marker","-string","test"]).0 == 0 else {throw fail("Test defaults")}
-        try remove(u,id,[id],reset,viewerID:nil)
-        guard !fm.fileExists(atPath:u.path), try Data(contentsOf:media)==bytes, (try command("/usr/bin/defaults",["read",id,"marker"]).0 == 0) == !reset else {throw fail("Test fehlgeschlagen")}
-    }
-    print("PASS native uninstall: preserve/reset, active process, foreign identity, media")
-} else {
-    let application=NSApplication.shared; application.setActivationPolicy(.regular); application.activate(ignoringOtherApps:true)
-    let alert=NSAlert(); alert.messageText=tr("FotoSort deinstallieren?","Uninstall FotoSort?"); alert.informativeText=tr("/Applications/FotoSort.app wird in den Papierkorb gelegt. Fotos, Videos, Arbeitsverzeichnisse und Journale bleiben erhalten. Einstellungen bleiben standardmäßig erhalten.","/Applications/FotoSort.app will be moved to the Trash. Photos, videos, working folders and journals are preserved. Settings are kept by default.")
-    let checkbox=NSButton(checkboxWithTitle:tr("Auch FotoSort-Einstellungen zurücksetzen (Sicherung im Papierkorb)","Also reset FotoSort settings (backup in Trash)"),target:nil,action:nil); alert.accessoryView=checkbox
-    alert.addButton(withTitle:tr("Abbrechen","Cancel")); alert.addButton(withTitle:tr("In den Papierkorb","Move to Trash"))
-    if alert.runModal() == .alertSecondButtonReturn {
-        let result=NSAlert()
-        do {try remove(app,bundleID,domains,checkbox.state == .on); result.messageText=tr("FotoSort wurde in den Papierkorb gelegt.","FotoSort was moved to the Trash.")} catch {result.alertStyle = .warning; result.messageText=tr("Deinstallation nicht vollständig ausgeführt","Uninstallation incomplete"); result.informativeText=error.localizedDescription}
-        result.runModal()
+@main
+enum FotoSortUninstall {
+    static func main() throws {
+        if CommandLine.arguments == [CommandLine.arguments[0],"--selftest"] {
+            let root=fm.temporaryDirectory.appendingPathComponent("FotoSort-test-"+UUID().uuidString)
+            try fm.createDirectory(at:root,withIntermediateDirectories:false); defer {try? fm.removeItem(at:root)}
+            let id="local.fotosort.uninstalltest."+UUID().uuidString
+            defer {_ = try? command("/usr/bin/defaults",["delete",id])}
+            let media=root.appendingPathComponent("media.jpg"); let bytes=Data("synthetic".utf8); try bytes.write(to:media)
+            for reset in [false,true] {
+                let u=root.appendingPathComponent("Test-\(reset).app"); let contents=u.appendingPathComponent("Contents"); try fm.createDirectory(at:contents,withIntermediateDirectories:true)
+                let info:[String:Any]=["CFBundleIdentifier":id,"CFBundlePackageType":"APPL"]
+                try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0).write(to:contents.appendingPathComponent("Info.plist"))
+                do {try validate(u,"foreign"); fatalError("foreign accepted")} catch {}
+                let mac=contents.appendingPathComponent("MacOS"); try fm.createDirectory(at:mac,withIntermediateDirectories:false)
+                let sleeper=mac.appendingPathComponent("test-sleep"); try fm.copyItem(at:URL(fileURLWithPath:"/bin/sleep"),to:sleeper)
+                let p=Process(); p.executableURL=sleeper; p.arguments=["30"]; try p.run()
+                var blocked=false; do {try idle(u,[id])} catch {blocked=true}; p.terminate(); p.waitUntilExit(); guard blocked else {throw fail("Laufender Testprozess nicht erkannt")}
+                guard try command("/usr/bin/defaults",["write",id,"marker","-string","test"]).0 == 0 else {throw fail("Test defaults")}
+                try remove(u,id,[id],reset,viewerID:nil)
+                guard !fm.fileExists(atPath:u.path), try Data(contentsOf:media)==bytes, (try command("/usr/bin/defaults",["read",id,"marker"]).0 == 0) == !reset else {throw fail("Test fehlgeschlagen")}
+            }
+            print("PASS native uninstall: preserve/reset, active process, foreign identity, media")
+        } else {
+            let application=NSApplication.shared; application.setActivationPolicy(.regular); application.activate(ignoringOtherApps:true)
+            let alert=NSAlert(); alert.messageText=tr("FotoSort deinstallieren?","Uninstall FotoSort?"); alert.informativeText=tr("/Applications/FotoSort.app wird in den Papierkorb gelegt. Fotos, Videos, Arbeitsverzeichnisse und Journale bleiben erhalten. Einstellungen bleiben standardmäßig erhalten.","/Applications/FotoSort.app will be moved to the Trash. Photos, videos, working folders and journals are preserved. Settings are kept by default.")
+            let checkbox=NSButton(checkboxWithTitle:tr("Auch FotoSort-Einstellungen zurücksetzen (Sicherung im Papierkorb)","Also reset FotoSort settings (backup in Trash)"),target:nil,action:nil); alert.accessoryView=checkbox
+            alert.addButton(withTitle:tr("Abbrechen","Cancel")); alert.addButton(withTitle:tr("In den Papierkorb","Move to Trash"))
+            if runDecisionAlert(alert) == .alertSecondButtonReturn {
+                let result=NSAlert()
+                do {try remove(app,bundleID,domains,checkbox.state == .on); result.messageText=tr("FotoSort wurde in den Papierkorb gelegt.","FotoSort was moved to the Trash.")} catch {result.alertStyle = .warning; result.messageText=tr("Deinstallation nicht vollständig ausgeführt","Uninstallation incomplete"); result.informativeText=error.localizedDescription}
+                runDecisionAlert(result)
+            }
+        }
     }
 }

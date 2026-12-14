@@ -1,0 +1,38 @@
+"""Run AppKit file-tree actions with an isolated viewer and synthetic media."""
+import json
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+
+def run_tree_operations(viewer: Path) -> str:
+    with tempfile.TemporaryDirectory(prefix="FotoSort-tree-test-") as directory:
+        root = Path(directory).resolve()
+        source = root / "archive"
+        target = root / "work"
+        year = target / "2025"
+        resources = root / "TreeTest.app" / "Contents" / "Resources"
+        executable = resources.parent / "MacOS" / "Viewer"
+        for path in (source, year, resources, executable.parent):
+            path.mkdir(parents=True, exist_ok=True)
+        for key, path in (("source", source), ("target", target), ("day", year)):
+            (resources / f"{key}.json").write_text(json.dumps(str(path)))
+        (resources.parent / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleExecutable": "Viewer",
+            "CFBundleIdentifier": f"local.fotosort.tree-test.{uuid.uuid4()}",
+            "CFBundlePackageType": "APPL",
+        }))
+        shutil.copy2(viewer, executable)
+        result = subprocess.run([executable, "--tree-operations-selftest"], text=True,
+                                capture_output=True, timeout=60, check=False)
+        if result.returncode:
+            raise RuntimeError(result.stdout + result.stderr)
+        return result.stdout
+
+
+if __name__ == "__main__":
+    print(run_tree_operations(Path(sys.argv[1])))

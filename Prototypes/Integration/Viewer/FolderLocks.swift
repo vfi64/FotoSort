@@ -42,6 +42,17 @@ struct FolderLocks {
         save()
     }
 
+    mutating func rename(_ from: URL, to: URL) {
+        guard let old = relative(from)?.joined(separator: "/"),
+              let new = relative(to)?.joined(separator: "/"), old != new else { return }
+        func rebased(_ set: Set<String>) -> Set<String> {
+            Set(set.map { $0 == old || $0.hasPrefix(old + "/") ? new + $0.dropFirst(old.count) : $0 })
+        }
+        locked = rebased(locked)
+        previous = rebased(previous)
+        save()
+    }
+
     mutating func openAll() {
         guard !locked.isEmpty else { return }
         previous = locked
@@ -74,6 +85,26 @@ final class FolderLockButton: NSButton {
 extension Viewer: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(createYearFolder(_:)):
+            return !conversionInProgress && dayURL.map(safeYear) == true
+        case #selector(treeEditMenu(_:)):
+            guard !conversionInProgress, let action = item.representedObject as? String else { return false }
+            let nodes = treeSelectedNodes()
+            switch action {
+            case "undo": return !undo.isEmpty
+            case "redo": return !redo.isEmpty
+            case "x": return !nodes.isEmpty && (nodes.allSatisfy { $0.kind == .day } || nodes.allSatisfy { $0.index != nil })
+            case "c": return valid || !nodes.isEmpty
+            case "v":
+                if let clip = folderClipboard {
+                    return nodes.count == 1 && (nodes.first.flatMap(treeTargetFolder)
+                        .map { acceptsFolderSelection(clip.folders, into: $0) } ?? false)
+                }
+                return nodes.first.flatMap(treeTargetFolder).map(canPlaceMedia) ?? valid
+            case "rename":
+                return nodes.count == 1 && (nodes[0].index != nil || [.day, .period, .theme].contains(nodes[0].kind))
+            default: return false
+            }
         case #selector(openAllFolders): return !conversionInProgress && !folderLocks.locked.isEmpty
         case #selector(restoreFolderLocks): return !conversionInProgress && !folderLocks.previous.isEmpty
         default: validateTreePresentationMenuItem(item); return true
@@ -85,7 +116,13 @@ extension Viewer: NSMenuItemValidation {
     }
 
     func folderRow(_ node: TreeNode) -> NSView {
-        let label = NSTextField(labelWithString: node.title)
+        if node.kind == .separator {
+            let rule = NSBox()
+            rule.boxType = .separator
+            rule.setAccessibilityLabel(fsText("Trennlinie nach Sonderverzeichnissen", "Separator after theme folders"))
+            return rule
+        }
+        let label = NSTextField(labelWithString: node.displayTitle)
         label.lineBreakMode = .byTruncatingMiddle
         guard let folder = treeFolder(node) else { return label }
         let button = FolderLockButton()
@@ -99,7 +136,20 @@ extension Viewer: NSMenuItemValidation {
         button.action = #selector(lockButtonClicked(_:))
         button.translatesAutoresizingMaskIntoConstraints = false
         button.widthAnchor.constraint(equalToConstant: 22).isActive = true
-        let row = NSStackView(views: [button, label])
+        var cells: [NSView] = [button]
+        if let (symbol, description) = node.kind?.icon {
+            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
+                ?? NSImage(systemSymbolName: "folder", accessibilityDescription: description)
+            let icon = NSImageView(image: image ?? NSImage())
+            icon.toolTip = description
+            icon.setAccessibilityLabel(description)
+            icon.translatesAutoresizingMaskIntoConstraints = false
+            icon.widthAnchor.constraint(equalToConstant: 16).isActive = true
+            cells.append(icon)
+            label.toolTip = description + " · " + node.displayTitle
+        }
+        cells.append(label)
+        let row = NSStackView(views: cells)
         row.alignment = .centerY
         row.spacing = 4
         return row
@@ -145,7 +195,7 @@ extension Viewer: NSMenuItemValidation {
                 index = first
             }
         }
-        treeSignature = ""
+        treeNeedsReload = true
         show()
         if hadFocus { tree.window?.makeFirstResponder(tree) }
     }

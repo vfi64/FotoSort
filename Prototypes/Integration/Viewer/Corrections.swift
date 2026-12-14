@@ -17,7 +17,10 @@ struct Correction: Equatable {
     var filterIntensity: Double = 1
     var filtering = false
     var coloring = false
-    var colorValues:[Double] = [0,0,1,1,0,0,6500,0,0,0,1,0,1,1,1,1]
+    var colorValues: [Double] = [0,0,1,1,0,0,6500,0,0,0,1,0,1,1,1,1,0]
+    var optimization: LightOptimization?
+    var optimizationStrength: Double = 1
+    var optimizeWhiteBalance = false
     var sharpening = false
     var sharpenAmount: CGFloat = 0.6
     var sharpenRadius: CGFloat = 2
@@ -55,6 +58,11 @@ struct Correction: Equatable {
         return perspectiveProposal(in: CIImage(cgImage: image), candidates: candidates)
     }
 
+    func outputImage(_ image: CIImage, source: CGImage, context: CIContext) -> CGImage? {
+        guard coloring else { return context.createCGImage(image, from: image.extent) }
+        return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: photoRGBProfile(source))
+    }
+
     func render(_ input: CIImage) -> CIImage? {
         let b = input.extent
         func pixel(_ p: CGPoint) -> CGPoint { CGPoint(x:b.minX+p.x*b.width,y:b.minY+p.y*b.height) }
@@ -78,12 +86,20 @@ struct Correction: Equatable {
         }
         if coloring {
             let v=colorValues
-            guard v.count==16,v.allSatisfy({$0.isFinite}),v[12]>v[11] else{return nil}
-            var image=input
+            guard v.count == 17, v.allSatisfy(\.isFinite), v[12] > v[11],
+                  (0...1).contains(optimizationStrength),
+                  [v[4], v[5], v[16]].allSatisfy({ (-1...1).contains($0) }) else { return nil }
+            var image = optimization?.apply(to: input, strength: optimizationStrength, whiteBalance: optimizeWhiteBalance) ?? input
             func apply(_ name:String,_ parameters:[String:Any]) {image=image.applyingFilter(name,parameters:parameters).cropped(to:b)}
             if v[0] != 0 {apply("CIExposureAdjust",["inputEV":v[0]])}
             if v[6] != 6500 || v[7] != 0 {apply("CITemperatureAndTint",["inputNeutral":CIVector(x:CGFloat(v[6]),y:CGFloat(v[7])),"inputTargetNeutral":CIVector(x:6500,y:0)])}
-            if v[4] != 0 || v[5] != 0 {apply("CIHighlightShadowAdjust",["inputHighlightAmount":1+v[4],"inputShadowAmount":v[5]])}
+            if v[4] != 0 || v[5] != 0 || v[16] != 0 {
+                apply("CIToneCurve", [
+                    "inputPoint1": CIVector(x: 0.25, y: 0.25 + 0.11 * v[5]),
+                    "inputPoint2": CIVector(x: 0.50, y: 0.50 + 0.11 * v[16]),
+                    "inputPoint3": CIVector(x: 0.75, y: 0.75 + 0.11 * v[4]),
+                ])
+            }
             if v[1] != 0 || v[2] != 1 || v[3] != 1 {apply("CIColorControls",["inputBrightness":v[1],"inputContrast":v[2],"inputSaturation":v[3]])}
             if v[8] != 0 {apply("CIVibrance",["inputAmount":v[8]])}
             if v[9] != 0 {apply("CIHueAdjust",["inputAngle":v[9]*Double.pi/180])}
@@ -262,8 +278,12 @@ final class CorrectionCanvas: NSView {
     override func mouseDragged(with e:NSEvent){if let start=panStart {let q=convert(e.locationInWindow,from:nil);pan.x += (q.x-start.x)/max(1,bounds.width);pan.y += (q.y-start.y)/max(1,bounds.height);panStart=q;needsDisplay=true;onPan?();return};if let i=dragIndex {correction.points[i]=normalized(e);needsDisplay=true;onChange?()}}
     override func mouseUp(with e:NSEvent){dragIndex=nil;panStart=nil}
 }
+private final class CorrectionControlsDocument: NSView {
+    override var isFlipped: Bool { true }
+}
+
 func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpening:Bool = false, coloring:Bool = false, filtering:Bool = false)->Correction? {
-    guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1,let thumb=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:1200] as CFDictionary),let im=orientedPhoto(thumb,u) else{return nil}
+    guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1,let thumb=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:1200] as CFDictionary),let im=orientedPhoto(thumb,u,preserveRGBProfile:coloring) else{return nil}
     let canvas=CorrectionCanvas(im,perspective)
     if perspective {
         canvas.correction = Correction.automaticPerspectiveProposal(im) ?? .fullImagePerspective
@@ -278,21 +298,26 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     let initial=canvas.correction
     let context=CIContext()
     let window=NSWindow(contentRect:NSRect(x:0,y:0,width:coloring ? 1350 : 1200,height:760),styleMask:[.titled,.resizable],backing:.buffered,defer:false)
-    window.title=filtering ? fsText("FotoSort · Bildfilter","FotoSort · Image filters") : coloring ? fsText("FotoSort · Farbkorrektur","FotoSort · Color correction") : sharpening ? fsText("FotoSort · Bildschärfung","FotoSort · Sharpen image") : horizon ? fsText("FotoSort · Horizontkorrektur","FotoSort · Horizon correction") : fsText("FotoSort · Bildkorrektur","FotoSort · Image correction")
+    window.title=filtering ? fsText("FotoSort · Bildfilter","FotoSort · Image filters") : coloring ? fsText("FotoSort · Licht und Farbe","FotoSort · Light and color") : sharpening ? fsText("FotoSort · Bildschärfung","FotoSort · Sharpen image") : horizon ? fsText("FotoSort · Horizontkorrektur","FotoSort · Horizon correction") : fsText("FotoSort · Bildkorrektur","FotoSort · Image correction")
     window.minSize=NSSize(width:900,height:520);window.isReleasedWhenClosed=false
     let root=NSView();window.contentView=root
     let result=CorrectionCanvas(im,perspective);result.preview=im
     let sidebar=NSStackView();sidebar.orientation = .vertical;sidebar.alignment = .leading;sidebar.spacing=coloring ? 6 : 10
     let panelWidth: CGFloat = coloring ? 340 : 280
     let scroll = NSScrollView();scroll.hasVerticalScroller=true;scroll.autohidesScrollers=true;scroll.drawsBackground=false
-    let document = NSView();scroll.documentView=document;document.addSubview(sidebar);sidebar.translatesAutoresizingMaskIntoConstraints=false
+    let document = CorrectionControlsDocument();scroll.documentView=document;document.addSubview(sidebar);sidebar.translatesAutoresizingMaskIntoConstraints=false
     NSLayoutConstraint.activate([document.widthAnchor.constraint(equalTo:scroll.contentView.widthAnchor),sidebar.leadingAnchor.constraint(equalTo:document.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:document.trailingAnchor,constant:-8),sidebar.topAnchor.constraint(equalTo:document.topAnchor),sidebar.bottomAnchor.constraint(equalTo:document.bottomAnchor)])
     document.translatesAutoresizingMaskIntoConstraints=false
     let status=NSTextField(wrappingLabelWithString:"")
     let apply=NSButton(title:fsText("Übernehmen","Apply"),target:nil,action:nil)
     let cancel=NSButton(title:fsText("Abbrechen","Cancel"),target:nil,action:nil)
     let reset=NSButton(title:fsText("Zurücksetzen","Reset"),target:nil,action:nil)
-    let auto=NSButton(title:fsText("Automatischer Vorschlag","Automatic suggestion"),target:nil,action:nil)
+    let auto = NSButton(title: coloring ? fsText("Automatisch optimieren", "Auto enhance") : fsText("Automatischer Vorschlag", "Automatic suggestion"), target: nil, action: nil)
+    let autoStrength = NSSlider(value: 1, minValue: 0, maxValue: 1, target: nil, action: nil)
+    let autoWhiteBalance = NSButton(checkboxWithTitle: fsText("Weißabgleich mitoptimieren", "Include white balance"), target: nil, action: nil)
+    autoStrength.isEnabled = false
+    autoWhiteBalance.isEnabled = false
+    autoWhiteBalance.toolTip = fsText("Verwendet ausreichend neutrale Bildpartien.", "Uses sufficiently neutral areas of the image.")
     let zoom=NSSlider(value:1,minValue:1,maxValue:5,target:nil,action:nil)
     let slider=NSSlider(value:perspective ? 0 : Double(initial.radius),minValue:perspective ? 0 : 0.002,maxValue:perspective ? 2.5 : 0.05,target:nil,action:nil)
     let strength=NSSlider(value:Double(initial.intensity),minValue:0,maxValue:1,target:nil,action:nil)
@@ -336,8 +361,12 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     let detailRadius=NSSlider(value:2,minValue:0.5,maxValue:12,target:nil,action:nil)
     let luminance=NSSlider(value:0.2,minValue:0,maxValue:1,target:nil,action:nil)
     let noise=NSSlider(value:0,minValue:0,maxValue:0.1,target:nil,action:nil)
-    sidebar.addArrangedSubview(label(filtering ? fsText("BILDFILTER","IMAGE FILTERS") : coloring ? fsText("FARBKORREKTUR","COLOR CORRECTION") : sharpening ? fsText("BILDSCHÄRFUNG","SHARPEN") : horizon ? fsText("HORIZONT","HORIZON") : perspective ? fsText("GEOMETRIE","GEOMETRY"):fsText("ROTE AUGEN","RED EYE")))
-    if !filtering {sidebar.addArrangedSubview(auto)}
+    sidebar.addArrangedSubview(label(filtering ? fsText("BILDFILTER","IMAGE FILTERS") : coloring ? fsText("LICHT UND FARBE","LIGHT AND COLOR") : sharpening ? fsText("BILDSCHÄRFUNG","SHARPEN") : horizon ? fsText("HORIZONT","HORIZON") : perspective ? fsText("GEOMETRIE","GEOMETRY"):fsText("ROTE AUGEN","RED EYE")))
+    if !filtering && !horizon { sidebar.addArrangedSubview(auto) }
+    if coloring {
+        add(fsText("Stärke der Automatik", "Auto enhancement strength"), autoStrength)
+        sidebar.addArrangedSubview(autoWhiteBalance)
+    }
     add(fsText("Zoom","Zoom"),zoom)
     let filterPicker=NSPopUpButton(frame:.zero,pullsDown:false)
     filterPicker.addItems(withTitles:[fsText("Original","Original"),fsText("Schwarz-Weiß","Monochrome"),"Noir",fsText("Tonwert","Tonal"),"Sepia","Instant","Transfer","Fade","Chrome","Process",fsText("Warm","Warm"),fsText("Kalt","Cool"),fsText("Kontrastreich","High contrast"),fsText("Weich","Soft")])
@@ -374,17 +403,35 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         }
     }
     clipping.font = .monospacedDigitSystemFont(ofSize:12,weight:.regular)
-    let specs:[(String,String,Double,Double)] = [("Belichtung (EV)","Exposure (EV)",-3,3),("Helligkeit","Brightness",-0.5,0.5),("Kontrast","Contrast",0.5,2),("Sättigung","Saturation",0,2),("Lichter","Highlights",-1,0),("Tiefen","Shadows",0,1),("Temperatur (K)","Temperature (K)",2500,10000),("Farbstich","Tint",-100,100),("Dynamik","Vibrance",-1,1),("Farbton (°)","Hue (°)",-180,180),("Gamma","Gamma",0.3,3),("Schwarzpunkt","Black point",0,0.45),("Weißpunkt","White point",0.55,1),("Rot","Red",0.5,1.5),("Grün","Green",0.5,1.5),("Blau","Blue",0.5,1.5)]
+    let specs:[(String,String,Double,Double)] = [("Belichtung (EV)","Exposure (EV)",-3,3),("Helligkeit","Brightness",-0.5,0.5),("Kontrast","Contrast",0.5,2),("Sättigung","Saturation",0,2),("Lichter","Highlights",-1,1),("Tiefen","Shadows",-1,1),("Temperatur (K)","Temperature (K)",2500,10000),("Farbstich","Tint",-100,100),("Dynamik","Vibrance",-1,1),("Farbton (°)","Hue (°)",-180,180),("Gamma","Gamma",0.3,3),("Schwarzpunkt","Black point",0,0.45),("Weißpunkt","White point",0.55,1),("Rot","Red",0.5,1.5),("Grün","Green",0.5,1.5),("Blau","Blue",0.5,1.5),("Mitteltöne","Midtones",-1,1)]
     var colorSliders:[NSSlider]=[],colorFields:[NSTextField]=[]
     if coloring {
-        histogram.widthAnchor.constraint(equalToConstant:panelWidth-20).isActive=true;histogram.heightAnchor.constraint(equalToConstant:100).isActive=true;sidebar.addArrangedSubview(histogram);sidebar.addArrangedSubview(clipping);sidebar.addArrangedSubview(highWarning);sidebar.addArrangedSubview(lowWarning);sidebar.addArrangedSubview(sampleButton)
-        for (i,spec) in specs.enumerated() {
-            let headings:[Int:String] = [0:fsText("Licht und Kontrast","Light and contrast"),6:fsText("Farbe und Weißabgleich","Color and white balance"),10:fsText("Tonwerte","Levels"),13:fsText("Farbkanäle","Color channels")]
-            if let heading=headings[i] {sidebar.addArrangedSubview(label(heading))}
-            let title=NSTextField(labelWithString:fsText(spec.0,spec.1));title.font = .systemFont(ofSize:12)
-            let sl=NSSlider(value:initial.colorValues[i],minValue:spec.2,maxValue:spec.3,target:nil,action:nil);sl.controlSize = .regular
-            let field=NSTextField(string:String(format:"%.2f",sl.doubleValue));field.font = .systemFont(ofSize:12);field.alignment = .right
-            sidebar.addArrangedSubview(title);sidebar.addArrangedSubview(sliderRow(sl,initial.colorValues[i],field));colorSliders.append(sl);colorFields.append(field)
+        let labels = specs.map { NSTextField(labelWithString: fsText($0.0, $0.1)) }
+        for (index, spec) in specs.enumerated() {
+            let slider = NSSlider(value: initial.colorValues[index], minValue: spec.2, maxValue: spec.3, target: nil, action: nil)
+            slider.setAccessibilityLabel(labels[index].stringValue)
+            let field = NSTextField(string: String(format: "%.2f", slider.doubleValue))
+            field.setAccessibilityLabel(labels[index].stringValue)
+            colorSliders.append(slider)
+            colorFields.append(field)
+        }
+        let headings: [Int: String] = [
+            0: fsText("Licht und Kontrast", "Light and contrast"),
+            5: fsText("Tonwertbereiche", "Tonal ranges"),
+            6: fsText("Farbe und Weißabgleich", "Color and white balance"),
+            10: fsText("Tonwerte", "Levels"),
+            13: fsText("Farbkanäle", "Color channels"),
+        ]
+        histogram.widthAnchor.constraint(equalToConstant: panelWidth - 20).isActive = true
+        histogram.heightAnchor.constraint(equalToConstant: 100).isActive = true
+        for index in [5, 16, 4, 0, 1, 2, 6, 7, 3, 8, 9, 10, 11, 12, 13, 14, 15] {
+            if index == 0 {
+                for control in [histogram, clipping, highWarning, lowWarning] { sidebar.addArrangedSubview(control) }
+            }
+            if index == 7 { sidebar.addArrangedSubview(sampleButton) }
+            if let heading = headings[index] { sidebar.addArrangedSubview(label(heading)) }
+            sidebar.addArrangedSubview(labels[index])
+            sidebar.addArrangedSubview(sliderRow(colorSliders[index], initial.colorValues[index], colorFields[index]))
         }
     }
     var curveSliders:[NSSlider]=[]
@@ -431,7 +478,7 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         curveGraph.values=selectedCurve();curveGraph.needsDisplay=true
         var previewCorrection=canvas.correction
         if sharpening {previewCorrection.previewScale=CGFloat(Double(max(im.width,im.height))/max(1,fullMax))}
-        if let output=previewCorrection.render(CIImage(cgImage:im)),let rendered=context.createCGImage(output,from:output.extent) {
+        if let output=previewCorrection.render(CIImage(cgImage:im)),let rendered=previewCorrection.outputImage(output, source: im, context: context) {
             result.preview=coloring ? warningImage(rendered) : rendered;if coloring {histogram.update(rendered);let bins=histogram.bins[3];let total=max(1,bins.reduce(0,+));clipping.stringValue=String(format:fsText("Schwarz: %.1f%% · Weiß: %.1f%%","Black: %.1f%% · White: %.1f%%"),100*Double(bins[0])/Double(total),100*Double(bins[255])/Double(total))};apply.isEnabled=(filtering && canvas.correction.filterIndex != 0 && canvas.correction.filterIntensity > 0) || coloring || sharpening || horizon || perspective || !canvas.correction.points.isEmpty
             if perspective && canvas.guidedCorner != nil {apply.isEnabled=false}
             status.stringValue=filtering ? fsText("Filtervorschau · Original bleibt unverändert","Filter preview · original remains unchanged") : coloring ? fsText("RGB / Luminanz · Vorschau","RGB / luminance · preview") : sharpening ? String(format:"%.2f · %.1f px · %.2f · %.3f",amount.doubleValue,detailRadius.doubleValue,luminance.doubleValue,noise.doubleValue) : horizon ? fsText("\(String(format:"%.1f",angle.doubleValue))° · Zwei Punkte auf dem Horizont wählen · automatischer Beschnitt", "\(String(format:"%.1f",angle.doubleValue))° · Select two horizon points · automatic crop") : perspective ? fsText("Ecken ziehen · ⌥ ziehen zum Verschieben","Drag corners · Option-drag to pan") : fsText("Pupillen: \(canvas.correction.points.count) · Anklicken zum Hinzufügen/Entfernen","Pupils: \(canvas.correction.points.count) · Click to add/remove")
@@ -495,7 +542,7 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         }
         let row=NSStackView(views:views);row.orientation = .horizontal;row.spacing=12
         row.frame=NSRect(x:0,y:0,width:size.width*2+12,height:size.height)
-        let alert=NSAlert();alert.messageText=fsText("100 % · Bildmitte","100% · image center");alert.informativeText=fsText("Links Original, rechts Schärfung. Ein Bildpixel pro Retina-Gerätepixel.","Original left, sharpened right. One image pixel per Retina device pixel.");alert.accessoryView=row;alert.addButton(withTitle:fsText("Schließen","Close"));_ = alert.runModal()
+        let alert=NSAlert();alert.messageText=fsText("100 % · Bildmitte","100% · image center");alert.informativeText=fsText("Links Original, rechts Schärfung. Ein Bildpixel pro Retina-Gerätepixel.","Original left, sharpened right. One image pixel per Retina device pixel.");alert.accessoryView=row;alert.addButton(withTitle:fsText("Schließen","Close"));_ = runDecisionAlert(alert)
     }
     detailButton.target=detailAction;detailButton.action=#selector(CorrectionActions.changed(_:))
     let sharpAction=CorrectionActions {canvas.correction.sharpenAmount=CGFloat(amount.doubleValue);canvas.correction.sharpenRadius=CGFloat(detailRadius.doubleValue);canvas.correction.luminanceAmount=CGFloat(luminance.doubleValue);canvas.correction.noiseReduction=CGFloat(noise.doubleValue);refresh()}
@@ -534,26 +581,37 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     let zoomAction=CorrectionActions {updateReadouts();canvas.zoom=CGFloat(zoom.doubleValue);result.zoom=canvas.zoom;canvas.pan = .zero;result.pan = .zero;canvas.needsDisplay=true;result.needsDisplay=true}
     let guideAction=CorrectionActions {canvas.guidedCorner=canvas.guidedCorner == nil ? 0 : nil;refresh()}
     guideButton.target=guideAction;guideButton.action=#selector(CorrectionActions.changed(_:))
-    let resetAction=CorrectionActions {canvas.guidedCorner=nil;canvas.correction=initial;filterPicker.selectItem(at:0);filterStrength.doubleValue=1;curveChannel.selectItem(at:0);for i in curveSliders.indices {curveSliders[i].doubleValue=initial.toneCurve[i]};for i in colorSliders.indices {colorSliders[i].doubleValue=initial.colorValues[i];colorFields[i].stringValue=String(format:"%.2f",initial.colorValues[i])};amount.doubleValue=0.6;detailRadius.doubleValue=2;luminance.doubleValue=0.2;noise.doubleValue=0;slider.doubleValue=perspective ? 0 : Double(initial.radius);strength.doubleValue=Double(initial.intensity);vertical.doubleValue=0;horizontal.doubleValue=0;angle.doubleValue=0;zoom.doubleValue=1;zoomAction.changed(nil);refresh()}
-    let autoAction=CorrectionActions {
+    func setOptimization(_ optimization: LightOptimization?) {
+        canvas.correction.optimization = optimization
+        autoStrength.isEnabled = optimization != nil
+        autoWhiteBalance.isEnabled = optimization?.neutralGains != nil
+        if !autoWhiteBalance.isEnabled { autoWhiteBalance.state = .off }
+        canvas.correction.optimizeWhiteBalance = autoWhiteBalance.state == .on
+        canvas.correction.optimizationStrength = optimization == nil ? 1 : autoStrength.doubleValue
         if coloring {
-            resetAction.changed(nil)
-            histogram.update(im)
-            let bins=histogram.bins[3], total=bins.reduce(0,+)
-            guard total > 0 else {return}
-            func quantile(_ fraction:Double)->Double {var sum=0;for i in bins.indices {sum += bins[i];if Double(sum) >= Double(total)*fraction {return Double(i)/255}};return 1}
-            let low=quantile(0.02), high=quantile(0.98), mid=quantile(0.5)
-            if high-low > 0.15 {colorSliders[11].doubleValue=min(0.15,low);colorSliders[12].doubleValue=max(0.7,high)}
-            if mid > 0.02 && mid < 0.98 {colorSliders[0].doubleValue=max(-0.7,min(0.7,log2(0.45/mid)*0.5))}
-            colorAction.changed(nil);return
+            auto.title = optimization == nil ? fsText("Automatisch optimieren", "Auto enhance")
+                : fsText("Automatik ausschalten", "Turn off auto enhancement")
         }
-        if !horizon {resetAction.changed(nil);return}
-        let request=VNDetectHorizonRequest()
-        guard (try? VNImageRequestHandler(cgImage:im,options:[:]).perform([request])) != nil, let observation=request.results?.first else {status.stringValue=fsText("Kein Horizont erkannt","No horizon detected");return}
-        let transform=observation.transform
-        angle.doubleValue=max(-45,min(45,Double(atan2(transform.b,transform.a))*180/Double.pi))
-        geometry.changed(nil)
     }
+    let resetAction=CorrectionActions {setOptimization(nil);autoStrength.doubleValue=1;autoWhiteBalance.state = .off;canvas.guidedCorner=nil;canvas.correction=initial;filterPicker.selectItem(at:0);filterStrength.doubleValue=1;curveChannel.selectItem(at:0);for i in curveSliders.indices {curveSliders[i].doubleValue=initial.toneCurve[i]};for i in colorSliders.indices {colorSliders[i].doubleValue=initial.colorValues[i];colorFields[i].stringValue=String(format:"%.2f",initial.colorValues[i])};amount.doubleValue=0.6;detailRadius.doubleValue=2;luminance.doubleValue=0.2;noise.doubleValue=0;slider.doubleValue=perspective ? 0 : Double(initial.radius);strength.doubleValue=Double(initial.intensity);vertical.doubleValue=0;horizontal.doubleValue=0;angle.doubleValue=0;zoom.doubleValue=1;zoomAction.changed(nil);refresh()}
+    let autoAction = CorrectionActions {
+        if coloring {
+            let proposal = canvas.correction.optimization == nil ? LightSample(im, estimateWhiteBalance: true).flatMap(LightOptimization.init(sample:)) : nil
+            setOptimization(proposal)
+            refresh()
+        } else {
+            resetAction.changed(nil)
+        }
+    }
+    let autoOptionsAction = CorrectionActions {
+        setOptimization(canvas.correction.optimization)
+        refresh()
+    }
+    autoStrength.target = autoOptionsAction
+    autoStrength.action = #selector(CorrectionActions.changed(_:))
+    autoStrength.isContinuous = true
+    autoWhiteBalance.target = autoOptionsAction
+    autoWhiteBalance.action = #selector(CorrectionActions.changed(_:))
     let acceptAction=CorrectionActions {if coloring {colorFieldAction.changed(nil)};if horizon, angleField.currentEditor() != nil {fieldAction.changed(nil)};NSApp.stopModal(withCode:.OK)}
     let cancelAction=CorrectionActions {NSApp.stopModal(withCode:.cancel)}
     for (control,action) in [(slider,parameters),(strength,parameters),(vertical,geometry),(horizontal,geometry),(angle,geometry),(zoom,zoomAction)] {control.target=action;control.action=#selector(CorrectionActions.changed(_:));control.isContinuous=true}
@@ -563,6 +621,9 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     defer {canvas.onChange=nil;canvas.onPan=nil;result.onPan=nil;window.orderOut(nil)}
     defer {withExtendedLifetime(resetHandlers) {}}
     refresh();if let screen=NSScreen.main {let f=screen.visibleFrame;window.setContentSize(NSSize(width:min(window.contentView!.bounds.width,f.width-24),height:min(window.contentView!.bounds.height,f.height-48)))};window.center()
+    root.layoutSubtreeIfNeeded()
+    scroll.contentView.scroll(to: .zero)
+    scroll.reflectScrolledClipView(scroll.contentView)
     let shortcut = filtering ? "b" : coloring ? "c" : sharpening ? "s" : horizon ? "h" : perspective ? "p" : "e"
     let toggleMonitor=NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) {event in
         guard NSApp.modalWindow === window,
@@ -582,14 +643,32 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     }
     defer {if let monitor=toggleMonitor {NSEvent.removeMonitor(monitor)}}
     if fsSnapshotDirectory() != nil {
+        if ["Kueste.jpg", "Coast.jpg"].contains(u.lastPathComponent) {
+            if horizon {
+                setAngle(8)
+                canvas.correction.points = [CGPoint(x: 0.10, y: 0.63), CGPoint(x: 0.90, y: 0.46)]
+                refresh()
+            }
+            if coloring {
+                colorSliders[5].doubleValue = 0.45
+                colorSliders[16].doubleValue = 0.12
+                colorSliders[4].doubleValue = -0.38
+                colorAction.changed(nil)
+            }
+        }
         let name=filtering ? "filter" : coloring ? "color" : sharpening ? "sharpen" : horizon ? "horizon" : perspective ? "perspective" : "redeye"
         window.orderFront(nil);_ = fsSnapshot(window,name)
         if coloring {
+            curveGraph.scrollToVisible(curveGraph.bounds)
             for (i,key) in ["rgb","red","green","blue"].enumerated() {curveChannel.selectItem(at:i);channelAction.changed(nil);_ = fsSnapshot(window,"curve-"+key)}
         }
         window.orderOut(nil);return nil
     }
-    return withExtendedLifetime([guideAction,filterAction,detailAction,warningAction,sampleAction,channelAction,curveAction,colorAction,colorFieldAction,sharpAction,parameters,geometry,zoomAction,resetAction,autoAction,acceptAction,cancelAction,fieldAction,stepAction,gridAction,angleDelegate] as [NSObject]) {NSApp.runModal(for:window) == .OK ? canvas.correction:nil}
+    return withExtendedLifetime([guideAction,filterAction,detailAction,warningAction,sampleAction,autoOptionsAction,channelAction,curveAction,colorAction,colorFieldAction,sharpAction,parameters,geometry,zoomAction,resetAction,autoAction,acceptAction,cancelAction,fieldAction,stepAction,gridAction,angleDelegate] as [NSObject]) {
+        withDialogKeyboard(window: window, actions: [reset, cancel, apply]) {
+            NSApp.runModal(for: window)
+        } == .OK ? canvas.correction : nil
+    }
 
 }
 
@@ -612,27 +691,8 @@ final class HorizonAngleDelegate: NSObject, NSTextFieldDelegate {
 final class ColorHistogram:NSView {
     var bins=[[Int]](repeating:[Int](repeating:0,count:256),count:4)
     func update(_ image:CGImage) {
-        let n=128
-        var data=[UInt8](repeating:0,count:n*n*4)
-        let ok=data.withUnsafeMutableBytes { raw -> Bool in
-            guard let c=CGContext(data:raw.baseAddress,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{return false}
-            c.draw(image,in:CGRect(x:0,y:0,width:n,height:n));return true
-        }
-        guard ok else{return};bins=[[Int]](repeating:[Int](repeating:0,count:256),count:4)
-        for i in stride(from:0,to:data.count,by:4) {
-            if data[i+3] != 255 { continue }
-            let r = Int(data[i])
-            let g = Int(data[i+1])
-            let b = Int(data[i+2])
-            let lr: Double = 0.2126 * Double(r)
-            let lg: Double = 0.7152 * Double(g)
-            let lb: Double = 0.0722 * Double(b)
-            let luminance = max(0, min(255, Int(lr + lg + lb)))
-            bins[0][r] += 1
-            bins[1][g] += 1
-            bins[2][b] += 1
-            bins[3][luminance] += 1
-        }
+        guard let sample = LightSample(image) else { return }
+        bins = sample.bins
         needsDisplay = true
     }
     override func draw(_ dirtyRect:NSRect) {

@@ -30,12 +30,27 @@ func setPDFPageTurns(_ u:URL,_ page:Int,_ turns:Int)throws {
     guard setxattr(u.path,"local.fotosort.pdf.rotation.\(page)",&b,1,0,XATTR_NOFOLLOW)==0 else {throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))}
     guard pdfPageTurns(u,page)==(turns%4+4)%4 else {throw NSError(domain:"FotoSort",code:1)}
 }
-func turnedImage(_ im:CGImage,_ turns:Int)->CGImage? {
+func photoRGBProfile(_ image: CGImage) -> CGColorSpace? {
+    guard let profile = image.colorSpace, profile.model == .rgb, profile.copyICCData() != nil else {
+        return CGColorSpace(name: CGColorSpace.sRGB)
+    }
+    return profile
+}
+
+private func renderOrientation(_ image: CIImage, source: CGImage, preserveRGBProfile: Bool) -> CGImage? {
+    let context = CIContext()
+    if preserveRGBProfile {
+        return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: photoRGBProfile(source))
+    }
+    return context.createCGImage(image, from: image.extent)
+}
+
+func turnedImage(_ im: CGImage, _ turns: Int, preserveRGBProfile: Bool = false) -> CGImage? {
     let n=(turns%4+4)%4
     if n==0{return im}
     let orientation:Int32 = [1,6,3,8][n]
     let ci=CIImage(cgImage:im).oriented(forExifOrientation:orientation)
-    return CIContext(options:nil).createCGImage(ci,from:ci.extent)
+    return renderOrientation(ci, source: im, preserveRGBProfile: preserveRGBProfile)
 }
 
 let videoRotationExtensions:Set<String> = ["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"]
@@ -87,10 +102,10 @@ func toggleImageMirror(_ u:URL,_ horizontal:Bool)throws {
     guard setxattr(u.path,"local.fotosort.mirror",&b,1,0,XATTR_NOFOLLOW)==0 else {throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))}
     guard imageMirror(u)==b else {throw NSError(domain:"FotoSort",code:1)}
 }
-func orientedPhoto(_ im:CGImage,_ u:URL)->CGImage? {
+func orientedPhoto(_ im: CGImage, _ u: URL, preserveRGBProfile: Bool = false) -> CGImage? {
     let bits=imageMirror(u)
-    if bits==0 {return turnedImage(im,imageTurns(u))}
+    if bits == 0 { return turnedImage(im, imageTurns(u), preserveRGBProfile: preserveRGBProfile) }
     let ci=CIImage(cgImage:im).oriented(forExifOrientation:[Int32(1),2,4,3][Int(bits)])
-    guard let mirrored=CIContext().createCGImage(ci,from:ci.extent) else{return nil}
-    return turnedImage(mirrored,imageTurns(u))
+    guard let mirrored = renderOrientation(ci, source: im, preserveRGBProfile: preserveRGBProfile) else { return nil }
+    return turnedImage(mirrored, imageTurns(u), preserveRGBProfile: preserveRGBProfile)
 }

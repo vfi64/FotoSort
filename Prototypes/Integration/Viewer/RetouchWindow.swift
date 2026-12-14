@@ -22,7 +22,8 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
     private var closed = false
     private var renderedRevision: Int?
     private var renderedImage: CGImage?
-    private var applyButton: NSButton!
+    private(set) var cancelButton: NSButton!
+    private(set) var applyButton: NSButton!
     private var undoButton: NSButton!
     private var redoButton: NSButton!
 
@@ -100,6 +101,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
         applyButton.keyEquivalent = "\r"
         let cancel = NSButton(title: fsText("Abbrechen", "Cancel"), target: self, action: #selector(cancel))
         cancel.keyEquivalent = "\u{1b}"
+        cancelButton = cancel
         let actions = row([button(fsText("Vorschau erstellen", "Create preview"), #selector(renderPreview)),
                            applyButton, cancel, NSTextField(labelWithString: fsText("Zoom", "Zoom")), zoom,
                            button(fsText("Einpassen", "Fit"), #selector(fit))])
@@ -227,11 +229,13 @@ func chooseRetouch(_ url: URL) -> RetouchRequest? {
         let editor = try RetouchWindow(url: url, image: image, fullImage: full, sourceDigest: digest,
                                       sourceTurns: turns, sourceMirror: mirror, modelURL: modelURL)
         editor.window.center(); editor.window.makeKeyAndOrderFront(nil)
-        let code = NSApp.runModal(for: editor.window)
+        let code = withDialogKeyboard(window: editor.window, actions: [editor.cancelButton, editor.applyButton]) {
+            NSApp.runModal(for: editor.window)
+        }
         editor.window.orderOut(nil); editor.window.close()
         return code == .OK ? editor.accepted : nil
     } catch {
         let alert = NSAlert(); alert.messageText = fsText("Retusche nicht verfügbar", "Retouch unavailable")
-        alert.informativeText = error.localizedDescription; alert.runModal(); return nil
+        alert.informativeText = error.localizedDescription; runDecisionAlert(alert); return nil
     }
 }
