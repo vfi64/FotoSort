@@ -515,13 +515,23 @@ func treeOperationsSelfTest() throws {
     guard let comparison = viewer.photoComparison else { throw FolderMoveError.changed }
     try check(comparison.stopAtFolder.state == .on && comparison.urls == [winterFirst, sibling],
               "comparison starts with the selected pair and stops at folder boundaries by default")
-    viewer.stepComparison(1)
-    try check(comparison.urls == [sibling, lastSibling] &&
+    guard let content = comparison.previousButton.window?.contentView else { throw FolderMoveError.changed }
+    content.layoutSubtreeIfNeeded()
+    let buttonGroup = comparison.previousButton.convert(comparison.previousButton.bounds, to: content)
+        .union(comparison.nextButton.convert(comparison.nextButton.bounds, to: content))
+    let comparisonControlsAreCentered = abs(buttonGroup.midX - content.bounds.midX) < 1 &&
+        buttonGroup.height > 0 && buttonGroup.midY < content.bounds.midY
+    try check(!comparison.previousButton.isEnabled && comparison.nextButton.isEnabled,
+              "only the forward comparison button is enabled at the start")
+    comparison.nextButton.performClick(nil)
+    try check(comparison.previousButton.isEnabled && !comparison.nextButton.isEnabled &&
+              comparison.urls == [sibling, lastSibling] &&
               viewer.treeSelectedNodes().first?.index == viewer.paths.firstIndex(of: sibling),
               "Right skips rejected entries and highlights the left comparison photo")
     viewer.stepComparison(1)
     try check(comparison.urls == [sibling, lastSibling], "comparison keeps its pair at the folder boundary")
-    comparison.stopAtFolder.state = .off
+    comparison.stopAtFolder.performClick(nil)
+    try check(comparison.nextButton.isEnabled, "clearing the folder stop enables the next eligible pair")
     viewer.stepComparison(1)
     try check(comparison.urls == [lastSibling, winterSecond] && viewer.photoComparison === comparison,
               "clearing the checkbox allows a pair across folders without closing the window")
@@ -620,9 +630,13 @@ func treeOperationsSelfTest() throws {
     let firstFileVisible = viewer.nodes[viewer.index].map { tree.row(forItem: $0) >= 0 } ?? false
     regression(steppedAtStart && viewer.index == viewer.visible.first && firstFileVisible,
                "Up at the first file reopens its folder when the tree has no selection")
-    let firstRejection = try fixture("01-05/Weg.jpg", "first rejection of the day")
+    viewer.mode = 0
+    let firstRejection = try fixture("01-05/Anfang.jpg", "first rejection of the day")
+    let secondRejection = try fixture("01-05/Dazwischen.jpg", "second rejection in same day")
+    let lastImage = try fixture("01-05/Ende.jpg", "successor in same day")
     let nextImage = try fixture("01-06/Bleibt.jpg", "next day")
-    viewer.paths.append(contentsOf: [firstRejection, nextImage])
+    let nextRejected = try fixture("01-06/aussortiert/Alt.jpg", "already rejected in next day")
+    viewer.paths.append(contentsOf: [firstRejection, secondRejection, lastImage, nextImage, nextRejected])
     viewer.preserveTreeSelection = false
     viewer.index = viewer.paths.firstIndex(of: firstRejection)!
     viewer.syncTree()
@@ -642,10 +656,25 @@ func treeOperationsSelfTest() throws {
 
     viewer.change(2, advance: true)
     let rejectFolder = url("01-05/aussortiert")
-    regression(fm.fileExists(atPath: rejectFolder.appendingPathComponent("Weg.jpg").path) &&
-               viewer.paths[viewer.index] == nextImage &&
+    regression(fm.fileExists(atPath: rejectFolder.appendingPathComponent("Anfang.jpg").path) &&
+               viewer.paths[viewer.index] == secondRejection &&
                node(rejectFolder).map { tree.isItemExpanded($0) } == true,
-               "first rejection opens the rejected folder and still advances")
+               "first rejection opens the rejected folder and advances within the same day")
+    viewer.perform("switchState")
+    regression(viewer.paths[viewer.index].path == lastImage.path &&
+               node(rejectFolder).map { tree.isItemExpanded($0) } == true,
+               "another rejection keeps the rejected folder open and advances in the same day")
+    viewer.treeNeedsReload = true
+    viewer.syncTree()
+    regression(viewer.paths[viewer.index].path == lastImage.path &&
+               node(rejectFolder).map { tree.isItemExpanded($0) } == true,
+               "an expanded rejected folder stays open across a refresh after another rejection")
+    regression(comparisonControlsAreCentered, "comparison controls are centered under both photos")
+    viewer.perform("switchState")
+    regression(viewer.paths[viewer.index] == nextImage &&
+               node(lastImage.deletingLastPathComponent()).map { !tree.isItemExpanded($0) } == true &&
+               node(nextImage.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
+               "last file rejection closes the day and skips an already rejected file in All")
     let afterRejectionX = folderScroll.contentView.bounds.origin.x
     if let currentYear = viewer.treeRoots.first {
         tree.collapseItem(currentYear, collapseChildren: true)
@@ -710,6 +739,28 @@ func treeOperationsSelfTest() throws {
     try verifyDialog([(48, "\t", [.shift]), (36, "\r", [])], expected: .alertSecondButtonReturn)
     try verifyDialog([(125, "\u{f701}", []), (36, "\r", [])], expected: .alertSecondButtonReturn)
     try verifyDialog([(125, "\u{f701}", []), (53, "\u{1b}", [])], expected: .alertFirstButtonReturn)
+    let rejectLeft = try fixture("10-21/A.jpg", "left photo")
+    let promoteRight = try fixture("10-21/B.jpg", "right photo")
+    let newRight = try fixture("10-21/C.jpg", "following photo")
+    viewer.mode = 0
+    viewer.treeMode = 1
+    viewer.paths.append(contentsOf: [rejectLeft, promoteRight, newRight])
+    viewer.selectIndex(viewer.paths.firstIndex(of: rejectLeft)!)
+    viewer.preserveTreeSelection = false
+    viewer.syncTree()
+    let rejectionPairRows = IndexSet([rejectLeft, promoteRight].compactMap { file in
+        viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
+    }.filter { $0 >= 0 })
+    tree.selectRowIndexes(rejectionPairRows, byExtendingSelection: false)
+    viewer.compareSelectedPhotos()
+    guard let rejectionComparison = viewer.photoComparison else { throw FolderMoveError.changed }
+    viewer.perform("switchState")
+    try check(rejectionComparison.urls == [promoteRight, newRight] &&
+              viewer.treeSelectedNodes().first?.index == viewer.paths.firstIndex(of: promoteRight),
+              "rejecting the left comparison photo promotes the right and loads the next photo")
+    viewer.perform("switchState")
+    try check(viewer.photoComparison == nil && viewer.paths[viewer.index] == newRight,
+              "a comparison closes cleanly when only one eligible photo remains")
     let compareA = url(".Vergleich-A.tiff")
     let compareB = url(".Vergleich-B.tiff")
     try fm.copyItem(at: conversion, to: compareA)

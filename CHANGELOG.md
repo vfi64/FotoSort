@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 23 (unveröffentlicht)
+## 1.3.3 – Build 24 (unveröffentlicht)
+
+- Die Leertaste wählt nach dem Aussortieren das nächste sichtbare Medium außerhalb von „aussortiert“. Im Modus „Aktuell“ klappt der alte Ordner beim Ordnerwechsel zu.
+- Der Fotovergleich bietet Schaltflächen für das vorherige und nächste Paar. Beim Aussortieren des linken Fotos rückt das rechte nach links, sofern ein weiteres Vergleichsfoto verfügbar ist.
+
+### Änderungen bis Build 23
 
 - Eigene Sichtungszustände und unabhängige Fotobuch-Vormerkung mit passendem Exportfilter.
 - Sonderverzeichnistypen, Sperren, Tagesgruppen und letzte Medienposition im Arbeitsjahr mitführen.

@@ -616,15 +616,16 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         syncing = true
         let origin = tree.scrollOrigin
         var itemToReveal: TreeNode?
+        var rejectedFolderToOpen = revealingRejection
+        var opened = Set<String>()
         defer {
-            if let revealingRejection { revealFolder(revealingRejection, expand: true, scroll: false) }
+            if let rejectedFolderToOpen { revealFolder(rejectedFolderToOpen, expand: true, scroll: false) }
             tree.restoreScrollOrigin(origin)
             if let itemToReveal { tree.scrollRowToVisible(tree.row(forItem: itemToReveal)) }
             syncing = false
         }
         if treeNeedsReload {
             let active = treeFiles
-            var opened = Set<String>()
             var openedGroups = Set<String>()
             func remember(_ node: TreeNode) {
                 if tree.isItemExpanded(node) {
@@ -739,6 +740,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if preserveTreeSelection && !tree.selectedRowIndexes.isEmpty { return }
         guard valid,let n=nodes[index] else {tree.deselectAll(nil);return}
+        if treeMode == 1, rejectedFolderToOpen == nil, !opened.isEmpty {
+            let rejected = mediaDay(paths[index]).appendingPathComponent("aussortiert", isDirectory: true)
+            if opened.contains(where: { comparisonPath(URL(fileURLWithPath: $0)) == comparisonPath(rejected) }) {
+                rejectedFolderToOpen = rejected
+            }
+        }
         if treeMode == 0, let year = treeRoots.first {
             tree.expandItem(year, expandChildren: true)
         } else {
@@ -1362,25 +1369,35 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard valid, !conversionInProgress else { return }
         let i = index
         let old = reviewStatus(paths[i]).rawValue
-        let successor = nextBeforeMove(visible, i)
-        var firstRejection: URL?
+        let source = paths[i]
+        let rejecting = old != value && value == ReviewStatus.rejected.rawValue
+        let candidates = rejecting ? visible.filter { reviewStatus(paths[$0]) != .rejected } : visible
+        let successor = nextBeforeMove(candidates, i)
+        let openingComparison = rejecting && photoComparison?.urls.first == source
+        let nextPair = openingComparison ? photoComparison.flatMap {
+            comparisonPair(startingAt: $0.urls[1], step: 0)
+        } : nil
         if old != value {
-            if value == 2, let year = dayURL {
-                let day = mediaDay(paths[i])
-                let rejected = day.appendingPathComponent("aussortiert", isDirectory: true)
-                if folderKind(day, year: year) == .day,
-                   !paths.contains(where: { $0.deletingLastPathComponent().path == rejected.path }) {
-                    firstRejection = rejected
-                }
-            }
             guard transition(i, value) else { show(); return }
             undo.append(.state(i, old, value))
             redo.removeAll()
         }
         index = advance ? successor ?? i : i
+        if advance { preserveTreeSelection = false }
+        if openingComparison {
+            if let nextPair, let promoted = paths.firstIndex(of: nextPair[0]) {
+                photoComparison?.display(nextPair)
+                index = promoted
+            } else {
+                photoComparison?.close()
+            }
+        }
         if !valid { mode = 0 }
+        let day = mediaDay(source)
+        let reveal = rejecting && index != i && mediaDay(paths[index]).path == day.path
+            ? day.appendingPathComponent("aussortiert", isDirectory: true) : nil
         save()
-        show(revealingRejection: firstRejection)
+        show(revealingRejection: reveal)
     }
     func renameFile(_ i:Int,_ dest:URL)->Bool {
         guard paths.indices.contains(i) else{return false};let from=paths[i]
@@ -2245,6 +2262,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
         if !valid || paths[index].pathExtension.lowercased() != "pdf" {pdfURL=nil;pdfIndex=0}
         syncTree(revealingRejection: revealingRejection)
+        updateComparisonButtons()
         updateMetadata()
         refreshButtons()
         if !valid { picture.image=nil; stopVideo(); video.isHidden=true; picture.isHidden=false; window.title="FotoSort"; window.representedURL=nil; pathField.stringValue=""; pathField.toolTip=nil; status.stringValue=fsText("Keine passenden Medien", "No matching media"); return }

@@ -12,6 +12,10 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
     private(set) var urls: [URL] = []
     private var request = 0
     var onClose: (() -> Void)?
+    var onStep: ((Int) -> Void)?
+    var onFolderBoundaryChange: (() -> Void)?
+    let previousButton = NSButton(title: fsText("← Zurück", "← Previous"), target: nil, action: nil)
+    let nextButton = NSButton(title: fsText("Weiter →", "Next →"), target: nil, action: nil)
 
     var isVisible: Bool { window.isVisible }
     var isKeyWindow: Bool { window.isKeyWindow }
@@ -25,6 +29,14 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
         window.delegate = self
         window.isFloatingPanel = true
         stopAtFolder.state = .on
+        stopAtFolder.target = self
+        stopAtFolder.action = #selector(folderBoundaryChanged)
+        for (button, tag) in [(previousButton, -1), (nextButton, 1)] {
+            button.target = self
+            button.tag = tag
+            button.action = #selector(browse)
+            button.isEnabled = false
+        }
         scale = NSSlider(value: 1, minValue: 1, maxValue: 4, target: self, action: #selector(zoomChanged))
         scale.setAccessibilityLabel(fsText("Gemeinsame Vergrößerung", "Shared zoom"))
         scale.widthAnchor.constraint(equalToConstant: 170).isActive = true
@@ -52,7 +64,15 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
         left.heightAnchor.constraint(equalTo: right.heightAnchor).isActive = true
         panes.distribution = .fillEqually
         panes.spacing = 10
-        let contents = NSStackView(views: [toolbar, stopAtFolder, panes])
+        let keyboardHint = NSTextField(labelWithString: fsText("Auch mit ← und → blättern", "Browse with ← and →"))
+        keyboardHint.textColor = .secondaryLabelColor
+        let browseControls = NSStackView(views: [previousButton, keyboardHint, nextButton])
+        browseControls.alignment = .centerY
+        browseControls.spacing = 12
+        let footer = NSView()
+        browseControls.translatesAutoresizingMaskIntoConstraints = false
+        footer.addSubview(browseControls)
+        let contents = NSStackView(views: [toolbar, stopAtFolder, panes, footer])
         contents.orientation = .vertical
         contents.alignment = .leading
         contents.spacing = 10
@@ -66,6 +86,10 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
             contents.topAnchor.constraint(equalTo: content.topAnchor),
             contents.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             panes.widthAnchor.constraint(equalTo: contents.widthAnchor, constant: -24),
+            footer.widthAnchor.constraint(equalTo: panes.widthAnchor),
+            browseControls.centerXAnchor.constraint(equalTo: footer.centerXAnchor),
+            browseControls.topAnchor.constraint(equalTo: footer.topAnchor),
+            browseControls.bottomAnchor.constraint(equalTo: footer.bottomAnchor),
         ])
         left.onViewportChange = { [weak self] in self?.synchronize(fromLeft: true) }
         right.onViewportChange = { [weak self] in self?.synchronize(fromLeft: false) }
@@ -129,6 +153,8 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
         synchronize(fromLeft: true)
     }
 
+    @objc private func browse(_ sender: NSButton) { onStep?(sender.tag) }
+    @objc private func folderBoundaryChanged() { onFolderBoundaryChange?() }
     @objc private func closeComparison() { window.close() }
 }
 
@@ -152,6 +178,8 @@ extension Viewer {
         stopVideo()
         let comparison = photoComparison ?? PhotoComparisonWindow()
         comparison.onClose = { [weak self] in self?.photoComparison = nil }
+        comparison.onStep = { [weak self] in self?.stepComparison($0) }
+        comparison.onFolderBoundaryChange = { [weak self] in self?.updateComparisonButtons() }
         photoComparison = comparison
         comparison.display(photos)
         focusComparisonPhoto(photos[0])
@@ -171,9 +199,9 @@ extension Viewer {
         show()
     }
 
-    func stepComparison(_ delta: Int) {
-        guard let comparison = photoComparison, let anchor = comparison.urls.first, !conversionInProgress else { return }
-        let folder = anchor.deletingLastPathComponent()
+    func comparisonPair(startingAt anchor: URL, step: Int) -> [URL]? {
+        guard let comparison = photoComparison, !conversionInProgress else { return nil }
+        let folder = anchor.deletingLastPathComponent().path
         let stayInFolder = comparison.stopAtFolder.state == .on
         let allowed = Set(visible)
         func candidates(_ node: TreeNode) -> [URL] {
@@ -181,14 +209,28 @@ extension Viewer {
             guard allowed.contains(index), paths.indices.contains(index) else { return [] }
             let photo = paths[index]
             return isComparablePhoto(photo) && photo.deletingLastPathComponent().lastPathComponent != "aussortiert"
-                && (!stayInFolder || photo.deletingLastPathComponent() == folder) ? [photo] : []
+                && (!stayInFolder || photo.deletingLastPathComponent().path == folder) ? [photo] : []
         }
         let photos = treeRoots.flatMap(candidates)
-        guard let offset = photos.firstIndex(of: anchor) else { return }
-        let next = offset + delta
-        guard photos.indices.contains(next), photos.indices.contains(next + 1) else { return }
+        guard let offset = photos.firstIndex(of: anchor) else { return nil }
+        let next = offset + step
+        guard photos.indices.contains(next), photos.indices.contains(next + 1) else { return nil }
         let pair = [photos[next], photos[next + 1]]
-        guard pair.allSatisfy(checkedMedia) else { return }
+        return pair.allSatisfy(checkedMedia) ? pair : nil
+    }
+
+    func updateComparisonButtons() {
+        guard let comparison = photoComparison, let anchor = comparison.urls.first else { return }
+        comparison.previousButton.isEnabled = comparisonPair(startingAt: anchor, step: -1) != nil
+        comparison.nextButton.isEnabled = comparisonPair(startingAt: anchor, step: 1) != nil
+    }
+
+    func stepComparison(_ delta: Int) {
+        guard let comparison = photoComparison, let anchor = comparison.urls.first,
+              let pair = comparisonPair(startingAt: anchor, step: delta) else {
+            updateComparisonButtons()
+            return
+        }
         comparison.display(pair)
         focusComparisonPhoto(pair[0])
     }

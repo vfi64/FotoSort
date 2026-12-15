@@ -34,6 +34,24 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
    Öffnen eingeschaltet. Die Viereransicht und Änderungen direkt im Vergleich
    bleiben Optionen.
 
+### Build 24 und Freigabe von 1.3.3
+
+- Aussortieren überspringt bereits aussortierte Medien. Im selben Tages- oder
+  Sonderverzeichnis öffnet sich der Unterordner „aussortiert“, sofern der Filter
+  ihn zeigt. Beim Ordnerwechsel folgt die Ansicht „Aktuell“ dem nächsten Medium.
+- Pfeiltasten und Schaltflächen im Vergleich verwenden dieselbe Auswahlregel.
+  Nach dem Aussortieren des linken Fotos rückt das rechte nach links und das
+  nächste zulässige Foto erscheint rechts. Bei weniger als zwei passenden Fotos
+  endet der Vergleich.
+- Vor der Veröffentlichung Entscheidungen weiterhin sofort als Dateiattribute
+  sichern und die portable Projektdatei gebündelt schreiben. Beim Schließen,
+  Jahreswechsel und vor dem Export sofort sichern. Schreibzeiten auf einem
+  externen Datenträger messen.
+- Die Wirkung der Tastenwiederholung und die Gruppierung automatischer
+  Sichtungsentscheidungen für „Rückgängig“ erfordern eine Entscheidung des
+  Projektinhabers. Aktionen für das rechte Vergleichsfoto folgen als eigener
+  Arbeitsschritt.
+
 ### Spätere Optionen aus der Releasebesprechung
 
 - Vier Fotos vergleichen oder Aktionen direkt im Vergleich ausführen.
