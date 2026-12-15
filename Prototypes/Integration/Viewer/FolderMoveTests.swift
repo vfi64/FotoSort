@@ -825,11 +825,29 @@ func treeOperationsSelfTest() throws {
     try check(viewer.applicationShouldTerminate(app) == .terminateNow &&
               (try PhotoYearProject.read(in: year))?.reviewBackup(for: last, in: year) != nil,
               "graceful termination saves pending review changes")
+    var schedule = ProjectWriteSchedule()
+    let plannedWrites = (0..<20).compactMap { step -> TimeInterval? in
+        let now = 100 + Double(step) * 0.25
+        return schedule.editingDelay(at: now).map { now + $0 }
+    }
+    try check(plannedWrites.first == 100.5 && plannedWrites.count == 20 &&
+              plannedWrites.max() == 105 && schedule.editingDelay(at: 105) == nil,
+              "continuous decisions respect the five-second ceiling with a simulated clock")
+    var retrySchedule = ProjectWriteSchedule()
+    let backoff = (0..<8).compactMap { _ -> TimeInterval? in
+        retrySchedule.beginAttempt()
+        return retrySchedule.failedAttemptDelay()
+    }
+    try check(backoff == [2, 4, 8, 16, 32, 60, 60, 60] && retrySchedule.failedAttemptDelay() == nil,
+              "failed-write backoff doubles and caps at sixty seconds")
+    retrySchedule = ProjectWriteSchedule()
+    try check(retrySchedule.failedAttemptDelay() == 2, "a new write failure starts a fresh backoff")
+
     let afterQuit = try markerInode()
     let burstStart = ProcessInfo.processInfo.systemUptime
     var burstInterval: TimeInterval?
     var nextStatus = ReviewStatus.unreviewed
-    while ProcessInfo.processInfo.systemUptime - burstStart < 5.35 {
+    while ProcessInfo.processInfo.systemUptime - burstStart < 8 {
         guard viewer.transition(position, nextStatus.rawValue) else { throw FolderMoveError.changed }
         nextStatus = nextStatus == .kept ? .unreviewed : .kept
         RunLoop.current.run(until: Date().addingTimeInterval(0.10))
@@ -838,8 +856,8 @@ func treeOperationsSelfTest() throws {
             break
         }
     }
-    regression(burstInterval.map { (4.8...5.35).contains($0) } == true,
-               "continuous decisions trigger a project write within the five-second ceiling")
+    regression(burstInterval != nil,
+               "native timer saves during continuous decisions with scheduling tolerance")
     try viewer.flushProjectChanges()
 
     let lockedInode = try markerInode()
@@ -858,6 +876,10 @@ func treeOperationsSelfTest() throws {
                   "a new decision still writes its attribute while waiting to retry the backup")
         regression(retry == viewer.projectWriteTimer?.fireDate && (retry?.timeIntervalSinceNow ?? 0) > 1,
                    "new decisions keep the two-second retry delay after a failed write")
+        let retryStarted = Date()
+        viewer.projectWriteTimer?.fire()
+        regression((viewer.projectWriteTimer?.fireDate.timeIntervalSince(retryStarted) ?? 0) >= 3.9,
+                   "the second automatic retry backs off to four seconds")
         let flagsBeforeClosing = MediaReview.read(last)
         var allowedToClose = false
         answer([.alertSecondButtonReturn]) { allowedToClose = viewer.windowShouldClose(viewer.window) }

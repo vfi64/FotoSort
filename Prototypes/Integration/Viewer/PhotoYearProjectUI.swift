@@ -1,6 +1,32 @@
 import AppKit
 import Darwin
 
+struct ProjectWriteSchedule {
+    private var deadline: TimeInterval?
+    private var retryPending = false
+    private var nextRetryDelay: TimeInterval = 2
+
+    mutating func editingDelay(at now: TimeInterval) -> TimeInterval? {
+        guard !retryPending else { return nil }
+        let limit = deadline ?? now + 5
+        guard limit > now else { return nil }
+        deadline = limit
+        return min(0.5, limit - now)
+    }
+
+    mutating func failedAttemptDelay() -> TimeInterval? {
+        guard !retryPending else { return nil }
+        retryPending = true
+        let delay = nextRetryDelay
+        nextRetryDelay = min(delay * 2, 60)
+        return delay
+    }
+
+    mutating func beginAttempt() {
+        retryPending = false
+    }
+}
+
 extension Viewer {
     var knownThemes: Set<String> { yearProject?.themes ?? locallyKnownThemes }
 
@@ -55,8 +81,7 @@ extension Viewer {
         pendingLastMedia = nil
         projectWriteTimer?.invalidate()
         projectWriteTimer = nil
-        projectWriteDeadline = nil
-        projectWriteRetryPending = false
+        projectWriteSchedule = ProjectWriteSchedule()
     }
 
     private func reviewBackup(at path: String) -> MediaReviewBackup? {
@@ -126,18 +151,15 @@ extension Viewer {
     }
 
     private func scheduleProjectWrite() {
-        guard !projectWriteRetryPending else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        let deadline = projectWriteDeadline ?? now + 5
-        if deadline <= now, projectWriteTimer != nil { return }
-        projectWriteDeadline = deadline
-        armProjectWrite(after: max(0, min(0.5, deadline - now)))
+        if let delay = projectWriteSchedule.editingDelay(at: ProcessInfo.processInfo.systemUptime) {
+            armProjectWrite(after: delay)
+        }
     }
 
-    private func retryProjectWrite() {
-        guard !projectWriteRetryPending else { return }
-        projectWriteRetryPending = true
-        armProjectWrite(after: 2)
+    private func retryProjectWrite(after error: Error) {
+        guard let delay = projectWriteSchedule.failedAttemptDelay() else { return }
+        if delay == 2 { logSight("PROJECT WRITE " + error.localizedDescription) }
+        armProjectWrite(after: delay)
     }
 
     private func armProjectWrite(after delay: TimeInterval) {
@@ -145,12 +167,11 @@ extension Viewer {
         projectWriteTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             guard let self else { return }
             self.projectWriteTimer = nil
-            self.projectWriteRetryPending = false
+            self.projectWriteSchedule.beginAttempt()
             do {
                 try self.flushProjectChanges()
             } catch {
-                self.logSight("PROJECT WRITE " + error.localizedDescription)
-                self.retryProjectWrite()
+                self.retryProjectWrite(after: error)
             }
         }
     }
@@ -165,7 +186,6 @@ extension Viewer {
             try flushProjectChanges()
             return true
         } catch {
-            logSight("PROJECT WRITE " + error.localizedDescription)
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = fsText("Der Projektstand konnte nicht gesichert werden.",
@@ -179,7 +199,7 @@ extension Viewer {
                 ? fsText("Ohne Projektsicherung beenden", "Quit Without Project Backup")
                 : fsText("Ohne Projektsicherung schließen", "Close Without Project Backup"))
             guard fsReadableAlert(alert) == .alertSecondButtonReturn else {
-                retryProjectWrite()
+                retryProjectWrite(after: error)
                 return false
             }
             logSight("PROJECT BACKUP DISCARDED " + error.localizedDescription)

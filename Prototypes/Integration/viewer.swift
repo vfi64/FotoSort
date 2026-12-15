@@ -178,8 +178,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var pendingLastMedia: String?
     var pendingReviewBackups: [String: MediaReviewBackup?] = [:]
     var projectWriteTimer: Timer?
-    var projectWriteDeadline: TimeInterval?
-    var projectWriteRetryPending = false
+    var projectWriteSchedule = ProjectWriteSchedule()
     var folderLocks = FolderLocks(root: nil) { didSet { invalidateNavigation() } }
     var folderClipboard: FolderClipboard?
     var preserveTreeSelection = false

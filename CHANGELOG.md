@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 26 (unveröffentlicht)
+## 1.3.3 – Build 27 (unveröffentlicht)
+
+- Bei anhaltenden Schreibfehlern wächst der Warteabstand zwischen Sicherungsversuchen auf bis zu 60 Sekunden. Nur der erste Fehler einer zusammenhängenden Störung wird protokolliert.
+- Die Release-Vorprüfung prüft die Fünf-Sekunden-Grenze unabhängig von der Auslastung des Macs und führt zusätzlich den nativen Timer-Test aus.
+
+### Änderungen in Build 26
 
 - Bei einem Schreibfehler der Projektsicherung lässt sich der Viewer nach ausdrücklicher Auswahl schließen oder beenden. Am Medium gespeicherte Entscheidungen bleiben erhalten.
 - Auch bei fortlaufenden Entscheidungen startet FotoSort spätestens nach fünf Sekunden einen Sicherungsversuch. Nach einem Schreibfehler wartet es zwei Sekunden bis zum erneuten Versuch.

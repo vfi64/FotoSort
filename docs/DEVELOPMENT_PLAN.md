@@ -48,8 +48,7 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
   sichert beim Schließen sofort. Für einen Jahreswechsel im Viewer und vor dem
   Export muss der bisherige Viewer geschlossen sein. Bei einem Schreibfehler
   bleiben die Änderungen zur Wiederholung vorgemerkt.
-- Build 26 begrenzt das Aufschieben der Sicherung auf fünf Sekunden. Nach
-  einem Schreibfehler wartet der erneute Versuch zwei Sekunden. Beim Schließen
+- Build 26 begrenzt das Aufschieben der Sicherung auf fünf Sekunden. Build 27 erhöht den Abstand bei wiederholten Fehlern ab zwei Sekunden bis auf höchstens 60 Sekunden und protokolliert den ersten Fehler je Störung. Beim Schließen
   oder Beenden kann der Nutzer ausstehende Änderungen der portablen Sicherung
   und der letzten Position ausdrücklich verwerfen. Am Medium gespeicherte
   Entscheidungen bleiben erhalten. Die Release-Vorprüfung prüft beide
