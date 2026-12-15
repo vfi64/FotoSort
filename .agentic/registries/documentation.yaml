@@ -199,6 +199,9 @@ documents:
 - path: README.md
   class: user-facing description
   owner: maintainers
+- path: README.de.md
+  class: user-facing description
+  owner: maintainers
 - path: CHANGELOG.md
   class: release
   owner: maintainers

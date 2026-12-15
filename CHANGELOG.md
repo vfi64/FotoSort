@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.3 – Build 22 (unveröffentlicht)
+
+- Eigene Sichtungszustände und unabhängige Fotobuch-Vormerkung mit passendem Exportfilter.
+- Sonderverzeichnistypen, Sperren, Tagesgruppen und letzte Medienposition im Arbeitsjahr mitführen.
+- Medien nach Aufnahmezeit innerhalb ihres Ordners sortieren und zwei Fotos mit synchronem Zoom und Ausschnitt vergleichen.
+- Englische Projekt-README mit deutscher Fassung und Abbildungen von Steuerprogramm und Viewer.
+
 ## 1.3.2 – Build 21
 
 Aktuelle veröffentlichte Version. [Release 1.3.2 mit DMG und Prüfsummen](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2).

@@ -28,14 +28,17 @@ struct ViewerNavigation {
     let position: [Int: Int]
     let areas: [Int: URL]
 
-    init(paths: [URL], year: URL?, mode: Int, includes: (URL) -> Bool, isLocked: (URL) -> Bool) {
-        let themes = knownThemes
+    init(paths: [URL], year: URL?, mode: Int, includes: (URL) -> Bool, isLocked: (URL) -> Bool,
+         review: (URL) -> MediaReview = MediaReview.read, themes: Set<String> = knownThemes, captureTimes: [URL: Date] = [:]) {
         var byParent: [URL: URL] = [:]
         var areas: [Int: URL] = [:]
-        let records = paths.indices.compactMap { index -> (index: Int, area: String, theme: Bool, state: Int, name: String)? in
+        let filter = ReviewFilter(rawValue: mode) ?? .all
+        let records = paths.indices.compactMap { index -> (index: Int, area: URL, parent: URL, theme: Bool, state: Int, name: String, capture: Date?)? in
             let path = paths[index]
-            let state = sightState(path)
-            guard (mode == 0 || state == mode), includes(path) else { return nil }
+            guard includes(path) else { return nil }
+            let flags = review(path)
+            guard filter.contains(path, flags: flags) else { return nil }
+            let state = ReviewStatus.forFile(path, flags: flags) == .rejected ? 1 : 0
             let parent = mediaDay(path)
             let area: URL
             if let cached = byParent[parent] {
@@ -45,13 +48,23 @@ struct ViewerNavigation {
                 byParent[parent] = area
             }
             areas[index] = area
-            return (index, area.lastPathComponent, themes.contains(area.lastPathComponent), state, path.lastPathComponent)
+            return (index, area, parent, themes.contains { workNameKey($0) == workNameKey(area.lastPathComponent) },
+                    state, path.lastPathComponent, captureTimes[path])
         }
         let ordered = records.sorted { left, right in
             if left.theme != right.theme { return !left.theme }
-            if left.area != right.area { return left.area < right.area }
+            if left.area.lastPathComponent != right.area.lastPathComponent {
+                return left.area.lastPathComponent < right.area.lastPathComponent
+            }
+            if left.area != right.area { return left.area.path < right.area.path }
             if left.state != right.state { return left.state > right.state }
-            return left.name < right.name
+            if left.parent != right.parent { return left.parent.path < right.parent.path }
+            switch (left.capture, right.capture) {
+            case let (a?, b?) where a != b: return a < b
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return left.name < right.name
+            }
         }.map(\.index)
         let visible = ordered.filter { !isLocked(paths[$0]) }
         self.treeFiles = ordered
@@ -65,9 +78,9 @@ func orderedIndices(_ paths: [URL], _ mode: Int, year: URL? = nil) -> [Int] {
     ViewerNavigation(paths: paths, year: year, mode: mode, includes: { _ in true }, isLocked: { _ in false }).treeFiles
 }
 
-func directoryStep(_ paths:[URL],_ list:[Int],_ current:Int,_ delta:Int,year:URL?=nil)->Int? {
+func directoryStep(_ paths:[URL],_ list:[Int],_ current:Int,_ delta:Int,year:URL?=nil, themes: Set<String> = knownThemes)->Int? {
  guard let pos=list.firstIndex(of:current) else{return nil}
- let themes=knownThemes;let days=list.map{navigationArea(paths[$0],year,themes:themes).path};var unique=[String]()
+ let days=list.map{navigationArea(paths[$0],year,themes:themes).path};var unique=[String]()
  for d in days where unique.last != d {unique.append(d)}
  guard let p=unique.firstIndex(of:days[pos]),unique.indices.contains(p+delta),let i=days.firstIndex(of:unique[p+delta]) else{return nil}
  return list[i]

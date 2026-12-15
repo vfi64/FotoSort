@@ -80,6 +80,14 @@ func navigationSelfTest() throws {
               "C08", "isolated configuration")
     try check(try Data(contentsOf: external) == Data([2]) && Data(contentsOf: a) == Data([1]),
               "C09", "synthetic originals unchanged")
+    let portable = year.appendingPathComponent("Portable")
+    try fm.createDirectory(at: portable, withIntermediateDirectories: false)
+    let portablePhoto = portable.appendingPathComponent("Foto.jpg")
+    try Data([1]).write(to: portablePhoto)
+    try check(try !yearMedia(year).contains(where: { $0.path == portablePhoto.path }), "C10", "foreign folder has no legacy shortcut")
+    _ = try PhotoYearProject.update(in: year, initial: PhotoYearProject(themes: ["Portable"])) { _ in }
+    let afterMigration = try identities(yearMedia(year))
+    try check(afterMigration.contains(portablePhoto.standardizedFileURL.path), "C11", "controller reads portable theme names")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 
@@ -101,7 +109,7 @@ func periodProjectSelfTest(_ root: URL, _ source: URL, _ target: URL, _ export: 
         fputs("PERIOD CONTROLLER days=\(days.sorted()) files=\(files.map(\.path))\n", stderr)
         throw PhotoExport.problem("Falsche Tage im Zeitraumviewer", "Incorrect days in the date-range viewer")
     }
-    let plan = try PhotoExport.plan(root: root, archive: source, work: target, parent: export, mode: 0, period: period)
+    let plan = try PhotoExport.plan(root: root, archive: source, work: target, parent: export, period: period)
     let exportedSources = Set(plan.entries.map { $0.source.resolvingSymlinksInPath().path })
     let viewerSources = Set(files.map { $0.resolvingSymlinksInPath().path })
     guard plan.entries.count == files.count, exportedSources == viewerSources else {

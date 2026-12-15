@@ -1,5 +1,62 @@
 # Entwicklungsplan
 
+## FotoSort 1.3.3 – freigegebener Umfang
+
+Basis ist das veröffentlichte FotoSort 1.3.2, Build 21. Der Schutz der Quelle,
+die normalen Arbeitsordner, der rückgängig machbare Sichtungsvorgang und die
+datierte Ordnerstruktur im Export bleiben maßgeblich.
+
+1. **README.** Englische Einstiegsseite mit verlinkter deutscher Fassung. Beide
+   zeigen Steuerprogramm und Viewer anhand der vorhandenen synthetischen
+   Aufnahmen der jeweiligen Sprache. Der Installationslink verweist auf den
+   zuletzt veröffentlichten Release.
+2. **Sichtung und Fotobuch-Auswahl.** Ungesichtet, behalten und aussortiert sind
+   unterscheidbar. Die Fotobuch-Vormerkung ist unabhängig und direkt exportierbar.
+   Blättern alleine trifft keine Entscheidung. Die Eingaben bleiben knapp.
+   Bestehende Aussortierungen werden übernommen. Aus dem bisherigen grünen
+   Punkt wird keine nachträgliche Sichtungsentscheidung abgeleitet.
+3. **Mitnehmbarer Projektstand.** Sonderverzeichnistypen, Sperren, Gruppen und
+   letzte Medienposition sollen im Arbeitsjahr mitgeführt werden. Frühere
+   Einstellungen können beim ersten Öffnen am bisherigen Ort übernommen werden.
+   Fensterlayout und Zoom gehören weiterhin zum jeweiligen Mac.
+4. **Verzeichnisregeln.** Die Arbeitsnamen von Zeitraumverzeichnissen bleiben
+   bestehen. Die Dateibaumanzeige und der Export erhalten ihre Datumspräfixe
+   wie bisher. Die genehmigte Bereinigung leerer offener Tagesverzeichnisse ist
+   ausdrücklich in der Spezifikation beschrieben.
+5. **Viewer.** Die Standardreihenfolge berücksichtigt die Aufnahmezeit nur
+   innerhalb desselben Ordners. Ordner behalten ihre bisherige Einordnung.
+   Gleichzeitige und undatierte Aufnahmen verwenden eine stabile Namensreihenfolge.
+   Zwei im Dateibaum ausgewählte Fotos lassen sich mit synchronem Zoom und
+   Ausschnitt vergleichen. Die Viereransicht und Änderungen direkt im
+   Vergleich bleiben Optionen.
+
+### Spätere Optionen aus der Releasebesprechung
+
+- Vier Fotos vergleichen oder Aktionen direkt im Vergleich ausführen.
+  Diese Erweiterungen anhand eines realen Serien-Workflows priorisieren.
+- Sichtungsfortschritt und vorgemerkte Buchauswahl je Tag und Projekt anzeigen.
+- Live Photos anhand verlässlicher Paarinformationen erkennen und die
+  zugehörigen Dateien bei Verschieben, Aussortieren, Rückgängig und Export als
+  Einheit behandeln. Begleitdateien und RAW/JPEG getrennt bewerten.
+- Virtuelle Tagesgruppen und echte Zeitraumverzeichnisse verständlicher erklären.
+  Mehrjahresansicht sowie übersetzte Anzeigenamen für Systemordner ohne
+  physische Umbenennung anhand realer Nutzung bewerten.
+- Physisch datierte Zeitraumordner gesondert bewerten, falls die Sortierung der
+  Arbeitsordner im Finder oder in einer anderen Anwendung gebraucht wird.
+- Finder-Tags als optional sichtbare Ergänzung für die Fotobuch-Vormerkung
+  prüfen. Die Portabilität und die vorhandenen Tags berücksichtigen.
+
+### Tutorialvideos – zurückgestellt
+
+Nach Freigabe und anhand des dann veröffentlichten Stands sind je ein Kurzvideo
+zu Schnellstart, Dateibrowser und Bildbearbeitung auf Deutsch und Englisch
+vorgesehen. Sprechertext und Untertitel gehören zu jeder Fassung. Der Schnellstart
+führt von Installation und Import über Sichtung, Formatwahl, Konvertierung, Drehen
+und Videostandbild bis zum Export. Der Dateibrowser erklärt Symbole, Ordnerarten und
+Einordnung sowie Maus und Tastatur. Das Bildbearbeitungsvideo zeigt die verfügbaren
+Werkzeuge an einem Beispiel. Aufnahmen mit synthetischen Medien und kurzen
+vertikalen Ausschnitten verwenden. Private Pfade und leere Icons vermeiden.
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.

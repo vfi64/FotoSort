@@ -58,18 +58,19 @@ func yearMedia(_ input: URL, period: CapturePeriod? = nil, includeSystem: Bool =
  }
  var result=[URL]()
  let year = URL(fileURLWithPath: root.path, isDirectory: true)
+ let themes = try PhotoYearProject.read(in: year)?.themes ?? knownThemes
  for folder in workDirectories(year).sorted(by:{$0.lastPathComponent<$1.lastPathComponent}) {
   let days: [URL]
   func includesDay(_ day: URL) -> Bool {
    guard let key = dateKey(day.lastPathComponent, year: year.lastPathComponent) else { return false }
    return period?.contains(folder: key, inYear: year.lastPathComponent) ?? true
   }
-  switch yearFolderKind(folder, in: year, themes: knownThemes) {
+  switch yearFolderKind(folder, in: year, themes: themes) {
   case .day: days = includesDay(folder) ? [folder] : []
   case .theme: days = [folder]
   case .system: days = period == nil || includeSystem ? [folder] : []
   case .period:
-   days = groupedDayFolders(folder, in: year, themes: knownThemes).filter(includesDay)
+   days = groupedDayFolders(folder, in: year, themes: themes).filter(includesDay)
        .sorted { $0.lastPathComponent < $1.lastPathComponent }
   }
   for day in days {
@@ -97,7 +98,7 @@ final class ExportOptionsView: NSView {
   label(fsText("I. Dateiformate","I. File formats"),261,true)
   formats.frame=NSRect(x:0,y:227,width:440,height:30);formats.addItems(withTitles:[fsText("Alle Dateiformate","All file formats"),fsText("Kompatible Dateiformate","Compatible file formats"),fsText("Nicht kompatible Dateiformate","Incompatible file formats")]);formats.selectItem(at:1)
   label(fsText("II. Selektionsstatus","II. Selection status"),199,true)
-  selection.frame=NSRect(x:0,y:165,width:440,height:30);selection.addItems(withTitles:[fsText("Alle Dateien","All files"),fsText("Ausgewählte Dateien","Selected files"),fsText("Aussortierte Dateien","Excluded files")]);selection.selectItem(at:1)
+  selection.frame=NSRect(x:0,y:165,width:440,height:30);selection.addItems(withTitles:[fsText("Alle Dateien","All files"),fsText("Behaltene Dateien","Kept files"),fsText("Aussortierte Dateien","Rejected files"),fsText("Ungesichtete Dateien","Unreviewed files"),fsText("Fotobuch-Vormerkungen","Photo book bookmarks")]);selection.selectItem(at:ReviewFilter.bookmarked.rawValue)
   for p in [formats,selection] {p.target=self;p.action=#selector(updatePreview);addSubview(p)}
   label(fsText("III. Zielordner","III. Destination folder"),139,true)
   let choose=NSButton(title:fsText("Ändern …","Change …"),target:self,action:#selector(chooseDestination))
@@ -118,7 +119,7 @@ final class ExportOptionsView: NSView {
   targetPath.stringValue=destination;targetPath.toolTip=destination
   plan=nil;startButton?.isEnabled=false
   do {
-   let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:formats.indexOfSelectedItem*3+selection.indexOfSelectedItem,period:period)
+   let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:formats.indexOfSelectedItem,selection:ReviewFilter(rawValue:selection.indexOfSelectedItem) ?? .all,period:period)
    plan=p;startButton?.isEnabled = !p.entries.isEmpty
    let videos=p.entries.filter{["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains($0.source.pathExtension.lowercased())}.count
    preview.stringValue=fsText("Dateien: \(p.entries.count) · Videos: \(videos) · Ausgelassen: \(p.omitted)","Files: \(p.entries.count) · Videos: \(videos) · Omitted: \(p.omitted)")+"\n"+ByteCountFormatter.string(fromByteCount:p.bytes,countStyle:.file)+" · "+fsText("Keine Zielkonflikte","No destination conflicts")

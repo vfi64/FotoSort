@@ -1,6 +1,7 @@
 schema_version: 1
 required_files:
 - README.md
+- README.de.md
 - CHANGELOG.md
 - docs/SPECIFICATION.md
 - docs/ARCHITECTURE.md

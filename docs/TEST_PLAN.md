@@ -1,4 +1,23 @@
 # Testplan
+
+## FotoSort 1.3.3
+
+- Ungesichtet, Behalten und Aussortiert, unabhängige Fotobuch-Vormerkung sowie
+  Nachweis der 15 Format-/Auswahlkombinationen im nativen Exporttest.
+- Entscheidungen in einer Arbeitskopie beim Umbenennen, Verschieben,
+  Duplizieren und Rückgängig prüfen. Quelldateien und Pfadgrenzen respektieren.
+- Arbeitsjahr an einen anderen Ort kopieren und öffnen. Ordnerarten, Sperren,
+  virtuelle Gruppen, letzte Position und Markierungen vergleichen. Veraltete
+  oder fehlerhafte Verwaltungsdateien nicht überschreiben.
+- Bei gemischten Kameras nur Medien desselben Ordners nach Aufnahmezeit
+  vergleichen. Fehlende Zeitwerte, Gleichstände und unveränderte Ordnerfolge
+  prüfen. Beim schnellen Blättern Vorschau und Auswahl beobachten.
+- Zwei Fotos auswählen, synchron zoomen und ziehen. Verschiedene Seitenformate,
+  Abbruch, Auswahl von Videos oder Verzeichnissen und Rückkehr zur Sichtung prüfen.
+- Englische und deutsche README auf die beiden vorhandenen Bildschirmaufnahmen
+  prüfen. Ein echtes Fotojahr, CEWE-Übernahme und ein zweiter Mac bleiben
+  praktische Abnahmefälle.
+
 Gezielte Tests für Risiken, keine unnötige Testbürokratie.
 - Datum: Schalttag, Jahresgrenze, Mitternacht/Zeitzone, fehlende oder widersprüchliche Metadaten, Internetdateien.
 - Import: identische Inhalte mit verschiedenen Namen, gleiche Namen mit verschiedenen Inhalten, bereits aussortierte Dateien, bestehende Ordner, Quellen unverändert (Prüfsummen), Symlinks, überlappende Pfade, Speicherknappheit, NAS-/Plattenabbruch, Wiederaufnahme und erneuter Import.

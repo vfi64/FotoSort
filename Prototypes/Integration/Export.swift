@@ -17,8 +17,8 @@ enum PhotoExport {
     static func overlaps(_ a: URL, _ b: URL) -> Bool { a.path == b.path || a.path.hasPrefix(b.path == "/" ? "/" : b.path+"/") || b.path.hasPrefix(a.path == "/" ? "/" : a.path+"/") }
     static func ready(_ u: URL) -> Bool { ["jpg","jpeg","png","heic","mp4"].contains(u.pathExtension.lowercased()) }
     static func absent(_ u: URL) -> Bool { var s = stat(); return lstat(u.path,&s) != 0 && errno == ENOENT }
-    static func plan(root: URL, archive: URL, work: URL, parent: URL, mode: Int, period: CapturePeriod? = nil) throws -> ExportPlan {
-        guard let r = canonicalExisting(root), let a = canonicalExisting(archive), let w = canonicalExisting(work), let p = canonicalExisting(parent), r.path == root.standardizedFileURL.path, p.path == parent.standardizedFileURL.path, !overlaps(p,a), !overlaps(p,w), (0...8).contains(mode) else { throw problem("Unsichere oder überlappende Pfade", "Unsafe or overlapping paths") }
+    static func plan(root: URL, archive: URL, work: URL, parent: URL, format: Int = 0, selection: ReviewFilter = .all, period: CapturePeriod? = nil) throws -> ExportPlan {
+        guard let r = canonicalExisting(root), let a = canonicalExisting(archive), let w = canonicalExisting(work), let p = canonicalExisting(parent), r.path == root.standardizedFileURL.path, p.path == parent.standardizedFileURL.path, !overlaps(p,a), !overlaps(p,w), (0...2).contains(format) else { throw problem("Unsichere oder überlappende Pfade", "Unsafe or overlapping paths") }
         let destination = p.appendingPathComponent("FotoSort-"+r.lastPathComponent)
         guard absent(destination) else { throw problem("Exportordner existiert bereits. Anderen Zielordner wählen.", "Export folder already exists. Choose another destination.") }
         let files: [URL]
@@ -29,25 +29,32 @@ enum PhotoExport {
         var entries = [ExportEntry](); var names = Set<String>()
         var directoryClaims = [String: String]()
         var periodNames = [String: String]()
+        var themesByYear: [URL: Set<String>] = [:]
         for raw in files {
             let u = URL(fileURLWithPath: raw.path).standardizedFileURL
             let rootPath = (r.path as NSString).standardizingPath
             let mediaPath = (u.path as NSString).standardizingPath
             let prefix = rootPath == "/" ? "/" : rootPath + "/"
-            let excluded = u.deletingLastPathComponent().lastPathComponent == "aussortiert"
-            if (mode % 3 == 1 && excluded) || (mode % 3 == 2 && !excluded) { continue }
-            if (mode / 3 == 1 && !ready(u)) || (mode / 3 == 2 && ready(u)) { continue }
+            if (format == 1 && !ready(u)) || (format == 2 && ready(u)) { continue }
+            if selection != .all && !selection.contains(u, flags: MediaReview.read(u)) { continue }
             guard mediaPath.hasPrefix(prefix), let resolved = canonicalExisting(u), (resolved.path as NSString).standardizingPath == mediaPath, try u.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey]).isSymbolicLink != true, try u.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else { throw problem("Unsicherer Medienpfad (Pfadgrenze oder Dateityp)", "Unsafe media path (boundary or file type)") }
             var components = String(mediaPath.dropFirst(prefix.count)).split(separator: "/").map(String.init)
             let areaIndex = period == nil ? 0 : 1
             if components.count > areaIndex + 1 {
                 let year = period == nil ? r : r.appendingPathComponent(components[0], isDirectory: true)
                 let area = year.appendingPathComponent(components[areaIndex], isDirectory: true)
+                let themes: Set<String>
+                if let recorded = themesByYear[year] {
+                    themes = recorded
+                } else {
+                    themes = try PhotoYearProject.read(in: year)?.themes ?? knownThemes
+                    themesByYear[year] = themes
+                }
                 var output = components[areaIndex]
                 if let resolved = periodNames[area.path] {
                     output = resolved
-                } else if yearFolderKind(area, in: year, themes: knownThemes) == .period {
-                    let days = groupedDayFolders(area, in: year, themes: knownThemes).compactMap {
+                } else if yearFolderKind(area, in: year, themes: themes) == .period {
+                    let days = groupedDayFolders(area, in: year, themes: themes).compactMap {
                         dateKey($0.lastPathComponent, year: year.lastPathComponent)
                     }
                     output = periodTitle(area, days: days)
@@ -104,12 +111,26 @@ func exportSelfTest() throws {
     func require(_ ok:Bool, _ label:String)throws {if !ok {throw PhotoExport.problem("Exporttest: "+label,"Export test: "+label)}}
     print("EXPORT FIXTURE root=\(root.path.debugDescription) canonical=\(String(describing: canonicalExisting(root)?.path))")
     for u in try yearMedia(root) { print("EXPORT FIXTURE media=\(u.path.debugDescription) canonical=\(String(describing: canonicalExisting(u)?.path))") }
-    for (mode,count) in [3,2,1,2,1,1,1,1,0].enumerated(){let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:mode);print("EXPORT TEST mode \(mode): \(p.entries.count) expected \(count)");try require(p.entries.count==count,"mode \(mode)")}
-    let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:4)
+    func flags(_ flags: MediaReview, at url: URL) throws {
+        let fd = try MediaReview.openWorkingFile(url)
+        defer { close(fd) }
+        try flags.write(fd)
+    }
+    try flags([.kept, .bookmarked], at: original)
+    try flags(.bookmarked, at: day.appendingPathComponent("b.pdf"))
+    let counts = [[3,1,1,1,2], [2,1,1,0,1], [1,0,0,1,1]]
+    for (format, expected) in counts.enumerated() {
+        for (index, count) in expected.enumerated() {
+            let selection = ReviewFilter(rawValue: index)!
+            let plan = try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:format,selection:selection)
+            try require(plan.entries.count == count, "filter \(format) / \(selection)")
+        }
+    }
+    let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)
     let c=ExportCancellation();c.cancel();var refused=false;do{try PhotoExport.execute(p,cancel:c){_ in}}catch{refused=true};try require(refused && PhotoExport.absent(p.destination),"cancellation")
     try PhotoExport.execute(p,cancel:ExportCancellation()){_ in};let copied=try Data(contentsOf:p.destination.appendingPathComponent("01-02/a.jpg"));let unchanged=try Data(contentsOf:original);try require(copied==data && unchanged==data,"copy and original")
-    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,mode:4)}catch{refused=true};try require(refused,"conflict or overlap")
-    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:work,mode:4)}catch{refused=true};try require(refused,"conflict or overlap")
+    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)}catch{refused=true};try require(refused,"conflict or overlap")
+    refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:work,format:1,selection:.bookmarked)}catch{refused=true};try require(refused,"conflict or overlap")
     let trip = root.appendingPathComponent("Sommerreise")
     let first = trip.appendingPathComponent("07-02-Ausflug")
     let last = trip.appendingPathComponent("07-06")
@@ -117,8 +138,8 @@ func exportSelfTest() throws {
     try data.write(to: first.appendingPathComponent("Reise.jpg"))
     let secondExport = b.appendingPathComponent("second")
     try fm.createDirectory(at: secondExport, withIntermediateDirectories: false)
-    let range = try PhotoExport.plan(root: root, archive: archive, work: work, parent: secondExport, mode: 4)
+    let range = try PhotoExport.plan(root: root, archive: archive, work: work, parent: secondExport, format: 1)
     try require(range.entries.map(\.relative).contains("07-02-until-07-06-Sommerreise/07-02-Ausflug/Reise.jpg"),
                 "dated export folder uses first and last day, including an empty day")
-    print("EXPORT SELFTEST PASS: nine combinations, symlink, hidden, cancellation, copy, original, conflict, overlap")
+    print("EXPORT SELFTEST PASS: fifteen combinations, symlink, hidden, cancellation, copy, original, conflict, overlap")
 }

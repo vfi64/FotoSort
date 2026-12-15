@@ -273,8 +273,10 @@ func treeOperationsSelfTest() throws {
     let imageRows = IndexSet([0, 1].compactMap { viewer.nodes[$0].map { tree.row(forItem: $0) } }.filter { $0 >= 0 })
     tree.selectRowIndexes(imageRows, byExtendingSelection: false)
     try check(imageRows.count == 2 && hdr.isEnabled, "HDR toolbar action enables for a photo selection")
+    try check(Set(viewer.photoComparisonSelection ?? []) == Set([first, rejected]), "compare selected photo identities")
     tree.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
     try check(!hdr.isEnabled, "HDR toolbar action disables for a year row")
+    try check(viewer.photoComparisonSelection == nil, "year row cannot be compared")
     let day = first.deletingLastPathComponent()
     let last = later.deletingLastPathComponent()
     let root = viewer.treeRoots[0]
@@ -360,6 +362,28 @@ func treeOperationsSelfTest() throws {
               "copy a file into a theme and record its day")
     try check(viewer.transition(index, 2) && fm.fileExists(atPath: url("07-02/aussortiert/Reise.jpg").path) &&
               viewer.transition(index, 1) && fm.fileExists(atPath: renamedFile.path), "reject and restore a media file")
+    viewer.selectIndex(index)
+    viewer.perform("toggleBookmark")
+    try check(MediaReview.read(renamedFile).bookmarked, "bookmark toggles on the working file")
+    viewer.history(true)
+    try check(!MediaReview.read(renamedFile).bookmarked, "bookmark undo restores the old decision")
+    viewer.history(false)
+    try check(MediaReview.read(renamedFile).bookmarked, "bookmark redo reapplies the decision")
+    let replacementFd = try MediaReview.openWorkingFile(renamedFile)
+    try MediaReview().write(replacementFd)
+    close(replacementFd)
+    viewer.refreshAfterFolderMove(paths: viewer.paths, selected: renamedFile, reveal: day)
+    try check(viewer.reviewStatus(renamedFile) == .unreviewed && !viewer.reviewFlags(renamedFile).bookmarked,
+              "refresh reads replaced contents at the same path instead of retaining review flags")
+    viewer.mode = 0
+    guard let keepIndex = viewer.paths.firstIndex(where: { $0.standardizedFileURL == renamedFile.standardizedFileURL }) else {
+        throw FolderMoveError.changed
+    }
+    viewer.selectIndex(keepIndex)
+    try check(viewer.valid, "select a visible, unreviewed working file before pressing K")
+    viewer.perform("markKept")
+    try check(MediaReview.read(renamedFile).kept, "explicit keep acts on the selected working file")
+
 
     let suite = "FotoSort.TreeOperations." + UUID().uuidString
     let preferences = UserDefaults(suiteName: suite)!
@@ -638,5 +662,22 @@ func treeOperationsSelfTest() throws {
     try verifyDialog([(48, "\t", [.shift]), (36, "\r", [])], expected: .alertSecondButtonReturn)
     try verifyDialog([(125, "\u{f701}", []), (36, "\r", [])], expected: .alertSecondButtonReturn)
     try verifyDialog([(125, "\u{f701}", []), (53, "\u{1b}", [])], expected: .alertFirstButtonReturn)
+    let compareA = url(".Vergleich-A.tiff")
+    let compareB = url(".Vergleich-B.tiff")
+    try fm.copyItem(at: conversion, to: compareA)
+    try fm.copyItem(at: conversion, to: compareB)
+    var comparisonOpened = false
+    let closeComparison = Timer(timeInterval: 0.3, repeats: false) { _ in
+        if let comparison = app.modalWindow {
+            comparisonOpened = comparison.title == fsText("Zwei Fotos vergleichen", "Compare two photos")
+            comparison.close()
+        } else {
+            app.stopModal(withCode: .abort)
+        }
+    }
+    RunLoop.current.add(closeComparison, forMode: .modalPanel)
+    PhotoComparisonWindow([compareA, compareB]).run()
+    closeComparison.invalidate()
+    try check(comparisonOpened && app.modalWindow == nil, "two-photo comparison opens and returns to the viewer")
     print("TREE OPERATIONS SELFTEST PASS")
 }

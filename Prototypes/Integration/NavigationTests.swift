@@ -49,7 +49,7 @@ func navigationSelfTest() throws {
     try check(navCommand(49, true, false, false) == "switchState", "T07", "shift-space switches state")
     try check(navCommand(125, false, true, false) == "last", "T08", "command-down")
     try check(navCommand(126, false, false, true) == "back10", "T09", "control-up")
-    try check(sightState(first) == 1, "T10", "kept state")
+    try check(sightState(first) == 3, "T10", "untouched media is unreviewed")
     try check(sightState(rejected) == 2, "T11", "rejected state")
     try check(mediaDay(rejected).path == day.path, "T13", "rejected media belongs to day")
     try check(orderedIndices([rejected, second, nextDay], 0) == [0, 1, 2], "T14", "rejected before kept")
@@ -99,7 +99,7 @@ func navigationSelfTest() throws {
               themeCandidate(first, topic, 1).lastPathComponent == "a_1.jpg", "V04", "collision names")
     try check(themeCandidate(day.appendingPathComponent("no-extension"), topic, 2).lastPathComponent == "no-extension_2",
               "V05", "extensionless collision name")
-    try check(orderedIndices(paths, 1) == [0, 2, 3] && orderedIndices(paths, 2) == [1], "V06", "state filters")
+    try check(orderedIndices(paths, 1).isEmpty && orderedIndices(paths, 3) == [0, 2, 3] && orderedIndices(paths, 2) == [1], "V06", "state filters")
     try check(orderedIndices([], 0).isEmpty && directoryStep([], [], 0, 1) == nil &&
               nextBeforeMove([], 0) == nil, "V07", "empty navigation")
     try check(orderedIndices([year.appendingPathComponent("Retired-topic/a.jpg"), first], 0) == [1, 0],
@@ -114,5 +114,54 @@ func navigationSelfTest() throws {
               "V11", "modifier bounds")
     try check(defaultThemes.values.allSatisfy { themeFile(year.appendingPathComponent($0 + "/a.jpg"), year) },
               "V12", "existing default topic recognition")
+    let fd = try MediaReview.openWorkingFile(first)
+    defer { close(fd) }
+    try MediaReview.kept.union(.bookmarked).write(fd)
+    try check(sightState(first) == 1 && orderedIndices([first,second,rejected], 1) == [0] &&
+              orderedIndices([first,second,rejected], 3) == [1] &&
+              orderedIndices([first,second,rejected], 4) == [0], "V13", "review status and bookmark filters are independent")
+    let keptCopy = day.appendingPathComponent("copy.jpg")
+    try fm.copyItem(at: first, to: keptCopy)
+    try check(MediaReview.read(keptCopy) == [.kept,.bookmarked], "V14", "working-file copies retain decisions")
+    let early = Date(timeIntervalSince1970: 100), late = Date(timeIntervalSince1970: 200)
+    let timed = ViewerNavigation(paths: [first, second, nextDay, keptCopy], year: year, mode: 0,
+                                 includes: { _ in true }, isLocked: { _ in false },
+                                 captureTimes: [first: late, second: early, nextDay: early])
+    try check(timed.visible == [1,0,3,2], "V15", "capture time orders only siblings and leaves other dates in place")
+    try check(RecordedCaptureTime.exifDate("2025:07:02 11:30:00", offset: "+02:00") ==
+              RecordedCaptureTime.exifDate("2025:07:02 09:30:00", offset: "+00:00") &&
+              RecordedCaptureTime.exifDate("2025:02:30 09:30:00", offset: nil) == nil,
+              "V16", "capture time offsets and invalid dates")
+    let initial = PhotoYearProject(themes: ["Portable"], locked: ["02-06"], previousLocks: ["03-01"],
+                                   dayGroups: ["02-06": "Reise"], lastMedia: "02-06/a.jpg")
+    _ = try PhotoYearProject.update(in: year, initial: initial) { _ in }
+    let relocated = base.appendingPathComponent("moved/2020")
+    try fm.createDirectory(at: relocated.deletingLastPathComponent(), withIntermediateDirectories: false)
+    try fm.copyItem(at: year, to: relocated)
+    let migratedState = try PhotoYearProject.read(in: relocated)
+    let movedFile = relocated.appendingPathComponent("02-06/a.jpg")
+    try check(migratedState == initial && ReviewStatus.forFile(movedFile, flags: MediaReview.read(movedFile)) == .kept &&
+              MediaReview.read(movedFile).bookmarked, "V17", "project and review survive copying the year")
+    let marker = relocated.appendingPathComponent(PhotoYearProject.markerName)
+    let future = Data("{\"version\":99}".utf8)
+    try future.write(to: marker)
+    do {
+        _ = try PhotoYearProject.update(in: relocated, initial: initial) { $0.lastMedia = nil }
+        throw CocoaError(.fileWriteUnknown)
+    } catch let error as CocoaError where error.code == .fileReadCorruptFile || error.code == .fileReadUnknown {
+        // Foundation may report an unknown read error for a missing required field.
+    } catch is DecodingError {
+        // An unknown schema must not be overwritten even if required fields are missing.
+    }
+    try check((try Data(contentsOf: marker)) == future, "V18", "an unknown project version is preserved")
+    let left = PreviewView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+    let right = PreviewView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+    left.image = NSImage(size: NSSize(width: 800, height: 600))
+    right.image = NSImage(size: NSSize(width: 1100, height: 600))
+    let offset = NSPoint(x: 0.4, y: -0.5)
+    left.applyViewport(zoom: 2, offset: offset)
+    right.applyViewport(zoom: left.zoom, offset: left.normalizedPan)
+    try check(right.zoom == 2 && abs(right.normalizedPan.x - offset.x) < 0.001 &&
+              abs(right.normalizedPan.y - offset.y) < 0.001, "V19", "comparison viewports synchronize across aspect ratios")
     print("NAVIGATION VIEWER PASS \(count)")
 }
