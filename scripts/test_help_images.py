@@ -90,7 +90,11 @@ class HelpImageTests(unittest.TestCase):
                 self.assertIn('Beim Öffnen des Viewers' if german else 'When the Viewer opens', example)
                 self.assertIn('.DS_Store', example)
                 self.assertIn('vollständig eingeklapptem Dateibaum' if german else 'the entire file tree is collapsed', example)
-                self.assertIn('Beim ersten Aussortieren' if german else 'On the first rejection', example)
+                rejection = 'nächsten sichtbaren Datei außerhalb von aussortiert' if german else 'next visible file outside rejected folders'
+                self.assertIn(rejection, example)
+                viewer = page.split('<section id="viewer">', 1)[1].split('</section>', 1)[0]
+                self.assertIn('„← Zurück“, „Weiter →“' if german else '“← Previous”, “Next →”', viewer)
+                self.assertIn('rückt das rechte nach links' if german else 'shifts the right photo to the left', viewer)
                 self.assertEqual(len(re.findall(r'<th scope="row">', example)), 6)
                 editing = page.split('<section id="edit-copies">', 1)[1].split('</section>', 1)[0]
                 names = ('Tiefen', 'Mitteltöne', 'Lichter') if path.name in ('HELP_de.html', 'de.html') else ('Shadows', 'Midtones', 'Highlights')
