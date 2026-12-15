@@ -1,6 +1,32 @@
 import AppKit
 import Darwin
 
+struct ProjectWriteSchedule {
+    private var deadline: TimeInterval?
+    private var retryPending = false
+    private var nextRetryDelay: TimeInterval = 2
+
+    mutating func editingDelay(at now: TimeInterval) -> TimeInterval? {
+        guard !retryPending else { return nil }
+        let limit = deadline ?? now + 5
+        guard limit > now else { return nil }
+        deadline = limit
+        return min(0.5, limit - now)
+    }
+
+    mutating func failedAttemptDelay() -> TimeInterval? {
+        guard !retryPending else { return nil }
+        retryPending = true
+        let delay = nextRetryDelay
+        nextRetryDelay = min(delay * 2, 60)
+        return delay
+    }
+
+    mutating func beginAttempt() {
+        retryPending = false
+    }
+}
+
 extension Viewer {
     var knownThemes: Set<String> { yearProject?.themes ?? locallyKnownThemes }
 
@@ -46,11 +72,16 @@ extension Viewer {
             change(&project)
         }
         yearProject = state
+        clearPendingProjectChanges()
+        return state
+    }
+
+    private func clearPendingProjectChanges() {
         pendingReviewBackups.removeAll()
         pendingLastMedia = nil
         projectWriteTimer?.invalidate()
         projectWriteTimer = nil
-        return state
+        projectWriteSchedule = ProjectWriteSchedule()
     }
 
     private func reviewBackup(at path: String) -> MediaReviewBackup? {
@@ -119,15 +150,28 @@ extension Viewer {
         scheduleProjectWrite()
     }
 
-    private func scheduleProjectWrite(after delay: TimeInterval = 0.5) {
+    private func scheduleProjectWrite() {
+        if let delay = projectWriteSchedule.editingDelay(at: ProcessInfo.processInfo.systemUptime) {
+            armProjectWrite(after: delay)
+        }
+    }
+
+    private func retryProjectWrite(after error: Error) {
+        guard let delay = projectWriteSchedule.failedAttemptDelay() else { return }
+        if delay == 2 { logSight("PROJECT WRITE " + error.localizedDescription) }
+        armProjectWrite(after: delay)
+    }
+
+    private func armProjectWrite(after delay: TimeInterval) {
         projectWriteTimer?.invalidate()
         projectWriteTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             guard let self else { return }
+            self.projectWriteTimer = nil
+            self.projectWriteSchedule.beginAttempt()
             do {
                 try self.flushProjectChanges()
             } catch {
-                self.logSight("PROJECT WRITE " + error.localizedDescription)
-                self.scheduleProjectWrite(after: 2)
+                self.retryProjectWrite(after: error)
             }
         }
     }
@@ -137,14 +181,30 @@ extension Viewer {
         try updateYearProject { _ in }
     }
 
-    func finishProjectChanges() -> Bool {
+    func finishProjectChanges(terminating: Bool = false) -> Bool {
         do {
             try flushProjectChanges()
             return true
         } catch {
-            operationError(fsText("Der Projektstand konnte nicht gesichert werden. Bitte erneut versuchen.",
-                                  "The project state could not be saved. Please try again.") + "\n" + error.localizedDescription)
-            return false
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = fsText("Der Projektstand konnte nicht gesichert werden.",
+                                       "The project state could not be saved.")
+            alert.informativeText = fsText(
+                "Bereits am Medium gespeicherte Entscheidungen bleiben erhalten. Beim Schließen ohne Projektsicherung werden ausstehende Änderungen der portablen Sicherung und der letzten Position verworfen.",
+                "Decisions already stored on the media files are kept. Closing without a project backup discards pending updates to the portable backup and the last position."
+            ) + "\n" + error.localizedDescription
+            alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+            alert.addButton(withTitle: terminating
+                ? fsText("Ohne Projektsicherung beenden", "Quit Without Project Backup")
+                : fsText("Ohne Projektsicherung schließen", "Close Without Project Backup"))
+            guard fsReadableAlert(alert) == .alertSecondButtonReturn else {
+                retryProjectWrite(after: error)
+                return false
+            }
+            logSight("PROJECT BACKUP DISCARDED " + error.localizedDescription)
+            clearPendingProjectChanges()
+            return true
         }
     }
 

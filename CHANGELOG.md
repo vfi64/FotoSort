@@ -1,6 +1,18 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 25 (unveröffentlicht)
+## 1.3.3 – Build 27
+
+[Release 1.3.3 mit DMG und SHA-256-Prüfsumme](https://github.com/vfi64/FotoSort/releases/tag/v1.3.3).
+
+- Bei anhaltenden Schreibfehlern wächst der Warteabstand zwischen Sicherungsversuchen auf bis zu 60 Sekunden. Nur der erste Fehler einer zusammenhängenden Störung wird protokolliert.
+- Die Release-Vorprüfung prüft die Fünf-Sekunden-Grenze unabhängig von der Auslastung des Macs und führt zusätzlich den nativen Timer-Test aus.
+
+### Änderungen in Build 26
+
+- Bei einem Schreibfehler der Projektsicherung lässt sich der Viewer nach ausdrücklicher Auswahl schließen oder beenden. Am Medium gespeicherte Entscheidungen bleiben erhalten.
+- Auch bei fortlaufenden Entscheidungen startet FotoSort spätestens nach fünf Sekunden einen Sicherungsversuch. Nach einem Schreibfehler wartet es zwei Sekunden bis zum erneuten Versuch.
+
+### Änderungen in Build 25
 
 - FotoSort speichert Sichtungsentscheidungen sofort am Arbeitsmedium und bündelt die portable Sicherung mit der letzten Medienposition. Beim Schließen des Viewers werden offene Änderungen sofort gesichert.
 - Die Release-Vorprüfung prüft das gebündelte Schreiben und die sofortige Sicherung beim Schließen am Viewer des vorgesehenen DMG.
@@ -21,7 +33,7 @@
 
 ## 1.3.2 – Build 21
 
-Aktuelle veröffentlichte Version. [Release 1.3.2 mit DMG und Prüfsummen](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2).
+[Release 1.3.2 mit DMG und Prüfsummen](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2).
 
 - Build 21 öffnet beim ersten Aussortieren eines Mediums den Unterordner „aussortiert“. Beim Auf- und Zuklappen sowie nach Dateioperationen behält der Dateibaum seine Scrollposition so weit wie möglich bei.
 

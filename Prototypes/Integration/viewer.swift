@@ -178,6 +178,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var pendingLastMedia: String?
     var pendingReviewBackups: [String: MediaReviewBackup?] = [:]
     var projectWriteTimer: Timer?
+    var projectWriteSchedule = ProjectWriteSchedule()
     var folderLocks = FolderLocks(root: nil) { didSet { invalidateNavigation() } }
     var folderClipboard: FolderClipboard?
     var preserveTreeSelection = false
@@ -2239,7 +2240,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetZoom() { picture.pan = .zero; picture.zoom = 1 }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
         if conversionInProgress || proxyPending || NSApp.modalWindow != nil || window.attachedSheet != nil {return .terminateCancel}
-        guard finishProjectChanges() else { return .terminateCancel }
+        guard finishProjectChanges(terminating: true) else { return .terminateCancel }
         save();stopVideo()
         return .terminateNow
     }

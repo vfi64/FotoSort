@@ -47,8 +47,12 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
   Sicherung und der letzten Position nach 0,5 Sekunden Ruhe zusammen. Der Viewer
   sichert beim Schließen sofort. Für einen Jahreswechsel im Viewer und vor dem
   Export muss der bisherige Viewer geschlossen sein. Bei einem Schreibfehler
-  bleiben die Änderungen zur Wiederholung vorgemerkt. Die Release-Vorprüfung
-  führt die Tests zur Bündelung und zum Schließen am Paket aus.
+  bleiben die Änderungen zur Wiederholung vorgemerkt.
+- Build 26 begrenzt das Aufschieben der Sicherung auf fünf Sekunden. Build 27 erhöht den Abstand bei wiederholten Fehlern ab zwei Sekunden bis auf höchstens 60 Sekunden und protokolliert den ersten Fehler je Störung. Beim Schließen
+  oder Beenden kann der Nutzer ausstehende Änderungen der portablen Sicherung
+  und der letzten Position ausdrücklich verwerfen. Am Medium gespeicherte
+  Entscheidungen bleiben erhalten. Die Release-Vorprüfung prüft beide
+  Schließfälle, die Bündelung und die Zeitgrenze am Paket.
 - Vor der Veröffentlichung von 1.3.3 Schreibzeiten auf einem externen Datenträger messen.
 - Die Wirkung der Tastenwiederholung und die Gruppierung automatischer
   Sichtungsentscheidungen für „Rückgängig“ erfordern eine Entscheidung des

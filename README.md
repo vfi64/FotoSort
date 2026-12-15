@@ -8,7 +8,7 @@ FotoSort is a native macOS app written in Swift for Apple silicon. The interface
 
 ## Download and installation
 
-**Latest release: 1.3.2 (build 21).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2) · [Changelog](CHANGELOG.md#132--build-21) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
+**Latest release: 1.3.3 (build 27).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.3) · [Changelog](CHANGELOG.md#133--build-27) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
 FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
 
@@ -18,11 +18,17 @@ The control app lets you choose the source, working destination and photo year, 
 
 ![FotoSort control app showing the source, working destination and import analysis](docs/readme-assets/controller-en.jpg)
 
-The viewer brings the file tree, preview, metadata and editing tools together. Use the arrow keys to browse and Space to switch between keeping and rejecting a file and advance.
+The viewer brings the file tree, preview, metadata and editing tools together. Press Up or Down to browse and keep the unreviewed item you leave outside rejected folders. Press K to keep, Space to reject or restore, and G to toggle the photo book bookmark.
 
 ![FotoSort viewer showing the file tree, photo preview, metadata and toolbar](docs/help-assets/viewer-en.jpg)
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
+
+## New in 1.3.3
+
+- The viewer distinguishes unreviewed, kept and rejected media. Press **G** to bookmark a photo independently of its review status. Export can filter for bookmarked media.
+- Media are sorted by capture time within each folder. Open **Compare two photos** to browse neighboring photos with synchronized zoom and pan. The comparison can stop at folder boundaries.
+- Folder settings and the last position travel with the working year. FotoSort also backs up Keep and bookmark decisions in the year’s project file.
 
 ## New in 1.3.2
 

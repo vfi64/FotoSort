@@ -6,11 +6,11 @@ Fotobücher sind eine tolle Sache. Wären da nur das lästige Sortieren und die 
 
 Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für Fotobücher wie das CEWE-Fotobuch. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Aktuelle Version: **1.3.2 (Build 21)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#132--build-21).
+Aktuelle Version: **1.3.3 (Build 27)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#133--build-27).
 
 ## Installation und Build
 
-[Release 1.3.2 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
+[Release 1.3.3 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.3) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
 
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
 
@@ -64,6 +64,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Änderungen](CHANGELOG.md)
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
+
+## Neu in 1.3.3
+
+- Der Viewer unterscheidet ungesichtete, behaltene und aussortierte Medien. Mit **G** merken Sie Medien unabhängig vom Sichtungsstatus fürs Fotobuch vor. Der Export kann nach Vormerkung filtern.
+- Medien werden innerhalb ihres Ordners nach Aufnahmezeit sortiert. In **Zwei Fotos vergleichen** blättern Sie durch benachbarte Fotos mit synchronem Zoom und Bildausschnitt. Auf Wunsch stoppt der Vergleich an Ordnergrenzen.
+- Ordnereinstellungen und die letzte Position bleiben beim Arbeitsjahr. FotoSort sichert außerdem Behalten-Entscheidungen und Vormerkungen in der Projektdatei des Jahres.
 
 ## Neu in 1.3.2
 
