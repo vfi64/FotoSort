@@ -40,6 +40,16 @@ def scan(paths):
                     findings.append((name,i,rule))
     for f in findings: print('Datenschutz:',*f)
     req(not findings,'Datenschutzbefunde prüfen')
+def verify_packaged_help(resources, docs):
+    expected = [docs / f"HELP_{language}.html" for language in ("de", "en")]
+    expected.extend(path for path in (docs / "help-assets").rglob("*") if path.is_file())
+    for source in expected:
+        name = source.relative_to(docs)
+        packaged = resources / name
+        req(packaged.is_file() and sha(packaged) == sha(source),
+            f"Offline-Hilfe im DMG fehlt oder weicht ab: {name}")
+
+
 def verify_review_batching(viewer):
     result = run_tree_operations(viewer)
     for check in (
@@ -67,6 +77,8 @@ def main():
         try:
             import plistlib
             app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); metadata=plistlib.loads((app/'Contents/Info.plist').read_bytes()); req(metadata['CFBundleShortVersionString']==a.version,'App-Version')
+            if tuple(map(int, a.version.split("."))) >= (1, 3, 4):
+                verify_packaged_help(app / "Contents" / "Resources", ROOT / "docs")
             if tuple(map(int, a.version.split("."))) >= (1, 3, 3):
                 verify_review_batching(app / "Contents" / "Resources" / "viewer")
         finally: run('hdiutil','detach',mount)

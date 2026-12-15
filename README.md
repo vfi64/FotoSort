@@ -8,7 +8,7 @@ FotoSort is a native macOS app written in Swift for Apple silicon. The interface
 
 ## Download and installation
 
-**Latest release: 1.3.3 (build 27).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.3) · [Changelog](CHANGELOG.md#133--build-27) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
+**Latest release: 1.3.4 (build 28).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.4) · [Changelog](CHANGELOG.md#134--build-28) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
 FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
 
