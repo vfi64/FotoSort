@@ -172,6 +172,7 @@ final class ContextOutline: NSOutlineView {
 }
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
     let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeNeedsReload = true;var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    var photoComparison: PhotoComparisonWindow?
     var yearProject: PhotoYearProject?
     var yearProjectError: String?
     var pendingLastMedia: String?
@@ -764,26 +765,42 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     var paths: [URL] {
         didSet {
-            let currentPaths = Set(paths)
-            reviewCache = reviewCache.filter { currentPaths.contains($0.key) }
+            let currentPaths = Set(paths.map(\.standardizedFileURL))
+            let previousPaths = Set(oldValue.map(\.standardizedFileURL))
+            let currentKeys = Set(currentPaths.map(\.path))
+            reviewCache = reviewCache.filter { currentKeys.contains($0.key) }
+            syncReviewBackups(adding: currentPaths.subtracting(previousPaths), removing: previousPaths.subtracting(currentPaths))
             invalidateNavigation()
             if captureTimeStarted { prepareCaptureTimes() }
         }
     }
-    private var reviewCache: [URL: MediaReview] = [:]
+    private var reviewCache: [String: MediaReview] = [:]
     func reviewFlags(_ url: URL) -> MediaReview {
-        if let flags = reviewCache[url] { return flags }
-        let flags = MediaReview.read(url)
-        reviewCache[url] = flags
+        let key = url.standardizedFileURL.path
+        if let flags = reviewCache[key] { return flags }
+        let flags = MediaReview.read(url, backup: reviewBackup(for: url))
+        reviewCache[key] = flags
         return flags
     }
     func rememberReview(_ flags: MediaReview, for url: URL) {
-        reviewCache[url] = flags
-        invalidateNavigation()
+        let key = url.standardizedFileURL.path
+        let previous = reviewCache.updateValue(flags, forKey: key)
+        if let previous, let filter = ReviewFilter(rawValue: mode),
+           filter.contains(url, flags: previous) == filter.contains(url, flags: flags) {
+            if !treeNeedsReload, let i = paths.firstIndex(where: { $0.standardizedFileURL.path == key }),
+               let node = nodes[i], tree.row(forItem: node) >= 0 {
+                let wasSyncing = syncing
+                syncing = true
+                tree.reloadItem(node)
+                syncing = wasSyncing
+            }
+        } else {
+            invalidateNavigation()
+        }
     }
     func discardFileMetadata(for url: URL? = nil) {
         if let url {
-            reviewCache.removeValue(forKey: url)
+            reviewCache.removeValue(forKey: url.standardizedFileURL.path)
             captureTimes.removeValue(forKey: url)
             inspectedCaptureTimes.remove(url)
         } else {
@@ -1215,15 +1232,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard checkedMedia(from) else { return false }
             let handle = try MediaReview.openWorkingFile(from)
             defer { close(handle) }
-            let previous = try MediaReview.read(handle)
+            let previous = try MediaReview.read(handle, backup: reviewBackup(for: from))
             var flags = previous
             if requested == .kept { flags.insert(.kept) }
             if requested == .unreviewed { flags.remove(.kept) }
-            if flags != previous { try flags.write(handle) }
+            if flags != previous { try persistReview(flags, replacing: previous, fd: handle, url: from) }
             var committed = false
             defer {
                 if !committed && flags != previous {
-                    do { try previous.write(handle) }
+                    do { try persistReview(previous, replacing: flags, fd: handle, url: from) }
                     catch { operationError(fsText("Sichtungsstatus konnte nicht zurückgesetzt werden.", "Could not restore the review decision.")) }
                 }
             }
@@ -1718,6 +1735,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 try self.updateYearProject { $0.locked = locked; $0.previousLocks = previous }
             }
             removeEmptyDayFoldersOnOpen()
+            let lock = mediaLock()
+            if lock >= 0 {
+                syncReviewBackups(adding: Set(paths), restore: true)
+                close(lock)
+            }
         } else {
             folderLocks = FolderLocks(root: dayURL)
         }
@@ -1885,13 +1907,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             pathField.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-12),
             pathField.bottomAnchor.constraint(equalTo:dock.topAnchor,constant:-4)])
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) { [weak self] event in
-            guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true else { return event }
+            guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true || self.photoComparison?.isKeyWindow == true else { return event }
             if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {return event}
             if NSApp.keyWindow?.firstResponder is FolderLockButton, event.keyCode == 49 { return event }
             let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
             let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
             var c:String?=nil
             let treeFocused = NSApp.keyWindow?.firstResponder === self.tree
+            if f.isEmpty, let comparison = self.photoComparison, (treeFocused || comparison.acceptsNavigationKeys),
+               event.keyCode == 123 || event.keyCode == 124 {
+                self.stepComparison(event.keyCode == 123 ? -1 : 1)
+                return nil
+            }
+            if self.photoComparison?.isKeyWindow == true { return event }
             if treeFocused {
                 if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
                 if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
@@ -1920,8 +1948,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
             } else if f.isEmpty {
                 switch event.keyCode {
-                case 126: c="back"
-                case 125: c="next"
+                case 125, 126:
+                    self.preserveTreeSelection = false
+                    self.move(event.keyCode == 125 ? 1 : -1, keepOnDeparture: true)
+                    return nil
                 case 123: if !treeFocused {c="back10"}
                 case 124: if !treeFocused {c="forward10"}
                 case 36,76: if treeFocused {if !event.isARepeat {self.finderShortcut("rename")};return nil}
@@ -2148,7 +2178,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         synchronizeWindows(from:w)
         positions.removeAll(); rebuildGroups(); layoutTools()
     }
-    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === window && conversionInProgress {return false}; if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; return true }
+    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === window && conversionInProgress {return false}; if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; if sender === window { photoComparison?.close() }; return true }
     var proxyFolder:URL?
     var proxyToken=UUID()
     var proxyPending=false
@@ -2196,7 +2226,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { !conversionInProgress }
     func moveDay(_ delta:Int) {guard valid,let i=directoryStep(paths,visible,index,delta,year:dayURL,themes:knownThemes) else{return};index=i;show()}
-    func move(_ delta:Int) { let v=visible; guard !v.isEmpty else{return}; let next=v[max(0,min(v.count-1,(v.firstIndex(of:index) ?? 0)+delta))]; if next != index { index=next; show() }
+    func move(_ delta: Int, keepOnDeparture: Bool = false) {
+        let v = visible
+        guard !v.isEmpty else { return }
+        let next = v[max(0, min(v.count - 1, (navigation.position[index] ?? 0) + delta))]
+        if next != index {
+            if keepOnDeparture, !keepBeforeBrowsing() { return }
+            index = next
+            show()
+        }
         else if treeDisplay != 0 && tree.numberOfRows > 0 {
             // Am Dateilistenrand auch die sichtbaren Verzeichniszeilen erreichen.
             if delta < 0 { tree.scrollRowToVisible(0) }

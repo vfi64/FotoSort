@@ -90,7 +90,7 @@ func navigationSelfTest() throws {
     try check(directoryStep(mixed, order, 0, 1) == nil && directoryStep(mixed, order, 2, -1) == nil,
               "T37", "directory bounds")
     try check(themePrefs.dictionary(forKey: "keys") as? [String: String] == keys &&
-              knownThemes.contains("Retired-topic"), "V01", "isolated configured and historical topics")
+              locallyKnownThemes.contains("Retired-topic"), "V01", "isolated configured and historical topics")
     try check(themeFile(topic.appendingPathComponent("aussortiert/a.jpg"), year), "V02", "rejected topic media")
     try check(!themeFile(first, year) && !themeFile(base.appendingPathComponent("AAA-topic/a.jpg"), year) &&
               !themeFile(target.appendingPathComponent("2021/AAA-topic/a.jpg"), year),

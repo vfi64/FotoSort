@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import CryptoKit
 
 enum ReviewStatus: Int {
     case kept = 1
@@ -24,10 +25,15 @@ struct MediaReview: OptionSet {
     var kept: Bool { contains(.kept) }
     var bookmarked: Bool { contains(.bookmarked) }
 
-    static func read(_ url: URL) -> Self {
+    static func read(_ url: URL) -> Self { read(url, backup: nil) }
+
+    static func read(_ url: URL, backup: MediaReviewBackup?) -> Self {
         var byte: UInt8 = 0
         let count = getxattr(url.path, attribute, &byte, 1, 0, XATTR_NOFOLLOW)
-        return count == 1 && byte <= 3 ? Self(rawValue: byte) : []
+        if count == 1 && byte <= 3 { return Self(rawValue: byte) }
+        guard count == -1, errno == ENOATTR, let backup, let fd = try? openWorkingFile(url) else { return [] }
+        defer { close(fd) }
+        return backup.flags(in: fd)
     }
 
     /// The caller validates that the file is in the working year and holds the media lock.
@@ -42,10 +48,14 @@ struct MediaReview: OptionSet {
         return fd
     }
 
-    static func read(_ fd: Int32) throws -> Self {
+    static func read(_ fd: Int32, backup: MediaReviewBackup? = nil) throws -> Self {
+        try attributeValue(fd) ?? backup?.flags(in: fd) ?? []
+    }
+
+    static func attributeValue(_ fd: Int32) throws -> Self? {
         var byte: UInt8 = 0
         let count = fgetxattr(fd, attribute, &byte, 1, 0, 0)
-        if count == -1 && errno == ENOATTR { return [] }
+        if count == -1 && errno == ENOATTR { return nil }
         guard count == 1, byte <= 3 else {
             if count == -1 { throw posixError() }
             throw POSIXError(.EINVAL)
@@ -54,16 +64,52 @@ struct MediaReview: OptionSet {
     }
 
     func write(_ fd: Int32) throws {
-        if isEmpty {
-            guard fremovexattr(fd, Self.attribute, 0) == 0 || errno == ENOATTR else { throw Self.posixError() }
-        } else {
-            var byte = rawValue
-            guard fsetxattr(fd, Self.attribute, &byte, 1, 0, 0) == 0 else { throw Self.posixError() }
-        }
+        // A stored zero distinguishes a cleared decision from an attribute stripped by copying.
+        var byte = rawValue
+        guard fsetxattr(fd, Self.attribute, &byte, 1, 0, 0) == 0 else { throw Self.posixError() }
     }
 
     private static func posixError() -> NSError {
         NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+    }
+}
+
+/// A path is paired with file size and content samples so a replacement at that
+/// path does not ordinarily inherit a decision. Reading is bounded for videos.
+struct MediaReviewBackup: Codable, Equatable {
+    let value: UInt8
+    let size: Int64
+    let signature: Data
+
+    init(_ flags: MediaReview, fd: Int32) throws {
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_size >= 0 else { throw POSIXError(.EIO) }
+        size = info.st_size
+        signature = try Self.signature(fd, size: size)
+        value = flags.rawValue
+    }
+
+    var isValid: Bool { (1...3).contains(value) && size >= 0 && signature.count == 32 }
+
+    func flags(in fd: Int32) -> MediaReview {
+        guard isValid,
+              let actual = try? Self(MediaReview(rawValue: value), fd: fd),
+              actual == self else { return [] }
+        return MediaReview(rawValue: value)
+    }
+
+    private static func signature(_ fd: Int32, size: Int64) throws -> Data {
+        let span: Int64 = 16_384
+        let offsets: [Int64] = size <= 3 * span ? [0] : [0, (size - span) / 2, size - span]
+        let bytes = Int(size <= 3 * span ? size : span)
+        var sample = Data(count: bytes)
+        var hash = SHA256()
+        for offset in offsets {
+            let count = sample.withUnsafeMutableBytes { pread(fd, $0.baseAddress, bytes, offset) }
+            guard count == bytes else { throw POSIXError(.EIO) }
+            hash.update(data: sample)
+        }
+        return Data(hash.finalize())
     }
 }
 

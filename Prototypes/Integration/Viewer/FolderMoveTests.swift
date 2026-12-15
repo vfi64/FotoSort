@@ -113,12 +113,16 @@ func folderMoveSelfTest() throws {
     let year = workspace.appendingPathComponent("2018")
     try fm.createDirectory(at: year, withIntermediateDirectories: false)
     try check(safeWorkYear(year, workspace, archive) && !safeWorkYear(calendar, workspace, archive), "only direct safe year")
-    let trip = try makeYearFolder("Sommerferien", in: year)
+    do {
+        _ = try makeYearFolder("Nur-im-projekt", in: year, themes: ["Nur-im-Projekt"])
+        throw FolderMoveError.changed
+    } catch FolderMoveError.invalid { }
+    let trip = try makeYearFolder("Sommerferien", in: year, themes: [])
     try check(workDirectories(year).contains(where: { comparisonPath($0) == comparisonPath(trip) }) &&
               (try? fm.contentsOfDirectory(atPath: trip.path).isEmpty) == true, "new empty folder directly in year")
     for invalid in ["Sommerferien", "aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
         do {
-            _ = try makeYearFolder(invalid, in: year)
+            _ = try makeYearFolder(invalid, in: year, themes: [])
             throw FolderMoveError.unsafe
         } catch FolderMoveError.invalid { }
     }
@@ -234,8 +238,8 @@ func treeOperationsSelfTest() throws {
     let later = try fixture("07-06/Wanderung.jpg", "later")
     let oldTheme = try fixture("Familie/Bestand.jpg", "theme")
     let foreign = try fixture("Andere-Jahre/Aelter.jpg", "foreign")
-    let period = try makeYearFolder("Sommerferien", in: year)
-    let empty = try makeYearFolder("Winterferien", in: year)
+    let period = try makeYearFolder("Sommerferien", in: year, themes: [])
+    let empty = try makeYearFolder("Winterferien", in: year, themes: [])
     let viewer = Viewer([first, rejected, later, oldTheme])
     let settings = UserDefaults.standard
     settings.set(["Zoom"], forKey: "sharedHidden")
@@ -383,6 +387,14 @@ func treeOperationsSelfTest() throws {
     try check(viewer.valid, "select a visible, unreviewed working file before pressing K")
     viewer.perform("markKept")
     try check(MediaReview.read(renamedFile).kept, "explicit keep acts on the selected working file")
+    let backup = try PhotoYearProject.read(in: year)?.reviewBackup(for: renamedFile, in: year)
+    guard let backup else { throw FolderMoveError.changed }
+    let plain = try fixture("07-02/Import-ohne-Attribute.jpg", String(contentsOf: renamedFile, encoding: .utf8))
+    try check(MediaReview.read(plain).isEmpty && MediaReview.read(plain, backup: backup).kept,
+              "a copy without xattrs can recover the backed-up keep decision")
+    try Data("replacement at same path".utf8).write(to: plain)
+    try check(MediaReview.read(plain, backup: backup).isEmpty, "different contents cannot inherit the backup")
+    try fm.removeItem(at: plain)
 
 
     let suite = "FotoSort.TreeOperations." + UUID().uuidString
@@ -487,6 +499,42 @@ func treeOperationsSelfTest() throws {
               "Down opens the next day and closes the previous day in the same period")
     try check(viewer.stepCurrentTree(126, repeatKey: true) && viewer.paths[viewer.index] == winterFirst,
               "Up and repeated arrows browse the previous image")
+    try check(viewer.reviewStatus(winterFirst) == .kept && viewer.reviewStatus(winterSecond) == .kept,
+              "Down and Up keep the media being left")
+
+    let sibling = try fixture("Winterferien/01-10/Foto-02.jpg", "second photo")
+    let lastSibling = try fixture("Winterferien/01-10/Foto-03.jpg", "third photo")
+    let skipped = try fixture("Winterferien/01-10/aussortiert/Schnee.jpg", "rejected photo")
+    viewer.paths.append(contentsOf: [sibling, lastSibling, skipped])
+    viewer.syncTree()
+    let comparisonRows = IndexSet([winterFirst, sibling].compactMap { file in
+        viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
+    }.filter { $0 >= 0 })
+    tree.selectRowIndexes(comparisonRows, byExtendingSelection: false)
+    viewer.compareSelectedPhotos()
+    guard let comparison = viewer.photoComparison else { throw FolderMoveError.changed }
+    try check(comparison.stopAtFolder.state == .on && comparison.urls == [winterFirst, sibling],
+              "comparison starts with the selected pair and stops at folder boundaries by default")
+    viewer.stepComparison(1)
+    try check(comparison.urls == [sibling, lastSibling] &&
+              viewer.treeSelectedNodes().first?.index == viewer.paths.firstIndex(of: sibling),
+              "Right skips rejected entries and highlights the left comparison photo")
+    viewer.stepComparison(1)
+    try check(comparison.urls == [sibling, lastSibling], "comparison keeps its pair at the folder boundary")
+    comparison.stopAtFolder.state = .off
+    viewer.stepComparison(1)
+    try check(comparison.urls == [lastSibling, winterSecond] && viewer.photoComparison === comparison,
+              "clearing the checkbox allows a pair across folders without closing the window")
+    viewer.stepComparison(-1)
+    try check(comparison.urls == [sibling, lastSibling] && viewer.paths[viewer.index] == sibling,
+              "Left returns to the previous comparison pair")
+    comparison.close()
+    try check(viewer.photoComparison == nil &&
+              viewer.reviewStatus(sibling) == .unreviewed && viewer.reviewStatus(skipped) == .rejected,
+              "comparison closes cleanly and leaves review decisions unchanged")
+    let comparisonFixtures = [sibling, lastSibling, skipped]
+    viewer.paths.removeAll { comparisonFixtures.contains($0) }
+    for file in comparisonFixtures { try fm.removeItem(at: file) }
     var regressions: [String] = []
     func regression(_ passes: Bool, _ label: String) {
         print("TREE OPERATIONS " + (passes ? "PASS " : "FAIL ") + label)
@@ -666,18 +714,11 @@ func treeOperationsSelfTest() throws {
     let compareB = url(".Vergleich-B.tiff")
     try fm.copyItem(at: conversion, to: compareA)
     try fm.copyItem(at: conversion, to: compareB)
-    var comparisonOpened = false
-    let closeComparison = Timer(timeInterval: 0.3, repeats: false) { _ in
-        if let comparison = app.modalWindow {
-            comparisonOpened = comparison.title == fsText("Zwei Fotos vergleichen", "Compare two photos")
-            comparison.close()
-        } else {
-            app.stopModal(withCode: .abort)
-        }
-    }
-    RunLoop.current.add(closeComparison, forMode: .modalPanel)
-    PhotoComparisonWindow([compareA, compareB]).run()
-    closeComparison.invalidate()
-    try check(comparisonOpened && app.modalWindow == nil, "two-photo comparison opens and returns to the viewer")
+    let standaloneComparison = PhotoComparisonWindow()
+    standaloneComparison.display([compareA, compareB])
+    standaloneComparison.open()
+    try check(standaloneComparison.isVisible && app.modalWindow == nil, "two-photo comparison opens without blocking the viewer")
+    standaloneComparison.close()
+    try check(!standaloneComparison.isVisible, "closing the comparison dismisses the window")
     print("TREE OPERATIONS SELFTEST PASS")
 }

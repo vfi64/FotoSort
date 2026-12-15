@@ -1,10 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 22 (unveröffentlicht)
+## 1.3.3 – Build 23 (unveröffentlicht)
 
 - Eigene Sichtungszustände und unabhängige Fotobuch-Vormerkung mit passendem Exportfilter.
 - Sonderverzeichnistypen, Sperren, Tagesgruppen und letzte Medienposition im Arbeitsjahr mitführen.
 - Medien nach Aufnahmezeit innerhalb ihres Ordners sortieren und zwei Fotos mit synchronem Zoom und Ausschnitt vergleichen.
+- Beim Blättern mit ↑ und ↓ wird das verlassene, ungesichtete Medium außerhalb von „aussortiert“ grün. Der Vergleich bleibt beim Blättern mit ← und → offen und stoppt auf Wunsch an der Ordnergrenze.
+- Der Projektstand sichert Behalten und Fotobuch-Vormerkungen für Kopien ohne Dateiattribute. FotoSort prüft reservierte Ordnernamen anhand des geöffneten Arbeitsjahrs und synchronisiert Projektdateien vor dem Austausch.
 - Englische Projekt-README mit deutscher Fassung und Abbildungen von Steuerprogramm und Viewer.
 
 ## 1.3.2 – Build 21

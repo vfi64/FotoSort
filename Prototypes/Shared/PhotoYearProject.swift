@@ -12,6 +12,11 @@ struct PhotoYearProject: Codable, Equatable {
     var previousLocks: Set<String> = []
     var dayGroups: [String: String] = [:]
     var lastMedia: String?
+    var reviews: [String: MediaReviewBackup]?
+
+    func reviewBackup(for url: URL, in year: URL) -> MediaReviewBackup? {
+        Self.relativePath(url, in: year).flatMap { reviews?[$0] }
+    }
 
     private static func componentIsSafe(_ value: String) -> Bool {
         !value.isEmpty && !value.hasPrefix(".") && !value.contains("/") && !value.contains(":") &&
@@ -35,7 +40,8 @@ struct PhotoYearProject: Codable, Equatable {
         guard version == 1, themes.allSatisfy(Self.componentIsSafe),
               locked.allSatisfy(Self.relativePathIsSafe), previousLocks.allSatisfy(Self.relativePathIsSafe),
               dayGroups.allSatisfy({ Self.componentIsSafe($0.key) && Self.componentIsSafe($0.value) }),
-              lastMedia.map(Self.relativePathIsSafe) != false else {
+              lastMedia.map(Self.relativePathIsSafe) != false,
+              reviews?.allSatisfy({ Self.relativePathIsSafe($0.key) && $0.value.isValid }) != false else {
             throw CocoaError(.fileReadCorruptFile)
         }
     }
@@ -100,6 +106,13 @@ struct PhotoYearProject: Codable, Equatable {
                 _ = unlinkat(root, temporary, 0)
             }
             try handle.write(contentsOf: data)
+            if fcntl(output, F_FULLFSYNC) < 0 {
+                let code = errno
+                guard code == EINVAL || code == ENOTSUP || code == ENOTTY else {
+                    throw NSError(domain: NSPOSIXErrorDomain, code: Int(code))
+                }
+                guard fsync(output) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+            }
             guard renameat(root, temporary, root, markerName) == 0 else {
                 throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
             }

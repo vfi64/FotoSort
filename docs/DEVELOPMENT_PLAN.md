@@ -12,13 +12,15 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
    zuletzt veröffentlichten Release.
 2. **Sichtung und Fotobuch-Auswahl.** Ungesichtet, behalten und aussortiert sind
    unterscheidbar. Die Fotobuch-Vormerkung ist unabhängig und direkt exportierbar.
-   Blättern alleine trifft keine Entscheidung. Die Eingaben bleiben knapp.
-   Bestehende Aussortierungen werden übernommen. Aus dem bisherigen grünen
-   Punkt wird keine nachträgliche Sichtungsentscheidung abgeleitet.
+   Beim Weiterblättern mit ↑ oder ↓ wird das verlassene ungesichtete Medium
+   außerhalb von „aussortiert“ als behalten markiert. Bestehende Aussortierungen
+   werden übernommen.
 3. **Mitnehmbarer Projektstand.** Sonderverzeichnistypen, Sperren, Gruppen und
    letzte Medienposition sollen im Arbeitsjahr mitgeführt werden. Frühere
    Einstellungen können beim ersten Öffnen am bisherigen Ort übernommen werden.
-   Fensterlayout und Zoom gehören weiterhin zum jeweiligen Mac.
+   Behalten und Fotobuch-Vormerkungen werden zusätzlich in der Projektdatei
+   gesichert. Die Prüfung reservierter Sonderordnernamen verwendet das
+   geöffnete Arbeitsjahr. Fensterlayout und Zoom gehören zum jeweiligen Mac.
 4. **Verzeichnisregeln.** Die Arbeitsnamen von Zeitraumverzeichnissen bleiben
    bestehen. Die Dateibaumanzeige und der Export erhalten ihre Datumspräfixe
    wie bisher. Die genehmigte Bereinigung leerer offener Tagesverzeichnisse ist
@@ -27,8 +29,10 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
    innerhalb desselben Ordners. Ordner behalten ihre bisherige Einordnung.
    Gleichzeitige und undatierte Aufnahmen verwenden eine stabile Namensreihenfolge.
    Zwei im Dateibaum ausgewählte Fotos lassen sich mit synchronem Zoom und
-   Ausschnitt vergleichen. Die Viereransicht und Änderungen direkt im
-   Vergleich bleiben Optionen.
+   Ausschnitt vergleichen. ← und → verschieben das Paar um ein Foto. Der
+   Dateibaum hebt das linke Foto hervor. „Am Ordnerende stoppen“ ist beim
+   Öffnen eingeschaltet. Die Viereransicht und Änderungen direkt im Vergleich
+   bleiben Optionen.
 
 ### Spätere Optionen aus der Releasebesprechung
 

@@ -78,7 +78,7 @@ extension Viewer {
         guard safeYear(year) else { operationError(FolderMoveError.changed.localizedDescription); return }
         let target: URL
         do {
-            target = try makeYearFolder(field.stringValue, in: year)
+            target = try makeYearFolder(field.stringValue, in: year, themes: knownThemes)
         } catch { operationError(error.localizedDescription); return }
         treeNeedsReload = true
         syncTree()
@@ -181,6 +181,7 @@ extension Viewer {
     func refreshAfterFolderMove(paths updated: [URL], selected: URL?, reveal: URL) {
         discardFileMetadata()
         paths = updated
+        syncReviewBackups(adding: Set(updated))
         generation += 1
         cache.removeAll()
         pending.removeAll()

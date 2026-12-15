@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
 APP_VERSION = "1.3.3"
-APP_BUILD = "22"
+APP_BUILD = "23"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -35,7 +35,7 @@ def navigation_sources():
 
 def importer_sources():
     return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
-            ROOT / "Prototypes/Shared/PhotoYearProject.swift",
+            ROOT / "Prototypes/Shared/PhotoYearProject.swift", ROOT / "Prototypes/Shared/MediaReview.swift",
             ROOT / "Prototypes/Integration/Viewer/WorkingFolders.swift"]
 
 
