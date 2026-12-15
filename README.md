@@ -1,64 +1,59 @@
-# FotoSort – ermöglicht schnelle Ordnung, Auswahl und Bildbearbeitung Ihrer Fotosammlung
+# FotoSort – organize, select and edit photos for your photo book
 
-Fotobücher sind eine tolle Sache. Wären da nur das lästige Sortieren und die Auswahl der Fotos vorab. Mit möglichst wenigen Handgriffen bringen Sie mit FotoSort Ordnung in Ihre Fotoflut.
+**English** · [Deutsch](README.de.md)
 
-Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für Fotobücher wie das CEWE-Fotobuch. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
+Photo books are worth making. Sorting through a year of photos first takes time. FotoSort copies media into a separate working folder, sorts them by capture date and helps you review them with a few keys. It then exports your selection as ordinary folders for a photo book application such as CEWE. The original archive stays untouched.
 
-Aktuelle Version: **1.3.2 (Build 21)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#132--build-21).
+FotoSort is a native macOS app written in Swift for Apple silicon. The interface and offline help are available in English and German. English is the default. Choose German or the system language in Settings and restart to apply the change.
 
-## Installation und Build
+## Download and installation
 
-[Release 1.3.2 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
+**Latest release: 1.3.2 (build 21).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2) · [Changelog](CHANGELOG.md#132--build-21) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
-Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
+FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
 
-## Projektarten
+## Import and review
 
-Für ein Jahrbuch wählen Sie **Kalenderjahr**. Für ein Projekt über mehrere Kalenderjahre oder einen kürzeren Zeitraum wie den Sommerurlaub wählen Sie **Zeitraum**. Sie können einen Projektordner mit eigenem Namen anlegen oder einen bestehenden öffnen. Darin liegen die Jahresordner gleichrangig, jeweils mit ihren Tagesordnern. Die [deutsche Hilfe](docs/HELP_de.html#import) und die [englische Hilfe](docs/HELP_en.html#import) zeigen alle drei Fälle.
+The control app lets you choose the source, working destination and photo year, then review the import analysis before copying files.
 
-## Lokale Objektretusche
-Mit O oder unter „Bildbearbeitung“/im Kontextmenü „Objekte entfernen“ wählen. Objekte
-anklicken oder mit dem Pinsel markieren, Schatten ergänzen und rechts die Vorschau
-prüfen. Gespeichert wird eine neue PNG-Kopie in voller Auflösung. Das geprüfte
-Ergebnis wird übernommen; die Quelldatei bleibt unverändert. Feine Muster und
-große verdeckte Flächen können sichtbar abweichen und müssen geprüft werden.
+![FotoSort control app showing the source, working destination and import analysis](docs/readme-assets/controller-en.jpg)
 
-Das App-Paket enthält das verifizierte LaMa-Core-ML-Modell (rund 217 MB Quelldaten,
-Apache-2.0). Bilder werden lokal verarbeitet. Für die zusätzliche präzise
-Objektauswahl kann macOS einmalig Apple-Modellassets laden; Pinsel und Radierer
-bleiben verfügbar. Der Build lädt die gepinnten Modell- und Lizenzdateien und
-kompiliert sie nativ. Optional verwendet `FOTOSORT_MODEL_CACHE` einen bestehenden,
-ebenfalls vollständig geprüften Buildcache. Es gibt keine Python-Laufzeit in der App.
+The viewer brings the file tree, preview, metadata and editing tools together. Use the arrow keys to browse and Space to switch between keeping and rejecting a file and advance.
 
-Nacharbeiten: die erzeugte PNG-Kopie auswählen und mit W „Manuelle Retusche – Wischfinger“
-öffnen (auch Umschalt+W). Größe und Stärke einstellen, in einem der beiden Bilder mit linker Maustaste retuschieren,
-dann die volle Vorschau prüfen und eine weitere PNG-Kopie speichern.
-D/M/I/? passen nach dem Umschalten das Bildfenster erneut an den freien Platz an.
+![FotoSort viewer showing the file tree, photo preview, metadata and toolbar](docs/help-assets/viewer-en.jpg)
 
-Die B-Menü-Filter speichern neue PNG-Kopien, auch aus bereits bearbeiteten Bildern.
-Die Hilfe zeigt synthetische Vorher-/Nachher-Beispiele für rote Augen, Perspektive
-und Horizont. Breite Screenshots werden vollständig und proportional eingepasst.
-Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter „Sichtung“ zeigt die Viewer-Gesamtansicht Bild, Dateibaum, Metadaten, Tastaturhilfe und Symbolleiste zugleich.
+Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
-## Dokumentation
-- [Generierte Projektinformationen](docs/GENERATED_PROJECT_FACTS.md)
-- [Dokumentationsautomatisierung](docs/DOCUMENTATION_AUTOMATION.md)
-- [Spezifikation](docs/SPECIFICATION.md)
-- [Architektur](docs/ARCHITECTURE.md)
-- [Entwicklungsplan](docs/DEVELOPMENT_PLAN.md)
-- [Testplan](docs/TEST_PLAN.md)
-- [Leistung](docs/PERFORMANCE.md)
-- [Entscheidungen](docs/DECISIONS.md)
-- [Änderungen](CHANGELOG.md)
-- [Entwicklungsregeln](AGENTS.md)
-- [Sicherheit](SECURITY.md)
+## New in 1.3.2
 
-## Neu in 1.3.2
+- The file tree distinguishes day, period and special folders. You can label day folders and organize them within a year by mouse, menu or keyboard.
+- Pasting files into the year row files them by capture date and creates missing day folders. FotoSort clears empty unlocked day folders and leaves empty period folders available.
+- Arrow-key navigation in Current mode opens the next relevant day folder. The first rejection reveals the rejected folder in views that include rejected media.
+- Light and Color adds adjustable automatic enhancement and separate shadows, midtones and highlights controls. Suitable exposure brackets can be merged locally into HDR and photo book copies.
 
-- Der Dateibaum unterscheidet Tages-, Zeitraum- und Sonderverzeichnisse. Tagesordner lassen sich beschriften und innerhalb eines Jahres per Maus, Menü oder Tastatur organisieren. Gefüllte Zeiträume erscheinen ab ihrem ersten Tag und erhalten beim Export einen datierten Namen.
-- FotoSort sortiert Dateien beim Einfügen in die Jahreszeile nach dem Aufnahmedatum ein. Es legt fehlende Tagesordner an und räumt leere, offene Tagesordner auf. Leere Zeitraumverzeichnisse bleiben zur weiteren Verwendung sichtbar.
-- Die Pfeiltasten öffnen im Modus „Aktuell“ den nächsten passenden Tagesordner. Beim ersten Aussortieren zeigt FotoSort den Unterordner „aussortiert“ in Ansichten, die aussortierte Medien enthalten.
-- „Licht und Farbe“ bietet eine dosierbare Automatik sowie getrennte Regler für Tiefen, Mitteltöne und Lichter. Aus geeigneten Belichtungsreihen lassen sich lokal HDR- und Fotobuchkopien erzeugen.
+## Optional photo editing
 
-## Lizenz
-Eigener FotoSort-Quellcode: [Apache License 2.0](LICENSE). Drittkomponenten, insbesondere FFmpeg, behalten ihre eigenen Lizenzbedingungen. FFmpeg-Quellarchiv und Lizenztexte sind im geprüften DMG enthalten; das App-Paket enthält die LaMa-CoreML-Lizenz (Apache 2.0) und die vollständigen mitgelieferten Sparkle-Lizenzhinweise (MIT und weitere Bestandteile). Die vollständige Lizenzkonformität einer öffentlichen Distribution ist vor deren Freigabe gesondert zu prüfen.
+Use **O** for local object removal and **W** for manual smudging. Check the preview and save the result as a separate full-resolution PNG. Fine patterns and large obstructed areas benefit from a close inspection. **B** opens the photo filters. **D**, **M**, **I** and **?** switch the layouts or visibility of the file tree, metadata, tools and keyboard help.
+
+The app includes a verified LaMa Core ML model. Photos are processed locally. The optional precise object selection may require a one-time download of Apple model assets. The brush and eraser remain available.
+
+## Build from source
+
+Build with Python 3.12 or later and Xcode using the build script in `scripts/build.py` and a new output directory under `Download/`. The builder verifies the pinned model and license files. An existing verified model cache can be selected with `FOTOSORT_MODEL_CACHE`. The built app has no Python runtime dependency.
+
+## Project documentation
+
+- [Generated project facts](docs/GENERATED_PROJECT_FACTS.md)
+- [Documentation automation](docs/DOCUMENTATION_AUTOMATION.md)
+- [Specification](docs/SPECIFICATION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Test plan](docs/TEST_PLAN.md)
+- [Performance](docs/PERFORMANCE.md)
+- [Decisions](docs/DECISIONS.md)
+- [Development rules](AGENTS.md)
+- [Security](SECURITY.md)
+
+## License
+
+FotoSort's source code is under the [Apache License 2.0](LICENSE). Third-party components retain their own licenses. The distribution includes FFmpeg source and license notices and the LaMa Core ML and Sparkle license notices.

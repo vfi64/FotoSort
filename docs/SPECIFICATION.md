@@ -30,7 +30,7 @@ Deutsch, eigenständige macOS-App für Apple Silicon, ohne Konto, Cloud, KI, API
 - Zustände: ungesichtet, behalten, aussortiert; zusätzliche unabhängige Fotobuch-Vormerkung ohne Verschiebung. Filter nach Zuständen und Vormerkung. Navigation allein markiert nicht als behalten.
 - Auf/Ab: vorherige/nächste Aufnahme; Rechts/A/a: aussortieren und weiter; Links/B/b: behalten und weiter. Automatisch zum nächsten Tag wechseln. Aussortierte anzeigen und wiederherstellen. Mehrstufiges Undo, Redo; keine Überschreibung beim Rückgängigmachen.
 - Vorschlag weitere Tasten: Leertaste Video Play/Pause bzw. Bildvollansicht, 1/2/3 Qualitätsstufen, +/- Zoom, 0 einpassen, C Vergleich, Cmd-Z Undo, Shift-Cmd-Z Redo, Cmd-F Vollbild, ? Hilfe ein/aus, Esc Sondermodus verlassen. Sichtbare ein-/ausblendbare Tastaturhilfe. Tastaturkonflikte mit Texteingaben vermeiden.
-- Vergleich von zwei oder vier Bildern, synchroner Zoom und Bildausschnitt, einzelne Bilder aussortieren.
+- Vergleich zweier im Dateibaum markierter Fotos mit synchronem Zoom und normalisiertem Bildausschnitt. Die Medienreihenfolge in der Standardansicht verwendet die Aufnahmezeit nur innerhalb des jeweiligen Ordners. Die Anordnung der Ordner bleibt davon unabhängig. Weitere Vergleichsansichten und Aktionen im Vergleich siehe Entwicklungsplan.
 - Fortschritt, Auswahl, Fenster und Qualität speichern; Wiederaufnahme auch an anderem Mac mit derselben Platte sinnvoll. Externe Änderungen erkennen; Verwaltungsdaten sichern und rekonstruieren (verlorene Entscheidungen sind ohne Sicherung nicht rekonstruierbar). Gleichzeitige Schreibinstanzen verhindern.
 
 ## Vorschau
@@ -58,10 +58,10 @@ Leistungsziele gelten unter dokumentierten Testbedingungen; Änderungen bedürfe
 ## Bedienabläufe
 1. Import: Quelle, Jahresziel und Jahr wählen; Analyse mit Konflikten, Speicherbedarf und Datumsunsicherheiten prüfen; bestätigen; kopieren/verifizieren; Bericht; Sichtung öffnen.
 2. Sichtung: letzten Stand öffnen; navigieren; behalten, vormerken oder aussortieren; Entscheidung speichern; bei Behalten/Aussortieren automatisch weiter, am Tagesende zum nächsten Tag. Vormerkung bleibt unabhängig vom Sichtungszustand.
-3. Vergleich: zwei/vier Aufnahmen auswählen, synchron zoomen, einzelne eindeutig identifizierte Aufnahmen aussortieren, zur Sichtung zurückkehren.
+3. Vergleich: Zwei Fotos im Dateibaum auswählen, synchron zoomen und den Ausschnitt verschieben, zur Sichtung zurückkehren. Die Medien werden beim Vergleich nicht verändert.
 4. Wiederaufnahme: Jahresziel öffnen, Journal abgleichen, offene Konflikte melden, letzte gültige Auswahl wiederherstellen.
 5. Datumskorrektur: Zieltag wählen, Konflikte prüfen, zusammengehörige Medien im Ziel verschieben, Zuordnung protokollieren; keine Metadatenänderung.
-6. Bestehende Ordner: Jahresziel oder Tagesordner öffnen, Medien erfassen, vorhandene aussortiert-Struktur respektieren, fehlende benötigte Ordner anlegen; keine automatische Umorganisation ohne Bestätigung.
+6. Bestehende Ordner: Jahresziel oder Tagesordner öffnen, Medien erfassen, vorhandene aussortiert-Struktur respektieren, fehlende benötigte Ordner anlegen; keine automatische Umorganisation von Medien ohne Bestätigung. Beim Öffnen und nach erfolgreichen Dateiaktionen räumt FotoSort im Arbeitsjahr leere ungesperrte Tagesordner und gegebenenfalls ihren leeren Unterordner für aussortierte Medien auf. Einziger zulässiger Dateiinhalt sind verifizierte Finder-Metadaten `.DS_Store`. Gesperrte Ordner sowie Ordner mit anderen Dateien bleiben erhalten. Leere Zeitraumverzeichnisse bleiben verfügbar.
 
 ## Historischer Plan 1.1.0 (10.12.2026)
 

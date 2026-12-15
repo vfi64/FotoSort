@@ -1,5 +1,28 @@
 # Architektur – Ist-Stand und historische Entwürfe
 
+## Arbeitsjahr und Sichtung in 1.3.3
+
+Das Arbeitsjahr verwaltet Sonderverzeichnisnamen, Sperren, virtuelle Gruppen und
+die letzte relative Medienposition in einer versionierten, atomar ersetzten
+Datei mit projektspezifischer Schreibsperre. Beim ersten Öffnen können lokale
+Voreinstellungen für dieses Arbeitsjahr übernommen werden. Die bisherige
+Zeitraumdatei bleibt für die Projektgrenzen zuständig. Globale Tastenkürzel und
+Fensterpräferenzen bleiben in den Mac-Einstellungen. Unbekannte oder beschädigte
+Verwaltungsdateien werden nicht überschrieben.
+
+Behalten und Fotobuch-Vormerkung werden als erweiterte Attribute einzelner
+Arbeitsdateien gespeichert. Der bestehende Aussortierordner bleibt die
+Information über Aussortierungen. Dadurch bleiben Entscheidungen bei
+Umbenennen und Verschieben der Arbeitsdatei erhalten. Eine Projektkopie muss
+die Verwaltungsdatei und erweiterten Dateiattribute erhalten. Ansicht und
+Export verwenden denselben Statusfilter. Die Quelle wird dabei nicht verändert.
+
+Die Aufnahmezeit wird außerhalb des Hauptthreads ermittelt. Navigations- und
+Baumansicht verwenden den vorbereiteten Wert nur zum Sortieren der Medien
+innerhalb eines Ordners. Der Vergleich benutzt die vorhandene Darstellung der
+Vorschaubilder und überträgt Zoomfaktor und normierten Ausschnitt zwischen
+zwei schreibgeschützten Ansichten.
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.

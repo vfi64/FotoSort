@@ -2,7 +2,7 @@
 
 Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.
 
-- Build-Version / Build version: 1.3.2
+- Build-Version / Build version: 1.3.3
 - macOS minimum: 27.0
 - Lizenz / License: [Apache License 2.0](../LICENSE)
 - Lizenz-Prüfsumme / License SHA-256: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
@@ -29,26 +29,30 @@ flowchart TD
     unit3["ThemeFoldersUI.swift"] --> executable
     unit4["FileSafety.swift"] --> executable
     unit5["Navigation.swift"] --> executable
-    unit6["FolderLocks.swift"] --> executable
-    unit7["FileTreePresentation.swift"] --> executable
-    unit8["DayGroups.swift"] --> executable
-    unit9["WorkingFolders.swift"] --> executable
-    unit10["FolderMove.swift"] --> executable
-    unit11["FolderMoveUI.swift"] --> executable
-    unit12["FolderTreeUI.swift"] --> executable
-    unit13["YearFilePlacement.swift"] --> executable
-    unit14["FolderMoveTests.swift"] --> executable
-    unit15["HDRMerge.swift"] --> executable
-    unit16["HDRMergeUI.swift"] --> executable
-    unit17["HDRMergeTests.swift"] --> executable
-    unit18["MediaConversion.swift"] --> executable
-    unit19["Corrections.swift"] --> executable
-    unit20["LightOptimization.swift"] --> executable
-    unit21["Retouching.swift"] --> executable
-    unit22["RetouchSelection.swift"] --> executable
-    unit23["RetouchCanvas.swift"] --> executable
-    unit24["RetouchWindow.swift"] --> executable
-    unit25["SmudgeEngine.swift"] --> executable
-    unit26["SmudgeWindow.swift"] --> executable
-    unit27["main.swift"] --> executable
+    unit6["ReviewUI.swift"] --> executable
+    unit7["PhotoYearProjectUI.swift"] --> executable
+    unit8["CaptureTimes.swift"] --> executable
+    unit9["PhotoComparison.swift"] --> executable
+    unit10["FolderLocks.swift"] --> executable
+    unit11["FileTreePresentation.swift"] --> executable
+    unit12["DayGroups.swift"] --> executable
+    unit13["WorkingFolders.swift"] --> executable
+    unit14["FolderMove.swift"] --> executable
+    unit15["FolderMoveUI.swift"] --> executable
+    unit16["FolderTreeUI.swift"] --> executable
+    unit17["YearFilePlacement.swift"] --> executable
+    unit18["FolderMoveTests.swift"] --> executable
+    unit19["HDRMerge.swift"] --> executable
+    unit20["HDRMergeUI.swift"] --> executable
+    unit21["HDRMergeTests.swift"] --> executable
+    unit22["MediaConversion.swift"] --> executable
+    unit23["Corrections.swift"] --> executable
+    unit24["LightOptimization.swift"] --> executable
+    unit25["Retouching.swift"] --> executable
+    unit26["RetouchSelection.swift"] --> executable
+    unit27["RetouchCanvas.swift"] --> executable
+    unit28["RetouchWindow.swift"] --> executable
+    unit29["SmudgeEngine.swift"] --> executable
+    unit30["SmudgeWindow.swift"] --> executable
+    unit31["main.swift"] --> executable
 ```

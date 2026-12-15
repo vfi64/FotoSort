@@ -179,6 +179,7 @@ extension Viewer {
     }
 
     func refreshAfterFolderMove(paths updated: [URL], selected: URL?, reveal: URL) {
+        discardFileMetadata()
         paths = updated
         generation += 1
         cache.removeAll()

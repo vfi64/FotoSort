@@ -99,7 +99,7 @@ extension Viewer {
         let fd = mediaLock()
         guard fd >= 0 else { throw FolderMoveError.changed }
         defer { close(fd) }
-        guard safeYear(year) else { throw FolderMoveError.unsafe }
+        guard safeYear(year), yearProjectError == nil else { throw FolderMoveError.unsafe }
         var renames: [(URL, URL)] = []
         var removals = [URL]()
         var creates = [URL]()
@@ -166,6 +166,14 @@ extension Viewer {
                 guard mkdir(folder.path, 0o755) == 0 else { throw FolderMoveError.changed }
                 created.append(folder)
             }
+            if yearProject != nil {
+                let mentioned = Set(rows.compactMap(\.original).map(workNameKey))
+                let present = rows.filter { !$0.remove && isWorkingDirectory(year.appendingPathComponent($0.name)) }.map(\.name)
+                try updateYearProject { state in
+                    state.themes = Set(state.themes.filter { !mentioned.contains(workNameKey($0)) })
+                    state.themes.formUnion(present)
+                }
+            }
         } catch {
             var failed = false
             for folder in created.reversed() where rmdir(folder.path) != 0 { failed = true }
@@ -181,7 +189,7 @@ extension Viewer {
             if rmdir(folder.path) != 0 { logSight("EMPTY THEME CLEANUP \(folder.path)") }
         }
         for (old, new) in renames { folderLocks.rename(old, to: new) }
-        let known = knownThemes.union(rows.filter { !$0.remove }.map(\.name))
+        let known = locallyKnownThemes.union(rows.filter { !$0.remove }.map(\.name))
         preferences.set(Array(known), forKey: "known")
         preferences.set(shortcuts, forKey: "keys")
         themeKeys = shortcuts

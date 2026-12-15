@@ -113,7 +113,7 @@ func tryStamp(_ u:URL)->String? {try? stamp(u)}
 func mkdir(_ u:URL)throws {if !fm.fileExists(atPath:u.path){try fm.createDirectory(at:u,withIntermediateDirectories:false)}; try safeDirectory(u)}
 func save<T:Encodable>(_ x:T,_ u:URL)throws {let e=JSONEncoder(); e.outputFormatting=[.prettyPrinted,.sortedKeys]; try e.encode(x).write(to:u,options:.atomic)}
 struct Event:Codable {let hash:String;let destination:String;let status:String;let temporary:String}
-func recover(_ year:URL,_ journal:URL)throws {
+func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws {
  for r in try fm.contentsOfDirectory(at:journal,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey],options:[.skipsHiddenFiles]) where r.pathExtension=="json" {
   _ = try stamp(r)
   let e=try JSONDecoder().decode(Event.self,from:Data(contentsOf:r))
@@ -134,8 +134,8 @@ func recover(_ year:URL,_ journal:URL)throws {
   if e.status == "complete" || e.status == "recovered" { continue }
   var candidates = [folder]
   if let dayName {
-   candidates += (directDayLocations(in: year, themes: importerThemeNames())[dayName] ?? []) +
-       (groupedDayLocations(in: year, themes: importerThemeNames())[dayName] ?? [])
+   candidates += (directDayLocations(in: year, themes: themes)[dayName] ?? []) +
+       (groupedDayLocations(in: year, themes: themes)[dayName] ?? [])
   }
   var seen = Set<String>()
   let partials = candidates.filter { seen.insert($0.path).inserted }.map { $0.appendingPathComponent(t.lastPathComponent) }.filter { candidate in
@@ -185,11 +185,13 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   try mkdir(folder.appendingPathComponent(".fotosort-journal"))
   years = [selectedYear: folder]
  } else { throw Failure("Ungültiger Importmodus") }
- let themes = importerThemeNames()
+ let legacyThemes = importerThemeNames()
+ let themesByYear = try years.mapValues { try PhotoYearProject.read(in: $0)?.themes ?? legacyThemes }
  var known = Set<String>()
  for (number, folder) in years.sorted(by: { $0.key < $1.key }) {
+  let themes = themesByYear[number] ?? legacyThemes
   let journal = folder.appendingPathComponent(".fotosort-journal")
-  if fm.fileExists(atPath: journal.path) { try safeDirectory(journal); try recover(folder, journal) }
+  if fm.fileExists(atPath: journal.path) { try safeDirectory(journal); try recover(folder, journal, themes: themes) }
   for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
    if let period = plan.period, let day = captureDayFolder(file, in: folder, themes: themes),
       let key = dateKey(day.lastPathComponent, year: String(number)),
@@ -197,8 +199,12 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
    known.insert(try digest(file))
   }
  }
- let groupedDays = years.mapValues { groupedDayLocations(in: $0, themes: themes) }
- let directDays = years.mapValues { directDayLocations(in: $0, themes: themes) }
+ let groupedDays = Dictionary(uniqueKeysWithValues: years.map { (number, folder) in
+  (number, groupedDayLocations(in: folder, themes: themesByYear[number] ?? legacyThemes))
+ })
+ let directDays = Dictionary(uniqueKeysWithValues: years.map { (number, folder) in
+  (number, directDayLocations(in: folder, themes: themesByYear[number] ?? legacyThemes))
+ })
  func destination(for entry: Entry) throws -> (year: URL, day: URL) {
   guard let number = plan.year ?? Int(entry.day.prefix(4)), let year = years[number] else {
    throw Failure("Ungültiges Zieljahr")

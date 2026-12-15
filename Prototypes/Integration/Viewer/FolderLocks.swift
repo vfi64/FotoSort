@@ -5,14 +5,22 @@ struct FolderLocks {
     private(set) var previous: Set<String> = []
     let root: URL?
     private let defaults: UserDefaults
+    private let persist: ((Set<String>, Set<String>) throws -> Void)?
+    private(set) var persistenceError: String?
 
-    init(root: URL?, defaults: UserDefaults = .standard) {
+    init(root: URL?, defaults: UserDefaults = .standard, portable: PhotoYearProject? = nil,
+         persist: ((Set<String>, Set<String>) throws -> Void)? = nil) {
         self.root = root
         self.defaults = defaults
-        guard let key else { return }
-        let saved = defaults.dictionary(forKey: key)
-        locked = Set(saved?["locked"] as? [String] ?? [])
-        previous = Set(saved?["previous"] as? [String] ?? [])
+        self.persist = persist
+        if let portable {
+            locked = portable.locked
+            previous = portable.previousLocks
+        } else if let key {
+            let saved = defaults.dictionary(forKey: key)
+            locked = Set(saved?["locked"] as? [String] ?? [])
+            previous = Set(saved?["previous"] as? [String] ?? [])
+        }
     }
 
     private var key: String? { root.map { "folderLocks:" + $0.standardizedFileURL.path } }
@@ -38,8 +46,9 @@ struct FolderLocks {
     mutating func toggle(_ folder: URL) {
         guard let parts = relative(folder) else { return }
         let id = parts.joined(separator: "/")
-        if locked.remove(id) == nil { locked.insert(id) }
-        save()
+        var newLocks = locked
+        if newLocks.remove(id) == nil { newLocks.insert(id) }
+        commit(newLocks, previous)
     }
 
     mutating func rename(_ from: URL, to: URL) {
@@ -48,29 +57,35 @@ struct FolderLocks {
         func rebased(_ set: Set<String>) -> Set<String> {
             Set(set.map { $0 == old || $0.hasPrefix(old + "/") ? new + $0.dropFirst(old.count) : $0 })
         }
-        locked = rebased(locked)
-        previous = rebased(previous)
-        save()
+        commit(rebased(locked), rebased(previous))
     }
 
     mutating func openAll() {
         guard !locked.isEmpty else { return }
-        previous = locked
-        locked.removeAll()
-        save()
+        commit([], locked)
     }
 
     mutating func restore() {
         guard !previous.isEmpty else { return }
-        locked = previous
-        previous.removeAll()
-        save()
+        commit(previous, [])
     }
 
-    private func save() {
-        guard let key else { return }
-        defaults.set(["locked": locked.sorted(), "previous": previous.sorted()], forKey: key)
+    private mutating func commit(_ newLocks: Set<String>, _ newPrevious: Set<String>) {
+        persistenceError = nil
+        guard newLocks != locked || newPrevious != previous else { return }
+        do {
+            if let persist {
+                try persist(newLocks, newPrevious)
+            } else if let key {
+                defaults.set(["locked": newLocks.sorted(), "previous": newPrevious.sorted()], forKey: key)
+            }
+            locked = newLocks
+            previous = newPrevious
+        } catch {
+            persistenceError = error.localizedDescription
+        }
     }
+
 }
 
 final class FolderLockButton: NSButton {
@@ -85,6 +100,11 @@ final class FolderLockButton: NSButton {
 extension Viewer: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(compareSelectedPhotos): return photoComparisonSelection != nil
+        case #selector(markKeptFromMenu), #selector(toggleBookmarkedMedia): return valid && !conversionInProgress
+        case #selector(selectReviewFilter(_:)):
+            item.state = mode == item.tag ? .on : .off
+            return true
         case #selector(createYearFolder(_:)):
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):
@@ -166,24 +186,28 @@ extension Viewer: NSMenuItemValidation {
     }
 
     private func toggleFolderLock(_ folder: URL) {
-        guard !conversionInProgress else { return }
+        guard !conversionInProgress, yearProjectError == nil else { return }
         folderLocks.toggle(folder)
         refreshAfterLockChange()
     }
 
     @objc func openAllFolders() {
-        guard !conversionInProgress else { return }
+        guard !conversionInProgress, yearProjectError == nil else { return }
         folderLocks.openAll()
         refreshAfterLockChange()
     }
 
     @objc func restoreFolderLocks() {
-        guard !conversionInProgress else { return }
+        guard !conversionInProgress, yearProjectError == nil else { return }
         folderLocks.restore()
         refreshAfterLockChange()
     }
 
     private func refreshAfterLockChange() {
+        if let error = folderLocks.persistenceError {
+            operationError(error)
+            return
+        }
         let hadFocus = tree.window?.firstResponder is FolderLockButton
         if !valid {
             let ordered = treeFiles

@@ -23,10 +23,10 @@ func comparisonPath(_ u:URL)->String {
  guard let p=realpath(u.path,nil) else{return u.standardizedFileURL.path};defer{free(p)}
  return String(cString:p)
 }
-func themeFile(_ u:URL,_ year:URL)->Bool {
+func themeFile(_ u:URL,_ year:URL,themes: Set<String> = knownThemes)->Bool {
  let direct=u.deletingLastPathComponent()
  let parent=direct.lastPathComponent=="aussortiert" ? direct.deletingLastPathComponent() : direct
- return comparisonPath(parent.deletingLastPathComponent()) == comparisonPath(year) && knownThemes.contains(parent.lastPathComponent)
+ return comparisonPath(parent.deletingLastPathComponent()) == comparisonPath(year) && themes.contains { workNameKey($0) == workNameKey(parent.lastPathComponent) }
 }
 
 func themeCandidate(_ u:URL,_ folder:URL,_ n:Int)->URL {

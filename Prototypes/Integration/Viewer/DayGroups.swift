@@ -28,16 +28,23 @@ extension Viewer {
     private var dayGroupsKey: String? { dayURL.map { "treeDayGroups:" + $0.path } }
 
     func dayGroups() -> DayGroups {
+        if let yearProject { return DayGroups(membership: yearProject.dayGroups) }
         let saved = dayGroupsKey.flatMap { UserDefaults.standard.dictionary(forKey: $0) as? [String: String] } ?? [:]
         return DayGroups(membership: saved.filter { validDayName($0.key) && validThemeName($0.value) })
     }
 
-    func writeDayGroups(_ groups: DayGroups) {
-        guard let key = dayGroupsKey else { return }
-        UserDefaults.standard.set(groups.membership, forKey: key)
+    @discardableResult
+    func writeDayGroups(_ groups: DayGroups) -> Bool {
+        do {
+            try updateYearProject { $0.dayGroups = groups.membership }
+        } catch {
+            operationError(error.localizedDescription)
+            return false
+        }
         treeNeedsReload = true
         syncTree()
         refreshButtons()
+        return true
     }
 
     @objc func groupDays(_ item: NSMenuItem) {
@@ -77,8 +84,9 @@ extension Viewer {
         var next = old
         next.place(days, in: group)
         guard old.membership != next.membership else { return false }
+        guard writeDayGroups(next) else { return false }
         undo.append(.dayGroups(old, next)); redo.removeAll()
-        writeDayGroups(next)
+        refreshButtons()
         return true
     }
 }
