@@ -1,7 +1,10 @@
-# FotoSort
-Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für CEWE-Fotobücher. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
+# FotoSort – ermöglicht schnelle Ordnung, Auswahl und Bildbearbeitung Ihrer Fotosammlung
 
-Version 1.3.1 (Build 11); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die initiale Sprache; Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Reales Fotojahr, CEWE und weitere Macs bleiben separat abzunehmen.
+Fotobücher sind eine tolle Sache. Wären da nur das lästige Sortieren und die Auswahl der Fotos vorab. Mit möglichst wenigen Handgriffen bringen Sie mit FotoSort Ordnung in Ihre Fotoflut.
+
+Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für Fotobücher wie das CEWE-Fotobuch. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
+
+Aktuelle Version: **1.3.2 (Build 21)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#132--build-21).
 
 ## Installation und Build
 
@@ -9,7 +12,7 @@ Version 1.3.1 (Build 11); siehe [CHANGELOG](CHANGELOG.md). Englisch ist die init
 
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
 
-## Projektarten im Teststand 1.3.2
+## Projektarten
 
 Für ein Jahrbuch wählen Sie **Kalenderjahr**. Für ein Projekt über mehrere Kalenderjahre oder einen kürzeren Zeitraum wie den Sommerurlaub wählen Sie **Zeitraum**. Sie können einen Projektordner mit eigenem Namen anlegen oder einen bestehenden öffnen. Darin liegen die Jahresordner gleichrangig, jeweils mit ihren Tagesordnern. Die [deutsche Hilfe](docs/HELP_de.html#import) und die [englische Hilfe](docs/HELP_en.html#import) zeigen alle drei Fälle.
 
@@ -50,9 +53,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.3.1
+## Neu in 1.3.2
 
-Ordner im Viewer per Schloss aus der Sichtung ausnehmen und pro Fotojahr wieder öffnen. Der Dateibaum lässt sich nach Namen und Sperrstatus sortieren. „Nur offene Ordner“ filtert diese Ansicht unabhängig vom Medienstatus. Im FotoSort-Menü nach signierten GitHub-Updates suchen oder die Deinstallation starten. Der Deinstaller bleibt auch im DMG verfügbar.
+- Der Dateibaum unterscheidet Tages-, Zeitraum- und Sonderverzeichnisse. Tagesordner lassen sich beschriften und innerhalb eines Jahres per Maus, Menü oder Tastatur organisieren. Gefüllte Zeiträume erscheinen ab ihrem ersten Tag und erhalten beim Export einen datierten Namen.
+- FotoSort sortiert Dateien beim Einfügen in die Jahreszeile nach dem Aufnahmedatum ein. Es legt fehlende Tagesordner an und räumt leere, offene Tagesordner auf. Leere Zeitraumverzeichnisse bleiben zur weiteren Verwendung sichtbar.
+- Die Pfeiltasten öffnen im Modus „Aktuell“ den nächsten passenden Tagesordner. Beim ersten Aussortieren zeigt FotoSort den Unterordner „aussortiert“ in Ansichten, die aussortierte Medien enthalten.
+- „Licht und Farbe“ bietet eine dosierbare Automatik sowie getrennte Regler für Tiefen, Mitteltöne und Lichter. Aus geeigneten Belichtungsreihen lassen sich lokal HDR- und Fotobuchkopien erzeugen.
 
 ## Lizenz
 Eigener FotoSort-Quellcode: [Apache License 2.0](LICENSE). Drittkomponenten, insbesondere FFmpeg, behalten ihre eigenen Lizenzbedingungen. FFmpeg-Quellarchiv und Lizenztexte sind im geprüften DMG enthalten; das App-Paket enthält die LaMa-CoreML-Lizenz (Apache 2.0) und die vollständigen mitgelieferten Sparkle-Lizenzhinweise (MIT und weitere Bestandteile). Die vollständige Lizenzkonformität einer öffentlichen Distribution ist vor deren Freigabe gesondert zu prüfen.
