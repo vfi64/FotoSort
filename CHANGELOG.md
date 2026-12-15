@@ -4,6 +4,7 @@
 
 - Die Offline-Hilfe und die Website erläutern auf Deutsch und Englisch den Sichtungsstatus, die Fotobuch-Vormerkung, den Vergleich und die Projektsicherung. Abbildungen mit Versionsnummer zeigen 1.3.4 in der bisherigen Größe.
 - Die Release-Prüfung vergleicht beide ausgelieferten Hilfeseiten samt Bilddateien mit dem Stand im Repository.
+- Das Steuerfenster startet bei genügend Bildschirmhöhe größer, damit die unterste Import-Kachel vollständig sichtbar ist.
 
 ## 1.3.3 – Build 27
 
