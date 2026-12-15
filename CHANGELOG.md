@@ -2,6 +2,8 @@
 
 ## 1.3.2 – Build 21
 
+Aktuelle veröffentlichte Version. [Release 1.3.2 mit DMG und Prüfsummen](https://github.com/vfi64/FotoSort/releases/tag/v1.3.2).
+
 - Build 21 öffnet beim ersten Aussortieren eines Mediums den Unterordner „aussortiert“. Beim Auf- und Zuklappen sowie nach Dateioperationen behält der Dateibaum seine Scrollposition so weit wie möglich bei.
 
 - Build 20 räumt auch Tagesordner auf, in denen nur verifizierte Finder-Metadaten liegen. Im Modus „Aktuell“ öffnen die Pfeiltasten den passenden Tagesordner auch bei vollständig eingeklapptem Dateibaum.
