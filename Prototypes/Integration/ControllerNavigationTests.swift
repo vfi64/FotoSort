@@ -76,7 +76,7 @@ func navigationSelfTest() throws {
     let link = year.appendingPathComponent("04-01")
     try fm.createSymbolicLink(at: link, withDestinationURL: day)
     try check(try !yearMedia(year).contains { $0.standardizedFileURL.path.hasPrefix(link.path + "/") }, "C07", "symbolic day excluded")
-    try check(themePrefs.dictionary(forKey: "keys") as? [String: String] == keys && knownThemes.contains("Retired-topic"),
+    try check(themePrefs.dictionary(forKey: "keys") as? [String: String] == keys && locallyKnownThemes.contains("Retired-topic"),
               "C08", "isolated configuration")
     try check(try Data(contentsOf: external) == Data([2]) && Data(contentsOf: a) == Data([1]),
               "C09", "synthetic originals unchanged")

@@ -12,11 +12,11 @@ func mayMoveBetweenWorkingAreas(_ from: URL, _ to: URL, year: URL) -> Bool {
     return fromName == toName || (!dedicated.contains(fromName) && !dedicated.contains(toName))
 }
 
-func makeYearFolder(_ input: String, in year: URL) throws -> URL {
+func makeYearFolder(_ input: String, in year: URL, themes: Set<String>) throws -> URL {
     let name = input.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
     guard isNamedYearFolder(name), validThemeName(name), name.utf8.count <= 255,
           !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
-          !knownThemes.contains(where: { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
+          !themes.contains(where: { workNameKey($0) == workNameKey(name) }) else {
         throw FolderMoveError.invalid(fsText("Ungültiger oder reservierter Ordnername", "Invalid or reserved folder name"))
     }
     let folder = year.appendingPathComponent(name, isDirectory: true)

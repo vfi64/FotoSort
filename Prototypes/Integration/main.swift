@@ -30,7 +30,7 @@ func canonicalExisting(_ u:URL)->URL? {
 let defaultThemes = ["k":"Kathrin","v":"Volker","s":"Schule","h":"Haus-und-Garten","c":"Cartoon","w":"Wir","e":"Enkel","f":"Familie"]
 let themePrefs = UserDefaults(suiteName:"local.fotosort.themes")!
 var themeKeys = themePrefs.dictionary(forKey:"keys") as? [String:String] ?? defaultThemes
-var knownThemes:Set<String> { Set(Set(defaultThemes.values).union((themePrefs.dictionary(forKey:"keys") as? [String:String] ?? defaultThemes).values).union(themePrefs.stringArray(forKey:"known") ?? []).filter { $0.lowercased() != "andere-jahre" }) }
+var locallyKnownThemes:Set<String> { Set(Set(defaultThemes.values).union((themePrefs.dictionary(forKey:"keys") as? [String:String] ?? defaultThemes).values).union(themePrefs.stringArray(forKey:"known") ?? []).filter { $0.lowercased() != "andere-jahre" }) }
 func validThemeName(_ n:String)->Bool {
  !n.isEmpty && n.count<=100 && n==n.trimmingCharacters(in:.whitespacesAndNewlines) && !n.hasPrefix(".") && !n.contains("/") && !n.contains(":") && !n.unicodeScalars.contains(where:{$0.value<32}) && !["aussortiert","datum_unbekannt","andere-jahre"].contains(n.lowercased()) && n.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression)==nil
 }
@@ -58,7 +58,7 @@ func yearMedia(_ input: URL, period: CapturePeriod? = nil, includeSystem: Bool =
  }
  var result=[URL]()
  let year = URL(fileURLWithPath: root.path, isDirectory: true)
- let themes = try PhotoYearProject.read(in: year)?.themes ?? knownThemes
+ let themes = try PhotoYearProject.read(in: year)?.themes ?? locallyKnownThemes
  for folder in workDirectories(year).sorted(by:{$0.lastPathComponent<$1.lastPathComponent}) {
   let days: [URL]
   func includesDay(_ day: URL) -> Bool {

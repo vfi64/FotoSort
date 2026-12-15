@@ -24,6 +24,16 @@ extension Viewer {
         .forFile(url, flags: reviewFlags(url))
     }
 
+    func keepBeforeBrowsing() -> Bool {
+        guard valid, reviewStatus(paths[index]) == .unreviewed else { return true }
+        guard !conversionInProgress, !folderLocks.skips(paths[index]) else { return false }
+        let selected = index
+        guard transition(selected, ReviewStatus.kept.rawValue) else { return false }
+        undo.append(.state(selected, ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
+        redo.removeAll()
+        return true
+    }
+
     func reviewFilterMenu() -> NSMenuItem {
         let title = fsText("Sichtungsstatus filtern", "Filter review status")
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -74,14 +84,15 @@ extension Viewer {
         do {
             let fd = try MediaReview.openWorkingFile(url)
             defer { close(fd) }
-            var review = try MediaReview.read(fd)
+            let previous = try MediaReview.read(fd, backup: reviewBackup(for: url))
+            var review = previous
             guard review.bookmarked == expected else {
                 rememberReview(review, for: url)
                 operationError(fsText("Die Vormerkung wurde extern geändert.", "The bookmark was changed externally."))
                 return false
             }
             if value { review.insert(.bookmarked) } else { review.remove(.bookmarked) }
-            try review.write(fd)
+            try persistReview(review, replacing: previous, fd: fd, url: url)
             rememberReview(review, for: url)
             return true
         } catch {

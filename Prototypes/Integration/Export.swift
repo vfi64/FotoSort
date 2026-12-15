@@ -29,32 +29,35 @@ enum PhotoExport {
         var entries = [ExportEntry](); var names = Set<String>()
         var directoryClaims = [String: String]()
         var periodNames = [String: String]()
-        var themesByYear: [URL: Set<String>] = [:]
+        var statesByYear: [URL: PhotoYearProject] = [:]
+        func state(for year: URL) throws -> PhotoYearProject {
+            if let state = statesByYear[year] { return state }
+            let state = try PhotoYearProject.read(in: year) ?? PhotoYearProject(themes: locallyKnownThemes)
+            statesByYear[year] = state
+            return state
+        }
         for raw in files {
             let u = URL(fileURLWithPath: raw.path).standardizedFileURL
             let rootPath = (r.path as NSString).standardizingPath
             let mediaPath = (u.path as NSString).standardizingPath
             let prefix = rootPath == "/" ? "/" : rootPath + "/"
             if (format == 1 && !ready(u)) || (format == 2 && ready(u)) { continue }
-            if selection != .all && !selection.contains(u, flags: MediaReview.read(u)) { continue }
             guard mediaPath.hasPrefix(prefix), let resolved = canonicalExisting(u), (resolved.path as NSString).standardizingPath == mediaPath, try u.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey]).isSymbolicLink != true, try u.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else { throw problem("Unsicherer Medienpfad (Pfadgrenze oder Dateityp)", "Unsafe media path (boundary or file type)") }
             var components = String(mediaPath.dropFirst(prefix.count)).split(separator: "/").map(String.init)
             let areaIndex = period == nil ? 0 : 1
+            guard components.indices.contains(areaIndex) else { continue }
+            let year = period == nil ? r : r.appendingPathComponent(components[0], isDirectory: true)
+            let project = try state(for: year)
+            if selection != .all && !selection.contains(u, flags: MediaReview.read(u, backup: project.reviewBackup(for: u, in: year))) {
+                continue
+            }
             if components.count > areaIndex + 1 {
-                let year = period == nil ? r : r.appendingPathComponent(components[0], isDirectory: true)
                 let area = year.appendingPathComponent(components[areaIndex], isDirectory: true)
-                let themes: Set<String>
-                if let recorded = themesByYear[year] {
-                    themes = recorded
-                } else {
-                    themes = try PhotoYearProject.read(in: year)?.themes ?? knownThemes
-                    themesByYear[year] = themes
-                }
                 var output = components[areaIndex]
                 if let resolved = periodNames[area.path] {
                     output = resolved
-                } else if yearFolderKind(area, in: year, themes: themes) == .period {
-                    let days = groupedDayFolders(area, in: year, themes: themes).compactMap {
+                } else if yearFolderKind(area, in: year, themes: project.themes) == .period {
+                    let days = groupedDayFolders(area, in: year, themes: project.themes).compactMap {
                         dateKey($0.lastPathComponent, year: year.lastPathComponent)
                     }
                     output = periodTitle(area, days: days)
@@ -126,6 +129,18 @@ func exportSelfTest() throws {
             try require(plan.entries.count == count, "filter \(format) / \(selection)")
         }
     }
+    let originalFD = try MediaReview.openWorkingFile(original)
+    let decision = try MediaReviewBackup([.kept, .bookmarked], fd: originalFD)
+    close(originalFD)
+    _ = try PhotoYearProject.update(in: root, initial: PhotoYearProject()) {
+        $0.reviews = ["01-02/a.jpg": decision]
+    }
+    let withoutAttributes = day.appendingPathComponent(".without-attributes")
+    try data.write(to: withoutAttributes)
+    try require(rename(withoutAttributes.path, original.path) == 0, "replace the fixture without xattrs")
+    try require(MediaReview.read(original).isEmpty, "export fixture has no review attribute")
+    let restored = try PhotoExport.plan(root: root, archive: archive, work: work, parent: parent, selection: .kept)
+    try require(restored.entries.map(\.source) == [original], "export keeps decisions from the portable project")
     let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)
     let c=ExportCancellation();c.cancel();var refused=false;do{try PhotoExport.execute(p,cancel:c){_ in}}catch{refused=true};try require(refused && PhotoExport.absent(p.destination),"cancellation")
     try PhotoExport.execute(p,cancel:ExportCancellation()){_ in};let copied=try Data(contentsOf:p.destination.appendingPathComponent("01-02/a.jpg"));let unchanged=try Data(contentsOf:original);try require(copied==data && unchanged==data,"copy and original")

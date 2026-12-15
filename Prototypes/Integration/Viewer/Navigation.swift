@@ -29,7 +29,7 @@ struct ViewerNavigation {
     let areas: [Int: URL]
 
     init(paths: [URL], year: URL?, mode: Int, includes: (URL) -> Bool, isLocked: (URL) -> Bool,
-         review: (URL) -> MediaReview = MediaReview.read, themes: Set<String> = knownThemes, captureTimes: [URL: Date] = [:]) {
+         review: (URL) -> MediaReview = MediaReview.read, themes: Set<String> = locallyKnownThemes, captureTimes: [URL: Date] = [:]) {
         var byParent: [URL: URL] = [:]
         var areas: [Int: URL] = [:]
         let filter = ReviewFilter(rawValue: mode) ?? .all
@@ -78,7 +78,7 @@ func orderedIndices(_ paths: [URL], _ mode: Int, year: URL? = nil) -> [Int] {
     ViewerNavigation(paths: paths, year: year, mode: mode, includes: { _ in true }, isLocked: { _ in false }).treeFiles
 }
 
-func directoryStep(_ paths:[URL],_ list:[Int],_ current:Int,_ delta:Int,year:URL?=nil, themes: Set<String> = knownThemes)->Int? {
+func directoryStep(_ paths:[URL],_ list:[Int],_ current:Int,_ delta:Int,year:URL?=nil, themes: Set<String> = locallyKnownThemes)->Int? {
  guard let pos=list.firstIndex(of:current) else{return nil}
  let days=list.map{navigationArea(paths[$0],year,themes:themes).path};var unique=[String]()
  for d in days where unique.last != d {unique.append(d)}
