@@ -6,6 +6,7 @@ Ohne --publish nur Vorprüfung. Wiederaufnahme mit denselben Argumenten.
 import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 from sparkle_package import signed_appcast
+from test_tree_operations import run_tree_operations
 REPO='vfi64/FotoSort'
 def req(ok,msg):
     if not ok: raise RuntimeError(msg)
@@ -39,6 +40,17 @@ def scan(paths):
                     findings.append((name,i,rule))
     for f in findings: print('Datenschutz:',*f)
     req(not findings,'Datenschutzbefunde prüfen')
+def verify_review_batching(viewer):
+    result = run_tree_operations(viewer)
+    for check in (
+        "twenty fast decisions defer all project-file rewrites",
+        "one debounced project replacement persists the twenty decisions",
+        "viewer close commits pending review changes before another year or export",
+        "graceful termination saves pending review changes",
+    ):
+        req(f"TREE OPERATIONS PASS {check}" in result.splitlines(),
+            f"Releaseprüfung zur Projektsicherung fehlt: {check}")
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('version'); ap.add_argument('image',type=pathlib.Path); ap.add_argument('--publish',action='store_true'); a=ap.parse_args(); req(re.fullmatch(r'\d+\.\d+\.\d+',a.version),'Version'); tag='v'+a.version; image=a.image.resolve(); checksum=image.with_name(image.name+'.sha256'); req(image.name==f'FotoSort-{a.version}-macOS-arm64.dmg','Dateiname'); req(checksum.read_text().split()[0]==sha(image),'Prüfsumme'); public_repository(); req(run('git','branch','--show-current')=='main','Branch'); req(not run('git','ls-files','--','Download','TestData'),'Private Pfade versioniert'); run('git','check-ignore','--no-index','Download/test'); req(run('git','remote','get-url','origin') in ('https://github.com/vfi64/FotoSort.git','https://github.com/vfi64/FotoSort','git@github.com:vfi64/FotoSort.git'),'Remote'); req(not run('git','status','--porcelain'),'Worktree nicht sauber'); head=run('git','rev-parse','HEAD'); remote=run('git','ls-remote','origin','refs/heads/main').split()[0]; req(remote==head,'Remote abweichend'); scan([n for n in run('git','ls-files').splitlines() if n!='scripts/release.py']); run('hdiutil','verify',image)
     with tempfile.TemporaryDirectory() as td:
@@ -46,6 +58,8 @@ def main():
         try:
             import plistlib
             app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); metadata=plistlib.loads((app/'Contents/Info.plist').read_bytes()); req(metadata['CFBundleShortVersionString']==a.version,'App-Version')
+            if tuple(map(int, a.version.split("."))) >= (1, 3, 3):
+                verify_review_batching(app / "Contents" / "Resources" / "viewer")
         finally: run('hdiutil','detach',mount)
     if not a.publish: print('PASS: Vorprüfung'); return
     with tempfile.TemporaryDirectory(prefix='FotoSort-release-') as scratch:

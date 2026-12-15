@@ -387,6 +387,7 @@ func treeOperationsSelfTest() throws {
     try check(viewer.valid, "select a visible, unreviewed working file before pressing K")
     viewer.perform("markKept")
     try check(MediaReview.read(renamedFile).kept, "explicit keep acts on the selected working file")
+    try viewer.flushProjectChanges()
     let backup = try PhotoYearProject.read(in: year)?.reviewBackup(for: renamedFile, in: year)
     guard let backup else { throw FolderMoveError.changed }
     let plain = try fixture("07-02/Import-ohne-Attribute.jpg", String(contentsOf: renamedFile, encoding: .utf8))
@@ -771,5 +772,58 @@ func treeOperationsSelfTest() throws {
     try check(standaloneComparison.isVisible && app.modalWindow == nil, "two-photo comparison opens without blocking the viewer")
     standaloneComparison.close()
     try check(!standaloneComparison.isVisible, "closing the comparison dismisses the window")
+    let reviewBurst = try (1...20).map { try fixture("11-24/Folge-\($0).jpg", "review burst \($0)") }
+    viewer.paths.append(contentsOf: reviewBurst)
+    let marker = year.appendingPathComponent(PhotoYearProject.markerName)
+    func markerInode() throws -> UInt64 {
+        let attributes = try fm.attributesOfItem(atPath: marker.path)
+        guard let inode = attributes[.systemFileNumber] as? NSNumber else { throw FolderMoveError.changed }
+        return inode.uint64Value
+    }
+    try viewer.flushProjectChanges()
+    var lastInode = try markerInode()
+    var writesDuringBurst = 0
+    for file in reviewBurst {
+        guard let position = viewer.paths.firstIndex(of: file) else { throw FolderMoveError.changed }
+        try check(viewer.transition(position, ReviewStatus.kept.rawValue) && MediaReview.read(file).kept,
+                  "review burst writes the file attribute immediately for \(file.lastPathComponent)")
+        let inode = try markerInode()
+        if inode != lastInode { writesDuringBurst += 1 }
+        lastInode = inode
+    }
+    try check(writesDuringBurst == 0, "twenty fast decisions defer all project-file rewrites")
+    RunLoop.current.run(until: Date().addingTimeInterval(0.75))
+    try check(try markerInode() != lastInode &&
+              (try PhotoYearProject.read(in: year))?.reviews?.keys.filter { $0.hasPrefix("11-24/") }.count == 20,
+              "one debounced project replacement persists the twenty decisions")
+    let afterBatch = try markerInode()
+    RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+    try check(try markerInode() == afterBatch, "the timer does not rewrite a flushed batch")
+
+    guard let last = reviewBurst.last, let position = viewer.paths.firstIndex(of: last) else {
+        throw FolderMoveError.changed
+    }
+    try check(viewer.transition(position, ReviewStatus.unreviewed.rawValue) && MediaReview.read(last).isEmpty,
+              "resetting a decision clears the attribute flags immediately")
+    viewer.scheduleLastMedia(last)
+    let projectLock = open(year.appendingPathComponent(".fotosort-project.lock").path, O_RDWR | O_NOFOLLOW)
+    guard projectLock >= 0 else { throw FolderMoveError.changed }
+    do {
+        defer { close(projectLock) }
+        guard flock(projectLock, LOCK_EX | LOCK_NB) == 0 else { throw FolderMoveError.changed }
+        var allowedToClose = true
+        answer([.alertFirstButtonReturn]) { allowedToClose = viewer.windowShouldClose(viewer.window) }
+        try check(!allowedToClose && markerInode() == afterBatch,
+                  "a busy project blocks closing and retains pending review changes")
+    }
+    try check(viewer.windowShouldClose(viewer.window), "the viewer closes after retrying the pending write")
+    let stateAfterClose = try PhotoYearProject.read(in: year)
+    try check(stateAfterClose?.reviewBackup(for: last, in: year) == nil &&
+              stateAfterClose?.lastMedia == "11-24/" + last.lastPathComponent,
+              "viewer close commits pending review changes before another year or export")
+    try check(viewer.transition(position, ReviewStatus.kept.rawValue), "queue a decision before app termination")
+    try check(viewer.applicationShouldTerminate(app) == .terminateNow &&
+              (try PhotoYearProject.read(in: year))?.reviewBackup(for: last, in: year) != nil,
+              "graceful termination saves pending review changes")
     print("TREE OPERATIONS SELFTEST PASS")
 }

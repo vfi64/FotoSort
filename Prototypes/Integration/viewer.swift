@@ -176,7 +176,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var yearProject: PhotoYearProject?
     var yearProjectError: String?
     var pendingLastMedia: String?
-    var lastMediaTimer: Timer?
+    var pendingReviewBackups: [String: MediaReviewBackup?] = [:]
+    var projectWriteTimer: Timer?
     var folderLocks = FolderLocks(root: nil) { didSet { invalidateNavigation() } }
     var folderClipboard: FolderClipboard?
     var preserveTreeSelection = false
@@ -1243,11 +1244,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             var flags = previous
             if requested == .kept { flags.insert(.kept) }
             if requested == .unreviewed { flags.remove(.kept) }
-            if flags != previous { try persistReview(flags, replacing: previous, fd: handle, url: from) }
+            if flags != previous { try persistReview(flags, fd: handle, url: from) }
             var committed = false
             defer {
                 if !committed && flags != previous {
-                    do { try persistReview(previous, replacing: flags, fd: handle, url: from) }
+                    do { try persistReview(previous, fd: handle, url: from) }
                     catch { operationError(fsText("Sichtungsstatus konnte nicht zurückgesetzt werden.", "Could not restore the review decision.")) }
                 }
             }
@@ -2195,7 +2196,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         synchronizeWindows(from:w)
         positions.removeAll(); rebuildGroups(); layoutTools()
     }
-    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === window && conversionInProgress {return false}; if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; if sender === window { photoComparison?.close() }; return true }
+    func windowShouldClose(_ sender:NSWindow)->Bool { if sender === window && (conversionInProgress || proxyPending || !finishProjectChanges()) {return false}; if sender === helpPanel {setHelpDisplay(0);return false}; if sender === treePanel {setTreeDisplay(0);return false}; if sender === metadataPanel {setMetadataDisplay(0);return false}; if sender === panel { hidden=true; layoutTools(); save(); return false }; if sender === window { photoComparison?.close() }; return true }
     var proxyFolder:URL?
     var proxyToken=UUID()
     var proxyPending=false
@@ -2238,7 +2239,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetZoom() { picture.pan = .zero; picture.zoom = 1 }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
         if conversionInProgress || proxyPending || NSApp.modalWindow != nil || window.attachedSheet != nil {return .terminateCancel}
-        save();flushLastMedia();stopVideo()
+        guard finishProjectChanges() else { return .terminateCancel }
+        save();stopVideo()
         return .terminateNow
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { !conversionInProgress }
