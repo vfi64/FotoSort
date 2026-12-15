@@ -92,7 +92,7 @@ extension Viewer {
                 return false
             }
             if value { review.insert(.bookmarked) } else { review.remove(.bookmarked) }
-            try persistReview(review, replacing: previous, fd: fd, url: url)
+            try persistReview(review, fd: fd, url: url)
             rememberReview(review, for: url)
             return true
         } catch {

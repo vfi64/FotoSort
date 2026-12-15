@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 24 (unveröffentlicht)
+## 1.3.3 – Build 25 (unveröffentlicht)
+
+- FotoSort speichert Sichtungsentscheidungen sofort am Arbeitsmedium und bündelt die portable Sicherung mit der letzten Medienposition. Beim Schließen des Viewers werden offene Änderungen sofort gesichert.
+- Die Release-Vorprüfung prüft das gebündelte Schreiben und die sofortige Sicherung beim Schließen am Viewer des vorgesehenen DMG.
+
+### Änderungen in Build 24
 
 - Die Leertaste wählt nach dem Aussortieren das nächste sichtbare Medium außerhalb von „aussortiert“. Im Modus „Aktuell“ klappt der alte Ordner beim Ordnerwechsel zu.
 - Der Fotovergleich bietet Schaltflächen für das vorherige und nächste Paar. Beim Aussortieren des linken Fotos rückt das rechte nach links, sofern ein weiteres Vergleichsfoto verfügbar ist.
