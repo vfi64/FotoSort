@@ -47,6 +47,11 @@ def verify_review_batching(viewer):
         "one debounced project replacement persists the twenty decisions",
         "viewer close commits pending review changes before another year or export",
         "graceful termination saves pending review changes",
+        "a busy project blocks closing and retains pending review changes",
+        "continuous decisions trigger a project write within the five-second ceiling",
+        "new decisions keep the two-second retry delay after a failed write",
+        "explicit close without backup discards pending project changes and preserves file attributes",
+        "explicit quit without backup discards pending project changes and preserves file attributes",
     ):
         req(f"TREE OPERATIONS PASS {check}" in result.splitlines(),
             f"Releaseprüfung zur Projektsicherung fehlt: {check}")

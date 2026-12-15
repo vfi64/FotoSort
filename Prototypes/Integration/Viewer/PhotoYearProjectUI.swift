@@ -46,11 +46,17 @@ extension Viewer {
             change(&project)
         }
         yearProject = state
+        clearPendingProjectChanges()
+        return state
+    }
+
+    private func clearPendingProjectChanges() {
         pendingReviewBackups.removeAll()
         pendingLastMedia = nil
         projectWriteTimer?.invalidate()
         projectWriteTimer = nil
-        return state
+        projectWriteDeadline = nil
+        projectWriteRetryPending = false
     }
 
     private func reviewBackup(at path: String) -> MediaReviewBackup? {
@@ -119,15 +125,32 @@ extension Viewer {
         scheduleProjectWrite()
     }
 
-    private func scheduleProjectWrite(after delay: TimeInterval = 0.5) {
+    private func scheduleProjectWrite() {
+        guard !projectWriteRetryPending else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let deadline = projectWriteDeadline ?? now + 5
+        if deadline <= now, projectWriteTimer != nil { return }
+        projectWriteDeadline = deadline
+        armProjectWrite(after: max(0, min(0.5, deadline - now)))
+    }
+
+    private func retryProjectWrite() {
+        guard !projectWriteRetryPending else { return }
+        projectWriteRetryPending = true
+        armProjectWrite(after: 2)
+    }
+
+    private func armProjectWrite(after delay: TimeInterval) {
         projectWriteTimer?.invalidate()
         projectWriteTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             guard let self else { return }
+            self.projectWriteTimer = nil
+            self.projectWriteRetryPending = false
             do {
                 try self.flushProjectChanges()
             } catch {
                 self.logSight("PROJECT WRITE " + error.localizedDescription)
-                self.scheduleProjectWrite(after: 2)
+                self.retryProjectWrite()
             }
         }
     }
@@ -137,14 +160,31 @@ extension Viewer {
         try updateYearProject { _ in }
     }
 
-    func finishProjectChanges() -> Bool {
+    func finishProjectChanges(terminating: Bool = false) -> Bool {
         do {
             try flushProjectChanges()
             return true
         } catch {
-            operationError(fsText("Der Projektstand konnte nicht gesichert werden. Bitte erneut versuchen.",
-                                  "The project state could not be saved. Please try again.") + "\n" + error.localizedDescription)
-            return false
+            logSight("PROJECT WRITE " + error.localizedDescription)
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = fsText("Der Projektstand konnte nicht gesichert werden.",
+                                       "The project state could not be saved.")
+            alert.informativeText = fsText(
+                "Bereits am Medium gespeicherte Entscheidungen bleiben erhalten. Beim Schließen ohne Projektsicherung werden ausstehende Änderungen der portablen Sicherung und der letzten Position verworfen.",
+                "Decisions already stored on the media files are kept. Closing without a project backup discards pending updates to the portable backup and the last position."
+            ) + "\n" + error.localizedDescription
+            alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+            alert.addButton(withTitle: terminating
+                ? fsText("Ohne Projektsicherung beenden", "Quit Without Project Backup")
+                : fsText("Ohne Projektsicherung schließen", "Close Without Project Backup"))
+            guard fsReadableAlert(alert) == .alertSecondButtonReturn else {
+                retryProjectWrite()
+                return false
+            }
+            logSight("PROJECT BACKUP DISCARDED " + error.localizedDescription)
+            clearPendingProjectChanges()
+            return true
         }
     }
 

@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.3 – Build 25 (unveröffentlicht)
+## 1.3.3 – Build 26 (unveröffentlicht)
+
+- Bei einem Schreibfehler der Projektsicherung lässt sich der Viewer nach ausdrücklicher Auswahl schließen oder beenden. Am Medium gespeicherte Entscheidungen bleiben erhalten.
+- Auch bei fortlaufenden Entscheidungen startet FotoSort spätestens nach fünf Sekunden einen Sicherungsversuch. Nach einem Schreibfehler wartet es zwei Sekunden bis zum erneuten Versuch.
+
+### Änderungen in Build 25
 
 - FotoSort speichert Sichtungsentscheidungen sofort am Arbeitsmedium und bündelt die portable Sicherung mit der letzten Medienposition. Beim Schließen des Viewers werden offene Änderungen sofort gesichert.
 - Die Release-Vorprüfung prüft das gebündelte Schreiben und die sofortige Sicherung beim Schließen am Viewer des vorgesehenen DMG.

@@ -825,5 +825,59 @@ func treeOperationsSelfTest() throws {
     try check(viewer.applicationShouldTerminate(app) == .terminateNow &&
               (try PhotoYearProject.read(in: year))?.reviewBackup(for: last, in: year) != nil,
               "graceful termination saves pending review changes")
+    let afterQuit = try markerInode()
+    let burstStart = ProcessInfo.processInfo.systemUptime
+    var burstInterval: TimeInterval?
+    var nextStatus = ReviewStatus.unreviewed
+    while ProcessInfo.processInfo.systemUptime - burstStart < 5.35 {
+        guard viewer.transition(position, nextStatus.rawValue) else { throw FolderMoveError.changed }
+        nextStatus = nextStatus == .kept ? .unreviewed : .kept
+        RunLoop.current.run(until: Date().addingTimeInterval(0.10))
+        if try markerInode() != afterQuit {
+            burstInterval = ProcessInfo.processInfo.systemUptime - burstStart
+            break
+        }
+    }
+    regression(burstInterval.map { (4.8...5.35).contains($0) } == true,
+               "continuous decisions trigger a project write within the five-second ceiling")
+    try viewer.flushProjectChanges()
+
+    let lockedInode = try markerInode()
+    let failingLock = open(year.appendingPathComponent(".fotosort-project.lock").path, O_RDWR | O_NOFOLLOW)
+    guard failingLock >= 0 else { throw FolderMoveError.changed }
+    do {
+        defer { close(failingLock) }
+        guard flock(failingLock, LOCK_EX | LOCK_NB) == 0 else { throw FolderMoveError.changed }
+        let priorFlags = MediaReview.read(last)
+        try check(viewer.writeBookmark(position, expected: priorFlags.bookmarked, value: !priorFlags.bookmarked),
+                  "queue a bookmark while the portable project is locked")
+        viewer.scheduleLastMedia(reviewBurst[0])
+        RunLoop.current.run(until: Date().addingTimeInterval(0.65))
+        let retry = viewer.projectWriteTimer?.fireDate
+        try check(viewer.transition(position, priorFlags.kept ? ReviewStatus.unreviewed.rawValue : ReviewStatus.kept.rawValue),
+                  "a new decision still writes its attribute while waiting to retry the backup")
+        regression(retry == viewer.projectWriteTimer?.fireDate && (retry?.timeIntervalSinceNow ?? 0) > 1,
+                   "new decisions keep the two-second retry delay after a failed write")
+        let flagsBeforeClosing = MediaReview.read(last)
+        var allowedToClose = false
+        answer([.alertSecondButtonReturn]) { allowedToClose = viewer.windowShouldClose(viewer.window) }
+        let noCloseChanges = viewer.pendingReviewBackups.isEmpty && viewer.pendingLastMedia == nil &&
+            viewer.projectWriteTimer == nil
+        let unchangedOnClose = try markerInode() == lockedInode && MediaReview.read(last) == flagsBeforeClosing
+        regression(allowedToClose && noCloseChanges && unchangedOnClose,
+                   "explicit close without backup discards pending project changes and preserves file attributes")
+
+        try check(viewer.writeBookmark(position, expected: flagsBeforeClosing.bookmarked, value: !flagsBeforeClosing.bookmarked),
+                  "queue a decision before quitting with a locked project")
+        let flagsBeforeQuitting = MediaReview.read(last)
+        var termination = NSApplication.TerminateReply.terminateCancel
+        answer([.alertSecondButtonReturn]) { termination = viewer.applicationShouldTerminate(app) }
+        let noQuitChanges = viewer.pendingReviewBackups.isEmpty && viewer.pendingLastMedia == nil &&
+            viewer.projectWriteTimer == nil
+        let unchangedOnQuit = try markerInode() == lockedInode && MediaReview.read(last) == flagsBeforeQuitting
+        regression(termination == .terminateNow && noQuitChanges && unchangedOnQuit,
+                   "explicit quit without backup discards pending project changes and preserves file attributes")
+    }
+    try check(regressions.isEmpty, regressions.joined(separator: " / "))
     print("TREE OPERATIONS SELFTEST PASS")
 }
