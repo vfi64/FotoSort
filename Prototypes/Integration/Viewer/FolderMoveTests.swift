@@ -844,6 +844,9 @@ func treeOperationsSelfTest() throws {
     try check(retrySchedule.failedAttemptDelay() == 2, "a new write failure starts a fresh backoff")
 
     let afterQuit = try markerInode()
+    // The alternating review decision can match the saved value when the timer fires.
+    // Keep an independent pending position so the write is always observable.
+    viewer.scheduleLastMedia(reviewBurst[0])
     let burstStart = ProcessInfo.processInfo.systemUptime
     var burstInterval: TimeInterval?
     var nextStatus = ReviewStatus.unreviewed
