@@ -7,6 +7,16 @@ import generate_docs
 ROOT = Path(__file__).resolve().parents[1]
 
 class HelpImageTests(unittest.TestCase):
+    def test_release_help_explains_retry_and_separates_bookmarks_from_status(self):
+        pages = generate_docs.help_outputs(ROOT)
+        german = pages[Path("docs/HELP_de.html")].decode()
+        english = pages[Path("docs/HELP_en.html")].decode()
+        self.assertIn("grüner Punkt = behalten", german)
+        self.assertIn("green dot = kept", english)
+        self.assertNotIn("Green dot = selected for the photo book", english)
+        self.assertIn("bis auf 60 Sekunden", german)
+        self.assertIn("up to 60 seconds", english)
+
     def test_offline_help_and_website_use_the_fotosort_tab_icon(self):
         pages = generate_docs.help_outputs(ROOT)
         pages.update(generate_docs.website_outputs(ROOT, pages))

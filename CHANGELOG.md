@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## 1.3.4 – Build 28
+
+- Die Offline-Hilfe und die Website erläutern auf Deutsch und Englisch den Sichtungsstatus, die Fotobuch-Vormerkung, den Vergleich und die Projektsicherung. Abbildungen mit Versionsnummer zeigen 1.3.4 in der bisherigen Größe.
+- Die Release-Prüfung vergleicht beide ausgelieferten Hilfeseiten samt Bilddateien mit dem Stand im Repository.
+
 ## 1.3.3 – Build 27
 
 [Release 1.3.3 mit DMG und SHA-256-Prüfsumme](https://github.com/vfi64/FotoSort/releases/tag/v1.3.3).
