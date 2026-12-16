@@ -130,7 +130,12 @@ final class FormatTooltipRow: NSView {
 final class ContextOutline: NSOutlineView {
     var contextProvider: ((NSEvent)->NSMenu?)?
     override func menu(for event:NSEvent)->NSMenu? {contextProvider?(event)}
-    override func mouseDown(with event:NSEvent) {if event.modifierFlags.contains(.option),let menu=contextProvider?(event) {NSMenu.popUpContextMenu(menu,with:event,for:self);return};super.mouseDown(with:event)}
+    var selectMediaRows: (() -> Void)?
+
+    override func selectAll(_ sender: Any?) {
+        if let selectMediaRows { selectMediaRows() }
+        else { super.selectAll(sender) }
+    }
 
     var scrollOrigin: NSPoint? { enclosingScrollView?.contentView.bounds.origin }
 
@@ -368,7 +373,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             if let folder = node.folder, [.day, .period, .theme].contains(node.kind) {
                 add(fsText("Umbenennen …", "Rename …"), #selector(renameTreeFolder(_:)), folder)
-                if node.kind == .theme { add(fsText("Löschen …", "Delete …"), #selector(renameTreeFolder(_:)), folder) }
+                if node.kind == .theme { add(fsText("Löschen …", "Delete …"), #selector(manageThemeFromTree(_:)), folder) }
             }
             if let target = treeTargetFolder(node), let clip = folderClipboard, acceptsFolderSelection(clip.folders, into: target) {
                 add(fsText("Hier einsetzen", "Paste here"), #selector(pasteFolderClipboard(_:)), target)
@@ -647,7 +652,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func treeDoubleClick(_ sender: NSOutlineView) {
         guard !syncing, sender.selectedRowIndexes.count == 1, sender.clickedRow >= 0,
               let node = sender.item(atRow: sender.clickedRow) as? TreeNode else { return }
-        if node.kind == .day || node.kind == .period, let folder = node.folder {
+        if [.day, .period, .theme].contains(node.kind), let folder = node.folder {
             requestFolderRename(folder)
             return
         }
@@ -994,7 +999,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("qualityCheck","",fsText("Druckqualität prüfen · Q","Check print quality · Q")),
 ("frame","",fsText("Videostandbild · V","Capture video frame · V")),
       ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","← Tag",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","Tag →",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","⊘",fsText("Aussortieren / zurücklegen · Leertaste", "Reject / restore · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","⌘⌫",fsText("Papierkorb · ⌘⌫", "Trash · ⌘⌫")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
-      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Behaltene · F2", "Kept · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Nur offene Ordner", "Unlocked folders only")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
+      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Nur offene Ordner", "Unlocked folders only")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
       ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
 
     // Stable bindings independent of translated labels.
@@ -2182,13 +2187,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let windowMenu = NSMenu(title: windowTitle)
         let windowItem = NSMenuItem(title: windowTitle, action: nil, keyEquivalent: "")
         windowItem.submenu = windowMenu
-        menu.addItem(windowItem)
         windowMenu.addItem(withTitle: fsText("Schließen", "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        NSApp.windowsMenu = windowMenu
+        tree.selectMediaRows = { [weak self] in self?.selectVisibleMedia(nil) }
         NSApp.mainMenu = menu
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
-        let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(helpItem)
+        let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
+        NSApp.windowsMenu = windowMenu
         for (title,key,action) in [(fsText("Werkzeugleiste", "Toolbar"),"",#selector(toggleTools)),(fsText("Leiste integrieren/separieren", "Dock/undock toolbar"),"",#selector(detachTools))] { let item=viewMenu.addItem(withTitle:title,action:action,keyEquivalent:key); item.target=self }
         panel.title=fsText("FotoSort – Werkzeuge", "FotoSort – Tools"); panel.isReleasedWhenClosed=false; panel.hidesOnDeactivate=true; panel.isFloatingPanel=true
         controls.orientation = .vertical; controls.alignment = .leading; controls.spacing=5; controls.translatesAutoresizingMaskIntoConstraints=false
@@ -2325,7 +2330,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if self.photoComparison?.isKeyWindow == true { return event }
             if treeFocused {
                 if f == .command && k == "a" {
-                    self.selectVisibleMedia(nil)
+                    self.tree.selectAll(nil)
                     return nil
                 }
                 if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }

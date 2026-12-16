@@ -288,6 +288,24 @@ func treeOperationsSelfTest() throws {
 
     try check(root.children.map(\.displayTitle) == ["Familie", "", "Sommerferien", "Winterferien", "Andere-Jahre", "07-02", "07-06"],
               "theme divider and empty periods")
+    for (folder, description) in [(day, ""), (period, "Sommerferien"), (oldTheme.deletingLastPathComponent(), "Familie")] {
+        let item = NSMenuItem()
+        item.representedObject = folder
+        viewer.renameTreeFolder(item)
+        guard let editor = viewer.window.contentView?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.identifier?.rawValue == "folder-inline-editor" && $0.isEditable }) else {
+            throw FolderMoveError.invalid("Folder rename did not install an inline editor for \(folder.lastPathComponent), safe: \(viewer.treeSafeFolder(folder)), row: \(node(folder).map { tree.row(forItem: $0) } ?? -1)")
+        }
+        try check(editor.stringValue == description, "rename action opens the description in the file tree")
+        let font = editor.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let textHeight = ceil(font.ascender - font.descender + font.leading)
+        let editorBounds = tree.convert(editor.frame, from: editor.superview)
+        try check(editorBounds.height >= textHeight + 8, "inline rename field leaves room for text and bezel")
+        try check(editorBounds.maxX <= tree.visibleRect.maxX, "inline rename field stays within the file tree")
+        let fieldEditor = NSTextView()
+        _ = editor.delegate?.control?(editor, textView: fieldEditor, doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+        try check(editor.superview == nil && fm.fileExists(atPath: folder.path), "Escape cancels inline folder rename")
+    }
+
     try check(viewer.acceptsFolderSelection([day, last], into: period) &&
               !viewer.acceptsFolderSelection([day, oldTheme.deletingLastPathComponent()], into: period) &&
               !viewer.acceptsFolderSelection([day], into: last) &&
@@ -297,6 +315,18 @@ func treeOperationsSelfTest() throws {
     try check(!viewer.canPlaceMedia(in: period) && viewer.canPlaceMedia(in: year) &&
               viewer.canPlaceMedia(in: day) && viewer.canPlaceMedia(in: rejected.deletingLastPathComponent()) &&
               viewer.canPlaceMedia(in: oldTheme.deletingLastPathComponent()), "media targets")
+    viewer.treeMode = 1
+    viewer.treePresentation.onlyOpen = true
+    let dayLock = FolderLockButton()
+    dayLock.folder = day
+    viewer.lockButtonClicked(dayLock)
+    try check(!viewer.treePresentation.onlyOpen && viewer.folderLocks.isLocked(day) &&
+              node(day).map { tree.row(forItem: $0) >= 0 } == true && !viewer.visible.contains(0),
+              "clicking a row lock retains the visible folder and skips its media")
+    viewer.lockButtonClicked(dayLock)
+    try check(!viewer.folderLocks.isLocked(day), "the visible row lock can unlock the same folder")
+    viewer.treeMode = 0
+
     viewer.folderLocks.toggle(period)
     try check(!viewer.acceptsFolderSelection([day, last], into: period), "locked destination")
     viewer.folderLocks.toggle(period)
@@ -518,7 +548,8 @@ func treeOperationsSelfTest() throws {
     }.filter { $0 >= 0 })
     try check(selectedRows.count == 2, "locate both selected review rows")
     let visibleMedia = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
-    viewer.selectVisibleMedia(nil)
+    tree.selectMediaRows = { [weak viewer] in viewer?.selectVisibleMedia(nil) }
+    tree.selectAll(nil)
     try check(tree.selectedRowIndexes == visibleMedia && selectedRows.isSubset(of: visibleMedia),
               "select all includes visible media and excludes folder rows")
     viewer.lastWorkingAreaWasTree = true

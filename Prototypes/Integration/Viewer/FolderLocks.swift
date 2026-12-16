@@ -208,8 +208,15 @@ extension Viewer: NSMenuItemValidation {
 
     private func toggleFolderLock(_ folder: URL) {
         guard !conversionInProgress, yearProjectError == nil else { return }
+        let wasLocked = folderLocks.isLocked(folder)
         folderLocks.toggle(folder)
+        let justLocked = !wasLocked && folderLocks.isLocked(folder) && folderLocks.persistenceError == nil
+        if justLocked && treePresentation.onlyOpen {
+            treePresentation.onlyOpen = false
+            UserDefaults.standard.set(false, forKey: "treeOnlyOpen")
+        }
         refreshAfterLockChange()
+        if justLocked { revealFolder(folder, scroll: false) }
     }
 
     @objc func openAllFolders() {
