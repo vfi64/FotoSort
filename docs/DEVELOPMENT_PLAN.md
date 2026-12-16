@@ -1,5 +1,25 @@
 # Entwicklungsplan
 
+## Build 31 – Ordnen im Dateibaum
+
+- Tagesordner über das Kontextmenü einem Zeitraum zuordnen oder mit ⌃⌘N einen Zeitraum aus der Auswahl anlegen.
+- Tages-, Zeitraum- und Sonderordner in der Zeile umbenennen. Bei Tagesordnern bleibt das Datum fest.
+- Medien über das Kontextmenü einem Sonderverzeichnis zuordnen.
+- Den aktiven Arbeitsbereich markieren. Im Dateibaum mit ⌘A sichtbare Medien auswählen. Das Menü „Fenster“ bietet ⌘W und ⌘M, das App-Menü ⌘H.
+- Die separaten Fenster beim Fotojahr 2026 praktisch erproben.
+
+## Build 30 – Bedienplan für den Viewer
+
+- **F und ⌃⌘F** schalten Vollbild. **⌘F** öffnet die Datumssuche. **⌘1–⌘4** und F1–F4 wählen die Sichtungsfilter. 0–3 bedienen die Vorschau. K, G, F5, L, ⇧W, ⌃X, ⌃K und ⌃V entfallen als Viewer-Kürzel.
+- Die Leertaste trifft im Dateibaum genau die markierten Dateien. Die separate Werkzeugleiste und die Menüleiste verwenden den zuletzt aktiven Arbeitsbereich im Viewer und dieselbe Zielauflösung. R, X und Y wirken nur auf das Bild bei Bildfokus. Einzeldruck ↓ und „Weiter“ markieren das verlassene Medium als gesichtet. Wiederholungsereignisse und ↑ blättern weiter. Die automatische Markierung erhält keinen Rückgängig-Eintrag.
+- „Zeitraum aus Auswahl anlegen …“ erstellt denselben Ordnertyp wie „Neues Zeitraumverzeichnis …“. Auf der Festplatte bleibt die Beschreibung. Die Spanne erscheint im Dateibaum und beim Export. Vorhandene virtuelle Gruppen bleiben lesbar.
+- Der Papierkorb erhält gültige Rückgängig-Einträge. Dateibezogene Einträge werden anhand der Dateiidentität aufgelöst. Fehlende oder ersetzte Dateien werden übersprungen.
+- Manuell angelegte Tagesordner werden im Arbeitsjahr gekennzeichnet und bleiben beim Öffnen und Leeren bestehen. Bei Ablage an der Jahreszeile eines Zeitraumprojekts werden Projektzeitraum und Zieljahr geprüft. Ziehen in Sonderverzeichnisse speichert die Herkunft wie der Wahltastenbefehl.
+- Die Fotobuch-Auswahl umfasst geeignete Dateien außerhalb von `aussortiert`, einschließlich ungesichteter Dateien. Vorschau und Export verwenden dieselbe Auswahlregel. Die Vorschau nennt die Anzahl ungesichteter Dateien. Vorhandene Sternvormerkungen bleiben als Altdaten erhalten.
+- Diagnose für einen manuellen Test läuft nur auf Wunsch. Im lokal exportierbaren Bericht stehen Build, Arbeitsbereich, Aktion, Anzahl und Ergebnis.
+- Abnahme mit getrenntem Dateibaum und Werkzeugleiste: Drei Dateien markieren, dann „Aussortieren“ in der separaten Leiste klicken. Dieselben drei Dateien müssen betroffen sein wie bei der Leertaste. Zusätzlich Bild A anzeigen, nur Datei B markieren und die Leertaste drücken. Einen Eintrag vor mehreren bearbeiteten Dateien in den Papierkorb legen und das richtige Rückgängig-Ziel prüfen. Einen manuell angelegten Tag füllen, leeren und erneut öffnen.
+
+
 ## FotoSort 1.3.3 – freigegebener Umfang
 
 Basis ist das veröffentlichte FotoSort 1.3.2, Build 21. Der Schutz der Quelle,

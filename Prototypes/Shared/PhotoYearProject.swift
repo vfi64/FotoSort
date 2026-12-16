@@ -13,6 +13,7 @@ struct PhotoYearProject: Codable, Equatable {
     var dayGroups: [String: String] = [:]
     var lastMedia: String?
     var reviews: [String: MediaReviewBackup]?
+    var manualDays: Set<String>?
 
     func reviewBackup(for url: URL, in year: URL) -> MediaReviewBackup? {
         Self.relativePath(url, in: year).flatMap { reviews?[$0] }
@@ -40,6 +41,7 @@ struct PhotoYearProject: Codable, Equatable {
         guard version == 1, themes.allSatisfy(Self.componentIsSafe),
               locked.allSatisfy(Self.relativePathIsSafe), previousLocks.allSatisfy(Self.relativePathIsSafe),
               dayGroups.allSatisfy({ Self.componentIsSafe($0.key) && Self.componentIsSafe($0.value) }),
+              manualDays?.allSatisfy(Self.relativePathIsSafe) != false,
               lastMedia.map(Self.relativePathIsSafe) != false,
               reviews?.allSatisfy({ Self.relativePathIsSafe($0.key) && $0.value.isValid }) != false else {
             throw CocoaError(.fileReadCorruptFile)

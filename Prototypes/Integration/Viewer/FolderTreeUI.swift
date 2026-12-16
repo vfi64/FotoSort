@@ -151,7 +151,7 @@ extension Viewer {
         if treeMode != 1 {
             guard let selected = treeSelectedNodes().first?.index, selected == index,
                   (0..<tree.numberOfRows).contains(currentRow + delta) else { return false }
-            if !keepBeforeBrowsing() { return true }
+            if keyCode == 125, !repeatKey, !keepBeforeBrowsing() { return true }
             if !valid { index = visible.first ?? -1; show(); return true }
             return false
         }
@@ -159,7 +159,7 @@ extension Viewer {
 
         let previous = index
         preserveTreeSelection = false
-        move(delta, keepOnDeparture: true)
+        move(delta, keepOnDeparture: keyCode == 125 && !repeatKey)
         if currentRow < 0, index == previous { syncTree() }
         return true
     }
@@ -270,9 +270,48 @@ extension Viewer {
             item.representedObject = action
         }
         edit.addItem(.separator())
+        let trash = edit.addItem(withTitle: fsText("In den Papierkorb legen", "Move to Trash"),
+                                 action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
+        trash.representedObject = "trash"
+        trash.target = self
         let create = edit.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
                                   action: #selector(createYearFolder(_:)), keyEquivalent: "")
         create.target = self
+        let day = edit.addItem(withTitle: fsText("Neues Tagesverzeichnis …", "New Day Folder …"),
+                               action: #selector(createDayFolderFromSelection), keyEquivalent: "")
+        day.target = self
+        let period = edit.addItem(withTitle: fsText("Zeitraum aus Auswahl anlegen …", "New Date-Range Folder from Selection …"),
+                                  action: #selector(createPeriodFromSelection), keyEquivalent: "n")
+        period.target = self
+        period.keyEquivalentModifierMask = [.control, .command]
+        edit.addItem(withTitle: fsText("Alles auswählen", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(.separator())
+        let editingTitle = fsText("Bildbearbeitung", "Image Editing")
+        let imageEditing = NSMenu(title: editingTitle)
+        let editingItem = NSMenuItem(title: editingTitle, action: nil, keyEquivalent: "")
+        editingItem.submenu = imageEditing
+        edit.addItem(editingItem)
+        for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
+                       "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame"] {
+            guard let command = commands.first(where: { $0.0 == action }) else { continue }
+            let label = command.2.components(separatedBy: " · ").first ?? command.2
+            let item = imageEditing.addItem(withTitle: label, action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
+            item.representedObject = action
+            item.target = self
+        }
+    }
+
+    @objc func createDayFolderFromSelection() {
+        let nodes = treeSelectedNodes()
+        guard nodes.count <= 1, let year = dayURL else { return }
+        let item = NSMenuItem()
+        if let node = nodes.first, node.kind != .year {
+            guard node.kind == .period, let folder = node.folder else { return }
+            item.representedObject = folder
+        } else {
+            item.representedObject = year
+        }
+        createDayFolder(item)
     }
 
     func requestFolderRename(_ folder: URL) {
@@ -343,4 +382,101 @@ extension Viewer {
         return true
     }
 
+}
+
+private final class FolderNameEditor: NSTextField, NSTextFieldDelegate {
+    var finish: ((String?) -> Void)?
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        delegate = self
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        guard command == #selector(NSResponder.insertNewline(_:)) ||
+              command == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        let value = command == #selector(NSResponder.insertNewline(_:)) ? textView.string : nil
+        let callback = finish
+        finish = nil
+        window?.makeFirstResponder(superview)
+        removeFromSuperview()
+        callback?(value)
+        return true
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        removeFromSuperview()
+    }
+}
+
+extension Viewer {
+    @objc func createPeriodFromSelection() {
+        let selection = treeSelectedNodes()
+        let folders = selection.compactMap(folderDragURL)
+        guard !folders.isEmpty, folders.count == selection.count else { return }
+        let item = NSMenuItem()
+        item.representedObject = folders
+        createYearFolder(item)
+    }
+
+    func selectVisibleMedia(_ sender: Any?) {
+        let rows = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
+        tree.selectRowIndexes(rows, byExtendingSelection: false)
+    }
+
+    func addPeriodDestinations(to menu: NSMenu, for folders: [URL]) {
+        guard let year = dayURL else { return }
+        let title = fsText("Zu Zeitraum hinzufügen", "Add to Date-Range Folder")
+        let submenu = NSMenu(title: title)
+        for folder in workDirectories(year) where isCustomYearFolder(folder, in: year) && acceptsFolderSelection(folders, into: folder) {
+            let item = submenu.addItem(withTitle: folder.lastPathComponent, action: #selector(moveDaysToMenuDestination(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = (folders, folder)
+        }
+        guard !submenu.items.isEmpty else { return }
+        let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
+    }
+
+    @objc private func moveDaysToMenuDestination(_ item: NSMenuItem) {
+        guard let (folders, destination) = item.representedObject as? ([URL], URL) else { return }
+        _ = acceptFolderMove(folders, into: destination)
+    }
+
+    func addThemeDestinations(to menu: NSMenu, for files: [URL], count: Int) {
+        guard let year = dayURL, !files.isEmpty, files.count == count,
+              files.allSatisfy({ checkedMedia($0) && !folderLocks.skips($0) && !isThemeMedia($0, in: year) }) else { return }
+        let title = fsText("In Sonderverzeichnis legen", "Move to Theme Folder")
+        let submenu = NSMenu(title: title)
+        for folder in workDirectories(year) where yearFolderKind(folder, in: year, themes: knownThemes) == .theme && canPlaceMedia(in: folder) {
+            let name = folder.lastPathComponent
+            let key = themeKeys.first { workNameKey($0.value) == workNameKey(name) }?.key
+            let label = key.map { name + "  ⌥" + $0.uppercased() } ?? name
+            let item = submenu.addItem(withTitle: label, action: #selector(moveFilesToThemeMenuDestination(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = (files, folder)
+        }
+        guard !submenu.items.isEmpty else { return }
+        let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
+    }
+
+    @objc private func moveFilesToThemeMenuDestination(_ item: NSMenuItem) {
+        guard let (files, destination) = item.representedObject as? ([URL], URL) else { return }
+        _ = batchTransfer(files, destination, true, false)
+    }
+
+    private func renameThemeFromTree(_ folder: URL, to name: String) {
+        guard let year = dayURL, name != folder.lastPathComponent else { return }
+        let original = folder.lastPathComponent
+        var rows = themeKeys.map { key, value in
+            ThemeFolderRow(key: key, name: workNameKey(value) == workNameKey(original) ? name : value,
+                           original: value, create: false)
+        }
+        if !rows.contains(where: { $0.original.map(workNameKey) == workNameKey(original) }) {
+            rows.append(ThemeFolderRow(key: "", name: name, original: original, create: false))
+        }
+        do { try updateThemeFolders(rows, in: year) }
+        catch { operationError(error.localizedDescription) }
+    }
 }

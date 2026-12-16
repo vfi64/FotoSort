@@ -81,7 +81,7 @@ import UniformTypeIdentifiers
   print("LAYOUT_HELP", "before",before,"after",viewer.window.frame,"restored",abs(viewer.window.frame.width-before.width)<2)
   check(Viewer.plainShortcuts["o"]=="retouch","O invokes object removal")
   check(Viewer.plainCommand("w")=="smudge" && Viewer.plainCommand("W")=="smudge","W invokes smudge")
-  check(Viewer.plainCommand("W",shifted:true)=="smudge","Shift-W invokes smudge")
+  check(Viewer.plainCommand("W",shifted:true)==nil,"Shift-W leaves the single smudge binding unambiguous")
   check(abs(viewer.window.frame.width-before.width)<2,"help releases window width")
   viewer.window.setFrame(before,display:true);viewer.setMetadataDisplay(2);viewer.setMetadataDisplay(0)
   check(abs(viewer.window.frame.width-before.width)<2,"metadata releases window width")

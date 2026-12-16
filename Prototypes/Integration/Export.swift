@@ -2,7 +2,7 @@ import Foundation
 import Darwin
 import CryptoKit
 
-struct ExportEntry { let source: URL; let relative: String; let bytes: Int64 }
+struct ExportEntry { let source: URL; let relative: String; let bytes: Int64; let unreviewed: Bool }
 struct ExportPlan {
     let root: URL; let destination: URL; let entries: [ExportEntry]; let omitted: Int
     var bytes: Int64 { entries.reduce(0) { $0 + $1.bytes } }
@@ -48,9 +48,8 @@ enum PhotoExport {
             guard components.indices.contains(areaIndex) else { continue }
             let year = period == nil ? r : r.appendingPathComponent(components[0], isDirectory: true)
             let project = try state(for: year)
-            if selection != .all && !selection.contains(u, flags: MediaReview.read(u, backup: project.reviewBackup(for: u, in: year))) {
-                continue
-            }
+            let flags = MediaReview.read(u, backup: project.reviewBackup(for: u, in: year))
+            guard selection.contains(u, flags: flags) else { continue }
             if components.count > areaIndex + 1 {
                 let area = year.appendingPathComponent(components[areaIndex], isDirectory: true)
                 var output = components[areaIndex]
@@ -74,7 +73,7 @@ enum PhotoExport {
             let rel = components.joined(separator: "/")
             let key = workNameKey(rel)
             guard names.insert(key).inserted, let size = try u.resourceValues(forKeys:[.fileSizeKey]).fileSize else { throw problem("Namenskonflikt oder fehlende Dateigröße", "Name conflict or missing file size") }
-            entries.append(ExportEntry(source:u,relative:rel,bytes:Int64(size)))
+            entries.append(ExportEntry(source:u,relative:rel,bytes:Int64(size),unreviewed: ReviewStatus.forFile(u, flags: flags) == .unreviewed))
         }
         return ExportPlan(root:r,destination:destination,entries:entries,omitted:files.count-entries.count)
     }
@@ -139,6 +138,10 @@ func exportSelfTest() throws {
     try data.write(to: withoutAttributes)
     try require(rename(withoutAttributes.path, original.path) == 0, "replace the fixture without xattrs")
     try require(MediaReview.read(original).isEmpty, "export fixture has no review attribute")
+    let book = try PhotoExport.plan(root: root, archive: archive, work: work, parent: parent, selection: .photoBook)
+    try require(book.entries.count == 2 && book.entries.filter { $0.unreviewed }.count == 1
+                && book.entries.allSatisfy { !$0.source.pathComponents.contains("aussortiert") },
+                "photo book export excludes rejected and counts unreviewed independently of legacy bookmarks")
     let restored = try PhotoExport.plan(root: root, archive: archive, work: work, parent: parent, selection: .kept)
     try require(restored.entries.map(\.source) == [original], "export keeps decisions from the portable project")
     let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)

@@ -105,6 +105,27 @@ extension Viewer: NSMenuItemValidation {
         case #selector(selectReviewFilter(_:)):
             item.state = mode == item.tag ? .on : .off
             return true
+        case #selector(runViewerMenuCommand(_:)):
+            switch item.representedObject as? String {
+            case "full", "help": return true
+            case "markKept", "reject", "restore", "trash":
+                return !conversionInProgress && (reviewUsesTreeSelection()
+                    ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count
+                    : valid)
+            case "convert":
+                return valid && conversionKind(paths[index]) != nil && editingSelectionMatchesPreview()
+            case "rotate":
+                return valid && !reviewUsesTreeSelection()
+            case let action?:
+                return editingAvailable(action)
+            default:
+                return false
+            }
+        case #selector(startManualDiagnostics): return diagnosticSession == nil
+        case #selector(stopManualDiagnostics): return diagnosticSession != nil
+        case #selector(createPeriodFromSelection):
+            let selection = treeSelectedNodes()
+            return !conversionInProgress && !selection.isEmpty && selection.allSatisfy { folderDragURL($0) != nil }
         case #selector(createYearFolder(_:)):
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):

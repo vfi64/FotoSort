@@ -1,5 +1,13 @@
 # Entscheidungen
 
+## Viewer-Bedienung ab Build 30
+
+- F und ⌃⌘F schalten Vollbild, ⌘F öffnet die Datumssuche. Tastatur und Werkzeugleiste wirken auf die Auswahl des zuletzt bedienten Arbeitsbereichs. Ein Klick in die separate Werkzeugleiste wechselt den Arbeitsbereich nicht.
+- Ein Zeitraumverzeichnis behält seinen Beschreibungsnamen im Arbeitsordner. Die aus den enthaltenen Tagen berechnete Spanne erscheint im Dateibaum in der Oberflächensprache und beim Export im datierten Ordnernamen.
+- Die Fotobuch-Auswahl folgt dem Ablageort. Geeignete Dateien außerhalb eines Unterordners `aussortiert` gehören dazu. Ungesichtete Dateien werden in der Vorschau separat gezählt. Frühere Sternvormerkungen bleiben als Altdaten gespeichert.
+- Manuell angelegte Tagesverzeichnisse sollen beim Öffnen und Leeren bestehen bleiben. Der Papierkorb erhält frühere Änderungsschritte für vorhandene Dateien. Die Ziele dieser Schritte werden über eine Dateiidentität geprüft.
+
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.

@@ -114,12 +114,13 @@ struct MediaReviewBackup: Codable, Equatable {
 }
 
 enum ReviewFilter: Int {
-    case all, kept, rejected, unreviewed, bookmarked
+    case all, kept, rejected, unreviewed, bookmarked, photoBook
 
     func contains(_ url: URL, flags: MediaReview) -> Bool {
         switch self {
         case .all: return true
         case .bookmarked: return flags.bookmarked
+        case .photoBook: return !url.deletingLastPathComponent().pathComponents.contains("aussortiert")
         case .kept, .rejected, .unreviewed:
             return ReviewStatus.forFile(url, flags: flags).rawValue == rawValue
         }
