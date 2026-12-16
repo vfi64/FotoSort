@@ -26,56 +26,111 @@ struct ViewerNavigation {
     let treeFiles: [Int]
     let visible: [Int]
     let position: [Int: Int]
-    let areas: [Int: URL]
+    let root: TreeNode
+    let nodes: [Int: TreeNode]
 
     init(paths: [URL], year: URL?, mode: Int, includes: (URL) -> Bool, isLocked: (URL) -> Bool,
-         review: (URL) -> MediaReview = MediaReview.read, themes: Set<String> = locallyKnownThemes, captureTimes: [URL: Date] = [:]) {
-        var byParent: [URL: URL] = [:]
-        var areas: [Int: URL] = [:]
-        let filter = ReviewFilter(rawValue: mode) ?? .all
-        let records = paths.indices.compactMap { index -> (index: Int, area: URL, parent: URL, theme: Bool, state: Int, name: String, capture: Date?)? in
-            let path = paths[index]
-            guard includes(path) else { return nil }
-            let flags = review(path)
-            guard filter.contains(path, flags: flags) else { return nil }
-            let state = ReviewStatus.forFile(path, flags: flags) == .rejected ? 1 : 0
-            let parent = mediaDay(path)
-            let area: URL
-            if let cached = byParent[parent] {
-                area = cached
-            } else {
-                area = navigationArea(path, year, themes: themes)
-                byParent[parent] = area
-            }
-            areas[index] = area
-            return (index, area, parent, themes.contains { workNameKey($0) == workNameKey(area.lastPathComponent) },
-                    state, path.lastPathComponent, captureTimes[path])
+         review: (URL) -> MediaReview = MediaReview.read, themes: Set<String> = locallyKnownThemes,
+         captureTimes: [URL: Date] = [:], presentation: FileTreePresentation = FileTreePresentation(),
+         groups: DayGroups = DayGroups(), lockedFolder: (URL) -> Bool = { _ in false },
+         classify: ((URL, URL) -> FolderRowKind?)? = nil,
+         populate: ((_ folderNode: (URL) -> TreeNode) -> Void) = { _ in }) {
+        let root = TreeNode(year?.lastPathComponent ?? "Fotojahr", kind: .year)
+        var folders = [String: TreeNode]()
+        func node(for folder: URL) -> TreeNode {
+            let path = folder.path
+            if let cached = folders[path] { return cached }
+            let parent = folder.deletingLastPathComponent()
+            let top = year == nil || parent.path == year?.path || parent.path == path
+            let kind: FolderRowKind?
+            if let year, let classify {
+                kind = classify(folder, year)
+            } else if let year, top {
+                switch yearFolderKind(folder, in: year, themes: themes) {
+                case .theme: kind = .theme
+                case .system: kind = .system
+                case .day: kind = .day
+                case .period: kind = .period
+                }
+            } else { kind = nil }
+            let branch = TreeNode(folder.lastPathComponent, folder: folder, kind: kind)
+            if let year, kind == .day { branch.sortDate = dateKey(branch.title, year: year.lastPathComponent) }
+            folders[path] = branch
+            let owner = top ? root : node(for: parent)
+            if branch.title == "aussortiert" { owner.children.insert(branch, at: 0) }
+            else { owner.children.append(branch) }
+            return branch
         }
-        let ordered = records.sorted { left, right in
-            if left.theme != right.theme { return !left.theme }
-            if left.area.lastPathComponent != right.area.lastPathComponent {
-                return left.area.lastPathComponent < right.area.lastPathComponent
+
+        let filter = ReviewFilter(rawValue: mode) ?? .all
+        var locked = Set<Int>()
+        for i in paths.indices where includes(paths[i]) {
+            let path = paths[i]
+            let flags = review(path)
+            guard filter.contains(path, flags: flags) else { continue }
+            if isLocked(path) { locked.insert(i) }
+            let file = TreeNode(ReviewStatus.forFile(path, flags: flags).symbol + " " + path.lastPathComponent, i)
+            node(for: path.deletingLastPathComponent()).children.append(file)
+        }
+        populate(node)
+        // Keep locked media in the traversal until we know their nearest unlocked neighbour.
+        var style = presentation
+        style.onlyOpen = false
+        func lockedRow(_ node: TreeNode) -> Bool { node.folder.map(lockedFolder) ?? false }
+        func arrange(_ entries: [TreeNode]) -> [TreeNode] {
+            style.arranged(entries, name: { node in
+                node.index.map { paths[$0].lastPathComponent } ?? node.title
+            }, isLocked: lockedRow)
+        }
+        func siblingOrder(_ left: TreeNode, _ right: TreeNode) -> Bool {
+            guard let l = left.index, let r = right.index else {
+                if left.index != nil || right.index != nil { return left.index == nil }
+                if (left.title == "aussortiert") != (right.title == "aussortiert") { return left.title == "aussortiert" }
+                return left.title < right.title
             }
-            if left.area != right.area { return left.area.path < right.area.path }
-            if left.state != right.state { return left.state > right.state }
-            if left.parent != right.parent { return left.parent.path < right.parent.path }
-            switch (left.capture, right.capture) {
+            switch (captureTimes[paths[l]], captureTimes[paths[r]]) {
             case let (a?, b?) where a != b: return a < b
             case (_?, nil): return true
             case (nil, _?): return false
-            default: return left.name < right.name
+            default: return paths[l].lastPathComponent < paths[r].lastPathComponent
             }
-        }.map(\.index)
-        let visible = ordered.filter { !isLocked(paths[$0]) }
+        }
+        root.children.sort { $0.title < $1.title }
+        root.children = groups.arranged(orderedYearRows(root.children, arrange: arrange))
+        var ordered = [Int]()
+        var nodes = [Int: TreeNode]()
+        func visit(_ parent: TreeNode) {
+            if parent !== root && parent.group == nil {
+                parent.children = arrange(parent.children.sorted(by: siblingOrder))
+            }
+            parent.children = parent.children.filter { child in
+                child.parent = parent
+                if let i = child.index {
+                    ordered.append(i)
+                    if locked.contains(i) { return false }
+                    nodes[i] = child
+                } else {
+                    visit(child)
+                    if presentation.onlyOpen && lockedRow(child) { return false }
+                }
+                return true
+            }
+        }
+        visit(root)
+        if !root.children.contains(where: { $0.kind == .theme }) {
+            root.children.removeAll { $0.kind == .separator }
+        }
+        let visible = ordered.filter { !locked.contains($0) }
+        self.root = root
+        self.nodes = nodes
         self.treeFiles = ordered
         self.visible = visible
         self.position = Dictionary(uniqueKeysWithValues: visible.enumerated().map { ($0.element, $0.offset) })
-        self.areas = areas
     }
 }
 
 func orderedIndices(_ paths: [URL], _ mode: Int, year: URL? = nil) -> [Int] {
-    ViewerNavigation(paths: paths, year: year, mode: mode, includes: { _ in true }, isLocked: { _ in false }).treeFiles
+    ViewerNavigation(paths: paths, year: year ?? paths.first.map { mediaDay($0).deletingLastPathComponent() }, mode: mode, includes: { _ in true }, isLocked: { _ in false }).treeFiles
 }
 
 func directoryStep(_ paths:[URL],_ list:[Int],_ current:Int,_ delta:Int,year:URL?=nil, themes: Set<String> = locallyKnownThemes)->Int? {

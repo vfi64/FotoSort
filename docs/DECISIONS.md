@@ -1,5 +1,9 @@
 # Entscheidungen
 
+## Sichtung ab Build 34
+
+Einzeldruck auf ↑ oder ↓ sowie „Zurück“ und „Weiter“ markieren das verlassene ungesichtete Medium nur bei einem tatsächlichen Wechsel. Tastenwiederholungen, Verzeichniswechsel per Tagesbefehl und Sprünge ans Listenende entscheiden nichts. Rot bleibt rot. Eine Verriegelung schaltet den Sichtbarkeitsfilter bei Bedarf mit Hinweis aus.
+
 ## Viewer-Bedienung ab Build 30
 
 - F und ⌃⌘F schalten Vollbild, ⌘F öffnet die Datumssuche. Tastatur und Werkzeugleiste wirken auf die Auswahl des zuletzt bedienten Arbeitsbereichs. Ein Klick in die separate Werkzeugleiste wechselt den Arbeitsbereich nicht.

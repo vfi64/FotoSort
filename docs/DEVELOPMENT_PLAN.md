@@ -1,5 +1,16 @@
 # Entwicklungsplan
 
+## Build 34 – Freigegebener Umfang für 1.3.5
+
+Die Navigation folgt dem Dateibaum in beiden Richtungen. Hinzu kommen die Feldgröße aus Build 33, Tastatur- und Maustests der Umbenennung, ein eigenes Filtersymbol, ein Hinweis beim Abschalten des Filters und lokalisierte Fensterbefehle. Die Regeln ersetzen die einseitige Markierung aus Build 30.
+
+## Build 32 – Korrekturen zur Dateibaumbedienung
+
+- Die Umbenennung startet bei Tages-, Zeitraum- und Sonderordnern in der Zeile. Das Aufnahmedatum bleibt stehen. Escape bricht ab.
+- Die Tastatur und das Menü verwenden im Dateibaum dieselbe Auswahl sichtbarer Medien. Die Wahltaste bleibt für das Kopieren beim Ziehen verfügbar.
+- Menüreihenfolge, Sichtungsbegriffe, Hinweise zum Fotobuch-Export und Änderungsverzeichnis sind auf den Teststand abgestimmt.
+- Später prüfen: Projekteintrag eines manuell angelegten Tages beim Umbenennen mitführen, den Fotobuch-Filter auf Pfade relativ zum Arbeitsjahr begrenzen und bei gemischter Auswahl einen Hinweis geben.
+
 ## Build 31 – Ordnen im Dateibaum
 
 - Tagesordner über das Kontextmenü einem Zeitraum zuordnen oder mit ⌃⌘N einen Zeitraum aus der Auswahl anlegen.

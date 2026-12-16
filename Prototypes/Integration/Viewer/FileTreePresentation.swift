@@ -79,11 +79,38 @@ extension Viewer {
         refreshButtons()
     }
 
-    func arrangeTreeEntries(_ entries: [TreeNode]) -> [TreeNode] {
-        treePresentation.arranged(entries, name: { node in
-            if let index = node.index, paths.indices.contains(index) { return paths[index].lastPathComponent }
-            return node.title
-        }, isLocked: { node in treeFolder(node).map(folderLocks.isLocked) ?? false })
+    func populateTreeFolders(_ node: (URL) -> TreeNode) {
+        guard let root = dayURL, safeYear(root) else { return }
+        func addSubfolders(_ directory: URL) {
+            for child in workDirectories(directory) where child.lastPathComponent != "aussortiert" {
+                _ = node(child)
+                addSubfolders(child)
+            }
+        }
+        for folder in workDirectories(root) {
+            let name = folder.lastPathComponent
+            if isCustomYearFolder(folder, in: root) {
+                let branch = node(folder)
+                let allDays = groupedDayFolders(folder, in: root, themes: knownThemes)
+                let dates = allDays.compactMap { dateKey($0.lastPathComponent, year: root.lastPathComponent) }
+                branch.sortDate = dates.min()
+                branch.displayTitle = periodTitle(folder, days: dates, connector: fsText("bis", "until"))
+                for day in allDays where validDayName(day.lastPathComponent) {
+                    _ = node(day)
+                    addSubfolders(day)
+                }
+            } else {
+                let kind = folderKind(folder, year: root)
+                if kind == .theme { _ = node(folder) }
+                if kind == .day && validDayName(name) {
+                    _ = node(folder)
+                    addSubfolders(folder)
+                } else if kind == .theme || kind == .system {
+                    _ = node(folder)
+                    addSubfolders(folder)
+                }
+            }
+        }
     }
 
     func validateTreePresentationMenuItem(_ item: NSMenuItem) {

@@ -1,5 +1,9 @@
 # Architektur – Ist-Stand und historische Entwürfe
 
+## Dateibaum und Navigation in 1.3.5
+
+ViewerNavigation baut pro Filter- und Sortierstand einen gemeinsamen Baum auf. Der Durchlauf in Baumreihenfolge liefert die Medienpositionen unabhängig vom Aufklappzustand. Beim Verriegeln bleibt die bisherige Position für die Suche nach dem nächsten offenen Medium verfügbar. Die Oberfläche verwendet dieselben Knoten.
+
 ## Arbeitsjahr und Sichtung in 1.3.3
 
 Das Arbeitsjahr verwaltet Sonderverzeichnisnamen, Sperren, virtuelle Gruppen und

@@ -1,5 +1,9 @@
 # Spezifikation FotoSort
 
+## Sichtung in 1.3.5
+
+Die Reihenfolge der Medien entspricht dem vollständig aufgeklappten Dateibaum mit aktiven Filtern und ohne verriegelte Medien. Die Auswahl folgt dem Bild, auch beim automatischen Aufklappen. ↑ und ↓ sowie die entsprechenden Schaltflächen markieren beim Wechsel das verlassene ungesichtete Medium grün. Wiederholungen und erfolglose Schritte am Rand belassen den Status. Die Fotobuch-Auswahl berücksichtigt geeignete Dateien außerhalb von `aussortiert`.
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.

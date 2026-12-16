@@ -1,5 +1,17 @@
 # Änderungsverzeichnis
 
+## 1.3.5 – Build 34
+
+- ↑ und ↓ sowie „Zurück“ und „Weiter“ folgen dem Dateibaum einschließlich Sonderverzeichnissen, Andere-Jahre und Zeiträumen. Die blaue Markierung bleibt beim Ordnerwechsel sichtbar.
+- Das Filtersymbol blendet verriegelte Ordner aus. „Alle Ordner entriegeln“ hebt die Sperren auf. Bei automatisch ausgeschaltetem Filter erscheint ein Hinweis.
+- Das Umbenennungsfeld hat Platz für die Schrift. Der Viewer übernimmt die gewählte Sprache für die macOS-Fensterbefehle.
+
+- Der Dateibaum bietet Sammelaktionen und Menüs für Zeiträume und Sonderverzeichnisse. Tages-, Zeitraum- und Sonderordner lassen sich direkt in der Zeile umbenennen.
+- Verriegelte Ordner bleiben beim Klick auf das Schloss sichtbar und werden beim Blättern übersprungen.
+- Der aktive Arbeitsbereich ist sichtbar. ⌘A markiert sichtbare Dateizeilen. Ein beginnender Ziehvorgang mit gedrückter Wahltaste kopiert.
+- Einzeldruck auf ↑ oder ↓ markiert das verlassene ungesichtete Medium als gesichtet. Tastaturwiederholungen blättern ohne zusätzliche Markierungen. Die Fotobuch-Auswahl verwendet geeignete Dateien außerhalb von `aussortiert`.
+- Rückgängig erkennt Arbeitsdateien auch nach Änderungen der Dateiliste. Manuell angelegte Tagesordner bleiben erhalten.
+
 ## 1.3.4 – Build 28
 
 - Die Offline-Hilfe und die Website erläutern auf Deutsch und Englisch den Sichtungsstatus, die Fotobuch-Vormerkung, den Vergleich und die Projektsicherung. Abbildungen mit Versionsnummer zeigen 1.3.4 in der bisherigen Größe.

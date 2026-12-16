@@ -1,5 +1,13 @@
 # Testplan
 
+## 1.3.5, Build 34
+
+- Die aufgeklappten Medienzeilen in Standardreihenfolge, A–Z und Z–A mit der Navigation vergleichen. Sonderverzeichnisse, Andere-Jahre, überlappende Tages- und Zeitraumordner und gesperrte Pfade einschließen.
+- In „Aktuell“ beide Richtungen mit kurzem Fenster und horizontaler Bildlaufleiste prüfen. Die Auswahl bleibt sichtbar und stoppt an beiden Enden. Bei Platz bleiben drei Zeilen Abstand.
+- Beide Einzelpfeile und beide Schaltflächen prüfen. Wiederholungen markieren keine weiteren Medien. Die Konvertierung erhält die Scrollposition.
+- Tagesordner per Doppelklick und Eingabetaste umbenennen. Datum, Namenskollision und Abbruch prüfen. Verriegeln mit aktivem Filter meldet den Filterwechsel.
+- Deutsche und englische Fensterbefehle sowie Hilfetexte und Abbildungen mit der ausgelieferten App vergleichen.
+
 ## FotoSort 1.3.3
 
 - Ungesichtet, Behalten und Aussortiert, unabhängige Fotobuch-Vormerkung sowie

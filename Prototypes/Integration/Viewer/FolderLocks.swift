@@ -208,8 +208,32 @@ extension Viewer: NSMenuItemValidation {
 
     private func toggleFolderLock(_ folder: URL) {
         guard !conversionInProgress, yearProjectError == nil else { return }
+        let wasLocked = folderLocks.isLocked(folder)
         folderLocks.toggle(folder)
+        let justLocked = !wasLocked && folderLocks.isLocked(folder) && folderLocks.persistenceError == nil
+        let filterDisabled = justLocked && treePresentation.onlyOpen
+        if filterDisabled {
+            treePresentation.onlyOpen = false
+            UserDefaults.standard.set(false, forKey: "treeOnlyOpen")
+        }
         refreshAfterLockChange()
+        if justLocked { revealFolder(folder, scroll: true) }
+        if filterDisabled {
+            showFolderFilterNotice()
+        }
+    }
+
+    private func showFolderFilterNotice() {
+        let message = fsText("Ordnerfilter aus · Verriegelte Ordner bleiben sichtbar",
+                             "Folder filter off · Locked folders remain visible")
+        let notice = NSTextField(labelWithString: message)
+        notice.drawsBackground = true
+        notice.backgroundColor = .windowBackgroundColor
+        notice.alignment = .center
+        notice.frame = status.bounds
+        notice.autoresizingMask = [.width, .height]
+        status.addSubview(notice)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak notice] in notice?.removeFromSuperview() }
     }
 
     @objc func openAllFolders() {

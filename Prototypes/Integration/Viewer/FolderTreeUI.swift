@@ -147,20 +147,8 @@ extension Viewer {
         guard keyCode == 125 || keyCode == 126,
               valid, tree.selectedRowIndexes.count <= 1 else { return false }
         let currentRow = nodes[index].map { tree.row(forItem: $0) } ?? -1
-        let delta = keyCode == 125 ? 1 : -1
-        if treeMode != 1 {
-            guard let selected = treeSelectedNodes().first?.index, selected == index,
-                  (0..<tree.numberOfRows).contains(currentRow + delta) else { return false }
-            if keyCode == 125, !repeatKey, !keepBeforeBrowsing() { return true }
-            if !valid { index = visible.first ?? -1; show(); return true }
-            return false
-        }
-        guard currentRow < 0 || treeSelectedNodes().first?.index != nil else { return false }
-
-        let previous = index
-        preserveTreeSelection = false
-        move(delta, keepOnDeparture: keyCode == 125 && !repeatKey)
-        if currentRow < 0, index == previous { syncTree() }
+        guard currentRow < 0 || treeSelectedNodes().first?.index == index else { return false }
+        perform(keyCode == 125 ? "next" : "back", repeatKey: repeatKey)
         return true
     }
 
@@ -315,21 +303,53 @@ extension Viewer {
     }
 
     func requestFolderRename(_ folder: URL) {
-        guard !conversionInProgress, let year = dayURL, let kind = folderKind(folder, year: year) else { return }
-        if kind == .theme { openThemeFolders(focusing: folder.lastPathComponent); return }
-        guard (kind == .day || kind == .period), treeSafeFolder(folder) else { return }
+        guard !conversionInProgress, let year = dayURL, let kind = folderKind(folder, year: year),
+              [.day, .period, .theme].contains(kind), treeSafeFolder(folder),
+              let root = treeRoots.first, let node = treeNode(for: folder, below: root) else { return }
+        let row = tree.row(forItem: node)
+        guard row >= 0, let host = tree.window?.contentView else { return }
+        tree.scrollRowToVisible(row)
         let day = kind == .day ? dateKey(folder.lastPathComponent, year: year.lastPathComponent) : nil
-        let alert = NSAlert()
-        alert.messageText = fsText("Ordner umbenennen", "Rename Folder")
-        alert.informativeText = day.map { fsText("Das Datum bleibt ", "The date remains ") + $0 } ?? folder.path
-        alert.addButton(withTitle: fsText("Umbenennen", "Rename"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        let field = NSTextField(string: folder.lastPathComponent)
-        field.frame.size = NSSize(width: 350, height: 24)
-        alert.accessoryView = field
-        alert.window.initialFirstResponder = field
-        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        let name = folder.lastPathComponent
+        let description = day.map { name == $0 ? "" : String(name.dropFirst($0.count + 1)) } ?? name
+        let editor = FolderNameEditor(frame: .zero)
+        editor.identifier = NSUserInterfaceItemIdentifier("folder-inline-editor")
+        editor.stringValue = description
+        editor.isEditable = true
+        editor.isSelectable = true
+        editor.isBezeled = true
+        editor.drawsBackground = true
+        let rowView = tree.view(atColumn: 0, row: row, makeIfNecessary: false)
+        let label = rowView?.subviews.compactMap { $0 as? NSTextField }.last
+        let cell = label.map { $0.convert($0.bounds, to: tree) } ?? tree.frameOfCell(atColumn: 0, row: row)
+        let prefix = day.map { $0 + "-" }
+        let font = label?.font ?? editor.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        editor.font = font
+        let inset = prefix.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) + 4 } ?? 0
+        let rowFrame = tree.rect(ofRow: row)
+        let textHeight = ceil(font.ascender - font.descender + font.leading)
+        let height = max(rowFrame.height, ceil(editor.intrinsicContentSize.height), textHeight + 8)
+        let visible = tree.visibleRect
+        let right = min(visible.maxX, rowFrame.maxX) - 4
+        let left = min(max(visible.minX + 4, cell.minX + inset), right - 1)
+        let frame = NSRect(x: left, y: rowFrame.midY - height / 2, width: right - left, height: height)
+        editor.frame = tree.convert(frame, to: host)
+        editor.finish = { [weak self] value in
+            guard let self, let value else { return }
+            self.applyFolderDescription(value, to: folder, kind: kind, day: day)
+        }
+        editor.returnFocus = tree
+        host.addSubview(editor, positioned: .above, relativeTo: nil)
+        if tree.window?.isKeyWindow == true { editor.selectText(nil) }
+    }
+
+    private func applyFolderDescription(_ value: String, to folder: URL, kind: FolderRowKind, day: String?) {
+        let description = value.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        let name = day.map { description.isEmpty ? $0 : $0 + "-" + description } ?? description
+        if kind == .theme {
+            renameThemeFromTree(folder, to: name)
+            return
+        }
         guard name != folder.lastPathComponent else { return }
         let validDay = day.map { name == $0 || (name.hasPrefix($0 + "-") && validThemeName(String(name.dropFirst(6)))) } ?? false
         let validPeriod = kind == .period && isNamedYearFolder(name) && validThemeName(name)
@@ -347,6 +367,10 @@ extension Viewer {
             redo.removeAll()
             refreshButtons()
         }
+    }
+
+    @objc func manageThemeFromTree(_ item: NSMenuItem) {
+        if let folder = item.representedObject as? URL { openThemeFolders(focusing: folder.lastPathComponent) }
     }
 
     @objc func renameTreeFolder(_ item: NSMenuItem) {
@@ -386,6 +410,7 @@ extension Viewer {
 
 private final class FolderNameEditor: NSTextField, NSTextFieldDelegate {
     var finish: ((String?) -> Void)?
+    weak var returnFocus: NSView?
 
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
@@ -398,7 +423,7 @@ private final class FolderNameEditor: NSTextField, NSTextFieldDelegate {
         let value = command == #selector(NSResponder.insertNewline(_:)) ? textView.string : nil
         let callback = finish
         finish = nil
-        window?.makeFirstResponder(superview)
+        window?.makeFirstResponder(returnFocus)
         removeFromSuperview()
         callback?(value)
         return true
