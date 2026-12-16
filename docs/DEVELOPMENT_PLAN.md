@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## Build 34 – Freigegebener Umfang für 1.3.5
+
+Die Navigation folgt dem Dateibaum in beiden Richtungen. Hinzu kommen die Feldgröße aus Build 33, Tastatur- und Maustests der Umbenennung, ein eigenes Filtersymbol, ein Hinweis beim Abschalten des Filters und lokalisierte Fensterbefehle. Die Regeln ersetzen die einseitige Markierung aus Build 30.
+
 ## Build 32 – Korrekturen zur Dateibaumbedienung
 
 - Die Umbenennung startet bei Tages-, Zeitraum- und Sonderordnern in der Zeile. Das Aufnahmedatum bleibt stehen. Escape bricht ab.

@@ -6,11 +6,11 @@ Fotobücher sind eine tolle Sache. Wären da nur das lästige Sortieren und die 
 
 Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für Fotobücher wie das CEWE-Fotobuch. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Aktuelle Version: **1.3.4 (Build 28)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#134--build-28).
+Aktuelle Version: **1.3.5 (Build 34)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#135--build-34).
 
 ## Installation und Build
 
-[Release 1.3.4 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.4) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
+[Release 1.3.5 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.5) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
 
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
 
@@ -43,7 +43,7 @@ kompiliert sie nativ. Optional verwendet `FOTOSORT_MODEL_CACHE` einen bestehende
 ebenfalls vollständig geprüften Buildcache. Es gibt keine Python-Laufzeit in der App.
 
 Nacharbeiten: die erzeugte PNG-Kopie auswählen und mit W „Manuelle Retusche – Wischfinger“
-öffnen (auch Umschalt+W). Größe und Stärke einstellen, in einem der beiden Bilder mit linker Maustaste retuschieren,
+öffnen. Größe und Stärke einstellen, in einem der beiden Bilder mit linker Maustaste retuschieren,
 dann die volle Vorschau prüfen und eine weitere PNG-Kopie speichern.
 D/M/I/? passen nach dem Umschalten das Bildfenster erneut an den freien Platz an.
 
@@ -65,11 +65,13 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.3.3
+## Neu in 1.3.5
 
-- Der Viewer unterscheidet ungesichtete, behaltene und aussortierte Medien. Mit **G** merken Sie Medien unabhängig vom Sichtungsstatus fürs Fotobuch vor. Der Export kann nach Vormerkung filtern.
+- ↑ und ↓ folgen dem Dateibaum über Sonderverzeichnisse, Andere-Jahre, Tage und Zeiträume hinweg. Die blaue Auswahl bleibt sichtbar. Ein Tastendruck markiert das verlassene ungesichtete Bild grün. Gedrückt halten blättert danach nur weiter. Die Leertaste sortiert aus oder legt zurück.
+- Verriegelte Ordner werden übersprungen. Das Filtersymbol blendet sie auf Wunsch aus. Doppelklick öffnet die Ordnerbeschreibung in der Zeile. Die Eingabetaste bestätigt, Esc bricht ab.
+- Die Fotobuch-Auswahl umfasst geeignete Dateien außerhalb von `aussortiert`. Die Vorschau zählt ungesichtete Medien.
 - Medien werden innerhalb ihres Ordners nach Aufnahmezeit sortiert. In **Zwei Fotos vergleichen** blättern Sie durch benachbarte Fotos mit synchronem Zoom und Bildausschnitt. Auf Wunsch stoppt der Vergleich an Ordnergrenzen.
-- Ordnereinstellungen und die letzte Position bleiben beim Arbeitsjahr. FotoSort sichert außerdem Behalten-Entscheidungen und Vormerkungen in der Projektdatei des Jahres.
+- Ordnereinstellungen und die letzte Position bleiben beim Arbeitsjahr. FotoSort sichert außerdem Sichtungsentscheidungen in der Projektdatei des Jahres.
 
 ## Neu in 1.3.2
 

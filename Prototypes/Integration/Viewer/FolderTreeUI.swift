@@ -147,20 +147,8 @@ extension Viewer {
         guard keyCode == 125 || keyCode == 126,
               valid, tree.selectedRowIndexes.count <= 1 else { return false }
         let currentRow = nodes[index].map { tree.row(forItem: $0) } ?? -1
-        let delta = keyCode == 125 ? 1 : -1
-        if treeMode != 1 {
-            guard let selected = treeSelectedNodes().first?.index, selected == index,
-                  (0..<tree.numberOfRows).contains(currentRow + delta) else { return false }
-            if keyCode == 125, !repeatKey, !keepBeforeBrowsing() { return true }
-            if !valid { index = visible.first ?? -1; show(); return true }
-            return false
-        }
-        guard currentRow < 0 || treeSelectedNodes().first?.index != nil else { return false }
-
-        let previous = index
-        preserveTreeSelection = false
-        move(delta, keepOnDeparture: keyCode == 125 && !repeatKey)
-        if currentRow < 0, index == previous { syncTree() }
+        guard currentRow < 0 || treeSelectedNodes().first?.index == index else { return false }
+        perform(keyCode == 125 ? "next" : "back", repeatKey: repeatKey)
         return true
     }
 

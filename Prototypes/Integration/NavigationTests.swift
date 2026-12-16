@@ -65,8 +65,8 @@ func navigationSelfTest() throws {
     try check(successor == 1 && orderedIndices(after, 0).contains(1), "T19", "successor survives state move")
     try check(nextBeforeMove(orderedIndices(before, 0), 1) == 2, "T20", "day boundary")
     let paths = [first, rejected, nextDay, themed]
-    try check(orderedIndices(paths, 0).last == 3, "T23", "custom topic reachable")
-    try check(orderedIndices(paths, 0).last == 3, "T25", "topics after days")
+    try check(orderedIndices(paths, 0).first == 3, "T23", "custom topic reachable")
+    try check(orderedIndices(paths, 0) == [3, 1, 0, 2], "T25", "topics before days")
     try check(rmdir(topic.path) != 0, "T26", "nonempty fixture directory retained")
     try check(rmdir(empty.path) == 0, "T27", "empty fixture directory removable")
     let restored = day.appendingPathComponent("family.jpg")
@@ -81,13 +81,13 @@ func navigationSelfTest() throws {
     let mixed = [year.appendingPathComponent("ZZZ-topic/b.jpg"), themed, first,
                  topic.appendingPathComponent("z.jpg"), nextDay]
     let order = orderedIndices(mixed, 0)
-    try check(order == [2, 4, 1, 3, 0], "T33", "common tree order")
-    try check(nextBeforeMove(order, 4) == 1 && nextBeforeMove(order, 3) == 0, "T34", "forward transitions")
-    try check(directoryStep(mixed, order, 4, 1) == 1 && directoryStep(mixed, order, 1, -1) == 4,
+    try check(order == [1, 3, 0, 2, 4], "T33", "common tree order")
+    try check(nextBeforeMove(order, 0) == 2 && nextBeforeMove(order, 3) == 0, "T34", "forward transitions")
+    try check(directoryStep(mixed, order, 0, 1) == 2 && directoryStep(mixed, order, 2, -1) == 0,
               "T35", "day-topic boundary")
     try check(directoryStep(mixed, order, 3, 1) == 0 && directoryStep(mixed, order, 0, -1) == 1,
               "T36", "topic transitions")
-    try check(directoryStep(mixed, order, 0, 1) == nil && directoryStep(mixed, order, 2, -1) == nil,
+    try check(directoryStep(mixed, order, 4, 1) == nil && directoryStep(mixed, order, 1, -1) == nil,
               "T37", "directory bounds")
     try check(themePrefs.dictionary(forKey: "keys") as? [String: String] == keys &&
               locallyKnownThemes.contains("Retired-topic"), "V01", "isolated configured and historical topics")
@@ -99,10 +99,10 @@ func navigationSelfTest() throws {
               themeCandidate(first, topic, 1).lastPathComponent == "a_1.jpg", "V04", "collision names")
     try check(themeCandidate(day.appendingPathComponent("no-extension"), topic, 2).lastPathComponent == "no-extension_2",
               "V05", "extensionless collision name")
-    try check(orderedIndices(paths, 1).isEmpty && orderedIndices(paths, 3) == [0, 2, 3] && orderedIndices(paths, 2) == [1], "V06", "state filters")
+    try check(orderedIndices(paths, 1).isEmpty && orderedIndices(paths, 3) == [3, 0, 2] && orderedIndices(paths, 2) == [1], "V06", "state filters")
     try check(orderedIndices([], 0).isEmpty && directoryStep([], [], 0, 1) == nil &&
               nextBeforeMove([], 0) == nil, "V07", "empty navigation")
-    try check(orderedIndices([year.appendingPathComponent("Retired-topic/a.jpg"), first], 0) == [1, 0],
+    try check(orderedIndices([year.appendingPathComponent("Retired-topic/a.jpg"), first], 0) == [0, 1],
               "V08", "historical topic order")
     try check(!safeSightRoot(day, target, day) && !safeSightRoot(day, target, base),
               "V09", "nested archives rejected")

@@ -323,6 +323,8 @@ func treeOperationsSelfTest() throws {
     try check(!viewer.treePresentation.onlyOpen && viewer.folderLocks.isLocked(day) &&
               node(day).map { tree.row(forItem: $0) >= 0 } == true && !viewer.visible.contains(0),
               "clicking a row lock retains the visible folder and skips its media")
+    try check(viewer.status.subviews.contains { ($0 as? NSTextField)?.stringValue.contains(fsText("Ordnerfilter aus", "Folder filter off")) == true },
+              "locking announces that the visibility filter was disabled")
     viewer.lockButtonClicked(dayLock)
     try check(!viewer.folderLocks.isLocked(day), "the visible row lock can unlock the same folder")
     viewer.treeMode = 0
@@ -581,8 +583,11 @@ func treeOperationsSelfTest() throws {
     try check(viewer.stepCurrentTree(126, repeatKey: true) && viewer.paths[viewer.index] == winterFirst,
               "Up and repeated arrows browse the previous image")
     try check(viewer.reviewStatus(winterFirst) == .kept && viewer.reviewStatus(winterSecond) == .unreviewed,
-              "single Down marks reviewed while Up leaves status unchanged")
+              "single Down marks reviewed while repeated Up leaves status unchanged")
 
+    viewer.perform("next", repeatKey: true)
+    try check(viewer.stepCurrentTree(126, repeatKey: false) && viewer.paths[viewer.index] == winterFirst &&
+              MediaReview.read(winterSecond).kept, "single Up marks the departing file reviewed")
     let sibling = try fixture("Winterferien/01-10/Foto-02.jpg", "second photo")
     let lastSibling = try fixture("Winterferien/01-10/Foto-03.jpg", "third photo")
     let skipped = try fixture("Winterferien/01-10/aussortiert/Schnee.jpg", "rejected photo")
@@ -852,6 +857,129 @@ func treeOperationsSelfTest() throws {
     try check(standaloneComparison.isVisible && app.modalWindow == nil, "two-photo comparison opens without blocking the viewer")
     standaloneComparison.close()
     try check(!standaloneComparison.isVisible, "closing the comparison dismisses the window")
+    let middleDay = try fixture("01-10-Extra/Z.jpg", "overlapping day")
+    let toolbarFile = try fixture("01-10-Extra/A.jpg", "toolbar")
+    viewer.paths.append(contentsOf: [middleDay, toolbarFile])
+    let earliest = try fixture("01-01/ErsterTag.jpg", "first day")
+    viewer.paths.append(earliest)
+    viewer.index = viewer.paths.firstIndex(of: middleDay)!
+    viewer.preserveTreeSelection = false
+    viewer.treeMode = 0
+    viewer.syncTree()
+    viewer.perform("back")
+    try check(viewer.paths[viewer.index] == toolbarFile && MediaReview.read(middleDay).kept,
+              "Back marks only the file left behind")
+    viewer.perform("next", repeatKey: true)
+    try check(!MediaReview.read(toolbarFile).kept, "repeated Next only browses")
+    for order in [0, 1, 2, 0] {
+        let item = NSMenuItem()
+        item.tag = order
+        viewer.setTreeNameOrder(item)
+        let rows = (0..<tree.numberOfRows).compactMap { (tree.item(atRow: $0) as? TreeNode)?.index }
+        try check(rows == viewer.visible && rows.count > 25, "navigation matches every expanded file row, order \(order)")
+        if order == 0 {
+            let folders = rows.map { viewer.paths[$0] }
+            let firstDay = folders.firstIndex(of: earliest)
+            try check(firstDay.map { $0 > 1 && folders[$0 - 1].deletingLastPathComponent().path == url("Andere-Jahre").path &&
+                folders[..<$0].contains(foreign) && folders[..<$0].contains(oldTheme) } == true,
+                "other years sits between special folders and the first day")
+            try check(folders.firstIndex(of: winterFirst).map { $0 + 1 < folders.count && folders[$0 + 1] == winterSecond } == true,
+                      "an overlapping standalone day never splits a period")
+        }
+    }
+    for treeMode in [0, 1, 2] {
+        viewer.treeMode = treeMode
+        viewer.index = viewer.paths.firstIndex(of: earliest)!
+        viewer.preserveTreeSelection = false
+        viewer.syncTree()
+        try check(viewer.stepCurrentTree(126, repeatKey: true) &&
+                  viewer.paths[viewer.index].deletingLastPathComponent().path == url("Andere-Jahre").path &&
+                  viewer.stepCurrentTree(125, repeatKey: true) && viewer.paths[viewer.index] == earliest,
+                  "first day reaches other years and back in tree mode \(treeMode)")
+    }
+    viewer.mode = 3
+    viewer.index = viewer.paths.firstIndex(of: toolbarFile)!
+    guard let pos = viewer.navigation.position[viewer.index], pos > 0 else { throw FolderMoveError.changed }
+    let previousUnreviewed = viewer.visible[pos - 1]
+    viewer.perform("back")
+    try check(viewer.index == previousUnreviewed && !viewer.visible.contains(viewer.paths.firstIndex(of: toolbarFile)!),
+              "Up preserves its predecessor when the reviewed row leaves the filter")
+    viewer.mode = 0
+    viewer.treeMode = 1
+    viewer.perform("first")
+    let sequence = viewer.visible
+    var followed = true
+    for direction in [1, -1] {
+        for expected in (direction == 1 ? sequence : Array(sequence.reversed())).dropFirst() {
+            viewer.perform(direction == 1 ? "next" : "back", repeatKey: true)
+            let row = tree.selectedRow
+            guard row >= 0 else { followed = false; break }
+            let frame = tree.rect(ofRow: row)
+            let viewport = folderScroll.documentVisibleRect
+            followed = followed && viewer.index == expected && viewer.treeSelectedNodes().first?.index == expected &&
+                frame.minY >= viewport.minY && frame.maxY <= viewport.maxY
+        }
+        let edge = viewer.index
+        viewer.perform(direction == 1 ? "next" : "back")
+        followed = followed && edge == viewer.index
+    }
+    try check(followed, "both directions follow visible rows across branch changes without wrapping")
+    folderScroll.setFrameSize(NSSize(width: 170, height: 260))
+    folderScroll.tile()
+    viewer.index = viewer.paths.firstIndex(of: converted)!
+    viewer.syncTree()
+    tree.scrollRowToVisible(0)
+    viewer.syncTree()
+    let selectedFrame = tree.rect(ofRow: tree.selectedRow)
+    try check(folderScroll.documentVisibleRect.maxY - selectedFrame.maxY >= 3 * selectedFrame.height - 1,
+              "the selected row has a scrolling margin in a long day")
+    try check(viewer.icons["openFolders"] == "line.3.horizontal.decrease.circle" &&
+              viewer.captions["openFolders"] == fsText("Verriegelte Ordner ausblenden", "Hide locked folders"),
+              "the visibility filter has a distinct symbol and label")
+    let renameFile = try fixture("12-14/Name.jpg", "rename test")
+    let conflictFile = try fixture("12-14-Belegt/Name.jpg", "conflict")
+    viewer.paths.append(contentsOf: [renameFile, conflictFile])
+    viewer.selectIndex(viewer.paths.firstIndex(of: renameFile)!)
+    viewer.syncTree()
+    tree.target = viewer
+    tree.doubleAction = #selector(Viewer.treeDoubleClick(_:))
+    func renameInTree(_ folder: URL, _ text: String, doubleClick: Bool) throws {
+        viewer.selectFolders([folder])
+        viewer.window.makeFirstResponder(tree)
+        if doubleClick {
+            final class DoubleClick: NSOutlineView {
+                override var clickedRow: Int { selectedRow }
+            }
+            let sender = DoubleClick()
+            let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("double-click"))
+            sender.addTableColumn(column)
+            sender.outlineTableColumn = column
+            sender.dataSource = viewer
+            sender.reloadData()
+            sender.expandItem(viewer.treeRoots[0])
+            guard let target = node(folder), sender.row(forItem: target) >= 0 else { throw FolderMoveError.changed }
+            sender.selectRowIndexes(IndexSet(integer: sender.row(forItem: target)), byExtendingSelection: false)
+            viewer.treeDoubleClick(sender)
+        } else {
+            viewer.renameTreeSelection()
+        }
+        guard let field = viewer.window.contentView?.subviews.compactMap({ $0 as? NSTextField })
+            .first(where: { $0.identifier?.rawValue == "folder-inline-editor" }) else { throw FolderMoveError.invalid("Missing rename field") }
+        let editor = (field.currentEditor() as? NSTextView) ?? NSTextView()
+        editor.string = text
+        answer([.alertFirstButtonReturn]) {
+            _ = field.delegate?.control?(field, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
+        }
+        try check(field.superview == nil, "Return ends inline editing")
+    }
+    try renameInTree(url("12-14"), "Ausflug", doubleClick: true)
+    let renamedDayFile = url("12-14-Ausflug/Name.jpg")
+    try check(viewer.paths.contains(renamedDayFile) && fm.fileExists(atPath: renamedDayFile.path) && !fm.fileExists(atPath: renameFile.path),
+              "double click and Return rename the folder and preserve its date")
+    try renameInTree(url("12-14-Ausflug"), "Belegt", doubleClick: false)
+    try check((try? String(contentsOf: renamedDayFile, encoding: .utf8)) == "rename test" &&
+              (try? String(contentsOf: conflictFile, encoding: .utf8)) == "conflict",
+              "keyboard rename rejects a duplicate without replacing either file")
     let reviewBurst = try (1...20).map { try fixture("11-24/Folge-\($0).jpg", "review burst \($0)") }
     viewer.paths.append(contentsOf: reviewBurst)
     let marker = year.appendingPathComponent(PhotoYearProject.markerName)

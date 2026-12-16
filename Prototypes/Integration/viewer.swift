@@ -166,18 +166,23 @@ final class ContextOutline: NSOutlineView {
             super.scrollRowToVisible(row)
             return
         }
-        let viewport = scroll.documentVisibleRect
+        var viewport = scroll.documentVisibleRect
         let bounds = rect(ofRow: row)
-        if bounds.minY < viewport.minY {
-            origin.y += bounds.minY - viewport.minY
-        } else if bounds.maxY > viewport.maxY {
-            origin.y += bounds.maxY - viewport.maxY
+        if scroll.hasHorizontalScroller, scroll.scrollerStyle == .overlay, frame.width > viewport.width {
+            viewport.size.height -= NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
+        }
+        let stride = bounds.height + intercellSpacing.height
+        let margin = stride * min(3, max(0, floor((viewport.height - bounds.height) / (2 * stride))))
+        if bounds.minY < viewport.minY + margin {
+            origin.y += bounds.minY - viewport.minY - margin
+        } else if bounds.maxY > viewport.maxY - margin {
+            origin.y += bounds.maxY - viewport.maxY + margin
         }
         restoreScrollOrigin(origin)
     }
 }
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
-    let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeNeedsReload = true;var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeNeedsReload = true { didSet { if treeNeedsReload { navigationCache = nil } } };var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
     var photoComparison: PhotoComparisonWindow?
     var yearProject: PhotoYearProject?
     var yearProjectError: String?
@@ -507,7 +512,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if focused, let node, node.index == nil {
             if let selectedFolder = treeTargetFolder(node) {
-                if key == "rename" { requestFolderRename(selectedFolder) }
                 if key == "delete" && node.kind == .theme { openThemeFolders(focusing: selectedFolder.lastPathComponent) }
                 if key == "r" { NSWorkspace.shared.activateFileViewerSelecting([selectedFolder]) }
             }
@@ -520,7 +524,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "d": treeDuplicate(item)
         case "r": NSWorkspace.shared.activateFileViewerSelecting([u])
         case "delete": trashMedia()
-        case "rename": renameSelected()
         default: break
         }
     }
@@ -650,8 +653,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     @objc func treeDoubleClick(_ sender: NSOutlineView) {
-        guard !syncing, sender.selectedRowIndexes.count == 1, sender.clickedRow >= 0,
-              let node = sender.item(atRow: sender.clickedRow) as? TreeNode else { return }
+        renameTreeSelection(in: sender, row: sender.clickedRow)
+    }
+
+    func renameTreeSelection() {
+        renameTreeSelection(in: tree, row: tree.selectedRow)
+    }
+
+    private func renameTreeSelection(in sender: NSOutlineView, row: Int) {
+        guard !syncing, !conversionInProgress, sender.selectedRowIndexes.count == 1,
+              row >= 0, sender.selectedRowIndexes.contains(row),
+              let node = sender.item(atRow: row) as? TreeNode else { return }
         if [.day, .period, .theme].contains(node.kind), let folder = node.folder {
             requestFolderRename(folder)
             return
@@ -683,7 +695,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         defer {
             if let rejectedFolderToOpen { revealFolder(rejectedFolderToOpen, expand: true, scroll: false) }
             tree.restoreScrollOrigin(origin)
-            if let itemToReveal { tree.scrollRowToVisible(tree.row(forItem: itemToReveal)) }
+            if let itemToReveal {
+                sidebar.layoutSubtreeIfNeeded()
+                tree.layoutSubtreeIfNeeded()
+                tree.scrollRowToVisible(tree.row(forItem: itemToReveal))
+            }
             syncing = false
         }
         if treeNeedsReload {
@@ -701,88 +717,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 remember(oldYear)
                 tree.deselectAll(nil); tree.collapseItem(oldYear, collapseChildren: true)
             }
-            treeNeedsReload = false; nodes.removeAll(); treeRoots.removeAll()
-            let root = dayURL
-            let year = TreeNode(root?.lastPathComponent ?? "Fotojahr", kind: .year)
-            let rootPath = root.map(comparisonPath)
+            let year = navigation.root
+            nodes = navigation.nodes
             treeRoots = [year]
-            var folders: [String: TreeNode] = [:]
-            func node(for folder: URL) -> TreeNode {
-                let path = comparisonPath(folder)
-                if let existing = folders[path] { return existing }
-                let kind = root.flatMap { folderKind(folder, year: $0) }
-                let branch = TreeNode(folder.lastPathComponent, folder: folder, kind: kind)
-                if let root, kind == .day { branch.sortDate = dateKey(branch.title, year: root.lastPathComponent) }
-                folders[path] = branch
-                let parent = folder.deletingLastPathComponent()
-                let owner = rootPath == nil || comparisonPath(parent) == rootPath || parent.path == folder.path
-                    ? year : node(for: parent)
-                if branch.title == "aussortiert" { owner.children.insert(branch, at: 0) }
-                else { owner.children.append(branch) }
-                return branch
-            }
-            for i in active {
-                let path = paths[i]
-                let excluded = folderLocks.skips(path)
-                let parent = path.deletingLastPathComponent()
-                if excluded {
-                    _ = node(for: reviewStatus(path) == .rejected ? parent : (root.flatMap { workingArea(path, in: $0) } ?? parent))
-                    continue
-                }
-                let file = TreeNode(reviewStatus(path).symbol + " " + path.lastPathComponent, i)
-                nodes[i] = file
-                node(for: parent).children.append(file)
-            }
-            if let root, safeYear(root) {
-                func addSubfolders(_ directory: URL) {
-                    for child in workDirectories(directory) where child.lastPathComponent != "aussortiert" {
-                        _ = node(for: child)
-                        addSubfolders(child)
-                    }
-                }
-                for folder in workDirectories(root) {
-                    let name = folder.lastPathComponent
-                    if isCustomYearFolder(folder, in: root) {
-                        let branch = node(for: folder)
-                        let allDays = groupedDayFolders(folder, in: root, themes: knownThemes)
-                        let dates = allDays.compactMap { dateKey($0.lastPathComponent, year: root.lastPathComponent) }
-                        branch.sortDate = dates.min()
-                        branch.displayTitle = periodTitle(folder, days: dates, connector: fsText("bis", "until"))
-                        for day in allDays where validDayName(day.lastPathComponent) {
-                            _ = node(for: day)
-                            addSubfolders(day)
-                        }
-                    } else {
-                        let kind = folderKind(folder, year: root)
-                        if kind == .theme { _ = node(for: folder) }
-                        if kind == .day && validDayName(name) {
-                            _ = node(for: folder)
-                            addSubfolders(folder)
-                        } else if kind == .theme || kind == .system {
-                            _ = node(for: folder)
-                            addSubfolders(folder)
-                        }
-                    }
-                }
-                year.children.sort { $0.title < $1.title }
-            }
-            func arrange(_ branch: TreeNode) {
-                for child in branch.children where child.index == nil { arrange(child) }
-                branch.children = arrangeTreeEntries(branch.children)
-            }
+            treeNeedsReload = false
+            let rootPath = dayURL.map(comparisonPath)
             func restore(_ branch: TreeNode) {
                 if branch.folder.map({ opened.contains($0.path) }) == true || branch.group.map(openedGroups.contains) == true { tree.expandItem(branch) }
                 for child in branch.children where child.index == nil { restore(child) }
             }
-            for child in year.children where child.index == nil { arrange(child) }
-            year.children = dayGroups().arranged(orderedYearRows(year.children, arrange: arrangeTreeEntries))
-            func linkParents(_ parent: TreeNode) {
-                for child in parent.children {
-                    child.parent = parent
-                    linkParents(child)
-                }
-            }
-            linkParents(year)
             tree.reloadData(); tree.expandItem(year)
             if treeMode == 2 { restore(year) }
             if !previousFolders.isEmpty {
@@ -966,12 +909,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if let navigationCache { return navigationCache }
         let prepared = ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
             formatFilter == 0 || targetReady(url) == (formatFilter == 1)
-        }, isLocked: folderLocks.skips, review: reviewFlags, themes: knownThemes, captureTimes: captureTimes)
+        }, isLocked: folderLocks.skips, review: reviewFlags, themes: knownThemes, captureTimes: captureTimes,
+           presentation: treePresentation, groups: dayGroups(), lockedFolder: folderLocks.isLocked,
+           classify: folderKind, populate: populateTreeFolders)
         navigationCache = prepared
         return prepared
     }
     func invalidateNavigation() {
-        navigationCache = nil
         treeNeedsReload = true
     }
     var treeFiles: [Int] { navigation.treeFiles }
@@ -999,7 +943,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("qualityCheck","",fsText("Druckqualität prüfen · Q","Check print quality · Q")),
 ("frame","",fsText("Videostandbild · V","Capture video frame · V")),
       ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","← Tag",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","Tag →",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","⊘",fsText("Aussortieren / zurücklegen · Leertaste", "Reject / restore · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","⌘⌫",fsText("Papierkorb · ⌘⌫", "Trash · ⌘⌫")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
-      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Nur offene Ordner", "Unlocked folders only")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
+      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Verriegelte Ordner ausblenden", "Hide locked folders")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
       ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
 
     // Stable bindings independent of translated labels.
@@ -1050,6 +994,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
             heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
         }
+        note(fsText("↑ oder ↓ einzeln markiert das verlassene Medium als gesichtet. Gedrückt halten blättert danach nur weiter.", "Press Up or Down once to mark the item you leave as reviewed. Holding the key only browses after the first step."))
         heading(fsText("Ansicht und Suche", "View and search"))
         line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
         line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
@@ -1854,8 +1799,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if ["first", "last", "next", "back", "back10", "forward10"].contains(c) { preserveTreeSelection = false }
         switch c {
-        case "first": move(-paths.count); case "last": move(paths.count); case "back": move(-1); case "back10": moveDay(-1); case "forward10": moveDay(1)
-        case "next": move(1, keepOnDeparture: true)
+        case "first": move(-paths.count); case "last": move(paths.count); case "back10": moveDay(-1); case "forward10": moveDay(1)
+        case "back", "next": move(c == "next" ? 1 : -1, keepOnDeparture: !repeatKey)
         case "backTheme": if !repeatKey {backTheme()}
         case "manageThemes": if !repeatKey {manageThemes()}
         case let key where key.hasPrefix("theme:"): if !repeatKey {assignTheme(String(key.dropFirst(6)))}
@@ -2008,8 +1953,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         ("Zoom",["minus","fit","plus","actual"]),
         ("Vorschauqualität",["q1","q2","q3"]),
         ("Fenster und Hilfe",["detach","toggle","full","metadata","manageThemes","help"])]
-    let icons: [String:String] = ["hdr":"square.stack","manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"xmark.circle","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","openFolders":"lock.open","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
-    let captions: [String:String] = ["hdr":"HDR","manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Licht und Farbe","Light and color"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"openFolders":fsText("Nur offene Ordner", "Unlocked folders only"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
+    let icons: [String:String] = ["hdr":"square.stack","manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"xmark.circle","rotate":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","openFolders":"line.3.horizontal.decrease.circle","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
+    let captions: [String:String] = ["hdr":"HDR","manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Licht und Farbe","Light and color"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"openFolders":fsText("Verriegelte Ordner ausblenden", "Hide locked folders"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
     func makeGroup(_ title:String,_ keys:[String]) -> NSView {
         let box=GroupBox(); box.groupName=title; box.titlePosition = .noTitle; box.boxType = .custom
         box.borderWidth=1.5; box.cornerRadius=7; box.borderColor = .separatorColor
@@ -2219,9 +2164,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let sorting = NSMenuItem(title: fsText("Dateibaum sortieren", "Sort file tree"), action: nil, keyEquivalent: "")
         sorting.submenu = fileTreeSortMenu()
         viewMenu.addItem(sorting)
-        let onlyOpen = viewMenu.addItem(withTitle: fsText("Nur offene Ordner", "Unlocked folders only"), action: #selector(toggleOnlyOpenFolders), keyEquivalent: "")
+        let onlyOpen = viewMenu.addItem(withTitle: fsText("Verriegelte Ordner ausblenden", "Hide locked folders"), action: #selector(toggleOnlyOpenFolders), keyEquivalent: "")
         onlyOpen.target = self
-        let openFolders = viewMenu.addItem(withTitle: fsText("Alle Ordner öffnen", "Unlock all folders"), action: #selector(openAllFolders), keyEquivalent: "")
+        let openFolders = viewMenu.addItem(withTitle: fsText("Alle Ordner entriegeln", "Unlock all folders"), action: #selector(openAllFolders), keyEquivalent: "")
         openFolders.target = self
         let restoreFolders = viewMenu.addItem(withTitle: fsText("Vorherige Sperren wiederherstellen", "Restore previous folder locks"), action: #selector(restoreFolderLocks), keyEquivalent: "")
         restoreFolders.target = self
@@ -2253,7 +2198,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         status.translatesAutoresizingMaskIntoConstraints = false
         status.alignment = .center
         root.addSubview(picture); root.addSubview(status)
-        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=true;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.allowsMultipleSelection=true;tree.registerForDraggedTypes([.fileURL]);tree.setDraggingSourceOperationMask([.copy,.move],forLocal:true);tree.contextProvider={[weak self] event in self?.treeContext(event)};tree.target=self;tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
+        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=true;sidebar.scrollerStyle = .legacy;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.allowsMultipleSelection=true;tree.registerForDraggedTypes([.fileURL]);tree.setDraggingSourceOperationMask([.copy,.move],forLocal:true);tree.contextProvider={[weak self] event in self?.treeContext(event)};tree.target=self;tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
         metadataSide.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(metadataSide)
         let mw=metadataSide.widthAnchor.constraint(equalToConstant:0);metadataWidth=mw
         let ms=NSSegmentedControl(labels:[fsText("Übersicht", "Overview"),fsText("Alle", "All")],trackingMode:.selectOne,target:self,action:#selector(metadataMode(_:)));metadataSideModes=ms;ms.selectedSegment=metadataAll ? 1 : 0;ms.translatesAutoresizingMaskIntoConstraints=false;metadataSide.addSubview(ms)
@@ -2367,11 +2312,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 switch event.keyCode {
                 case 125, 126:
                     self.preserveTreeSelection = false
-                    self.move(event.keyCode == 125 ? 1 : -1, keepOnDeparture: event.keyCode == 125 && !event.isARepeat)
+                    self.perform(event.keyCode == 125 ? "next" : "back", repeatKey: event.isARepeat)
                     return nil
                 case 123: if !treeFocused {c="back10"}
                 case 124: if !treeFocused {c="forward10"}
-                case 36,76: if treeFocused {if !event.isARepeat {self.finderShortcut("rename")};return nil}
+                case 36,76: if treeFocused {if !event.isARepeat {self.renameTreeSelection()};return nil}
                 case 49: c="switchState"
                 case 122: c="all"
                 case 120: c="keep"
@@ -2441,6 +2386,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 self.treeHostWidth?.constant = 320
                 self.syncTree()
                 self.tree.scrollRowToVisible(0)
+                if self.valid, let year = self.dayURL {
+                    self.pathField.stringValue = self.paths[self.index].path.replacingOccurrences(
+                        of: year.deletingLastPathComponent().path + "/", with: "")
+                }
                 _ = fsSnapshot(self.window, "workspace")
                 self.separate = separate
                 self.hidden = hidden
@@ -2663,11 +2612,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             index = next
             show()
         }
-        else if treeDisplay != 0 && tree.numberOfRows > 0 {
-            // Am Dateilistenrand auch die sichtbaren Verzeichniszeilen erreichen.
-            if delta < 0 { tree.scrollRowToVisible(0) }
-            else if delta > 0 { tree.scrollRowToVisible(tree.numberOfRows-1) }
-        }
+        else if treeDisplay != 0 { syncTree() }
     }
     func show(revealingRejection: URL? = nil) {
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0

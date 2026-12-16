@@ -7,6 +7,18 @@ import generate_docs
 ROOT = Path(__file__).resolve().parents[1]
 
 class HelpImageTests(unittest.TestCase):
+    def test_browsing_and_localization(self):
+        import plistlib
+        app = ROOT / "Prototypes/Integration"
+        info = plistlib.loads((app / "Info.plist").read_bytes())
+        self.assertEqual(set(info.get("CFBundleLocalizations", [])), {"de", "en"})
+        self.assertIn("CFBundleLocalizations", (app / "main.swift").read_text())
+        pages = generate_docs.help_outputs(ROOT)
+        for lang, words in (("de", ["↑ oder ↓", "Alle Ordner entriegeln", "Verriegelte Ordner ausblenden"]),
+                            ("en", ["Up or Down", "Hide locked folders"])):
+            for word in words:
+                self.assertIn(word, pages[Path(f"docs/HELP_{lang}.html")].decode())
+
     def test_release_help_explains_retry_and_separates_bookmarks_from_status(self):
         pages = generate_docs.help_outputs(ROOT)
         german = pages[Path("docs/HELP_de.html")].decode()
