@@ -1,13 +1,14 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.5"
-APP_BUILD = "34"
+APP_VERSION = "1.3.6"
+APP_BUILD = "36"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
 from navigation_test_contract import verify_navigation_result
 from retouch_model import prepare_model
 from sparkle_package import verified_distribution
+from test_edit_workflow import run_edit_workflow
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -28,7 +29,7 @@ def binary(p, extra_dependencies=()):
     print(p.name,versions,flush=True)
 def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
-    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "ReviewUI.swift", "PhotoYearProjectUI.swift", "CaptureTimes.swift", "PhotoComparison.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "Corrections.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "ReviewUI.swift", "PhotoYearProjectUI.swift", "CaptureTimes.swift", "PhotoComparison.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "EditOutput.swift", "VideoEditing.swift", "VideoEditor.swift", "EditWorkflowUI.swift", "EditWorkflowTests.swift", "Corrections.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
     shared = [ROOT / "Prototypes/Shared" / name for name in ("CapturePeriod.swift", "MediaReview.swift", "PhotoYearProject.swift")]
     return [integ/"main.swift",integ/"DialogKeyboard.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"Viewer/WorkingFolders.swift",integ/"ControllerNavigationTests.swift",integ/"CapturePeriodUI.swift"] + shared, viewer_sources + shared
 
@@ -132,6 +133,8 @@ def main():
         tree_result = run(res/'viewer','--folder-locks-selftest')
         require(tree_result.splitlines() == ['FOLDER LOCKS PASS', 'FILE TREE PRESENTATION PASS'], 'Ordnersperren und Dateibaum-Anzeige')
         print(tree_result)
+        print(run(res/'viewer','--edit-workflow-selftest'))
+        print(run_edit_workflow(res/'viewer',ff))
         print(run(res/'viewer','--correction-selftest'))
         print(run(res/'viewer','--hdr-selftest'))
         print(red_eye_regression(viewer_sources,t,env))

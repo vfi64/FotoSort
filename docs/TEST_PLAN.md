@@ -1,5 +1,15 @@
 # Testplan
 
+## Build 36 – Fokus und Größenbegrenzung
+
+Der alte Stand scheitert an Tests für eine einzelne markierte Datei bei abweichender Vorschau und für die Fenstergröße nach dem Laden eines großen Videobilds. Geprüft werden gemeinsame Bearbeitungsziele und Menüfreigaben, mehrere ausgewählte Dateien, Ordner, Formatgrenzen, Texteingabe und Z/Q. Große synthetische Videos mit Ton werden als MP4 und MOV exportiert, auch gedreht. Die Prüfungen vergleichen Fenster und Bedienelemente vor und nach dem Laden sowie im tatsächlichen modalen Bearbeitungsfenster. Der ursprüngliche Test mit einem kleinen Clip prüfte nur Mindestgrößen und deckte das Fensterwachstum nicht ab.
+
+
+## Build 35 – Bearbeitungsausgabe und Videoschnitt
+
+Native Prüfungen decken Abbrechen, Namensabfrage, bestätigtes Ersetzen, Namenskonflikte, inzwischen veränderte Ziele, Symlinks, RAW-Schutz, tatsächliche PNG/JPEG/TIFF/HEIC-Kodierung und den Erhalt von Sichtungsstatus und Herkunft ab. Videos werden aus roten und blauen Flächen mit einem Sinuston synthetisch erzeugt. Die Produktionsfunktion kürzt auf zwei Sekunden und schneidet die rechte Bildhälfte aus. Dauer, Bildgröße, Bildinhalt, Tonspuren, Vorschau und unveränderte Quellbytes werden geprüft. Die Ergebnisse werden zusätzlich mit dem gebündelten FFmpeg dekodiert. Diese Videoexportprüfung ist Bestandteil des DMG-Baus. Persönliche Medien werden nicht für automatische Tests verwendet.
+
+
 ## 1.3.5, Build 34
 
 - Die aufgeklappten Medienzeilen in Standardreihenfolge, A–Z und Z–A mit der Navigation vergleichen. Sonderverzeichnisse, Andere-Jahre, überlappende Tages- und Zeitraumordner und gesperrte Pfade einschließen.

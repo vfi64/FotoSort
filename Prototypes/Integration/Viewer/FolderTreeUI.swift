@@ -280,9 +280,9 @@ extension Viewer {
         editingItem.submenu = imageEditing
         edit.addItem(editingItem)
         for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
-                       "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame"] {
+                       "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame", "videoEdit"] {
             guard let command = commands.first(where: { $0.0 == action }) else { continue }
-            let label = command.2.components(separatedBy: " · ").first ?? command.2
+            let label = command.2
             let item = imageEditing.addItem(withTitle: label, action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
             item.representedObject = action
             item.target = self

@@ -1,5 +1,19 @@
 # Spezifikation FotoSort
 
+## Fokusregeln in 1.3.6, Build 36
+
+Bildfokus bearbeitet das angezeigte Medium. Dateibaumfokus bearbeitet ausschließlich eine einzelne markierte Datei, die vor der Aktion angezeigt wird. Mehrere Dateien und Ordner sperren Einzeldateibearbeitungen. Formatgrenzen bleiben wirksam. Texteingaben erhalten alle Buchstaben. Werkzeugleiste und Menüs übernehmen dieselbe Zielauswahl. Z öffnet den Videoschnitt. Q bleibt Druckqualität. Die Leertaste bleibt Aussortieren/Zurücklegen.
+
+Beim Videoschnitt dürfen nachgeladene Bilder die Fenstergröße nicht verändern und keine Bedienelemente verdecken. Videoansicht, Standbild und Zeitleiste werden innerhalb ihrer vorgesehenen Bereiche skaliert.
+
+
+## Bearbeitungen in 1.3.6, Build 35
+
+Gerenderte Bildbearbeitungen besitzen die Abschlüsse Abbrechen, Kopie erstellen und Arbeitsdatei ersetzen. Die Kopie erhält einen wählbaren PNG-Namen im geprüften Arbeitsordner. Namenskonflikte benötigen eine gesonderte Entscheidung. PNG, JPEG, TIFF und HEIC können formatgetreu ersetzt werden. RAW und andere nicht kodierbare Formate erlauben ausschließlich Kopien. Ersetzen ist ausdrücklich bestätigt und nicht über die Viewer-Historie rückgängig zu machen. Originalarchive dürfen nicht verändert werden.
+
+Videos erhalten ein separates Fenster für Zeitbereich und Bildbeschnitt. Vorschau, Zeitleiste, Seitenverhältnisse, genaue Zeiten und Einzelbildschritte unterstützen die Auswahl. Abbruch verändert die Quelle nicht. Der Export erhält Tonspuren und Orientierung und wird vor dem abschließenden Umbenennen geprüft. Farbtreuer HDR-Videoexport ist noch nicht implementiert und wird ausdrücklich abgewiesen.
+
+
 ## Sichtung in 1.3.5
 
 Die Reihenfolge der Medien entspricht dem vollständig aufgeklappten Dateibaum mit aktiven Filtern und ohne verriegelte Medien. Die Auswahl folgt dem Bild, auch beim automatischen Aufklappen. ↑ und ↓ sowie die entsprechenden Schaltflächen markieren beim Wechsel das verlassene ungesichtete Medium grün. Wiederholungen und erfolglose Schritte am Rand belassen den Status. Die Fotobuch-Auswahl berücksichtigt geeignete Dateien außerhalb von `aussortiert`.

@@ -8,6 +8,28 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
+if CommandLine.arguments.contains("--video-editor-snapshot"), CommandLine.arguments.contains("--documentation-snapshots"),
+   let index=CommandLine.arguments.firstIndex(of:"--video-editor-snapshot"),CommandLine.arguments.indices.contains(index+1) {
+    _ = NSApplication.shared;NSApp.setActivationPolicy(.regular);NSApp.finishLaunching()
+    do {
+        let source=URL(fileURLWithPath:CommandLine.arguments[index+1])
+        let editor=try VideoEditor(source:source);editor.window.center();editor.window.makeKeyAndOrderFront(nil)
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:1.5))
+        _ = fsSnapshot(editor.window,"video-editor")
+        _ = chooseEditDestination(source:source,suggested:"Video-cut.mp4",canReplace:true)
+        editor.window.orderOut(nil);exit(0)
+    } catch {fputs("VIDEO SNAPSHOT FAIL: \(error)\n",stderr);exit(1)}
+}
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-edit-selftest" {
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.finishLaunching()
+    do { try videoEditSelfTest(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3])); exit(0) }
+    catch { fputs("VIDEO EDIT FAIL: \(error)\n",stderr);exit(1) }
+}
+if CommandLine.arguments == [CommandLine.arguments[0], "--edit-workflow-selftest"] {
+    _ = NSApplication.shared
+    do { try editWorkflowSelfTest(); exit(0) }
+    catch { fputs("EDIT WORKFLOW FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--tree-operations-selftest"] {
     do { try treeOperationsSelfTest(); exit(0) }
     catch { fputs("TREE OPERATIONS FAIL: \(error.localizedDescription)\n", stderr); exit(1) }

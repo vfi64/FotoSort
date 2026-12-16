@@ -35,6 +35,7 @@ def main():
             print(result)
         print(builder.run(root / "controller", "--export-selftest"))
         print(builder.run(root / "viewer", "--correction-selftest"))
+        print(builder.run(root / "viewer", "--edit-workflow-selftest"))
         print(builder.run(root / "viewer", "--folder-locks-selftest"))
         print(builder.run(root / "viewer", "--folder-move-selftest"))
         print(builder.run(root / "viewer", "--hdr-selftest"))

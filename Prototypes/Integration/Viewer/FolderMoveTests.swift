@@ -558,6 +558,34 @@ func treeOperationsSelfTest() throws {
     try check(viewer.sidebar.layer?.borderWidth == 2 && viewer.picture.layer?.borderWidth == 0,
               "focus outline follows the active file tree")
 
+    let oneRow=IndexSet(integer:selectedRows.first!)
+    tree.selectRowIndexes(oneRow,byExtendingSelection:false)
+    viewer.index=viewer.paths.firstIndex(of:displayedReview)!
+    try check(viewer.editingAvailable("horizontal") && viewer.editingAvailable("horizon"),
+              "single tree file enables editing even when another image is displayed")
+    for action in ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge","date","qualityCheck"] {
+        try check(viewer.editingAvailable(action),"single tree image enables " + action)
+    }
+    let selectedEditingIndex=viewer.treeSelectedNodes().first!.index!
+    try check(viewer.prepareEditingTarget("horizontal") && viewer.index==selectedEditingIndex,
+              "editing target is the selected tree file rather than the previous preview")
+    let editingItem=NSMenuItem(title:"Rotate",action:#selector(Viewer.runViewerMenuCommand(_:)),keyEquivalent:"")
+    editingItem.representedObject="rotate"
+    try check(viewer.validateMenuItem(editingItem),"menu enables rotation for a single tree file")
+    try check(Viewer.plainCommand("z")=="videoEdit" && Viewer.plainCommand("q")=="qualityCheck",
+              "Z opens video editing and Q retains print quality")
+    try check(!viewer.editingAvailable("videoEdit"),"video editing is disabled for an image")
+    viewer.revealFolder(selectedReview.deletingLastPathComponent(),select:true,expand:true)
+    try check(!viewer.editingAvailable("horizontal"),"folder selection disables single-file editing")
+    tree.selectRowIndexes(oneRow,byExtendingSelection:false)
+    viewer.lastWorkingAreaWasTree=false
+    viewer.index=viewer.paths.firstIndex(of:displayedReview)!
+    try check(viewer.editingTargetIndex==viewer.index,"picture focus keeps the displayed image as its target")
+    viewer.lastWorkingAreaWasTree=true
+    tree.selectRowIndexes(selectedRows,byExtendingSelection:false)
+    try check(!viewer.editingAvailable("horizontal") && !viewer.editingAvailable("horizon"),
+              "multiple tree files disable single-file editing")
+    try check(!viewer.validateMenuItem(editingItem),"menu disables rotation for multiple files")
     tree.selectRowIndexes(selectedRows, byExtendingSelection: false)
     viewer.index = viewer.paths.firstIndex(of: displayedReview)!
     viewer.perform("switchState")
@@ -786,6 +814,19 @@ func treeOperationsSelfTest() throws {
     folderScroll.contentView.scroll(to: desiredPosition)
     let beforeConversion = folderScroll.contentView.bounds.origin
     viewer.window.makeKeyAndOrderFront(nil)
+    let input=NSTextField(string:"Name")
+    input.frame=NSRect(x:10,y:10,width:180,height:28)
+    viewer.window.contentView!.addSubview(input)
+    app.activate(ignoringOtherApps:true)
+    viewer.window.makeKeyAndOrderFront(nil)
+    viewer.window.makeFirstResponder(input)
+    RunLoop.current.run(until:Date(timeIntervalSinceNow:0.1))
+    try check(viewer.editingTargetIndex==nil,"editable text input blocks media-editing commands")
+    let previewBeforeTyping=viewer.index
+    viewer.perform("horizontal")
+    try check(viewer.index==previewBeforeTyping,"editing command cannot change the target while entering text")
+    viewer.window.makeFirstResponder(tree);input.removeFromSuperview()
+
     viewer.perform("convert")
     let deadline = Date().addingTimeInterval(6)
     while viewer.conversionInProgress && Date() < deadline {
