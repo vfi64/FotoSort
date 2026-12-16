@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.6 – Build 35 (Testbuild)
+
+- Einheitliche Speicherauswahl für Bildbearbeitungen einschließlich Drehen und Spiegeln. Kopien mit wählbarem Namen und bestätigtem Überschreiben, optionales Ersetzen der Arbeitsdatei bei unterstützten Formaten.
+- Separates Videofenster mit Zeitkürzung, Bildbeschnitt, Seitenverhältnissen, genauer Vorschau und Export mit Ton, Fortschritt und Abbruch.
+- Native Speicher- und Videoexporttests sowie aktualisierte Hilfe. HDR-Videoexport bleibt offen und wird mit einem Hinweis abgewiesen.
+
 ## 1.3.5 – Build 34
 
 - ↑ und ↓ sowie „Zurück“ und „Weiter“ folgen dem Dateibaum einschließlich Sonderverzeichnissen, Andere-Jahre und Zeiträumen. Die blaue Markierung bleibt beim Ordnerwechsel sichtbar.

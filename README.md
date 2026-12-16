@@ -1,5 +1,7 @@
 # FotoSort – organize, select and edit photos for your photo book
 
+Test build 1.3.6 (build 35) adds shared image save options and a separate video window for trimming and cropping. Publication is pending. HDR video export is not yet supported.
+
 **English** · [Deutsch](README.de.md)
 
 Photo books are worth making. Sorting through a year of photos first takes time. FotoSort copies media into a separate working folder, sorts them by capture date and helps you review them with a few keys. It then exports your selection as ordinary folders for a photo book application such as CEWE. The original archive stays untouched.

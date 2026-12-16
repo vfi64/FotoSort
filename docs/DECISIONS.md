@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 2026-12-16 – Einheitliches Speichern und Videoeditor
+
+Der Nutzer hat den gemeinsamen Abschluss Abbrechen, Kopie erstellen und Arbeitsdatei ersetzen sowie Videozeitkürzung und Bildbeschnitt im eigenen Fenster freigegeben. Kopien bleiben im aktuellen geprüften Arbeitsordner. Das Überschreiben erfordert Bestätigung. RAW wird nicht zurückgeschrieben. Ein gerendertes Ersetzen lässt sich im Viewer nicht rückgängig machen und benennt dies vorab. Der Videoeditor trennt seine Wiedergabetasten vom Viewer. HDR-Video wird bis zu einer geprüften farbtreuen Ausgabe ausdrücklich abgewiesen.
+
+
 ## Sichtung ab Build 34
 
 Einzeldruck auf ↑ oder ↓ sowie „Zurück“ und „Weiter“ markieren das verlassene ungesichtete Medium nur bei einem tatsächlichen Wechsel. Tastenwiederholungen, Verzeichniswechsel per Tagesbefehl und Sprünge ans Listenende entscheiden nichts. Rot bleibt rot. Eine Verriegelung schaltet den Sichtbarkeitsfilter bei Bedarf mit Hinweis aus.

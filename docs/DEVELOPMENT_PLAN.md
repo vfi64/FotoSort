@@ -1,5 +1,12 @@
 # Entwicklungsplan
 
+## Build 35 – Bildspeicherung und Videoschnitt
+
+Vom Nutzer freigegeben sind drei Abschlussmöglichkeiten für Bildbearbeitungen und ein separates Videofenster für Zeitkürzung und Bildbeschnitt. Die Speicherauswahl gilt für H/B/S/C/O/P, W, A, E, Drehen und Spiegeln. RAW bleibt eine Kopie. Bestehende Kopien dürfen nur nach Bestätigung überschrieben werden. Quelldatei und Ziel werden vor Veröffentlichung auf unveränderte Identität geprüft. Die HDR-Zusammenführung besitzt weiterhin eine eigene Mehrfachausgabe.
+
+Der Videoeditor bietet Zeitleiste mit Vorschaubildern, Zeitregler und Sekundenfelder, Einzelbildschritte, Ausschnittziehen mit Ecken, Seitenverhältnisse und Ergebnisvorschau. Export als MP4/MOV mit Ton, Fortschritt und Abbruch. HDR-Video wird vor einem Export ausdrücklich abgewiesen. Ein farbtreuer HDR-Videoexport bleibt offen. Build 35 ist ein Testbuild für 1.3.6. Veröffentlichung benötigt einen eigenen Auftrag.
+
+
 ## Build 34 – Freigegebener Umfang für 1.3.5
 
 Die Navigation folgt dem Dateibaum in beiden Richtungen. Hinzu kommen die Feldgröße aus Build 33, Tastatur- und Maustests der Umbenennung, ein eigenes Filtersymbol, ein Hinweis beim Abschalten des Filters und lokalisierte Fensterbefehle. Die Regeln ersetzen die einseitige Markierung aus Build 30.

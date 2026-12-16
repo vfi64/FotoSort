@@ -2,7 +2,7 @@
 
 Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.
 
-- Build-Version / Build version: 1.3.5
+- Build-Version / Build version: 1.3.6
 - macOS minimum: 27.0
 - Lizenz / License: [Apache License 2.0](../LICENSE)
 - Lizenz-Prüfsumme / License SHA-256: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
@@ -46,13 +46,18 @@ flowchart TD
     unit20["HDRMergeUI.swift"] --> executable
     unit21["HDRMergeTests.swift"] --> executable
     unit22["MediaConversion.swift"] --> executable
-    unit23["Corrections.swift"] --> executable
-    unit24["LightOptimization.swift"] --> executable
-    unit25["Retouching.swift"] --> executable
-    unit26["RetouchSelection.swift"] --> executable
-    unit27["RetouchCanvas.swift"] --> executable
-    unit28["RetouchWindow.swift"] --> executable
-    unit29["SmudgeEngine.swift"] --> executable
-    unit30["SmudgeWindow.swift"] --> executable
-    unit31["main.swift"] --> executable
+    unit23["EditOutput.swift"] --> executable
+    unit24["VideoEditing.swift"] --> executable
+    unit25["VideoEditor.swift"] --> executable
+    unit26["EditWorkflowUI.swift"] --> executable
+    unit27["EditWorkflowTests.swift"] --> executable
+    unit28["Corrections.swift"] --> executable
+    unit29["LightOptimization.swift"] --> executable
+    unit30["Retouching.swift"] --> executable
+    unit31["RetouchSelection.swift"] --> executable
+    unit32["RetouchCanvas.swift"] --> executable
+    unit33["RetouchWindow.swift"] --> executable
+    unit34["SmudgeEngine.swift"] --> executable
+    unit35["SmudgeWindow.swift"] --> executable
+    unit36["main.swift"] --> executable
 ```

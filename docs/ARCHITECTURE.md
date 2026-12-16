@@ -1,5 +1,10 @@
 # Architektur – Ist-Stand und historische Entwürfe
 
+## Bearbeitungsausgabe und Videoeditor in Build 35
+
+EditOutput prüft Dateiidentitäten, kodiert gerenderte Ersatzbilder und veröffentlicht vorbereitete Ergebnisse im geprüften Arbeitsordner. EditWorkflowUI verbindet die Speicherung mit den bestehenden Viewer-Prüfungen und der Importsperre. VideoEditing enthält Bereichsprüfung, Transformationsgeometrie und AVFoundation-Export. VideoEditor enthält die eigene AppKit-Oberfläche. EditWorkflowTests prüft Speichersicherheit und synthetische Videoexporte. Der Export arbeitet asynchron, das fertige Ergebnis wird vor dem Umbenennen geprüft.
+
+
 ## Dateibaum und Navigation in 1.3.5
 
 ViewerNavigation baut pro Filter- und Sortierstand einen gemeinsamen Baum auf. Der Durchlauf in Baumreihenfolge liefert die Medienpositionen unabhängig vom Aufklappzustand. Beim Verriegeln bleibt die bisherige Position für die Suche nach dem nächsten offenen Medium verfügbar. Die Oberfläche verwendet dieselben Knoten.
