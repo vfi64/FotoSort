@@ -281,6 +281,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                     action: #selector(createYearFolder(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = dayFolders
+            addPeriodDestinations(to: menu, for: dayFolders)
         }
         let dates = chosenDays.compactMap { item in
             item.folder.flatMap { isGroupableDay($0) ? String($0.lastPathComponent.prefix(5)) : nil }
@@ -315,6 +316,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if let year = dayURL {
             let selectedMedia = chosenDays.compactMap { item in item.index.map { paths[$0] } }
+            addThemeDestinations(to: menu, for: selectedMedia, count: chosenDays.count)
             if !selectedMedia.isEmpty, selectedMedia.count == chosenDays.count,
                selectedMedia.allSatisfy({ isThemeMedia($0, in: year) }) {
                 let item = menu.addItem(withTitle: fsText("In Tagesverzeichnis zurücklegen", "Return to Day Folder"),
@@ -655,7 +657,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     @objc func toggleSidebar(){setTreeDisplay((treeDisplay+1)%3)}
     func setTreeDisplay(_ mode:Int){
-        defer { fitViewerWindow() }
+        defer { fitViewerWindow(); showWorkingArea() }
         treeDisplay=mode
         NSLayoutConstraint.deactivate(treeHostConstraints);treeHost.removeFromSuperview();treePanel?.orderOut(nil)
         treeHostWidth?.constant=mode==1 ? 260 : 0
@@ -1652,7 +1654,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let dest=themeMove(i,requested,true) else{return}
         undo.append(.theme(historyFile(i),from,dest));redo.removeAll();if let successor=next ?? previous {index=successor} else {index=i};show()
     }
-    var lastWorkingAreaWasTree = false
+    var lastWorkingAreaWasTree = false {
+        didSet { showWorkingArea() }
+    }
+
+    func showWorkingArea() {
+        for (view, active) in [(sidebar as NSView, lastWorkingAreaWasTree && treeDisplay != 0),
+                               (picture as NSView, !lastWorkingAreaWasTree || treeDisplay == 0)] {
+            view.wantsLayer = true
+            view.layer?.borderWidth = active ? 2 : 0
+            view.layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.65).cgColor
+        }
+    }
 
     func reviewUsesTreeSelection() -> Bool {
         if let responder = NSApp.keyWindow?.firstResponder {
@@ -2163,6 +2176,16 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                            action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
         shortcutHelp.representedObject = "help"
         shortcutHelp.target = self
+        appMenu.insertItem(withTitle: fsText("FotoSort ausblenden", "Hide FotoSort"),
+                           action: #selector(NSApplication.hide(_:)), keyEquivalent: "h", at: appMenu.items.count - 1)
+        let windowTitle = fsText("Fenster", "Window")
+        let windowMenu = NSMenu(title: windowTitle)
+        let windowItem = NSMenuItem(title: windowTitle, action: nil, keyEquivalent: "")
+        windowItem.submenu = windowMenu
+        menu.addItem(windowItem)
+        windowMenu.addItem(withTitle: fsText("Schließen", "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        NSApp.windowsMenu = windowMenu
         NSApp.mainMenu = menu
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(helpItem)
@@ -2274,6 +2297,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             pathField.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:12),
             pathField.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-12),
             pathField.bottomAnchor.constraint(equalTo:dock.topAnchor,constant:-4)])
+        showWorkingArea()
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true || self.photoComparison?.isKeyWindow == true else { return event }
             if event.type != .keyDown {
@@ -2300,6 +2324,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             if self.photoComparison?.isKeyWindow == true { return event }
             if treeFocused {
+                if f == .command && k == "a" {
+                    self.selectVisibleMedia(nil)
+                    return nil
+                }
                 if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
                 if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
                 if (f == .command && ["x", "c", "v"].contains(k)) {

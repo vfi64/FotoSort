@@ -517,6 +517,14 @@ func treeOperationsSelfTest() throws {
         viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
     }.filter { $0 >= 0 })
     try check(selectedRows.count == 2, "locate both selected review rows")
+    let visibleMedia = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
+    viewer.selectVisibleMedia(nil)
+    try check(tree.selectedRowIndexes == visibleMedia && selectedRows.isSubset(of: visibleMedia),
+              "select all includes visible media and excludes folder rows")
+    viewer.lastWorkingAreaWasTree = true
+    try check(viewer.sidebar.layer?.borderWidth == 2 && viewer.picture.layer?.borderWidth == 0,
+              "focus outline follows the active file tree")
+
     tree.selectRowIndexes(selectedRows, byExtendingSelection: false)
     viewer.index = viewer.paths.firstIndex(of: displayedReview)!
     viewer.perform("switchState")

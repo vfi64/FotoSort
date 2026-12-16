@@ -1,5 +1,13 @@
 # Entwicklungsplan
 
+## Build 31 – Ordnen im Dateibaum
+
+- Tagesordner über das Kontextmenü einem Zeitraum zuordnen oder mit ⌃⌘N einen Zeitraum aus der Auswahl anlegen.
+- Tages-, Zeitraum- und Sonderordner in der Zeile umbenennen. Bei Tagesordnern bleibt das Datum fest.
+- Medien über das Kontextmenü einem Sonderverzeichnis zuordnen.
+- Den aktiven Arbeitsbereich markieren. Im Dateibaum mit ⌘A sichtbare Medien auswählen. Das Menü „Fenster“ bietet ⌘W und ⌘M, das App-Menü ⌘H.
+- Die separaten Fenster beim Fotojahr 2026 praktisch erproben.
+
 ## Build 30 – Bedienplan für den Viewer
 
 - **F und ⌃⌘F** schalten Vollbild. **⌘F** öffnet die Datumssuche. **⌘1–⌘4** und F1–F4 wählen die Sichtungsfilter. 0–3 bedienen die Vorschau. K, G, F5, L, ⇧W, ⌃X, ⌃K und ⌃V entfallen als Viewer-Kürzel.

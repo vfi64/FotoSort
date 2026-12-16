@@ -123,6 +123,9 @@ extension Viewer: NSMenuItemValidation {
             }
         case #selector(startManualDiagnostics): return diagnosticSession == nil
         case #selector(stopManualDiagnostics): return diagnosticSession != nil
+        case #selector(createPeriodFromSelection):
+            let selection = treeSelectedNodes()
+            return !conversionInProgress && !selection.isEmpty && selection.allSatisfy { folderDragURL($0) != nil }
         case #selector(createYearFolder(_:)):
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):
