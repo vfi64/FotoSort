@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-## Build 36 – Freigegebene Fokus- und Videokorrekturen
+## Build 36 – Release 1.3.6
 
 Die Einzelbuchstaben für Bild- und Videobearbeitungen gelten auch bei Dateibaumfokus, wenn genau eine passende Datei ausgewählt ist. Diese Datei wird vor dem Bearbeiten angezeigt. Mehrfach- und Ordnerauswahl deaktivieren Einzeldateibearbeitungen. Texteingaben bleiben geschützt. Tastatur, Werkzeugleiste und Menüs verwenden dieselbe Zielauswahl. Z öffnet den Videoschnitt, Q bleibt Druckqualität.
 
@@ -11,7 +11,7 @@ Videobild und nachgeladene Zeitleistenbilder dürfen keine Mindestgröße für d
 
 Vom Nutzer freigegeben sind drei Abschlussmöglichkeiten für Bildbearbeitungen und ein separates Videofenster für Zeitkürzung und Bildbeschnitt. Die Speicherauswahl gilt für H/B/S/C/O/P, W, A, E, Drehen und Spiegeln. RAW bleibt eine Kopie. Bestehende Kopien dürfen nur nach Bestätigung überschrieben werden. Quelldatei und Ziel werden vor Veröffentlichung auf unveränderte Identität geprüft. Die HDR-Zusammenführung besitzt weiterhin eine eigene Mehrfachausgabe.
 
-Der Videoeditor bietet Zeitleiste mit Vorschaubildern, Zeitregler und Sekundenfelder, Einzelbildschritte, Ausschnittziehen mit Ecken, Seitenverhältnisse und Ergebnisvorschau. Export als MP4/MOV mit Ton, Fortschritt und Abbruch. HDR-Video wird vor einem Export ausdrücklich abgewiesen. Ein farbtreuer HDR-Videoexport bleibt offen. Build 35 ist ein Testbuild für 1.3.6. Veröffentlichung benötigt einen eigenen Auftrag.
+Der Videoeditor bietet Zeitleiste mit Vorschaubildern, Zeitregler und Sekundenfelder, Einzelbildschritte, Ausschnittziehen mit Ecken, Seitenverhältnisse und Ergebnisvorschau. Export als MP4/MOV mit Ton, Fortschritt und Abbruch. HDR-Video wird vor einem Export ausdrücklich abgewiesen. Ein farbtreuer HDR-Videoexport bleibt offen. Build 35 war der erste Testbuild für 1.3.6. Build 36 enthält die Korrekturen für die Veröffentlichung.
 
 
 ## Build 34 – Freigegebener Umfang für 1.3.5

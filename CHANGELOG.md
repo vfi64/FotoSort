@@ -1,6 +1,6 @@
 # Änderungsverzeichnis
 
-## 1.3.6 – Build 36 (Testbuild)
+## 1.3.6 – Build 36
 
 - Videoschnitt behält seine Fenstergröße auch nach dem Laden großer Standbilder und Zeitleistenbilder. Bedienelemente bleiben sichtbar.
 - Bearbeitungstasten wirken bei Dateibaumfokus auf eine einzelne ausgewählte Datei. Mehrfachauswahl, Ordner und Texteingaben bleiben geschützt. Menü und Werkzeugleiste folgen derselben Regel.

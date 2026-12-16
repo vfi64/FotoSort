@@ -1,7 +1,5 @@
 # FotoSort – organize, select and edit photos for your photo book
 
-Test build 1.3.6 (build 36) adds shared image save options and a separate video window for trimming and cropping. Publication is pending. HDR video export is not yet supported.
-
 **English** · [Deutsch](README.de.md)
 
 Photo books are worth making. Sorting through a year of photos first takes time. FotoSort copies media into a separate working folder, sorts them by capture date and helps you review them with a few keys. It then exports your selection as ordinary folders for a photo book application such as CEWE. The original archive stays untouched.
@@ -10,7 +8,7 @@ FotoSort is a native macOS app written in Swift for Apple silicon. The interface
 
 ## Download and installation
 
-**Latest release: 1.3.5 (build 34).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.5) · [Changelog](CHANGELOG.md#135--build-34) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
+**Latest release: 1.3.6 (build 36).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.6) · [Changelog](CHANGELOG.md#136--build-36) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
 FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
 
@@ -25,6 +23,13 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 ![FotoSort viewer showing the file tree, photo preview, metadata and toolbar](docs/help-assets/viewer-en.jpg)
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
+
+## New in 1.3.6
+
+- Image edits offer Cancel, Create copy and Replace working file. Replacement is available for supported formats after confirmation. RAW images can be saved as copies.
+- Editing keys act on a single selected file when the file tree has focus. In the picture area they act on the displayed media.
+- Z opens the video editor. Adjust the time range and crop separately and export with audio. HDR video export remains pending.
+- The bilingual offline help covers the new workflows with Build 36 screenshots.
 
 ## New in 1.3.5
 
