@@ -1,6 +1,6 @@
 # FotoSort – organize, select and edit photos for your photo book
 
-Test build 1.3.6 (build 35) adds shared image save options and a separate video window for trimming and cropping. Publication is pending. HDR video export is not yet supported.
+Test build 1.3.6 (build 36) adds shared image save options and a separate video window for trimming and cropping. Publication is pending. HDR video export is not yet supported.
 
 **English** · [Deutsch](README.de.md)
 

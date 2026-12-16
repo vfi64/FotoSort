@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 2026-12-16 – Bearbeitung bei Dateibaumfokus
+
+Freigegeben sind die Einzelbuchstaben für eine einzelne markierte Datei im Dateibaum und die Korrekturen des Videoschnittfensters. Z wird für Zuschneiden verwendet. Q bleibt Druckqualität. Die vorhandene Leertastenfunktion bleibt erhalten, bis eine Auswahlbedienung gesondert entschieden ist.
+
+
 ## 2026-12-16 – Einheitliches Speichern und Videoeditor
 
 Der Nutzer hat den gemeinsamen Abschluss Abbrechen, Kopie erstellen und Arbeitsdatei ersetzen sowie Videozeitkürzung und Bildbeschnitt im eigenen Fenster freigegeben. Kopien bleiben im aktuellen geprüften Arbeitsordner. Das Überschreiben erfordert Bestätigung. RAW wird nicht zurückgeschrieben. Ein gerendertes Ersetzen lässt sich im Viewer nicht rückgängig machen und benennt dies vorab. Der Videoeditor trennt seine Wiedergabetasten vom Viewer. HDR-Video wird bis zu einer geprüften farbtreuen Ausgabe ausdrücklich abgewiesen.

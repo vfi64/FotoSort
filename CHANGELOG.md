@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.6 – Build 36 (Testbuild)
+
+- Videoschnitt behält seine Fenstergröße auch nach dem Laden großer Standbilder und Zeitleistenbilder. Bedienelemente bleiben sichtbar.
+- Bearbeitungstasten wirken bei Dateibaumfokus auf eine einzelne ausgewählte Datei. Mehrfachauswahl, Ordner und Texteingaben bleiben geschützt. Menü und Werkzeugleiste folgen derselben Regel.
+- Z öffnet den Videoschnitt. Q bleibt Druckqualität. Die Leertaste bleibt Aussortieren/Zurücklegen.
+
 ## 1.3.6 – Build 35 (Testbuild)
 
 - Einheitliche Speicherauswahl für Bildbearbeitungen einschließlich Drehen und Spiegeln. Kopien mit wählbarem Namen und bestätigtem Überschreiben, optionales Ersetzen der Arbeitsdatei bei unterstützten Formaten.

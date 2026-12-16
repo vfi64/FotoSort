@@ -1,6 +1,18 @@
 import AppKit
 import AVKit
 
+// Source pixels must never become minimum window dimensions.
+final class FittedVideoImageView: NSImageView {
+    override var intrinsicContentSize: NSSize { NSSize(width:NSView.noIntrinsicMetric,height:NSView.noIntrinsicMetric) }
+}
+final class FittedVideoPlayerView: AVPlayerView {
+    override var intrinsicContentSize: NSSize { NSSize(width:NSView.noIntrinsicMetric,height:NSView.noIntrinsicMetric) }
+}
+
+final class FittedVideoThumbnail: NSButton {
+    override var intrinsicContentSize: NSSize { NSSize(width:NSView.noIntrinsicMetric,height:46) }
+}
+
 final class VideoCropOverlay: NSView {
     var imageRect = CGRect.zero
     var crop = CGRect(x:0,y:0,width:1,height:1)
@@ -50,9 +62,9 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     let source: URL
     let asset: AVURLAsset
     let player = AVPlayer()
-    let view = AVPlayerView()
+    let view = FittedVideoPlayerView()
     let overlay = VideoCropOverlay()
-    let poster = NSImageView()
+    let poster = FittedVideoImageView()
     var posterTime = Double.nan
     var posterGeneration = 0
     var imageGenerator: AVAssetImageGenerator?
@@ -85,9 +97,14 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private func row(_ views:[NSView])->NSStackView { let s=NSStackView(views:views);s.orientation = .horizontal;s.spacing=10;s.alignment = .centerY;return s }
     private func build() {
         let heading=NSTextField(wrappingLabelWithString:fsText("1. Anfang und Ende wählen · 2. Ausschnitt im Bild ziehen · 3. Ergebnis prüfen", "1. Choose start and end · 2. Drag a crop in the picture · 3. Review the result"))
-        let host=NSView();host.wantsLayer=true;host.layer?.backgroundColor=NSColor.black.cgColor
+        let host=NSView();host.wantsLayer=true;host.layer?.backgroundColor=NSColor.black.cgColor;host.layer?.masksToBounds=true
         view.player=player;view.controlsStyle = .none;view.videoGravity = .resizeAspect
         poster.imageScaling = .scaleProportionallyUpOrDown
+        for imageView in [view as NSView,poster] {
+            imageView.wantsLayer=true;imageView.layer?.masksToBounds=true
+            imageView.setContentCompressionResistancePriority(.init(1),for:.horizontal)
+            imageView.setContentCompressionResistancePriority(.init(1),for:.vertical)
+        }
         for v in [view,poster,overlay] { v.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(v);NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo:host.leadingAnchor),v.trailingAnchor.constraint(equalTo:host.trailingAnchor),v.topAnchor.constraint(equalTo:host.topAnchor),v.bottomAnchor.constraint(equalTo:host.bottomAnchor)]) }
         host.heightAnchor.constraint(greaterThanOrEqualToConstant:300).isActive=true
         overlay.changed = { [weak self] in guard let self else{return};self.edit.crop=self.overlay.crop;self.updateLabel() }
@@ -103,7 +120,7 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         let cancel=button(fsText("Abbrechen", "Cancel"),#selector(cancel));cancel.keyEquivalent="\u{1b}"
         let strip=NSStackView();strip.orientation = .horizontal;strip.spacing=2;strip.distribution = .fillEqually
         for i in 0..<8 {
-            let thumbnail=NSButton(image:NSImage(size:CGSize(width:80,height:46)),target:self,action:#selector(thumbnailSeek(_:)))
+            let thumbnail=FittedVideoThumbnail(image:NSImage(size:CGSize(width:80,height:46)),target:self,action:#selector(thumbnailSeek(_:)))
             thumbnail.imageScaling = .scaleProportionallyUpOrDown;thumbnail.isBordered=false;thumbnail.tag=i
             thumbnail.heightAnchor.constraint(equalToConstant:46).isActive=true
             thumbnail.toolTip=String(format:"%.2f s",duration*Double(i)/8);strip.addArrangedSubview(thumbnail)

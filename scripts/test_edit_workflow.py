@@ -8,8 +8,8 @@ def run_edit_workflow(viewer, ffmpeg):
     with tempfile.TemporaryDirectory(prefix="FotoSort-video-test-") as directory:
         root=Path(directory)
         source=root/"source.mp4"
-        subprocess.run([str(ffmpeg),"-v","error","-nostdin","-f","lavfi","-i","color=c=red:s=320x240:r=30:d=4",
-                        "-f","lavfi","-i","color=c=blue:s=320x240:r=30:d=4","-f","lavfi","-i","sine=frequency=440:duration=4",
+        subprocess.run([str(ffmpeg),"-v","error","-nostdin","-f","lavfi","-i","color=c=red:s=654x980:r=30:d=4",
+                        "-f","lavfi","-i","color=c=blue:s=654x980:r=30:d=4","-f","lavfi","-i","sine=frequency=440:duration=4",
                         "-filter_complex","[0:v][1:v]hstack=inputs=2[v]","-map","[v]","-map","2:a","-c:v","h264_videotoolbox","-b:v","1000k","-c:a","aac",str(source)],check=True,capture_output=True,timeout=60)
         results=[]
         for suffix, turns in (("mp4", "0"),("mov", "0"),("mp4", "1")):

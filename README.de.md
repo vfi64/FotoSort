@@ -1,6 +1,6 @@
 # FotoSort – ermöglicht schnelle Ordnung, Auswahl und Bildbearbeitung Ihrer Fotosammlung
 
-Testbuild 1.3.6 (Build 35) ergänzt die gemeinsame Speicherauswahl und ein eigenes Fenster für Videozeitkürzung und Bildbeschnitt. Die Veröffentlichung steht aus. HDR-Videoexport wird noch nicht unterstützt.
+Testbuild 1.3.6 (Build 36) ergänzt die gemeinsame Speicherauswahl und ein eigenes Fenster für Videozeitkürzung und Bildbeschnitt. Die Veröffentlichung steht aus. HDR-Videoexport wird noch nicht unterstützt.
 
 [English](README.md) · **Deutsch**
 

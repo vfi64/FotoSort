@@ -95,6 +95,7 @@ func videoEditSelfTest(_ source: URL, _ output: URL) throws {
     if imageTurns(source)==0 {try check(Int(pixel[2]) > Int(pixel[0])+80,"right-half crop contains blue pixels")} else {try check(track.naturalSize.height>track.naturalSize.width,"portrait orientation is baked into the output")}
     try check(try retouchSourceDigest(source)==digest,"source bytes are unchanged")
     let editor=try VideoEditor(source:source)
+    let requestedWindow=editor.window.frame.size
     editor.start.doubleValue=1;editor.rangeChanged(editor.start);editor.end.doubleValue=3;editor.rangeChanged(editor.end)
     try check(editor.edit.start==1 && editor.edit.end==3,"time controls edit the selected interval")
     editor.preview.state = .on;editor.togglePreview()
@@ -104,6 +105,54 @@ func videoEditSelfTest(_ source: URL, _ output: URL) throws {
     editor.window.center();editor.window.makeKeyAndOrderFront(nil)
     RunLoop.current.run(until:Date(timeIntervalSinceNow:0.3));editor.window.contentView!.layoutSubtreeIfNeeded()
     try check(editor.start.frame.width > 100 && editor.end.frame.width > 100 && editor.overlay.bounds.height >= 300,"video editor gives controls and preview usable space")
+    if editor.window.frame.size != requestedWindow {print("VIDEO LAYOUT requested",requestedWindow,"actual",editor.window.frame.size,"minimum",editor.window.contentMinSize)}
+    try check(editor.window.frame.size==requestedWindow,"loading a video frame preserves the initial window size")
+    let normalSize=editor.window.frame.size
+    var modalPhase=0
+    var modalFailure:Error?
+    let modalTimer=Timer(timeInterval:0.35,repeats:true){_ in
+        do {
+            switch modalPhase {
+            case 0:editor.start.doubleValue=0.5;editor.rangeChanged(editor.start)
+            case 1:editor.preview.state = .on;editor.togglePreview()
+            case 2:editor.preview.state = .off;editor.togglePreview()
+            case 3:editor.nextFrame()
+            default:
+                try check(editor.window.frame.size==normalSize,"modal video operations retain the editor window size")
+                let content=editor.window.contentView!, previewRect=editor.overlay.convert(editor.overlay.bounds,to:editor.window.contentView!)
+                for control in [editor.start,editor.end,editor.preview] as [NSView] {
+                    let rect=control.convert(control.bounds,to:content)
+                    try check(content.bounds.contains(rect) && !previewRect.intersects(rect),"modal video controls remain inside the window")
+                }
+                editor.cancel()
+            }
+        } catch {modalFailure=error;editor.cancel()}
+        modalPhase+=1
+    }
+    RunLoop.main.add(modalTimer,forMode:.modalPanel)
+    _=editor.run();modalTimer.invalidate()
+    if let modalFailure {throw modalFailure}
+    let fixedWindow=editor.window.frame.size
+    let largeFrame=NSImage(cgImage:frame,size:NSSize(width:4096,height:3072))
+    for action in 0..<4 {
+        switch action {
+        case 0:editor.start.doubleValue=0.5;editor.rangeChanged(editor.start)
+        case 1:editor.preview.state = .on;editor.togglePreview()
+        case 2:editor.preview.state = .off;editor.togglePreview()
+        default:editor.resetCrop()
+        }
+        editor.poster.image=largeFrame;editor.poster.isHidden=false
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:0.1))
+        editor.window.contentView!.layoutSubtreeIfNeeded()
+        try check(editor.poster.fittingSize.width <= editor.overlay.bounds.width && editor.poster.fittingSize.height <= editor.overlay.bounds.height,"large preview cannot require more space than the video viewport")
+        try check(editor.window.frame.size==fixedWindow,"large video frames do not resize the editor window")
+        let content=editor.window.contentView!
+        let imageRect=editor.overlay.convert(editor.overlay.bounds,to:content)
+        for control in [editor.start,editor.end,editor.preview,editor.startField,editor.endField] as [NSView] {
+            let rect=control.convert(control.bounds,to:content)
+            try check(content.bounds.contains(rect) && !imageRect.intersects(rect),"video controls stay visible outside the preview")
+        }
+    }
     if let snapshot=ProcessInfo.processInfo.environment["FOTOSORT_VIDEO_TEST_SNAPSHOT"],let image=editor.window.contentView!.bitmapImageRepForCachingDisplay(in:editor.window.contentView!.bounds) {
         editor.window.contentView!.cacheDisplay(in:editor.window.contentView!.bounds,to:image)
         let ctx=CGContext(data:nil,width:image.pixelsWide,height:image.pixelsHigh,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!

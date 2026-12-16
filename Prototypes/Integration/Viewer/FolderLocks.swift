@@ -113,9 +113,9 @@ extension Viewer: NSMenuItemValidation {
                     ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count
                     : valid)
             case "convert":
-                return valid && conversionKind(paths[index]) != nil && editingSelectionMatchesPreview()
+                return editingAvailable("convert")
             case "rotate":
-                return valid && !reviewUsesTreeSelection()
+                return editingAvailable("rotate")
             case let action?:
                 return editingAvailable(action)
             default:

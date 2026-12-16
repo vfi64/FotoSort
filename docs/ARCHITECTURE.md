@@ -1,5 +1,12 @@
 # Architektur – Ist-Stand und historische Entwürfe
 
+## Bearbeitungsziele und Videogrößen in Build 36
+
+Viewer.editingTargetIndex löst das Ziel nach Fokus und Auswahl auf. prepareEditingTarget zeigt eine abweichend markierte Datei vor dem Aufruf an. Die Verfügbarkeit von Menü und Werkzeugleiste verwendet dieselbe Auflösung. Der Tastaturmonitor überlässt editable Textfelder dem System.
+
+Video-, Standbild- und Zeitleistenansichten melden keine aus Pixelgrößen abgeleitete Mindestbreite. Auto Layout bestimmt ihre Größe. Die Videoansichten werden auf den Vorschaubereich begrenzt. Dies verhindert auch das Fensterwachstum beim späteren Laden der Zeitleistenbilder.
+
+
 ## Bearbeitungsausgabe und Videoeditor in Build 35
 
 EditOutput prüft Dateiidentitäten, kodiert gerenderte Ersatzbilder und veröffentlicht vorbereitete Ergebnisse im geprüften Arbeitsordner. EditWorkflowUI verbindet die Speicherung mit den bestehenden Viewer-Prüfungen und der Importsperre. VideoEditing enthält Bereichsprüfung, Transformationsgeometrie und AVFoundation-Export. VideoEditor enthält die eigene AppKit-Oberfläche. EditWorkflowTests prüft Speichersicherheit und synthetische Videoexporte. Der Export arbeitet asynchron, das fertige Ergebnis wird vor dem Umbenennen geprüft.

@@ -1,5 +1,12 @@
 # Entwicklungsplan
 
+## Build 36 – Freigegebene Fokus- und Videokorrekturen
+
+Die Einzelbuchstaben für Bild- und Videobearbeitungen gelten auch bei Dateibaumfokus, wenn genau eine passende Datei ausgewählt ist. Diese Datei wird vor dem Bearbeiten angezeigt. Mehrfach- und Ordnerauswahl deaktivieren Einzeldateibearbeitungen. Texteingaben bleiben geschützt. Tastatur, Werkzeugleiste und Menüs verwenden dieselbe Zielauswahl. Z öffnet den Videoschnitt, Q bleibt Druckqualität.
+
+Videobild und nachgeladene Zeitleistenbilder dürfen keine Mindestgröße für das Fenster vorgeben. Die Vorschau bleibt innerhalb ihres Bereichs. Tests vergleichen das Fenster vor dem Laden und nach Bedienaktionen sowie die Lage der Bedienelemente bei großen Quer- und Hochformatclips. Die neue Mehrfachauswahl mit Leertaste oder Umschalt-Pfeilen ist noch nicht entschieden und gehört nicht zu diesem Build.
+
+
 ## Build 35 – Bildspeicherung und Videoschnitt
 
 Vom Nutzer freigegeben sind drei Abschlussmöglichkeiten für Bildbearbeitungen und ein separates Videofenster für Zeitkürzung und Bildbeschnitt. Die Speicherauswahl gilt für H/B/S/C/O/P, W, A, E, Drehen und Spiegeln. RAW bleibt eine Kopie. Bestehende Kopien dürfen nur nach Bestätigung überschrieben werden. Quelldatei und Ziel werden vor Veröffentlichung auf unveränderte Identität geprüft. Die HDR-Zusammenführung besitzt weiterhin eine eigene Mehrfachausgabe.

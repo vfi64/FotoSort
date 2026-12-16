@@ -1,5 +1,12 @@
 # Spezifikation FotoSort
 
+## Fokusregeln in 1.3.6, Build 36
+
+Bildfokus bearbeitet das angezeigte Medium. Dateibaumfokus bearbeitet ausschließlich eine einzelne markierte Datei, die vor der Aktion angezeigt wird. Mehrere Dateien und Ordner sperren Einzeldateibearbeitungen. Formatgrenzen bleiben wirksam. Texteingaben erhalten alle Buchstaben. Werkzeugleiste und Menüs übernehmen dieselbe Zielauswahl. Z öffnet den Videoschnitt. Q bleibt Druckqualität. Die Leertaste bleibt Aussortieren/Zurücklegen.
+
+Beim Videoschnitt dürfen nachgeladene Bilder die Fenstergröße nicht verändern und keine Bedienelemente verdecken. Videoansicht, Standbild und Zeitleiste werden innerhalb ihrer vorgesehenen Bereiche skaliert.
+
+
 ## Bearbeitungen in 1.3.6, Build 35
 
 Gerenderte Bildbearbeitungen besitzen die Abschlüsse Abbrechen, Kopie erstellen und Arbeitsdatei ersetzen. Die Kopie erhält einen wählbaren PNG-Namen im geprüften Arbeitsordner. Namenskonflikte benötigen eine gesonderte Entscheidung. PNG, JPEG, TIFF und HEIC können formatgetreu ersetzt werden. RAW und andere nicht kodierbare Formate erlauben ausschließlich Kopien. Ersetzen ist ausdrücklich bestätigt und nicht über die Viewer-Historie rückgängig zu machen. Originalarchive dürfen nicht verändert werden.
