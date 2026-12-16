@@ -42,11 +42,7 @@ extension Viewer {
         if isTransferableDay(source, in: year) {
             let yearRoot = comparisonPath(parent) == comparisonPath(year)
             guard yearRoot ? safeYear(year) : isCustomYearFolder(parent, in: year) && treeSafeFolder(parent) else { return false }
-            let key = dateKey(source.lastPathComponent, year: year.lastPathComponent)
-            let sameDay = workDirectories(parent).filter {
-                dateKey($0.lastPathComponent, year: year.lastPathComponent) == key && isTransferableDay($0, in: year)
-            }
-            return sameDay.count <= 1 && sameDay.allSatisfy { !folderContainsLocks($0) }
+            return true
         }
         return false
     }
@@ -58,28 +54,102 @@ extension Viewer {
         return knownLocks.contains { $0 == prefix || $0.hasPrefix(prefix + "/") || prefix.hasPrefix($0 + "/") }
     }
 
-    @objc func createYearFolder(_ item: NSMenuItem) {
+    func isManualDayFolder(_ url: URL) -> Bool {
+        if getxattr(url.path, "local.fotosort.manual-day", nil, 0, 0, XATTR_NOFOLLOW) == 1 { return true }
+        guard let year = dayURL, let path = PhotoYearProject.relativePath(url, in: year) else { return false }
+        return yearProject?.manualDays?.contains(path) == true
+    }
+
+    private func protectManualDayFolder(_ url: URL, in year: URL) throws {
+        guard let path = PhotoYearProject.relativePath(url, in: year) else { throw FolderMoveError.unsafe }
+        var mark: UInt8 = 1
+        guard setxattr(url.path, "local.fotosort.manual-day", &mark, 1, 0, XATTR_NOFOLLOW) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        try updateYearProject { $0.manualDays = ($0.manualDays ?? []).union([path]) }
+    }
+
+    @objc func createDayFolder(_ item: NSMenuItem) {
         guard !conversionInProgress, let year = dayURL, safeYear(year),
-              (item.representedObject as? URL).map({ comparisonPath($0) == comparisonPath(year) }) ?? true else { return }
+              let parent = item.representedObject as? URL,
+              comparisonPath(parent) == comparisonPath(year)
+                || (isCustomYearFolder(parent, in: year) && treeSafeFolder(parent)) else { return }
         let alert = NSAlert()
-        alert.messageText = fsText("Neues Zeitraumverzeichnis", "New Date-Range Folder")
-        alert.informativeText = fsText("Anlegen in", "Create in") + " " + year.path
+        alert.messageText = fsText("Neues Tagesverzeichnis", "New Day Folder")
+        alert.informativeText = fsText("MM-TT oder MM-TT-Beschreibung. Für einen bereits vorhandenen Tag ist eine Beschreibung erforderlich.",
+                                      "MM-DD or MM-DD-description. An existing date requires a description.")
         alert.addButton(withTitle: fsText("Anlegen", "Create"))
         alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
         let field = NSTextField(string: "")
         field.frame.size = NSSize(width: 350, height: 24)
-        field.setAccessibilityLabel(fsText("Ordnername", "Folder name"))
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        guard let date = dateKey(name, year: year.lastPathComponent),
+              validDayName(name), name == date || validThemeName(String(name.dropFirst(6))),
+              name.utf8.count <= 255 else {
+            operationError(fsText("Ungültiger Tagesordnername.", "Invalid day folder name."))
+            return
+        }
+        let fd = mediaLock()
+        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return }
+        defer { close(fd) }
+        guard safeYear(year), comparisonPath(parent) == comparisonPath(year) || treeSafeFolder(parent),
+              !folderContainsLocks(parent.appendingPathComponent(name)) else { return }
+        let existing = workDirectories(parent)
+        let dateExists = directDayLocations(in: year, themes: knownThemes)[date] != nil
+            || groupedDayLocations(in: year, themes: knownThemes)[date] != nil
+        guard !existing.contains(where: { workNameKey($0.lastPathComponent) == workNameKey(name) }),
+              name != date || !dateExists else {
+            operationError(fsText("Wähle eine eigene Beschreibung für diesen Tag.", "Choose a distinct description for this date."))
+            return
+        }
+        let folder = parent.appendingPathComponent(name, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            do { try protectManualDayFolder(folder, in: year) }
+            catch { _ = rmdir(folder.path); throw error }
+        }
+        catch { operationError(error.localizedDescription); return }
+        treeNeedsReload = true
+        syncTree()
+        revealFolder(folder, select: true)
+    }
+
+    @objc func createYearFolder(_ item: NSMenuItem) {
+        guard !conversionInProgress, let year = dayURL, safeYear(year),
+              (item.representedObject as? URL).map({ comparisonPath($0) == comparisonPath(year) }) ?? true else { return }
+        let days = item.representedObject as? [URL] ?? []
+        let dates = days.compactMap { dateKey($0.lastPathComponent, year: year.lastPathComponent) }.sorted()
+        let alert = NSAlert()
+        alert.messageText = fsText("Neues Zeitraumverzeichnis", "New Date-Range Folder")
+        alert.informativeText = fsText("Nur die Beschreibung eingeben, etwa Sommerferien. FotoSort ermittelt das Datum aus den enthaltenen Tagen.",
+                                     "Enter a description, such as Summer trip. FotoSort derives the dates from the days in the folder.")
+        if let first = dates.first, let last = dates.last {
+            alert.informativeText += "\n" + (first == last ? first : first + fsText("-bis-", "-until-") + last)
+        }
+        alert.addButton(withTitle: fsText("Anlegen", "Create"))
+        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        let field = NSTextField(string: "")
+        field.frame.size = NSSize(width: 350, height: 24)
+        field.placeholderString = fsText("Beschreibung", "Description")
+        field.setAccessibilityLabel(fsText("Beschreibung", "Description"))
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
         let fd = mediaLock()
         guard fd >= 0 else { operationError(fsText("Arbeitsbereich beschäftigt", "Workspace busy")); return }
-        defer { close(fd) }
-        guard safeYear(year) else { operationError(FolderMoveError.changed.localizedDescription); return }
+        guard safeYear(year) else { close(fd); operationError(FolderMoveError.changed.localizedDescription); return }
         let target: URL
         do {
             target = try makeYearFolder(field.stringValue, in: year, themes: knownThemes)
-        } catch { operationError(error.localizedDescription); return }
+        } catch { close(fd); operationError(error.localizedDescription); return }
+        close(fd)
+        if !days.isEmpty {
+            if !acceptFolderMove(days, into: target) { _ = rmdir(target.path) }
+            return
+        }
         treeNeedsReload = true
         syncTree()
         revealFolder(target, select: true)
@@ -97,9 +167,7 @@ extension Viewer {
         guard let year = dayURL, !sources.isEmpty,
               Set(sources.map(comparisonPath)).count == sources.count,
               sources.allSatisfy({ canDropFolder($0, into: parent) }) else { return false }
-        if sources.count == 1 { return true }
-        let days = sources.compactMap { isTransferableDay($0, in: year) ? dateKey($0.lastPathComponent, year: year.lastPathComponent) : nil }
-        return days.count == sources.count && Set(days).count == days.count
+        return Set(sources.map { workNameKey($0.lastPathComponent) }).count == sources.count
     }
 
     func acceptFolderMove(_ sources: [URL], into parent: URL, copies: Bool = false) -> Bool {

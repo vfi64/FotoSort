@@ -12,7 +12,7 @@ extension ReviewStatus {
 
     var title: String {
         switch self {
-        case .kept: return fsText("Behalten", "Kept")
+        case .kept: return fsText("Gesichtet", "Reviewed")
         case .rejected: return fsText("Aussortiert", "Rejected")
         case .unreviewed: return fsText("Ungesichtet", "Unreviewed")
         }
@@ -29,8 +29,6 @@ extension Viewer {
         guard !conversionInProgress, !folderLocks.skips(paths[index]) else { return false }
         let selected = index
         guard transition(selected, ReviewStatus.kept.rawValue) else { return false }
-        undo.append(.state(selected, ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
-        redo.removeAll()
         return true
     }
 
@@ -39,22 +37,73 @@ extension Viewer {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let menu = NSMenu(title: title)
         item.submenu = menu
-        let labels = [fsText("Alle", "All"), fsText("Behaltene", "Kept"),
-                      fsText("Aussortierte", "Rejected"), fsText("Ungesichtete", "Unreviewed"),
-                      fsText("Fotobuch-Vormerkungen", "Photo book bookmarks")]
+        let labels = [fsText("Alle", "All"), fsText("Gesichtete", "Reviewed"),
+                      fsText("Aussortierte", "Rejected"), fsText("Ungesichtete", "Unreviewed")]
         for (index, label) in labels.enumerated() {
-            let item = menu.addItem(withTitle: label, action: #selector(selectReviewFilter(_:)), keyEquivalent: "")
+            let item = menu.addItem(withTitle: label, action: #selector(selectReviewFilter(_:)), keyEquivalent: String(index + 1))
             item.tag = index
             item.target = self
         }
-        let edit = NSMenuItem.separator()
-        menu.addItem(edit)
-        let keep = menu.addItem(withTitle: fsText("Behalten und weiter", "Keep and advance"), action: #selector(markKeptFromMenu), keyEquivalent: "")
-        keep.target = self
-        let bookmark = menu.addItem(withTitle: fsText("Fotobuch-Vormerkung umschalten", "Toggle photo book bookmark"),
-                                    action: #selector(toggleBookmarkedMedia), keyEquivalent: "")
-        bookmark.target = self
         return item
+    }
+
+    func installReviewMenu(in menu: NSMenu) {
+        let title = fsText("Sichtung", "Review")
+        let root = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let review = NSMenu(title: title)
+        root.submenu = review
+        menu.addItem(root)
+        for (title, action) in [
+            (fsText("Als gesichtet markieren", "Mark as Reviewed"), "markKept"),
+            (fsText("Aussortieren", "Reject"), "reject"),
+            (fsText("Zurücklegen", "Restore"), "restore")
+        ] {
+            let item = review.addItem(withTitle: title, action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
+            item.representedObject = action
+            item.target = self
+        }
+    }
+
+    @objc func runViewerMenuCommand(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { perform(action) }
+    }
+
+    @objc func searchDay() {
+        guard let year = dayURL else { return }
+        let alert = NSAlert()
+        alert.messageText = fsText("Tagesordner suchen", "Find Day Folder")
+        alert.informativeText = fsText("Datum im Format MM-TT eingeben.", "Enter a date in MM-DD format.")
+        let field = NSTextField(string: "")
+        field.frame.size = NSSize(width: 290, height: 24)
+        field.placeholderString = "07-14"
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        alert.addButton(withTitle: fsText("Suchen", "Find"))
+        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
+        let date = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidates = (directDayLocations(in: year, themes: knownThemes)[date] ?? [])
+            + (groupedDayLocations(in: year, themes: knownThemes)[date] ?? [])
+        guard var destination = candidates.first else {
+            operationError(fsText("Kein Tagesordner für dieses Datum.", "No day folder matches this date."))
+            return
+        }
+        if candidates.count > 1 {
+            let match = NSAlert()
+            match.messageText = fsText("Tagesordner auswählen", "Choose a Day Folder")
+            let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+            picker.addItems(withTitles: candidates.map { PhotoYearProject.relativePath($0, in: year) ?? $0.lastPathComponent })
+            match.accessoryView = picker
+            match.addButton(withTitle: fsText("Zeigen", "Show"))
+            match.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+            guard fsReadableAlert(match) == .alertFirstButtonReturn,
+                  candidates.indices.contains(picker.indexOfSelectedItem) else { return }
+            destination = candidates[picker.indexOfSelectedItem]
+        }
+        if treeDisplay == 0 { toggleSidebar() }
+        revealFolder(destination, select: true, expand: true)
+        lastWorkingAreaWasTree = true
+        tree.window?.makeFirstResponder(tree)
     }
 
     @objc func selectReviewFilter(_ item: NSMenuItem) { filter(item.tag) }
@@ -65,7 +114,7 @@ extension Viewer {
         let selected = index
         let previous = reviewFlags(paths[selected]).bookmarked
         guard writeBookmark(selected, expected: previous, value: !previous) else { return }
-        undo.append(.bookmark(selected, previous, !previous))
+        undo.append(.bookmark(historyFile(selected), previous, !previous))
         redo.removeAll()
         if !valid { index = visible.first ?? selected }
         show()

@@ -98,7 +98,7 @@ final class ExportOptionsView: NSView {
   label(fsText("I. Dateiformate","I. File formats"),261,true)
   formats.frame=NSRect(x:0,y:227,width:440,height:30);formats.addItems(withTitles:[fsText("Alle Dateiformate","All file formats"),fsText("Kompatible Dateiformate","Compatible file formats"),fsText("Nicht kompatible Dateiformate","Incompatible file formats")]);formats.selectItem(at:1)
   label(fsText("II. Selektionsstatus","II. Selection status"),199,true)
-  selection.frame=NSRect(x:0,y:165,width:440,height:30);selection.addItems(withTitles:[fsText("Alle Dateien","All files"),fsText("Behaltene Dateien","Kept files"),fsText("Aussortierte Dateien","Rejected files"),fsText("Ungesichtete Dateien","Unreviewed files"),fsText("Fotobuch-Vormerkungen","Photo book bookmarks")]);selection.selectItem(at:ReviewFilter.bookmarked.rawValue)
+  selection.frame=NSRect(x:0,y:165,width:440,height:30);selection.addItems(withTitles:[fsText("Alle Dateien","All files"),fsText("Gesichtete Dateien","Reviewed files"),fsText("Aussortierte Dateien","Rejected files"),fsText("Ungesichtete Dateien","Unreviewed files"),fsText("Fotobuch-Auswahl","Photo book selection")]);selection.selectItem(at:4)
   for p in [formats,selection] {p.target=self;p.action=#selector(updatePreview);addSubview(p)}
   label(fsText("III. Zielordner","III. Destination folder"),139,true)
   let choose=NSButton(title:fsText("Ändern …","Change …"),target:self,action:#selector(chooseDestination))
@@ -119,10 +119,14 @@ final class ExportOptionsView: NSView {
   targetPath.stringValue=destination;targetPath.toolTip=destination
   plan=nil;startButton?.isEnabled=false
   do {
-   let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:formats.indexOfSelectedItem,selection:ReviewFilter(rawValue:selection.indexOfSelectedItem) ?? .all,period:period)
+   let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:formats.indexOfSelectedItem,selection:selection.indexOfSelectedItem == 4 ? .photoBook : (ReviewFilter(rawValue:selection.indexOfSelectedItem) ?? .all),period:period)
    plan=p;startButton?.isEnabled = !p.entries.isEmpty
    let videos=p.entries.filter{["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains($0.source.pathExtension.lowercased())}.count
    preview.stringValue=fsText("Dateien: \(p.entries.count) · Videos: \(videos) · Ausgelassen: \(p.omitted)","Files: \(p.entries.count) · Videos: \(videos) · Omitted: \(p.omitted)")+"\n"+ByteCountFormatter.string(fromByteCount:p.bytes,countStyle:.file)+" · "+fsText("Keine Zielkonflikte","No destination conflicts")
+   if selection.indexOfSelectedItem == 4 {
+    let count = p.entries.filter { $0.unreviewed }.count
+    preview.stringValue += "\n" + fsText("Davon ungesichtet: \(count)", "Of those, unreviewed: \(count)")
+   }
    preview.textColor = .labelColor
   } catch {preview.stringValue=error.localizedDescription;preview.textColor = .systemRed}
  }

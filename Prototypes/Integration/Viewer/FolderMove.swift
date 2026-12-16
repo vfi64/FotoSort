@@ -124,18 +124,7 @@ final class FolderMove {
             return caseSensitive ? normalized : normalized.lowercased()
         }
         let rootEntries = try children(parent)
-        let occupied: URL?
-        if captureDayFolder(source, in: year).map(comparisonPath) == comparisonPath(source),
-           let day = dateKey(source.lastPathComponent, year: year.lastPathComponent) {
-            let dated = rootEntries.filter {
-                isWorkingDirectory($0) && dateKey($0.lastPathComponent, year: year.lastPathComponent) == day &&
-                    captureDayFolder($0, in: year).map(comparisonPath) == comparisonPath($0)
-            }
-            guard dated.count <= 1 else { throw FolderMoveError.unsafe }
-            occupied = dated.first ?? rootEntries.first { key($0.lastPathComponent) == key(source.lastPathComponent) }
-        } else {
-            occupied = rootEntries.first { key($0.lastPathComponent) == key(source.lastPathComponent) }
-        }
+        let occupied = rootEntries.first { key($0.lastPathComponent) == key(source.lastPathComponent) }
         let dest = occupied ?? parent.appendingPathComponent(source.lastPathComponent)
         guard dest.path != source.path, !dest.path.hasPrefix(source.path + "/"), !source.path.hasPrefix(dest.path + "/") else { throw FolderMoveError.unsafe }
         let targetScan = try occupied.map(snapshot) ?? []

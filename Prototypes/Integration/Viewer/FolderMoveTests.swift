@@ -349,6 +349,12 @@ func treeOperationsSelfTest() throws {
     try check(!fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
               fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt.jpg").path), "undo a multi-day merge")
 
+    let sameDate = url("07-02-Abendessen")
+    try fm.createDirectory(at: sameDate, withIntermediateDirectories: false)
+    try check(viewer.acceptsFolderSelection([day, sameDate], into: period),
+              "different names on the same date can be moved together")
+    try fm.removeItem(at: sameDate)
+
     let renamed = url("07-02-Ausflug")
     let rename = FolderRenameEdit(old: day, new: renamed, identity: workFolderIdentity(day)!)
     try check(viewer.renameFolder(rename, reverse: false) && node(renamed)?.sortDate == "07-02" &&
@@ -486,6 +492,41 @@ func treeOperationsSelfTest() throws {
     answer([.alertSecondButtonReturn]) { viewer.batchTrash([removed]) }
     try check(fm.fileExists(atPath: keptNote.path), "trash preserves a day with a hidden user file")
 
+    let removedBeforeUndo = try fixture("04-03/Frueh.jpg", "trash first")
+    let undoCandidate = try fixture("04-04/Spaet.jpg", "retain history")
+    viewer.paths.append(contentsOf: [removedBeforeUndo, undoCandidate])
+    let undoPosition = viewer.paths.firstIndex(of: undoCandidate)!
+    try check(viewer.transition(undoPosition, ReviewStatus.kept.rawValue), "prepare review after earlier row")
+    viewer.undo.append(.state(viewer.historyFile(undoPosition), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
+    answer([.alertSecondButtonReturn]) { viewer.batchTrash([removedBeforeUndo]) }
+    viewer.history(true)
+    try check(viewer.reviewStatus(undoCandidate) == .unreviewed, "undo after earlier row goes to trash resolves file identity")
+
+    let displayedReview = try fixture("04-05/Vorschau.jpg", "displayed review")
+    let selectedReview = try fixture("04-06/Auswahl.jpg", "selected review")
+    let selectedSecond = try fixture("04-06/Auswahl2.jpg", "second selected review")
+    viewer.paths.append(contentsOf: [displayedReview, selectedReview, selectedSecond])
+    viewer.treeNeedsReload = true
+    viewer.syncTree()
+    viewer.revealFolder(selectedReview.deletingLastPathComponent(), select: true, expand: true)
+    viewer.lastWorkingAreaWasTree = true
+    viewer.index = viewer.paths.firstIndex(of: displayedReview)!
+    viewer.perform("switchState")
+    try check(viewer.reviewStatus(displayedReview) == .unreviewed, "a selected folder does not reject the displayed media")
+    let selectedRows = IndexSet([selectedReview, selectedSecond].compactMap { file in
+        viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
+    }.filter { $0 >= 0 })
+    try check(selectedRows.count == 2, "locate both selected review rows")
+    tree.selectRowIndexes(selectedRows, byExtendingSelection: false)
+    viewer.index = viewer.paths.firstIndex(of: displayedReview)!
+    viewer.perform("switchState")
+    try check(viewer.reviewStatus(displayedReview) == .unreviewed &&
+              fm.fileExists(atPath: url("04-06/aussortiert/Auswahl.jpg").path) &&
+              fm.fileExists(atPath: url("04-06/aussortiert/Auswahl2.jpg").path),
+              "toolbar command uses last tree selection rather than the displayed image")
+    viewer.history(true)
+    viewer.lastWorkingAreaWasTree = false
+
     let winterFirst = try fixture("Winterferien/01-10/Eins.jpg", "first winter day")
     let winterSecond = try fixture("Winterferien/01-11/Zwei.jpg", "second winter day")
     viewer.paths.append(contentsOf: [winterFirst, winterSecond])
@@ -500,8 +541,8 @@ func treeOperationsSelfTest() throws {
               "Down opens the next day and closes the previous day in the same period")
     try check(viewer.stepCurrentTree(126, repeatKey: true) && viewer.paths[viewer.index] == winterFirst,
               "Up and repeated arrows browse the previous image")
-    try check(viewer.reviewStatus(winterFirst) == .kept && viewer.reviewStatus(winterSecond) == .kept,
-              "Down and Up keep the media being left")
+    try check(viewer.reviewStatus(winterFirst) == .kept && viewer.reviewStatus(winterSecond) == .unreviewed,
+              "single Down marks reviewed while Up leaves status unchanged")
 
     let sibling = try fixture("Winterferien/01-10/Foto-02.jpg", "second photo")
     let lastSibling = try fixture("Winterferien/01-10/Foto-03.jpg", "third photo")

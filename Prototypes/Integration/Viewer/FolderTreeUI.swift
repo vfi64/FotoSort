@@ -151,7 +151,7 @@ extension Viewer {
         if treeMode != 1 {
             guard let selected = treeSelectedNodes().first?.index, selected == index,
                   (0..<tree.numberOfRows).contains(currentRow + delta) else { return false }
-            if !keepBeforeBrowsing() { return true }
+            if keyCode == 125, !repeatKey, !keepBeforeBrowsing() { return true }
             if !valid { index = visible.first ?? -1; show(); return true }
             return false
         }
@@ -159,7 +159,7 @@ extension Viewer {
 
         let previous = index
         preserveTreeSelection = false
-        move(delta, keepOnDeparture: true)
+        move(delta, keepOnDeparture: keyCode == 125 && !repeatKey)
         if currentRow < 0, index == previous { syncTree() }
         return true
     }
@@ -270,9 +270,43 @@ extension Viewer {
             item.representedObject = action
         }
         edit.addItem(.separator())
+        let trash = edit.addItem(withTitle: fsText("In den Papierkorb legen", "Move to Trash"),
+                                 action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
+        trash.representedObject = "trash"
+        trash.target = self
         let create = edit.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
                                   action: #selector(createYearFolder(_:)), keyEquivalent: "")
         create.target = self
+        let day = edit.addItem(withTitle: fsText("Neues Tagesverzeichnis …", "New Day Folder …"),
+                               action: #selector(createDayFolderFromSelection), keyEquivalent: "")
+        day.target = self
+        edit.addItem(.separator())
+        let editingTitle = fsText("Bildbearbeitung", "Image Editing")
+        let imageEditing = NSMenu(title: editingTitle)
+        let editingItem = NSMenuItem(title: editingTitle, action: nil, keyEquivalent: "")
+        editingItem.submenu = imageEditing
+        edit.addItem(editingItem)
+        for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
+                       "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame"] {
+            guard let command = commands.first(where: { $0.0 == action }) else { continue }
+            let label = command.2.components(separatedBy: " · ").first ?? command.2
+            let item = imageEditing.addItem(withTitle: label, action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
+            item.representedObject = action
+            item.target = self
+        }
+    }
+
+    @objc func createDayFolderFromSelection() {
+        let nodes = treeSelectedNodes()
+        guard nodes.count <= 1, let year = dayURL else { return }
+        let item = NSMenuItem()
+        if let node = nodes.first, node.kind != .year {
+            guard node.kind == .period, let folder = node.folder else { return }
+            item.representedObject = folder
+        } else {
+            item.representedObject = year
+        }
+        createDayFolder(item)
     }
 
     func requestFolderRename(_ folder: URL) {

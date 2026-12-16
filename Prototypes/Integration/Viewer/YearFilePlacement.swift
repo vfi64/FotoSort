@@ -67,7 +67,7 @@ extension Viewer {
     }
 
     private func removeEmptyDay(_ day: URL, in year: URL) {
-        guard isTransferableDay(day, in: year), treeSafeFolder(day), !folderContainsLocks(day),
+        guard !isManualDayFolder(day), isTransferableDay(day, in: year), treeSafeFolder(day), !folderContainsLocks(day),
               let entries = try? FileManager.default.contentsOfDirectory(atPath: day.path),
               entries.allSatisfy({ $0 == ".DS_Store" || $0 == "aussortiert" }) else { return }
 
@@ -146,14 +146,19 @@ extension Viewer {
                 .flatMap { dateKey($0.lastPathComponent, year: yearName) }
                 .map { yearName + "-" + $0 }
             guard let date = recordedCaptureDate(file) ?? pathDay ?? dateFromOrigin(file) else {
+                if viewingPeriod != nil {
+                    throw FolderMoveError.invalid(fsText("Aufnahmedatum im Zeitraumprojekt unbekannt.",
+                                                         "Unknown capture date in date-range project."))
+                }
                 return year.appendingPathComponent("Datum_unbekannt", isDirectory: true)
+            }
+            if let period = viewingPeriod,
+               !period.contains(date) || !date.hasPrefix(yearName + "-") {
+                throw FolderMoveError.invalid(fsText("Aufnahmetag passt nicht zur Jahreszeile oder zum Projektzeitraum.",
+                                                     "Capture date does not match the year row or project date range."))
             }
             guard date.hasPrefix(yearName + "-") else {
                 return year.appendingPathComponent("Andere-Jahre", isDirectory: true)
-            }
-            guard viewingPeriod?.contains(date) != false else {
-                throw FolderMoveError.invalid(fsText("Aufnahmetag außerhalb des Projektzeitraums: ",
-                                                     "Capture date outside the project date range: ") + file.lastPathComponent)
             }
             let key = String(date.suffix(5))
             let directDays = direct[key] ?? []
