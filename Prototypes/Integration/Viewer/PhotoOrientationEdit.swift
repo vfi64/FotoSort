@@ -1,0 +1,149 @@
+import AppKit
+import Darwin
+import ImageIO
+
+enum PhotoOrientationAction: String {
+    case rotateRight, horizontal, vertical
+}
+
+struct PhotoOrientationState: Equatable {
+    let tag: Int
+    let turns: Int
+    let mirror: UInt8
+
+    init(tag: Int, turns: Int = 0, mirror: UInt8 = 0) {
+        self.tag = tag
+        self.turns = turns
+        self.mirror = mirror
+    }
+
+    init(_ url: URL, source: CGImageSource) {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+        let orientation = (properties as? [CFString: Any])?[kCGImagePropertyOrientation] as? Int ?? 1
+        self.init(tag: (1...8).contains(orientation) ? orientation : 1,
+                  turns: imageTurns(url), mirror: imageMirror(url))
+    }
+
+    func applying(_ action: PhotoOrientationAction) -> Self {
+        // Rows map the displayed EXIF orientation to its next value.
+        let rotate = [6, 7, 8, 5, 2, 3, 4, 1]
+        let horizontal = [2, 1, 4, 3, 6, 5, 8, 7]
+        let vertical = [4, 3, 2, 1, 8, 7, 6, 5]
+        var result = tag
+        if mirror & 1 != 0 { result = horizontal[result - 1] }
+        if mirror & 2 != 0 { result = vertical[result - 1] }
+        for _ in 0..<turns { result = rotate[result - 1] }
+        switch action {
+        case .rotateRight: result = rotate[result - 1]
+        case .horizontal: result = horizontal[result - 1]
+        case .vertical: result = vertical[result - 1]
+        }
+        return Self(tag: result)
+    }
+}
+
+private func orientationSource(_ url: URL) -> CGImageSource? {
+    guard let type = editableImageTypes[url.pathExtension.lowercased()],
+          let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let actualType = CGImageSourceGetType(source) as String?,
+          actualType == type.identifier || (type.identifier == "public.heic" && actualType == "public.heif"),
+          CGImageSourceGetCount(source) == 1 else { return nil }
+    return source
+}
+
+extension Viewer {
+    func orientPhoto(_ action: PhotoOrientationAction) {
+        let file = historyFile(index)
+        do {
+            if let (before, after) = try writePhotoOrientation(at: index, action: action) {
+                undo.append(.photoOrientation(file, before, after))
+            } else {
+                switch action {
+                case .rotateRight:
+                    guard rotateMedia(index, true) else { return }
+                    undo.append(.rotation(file))
+                case .horizontal, .vertical:
+                    let horizontal = action == .horizontal
+                    guard mirrorMedia(index, horizontal) else { return }
+                    undo.append(.mirror(file, horizontal))
+                }
+            }
+            redo.removeAll()
+            show()
+        } catch {
+            operationError(error.localizedDescription)
+        }
+    }
+
+    func replayPhotoOrientation(_ index: Int, from: PhotoOrientationState, to: PhotoOrientationState) -> Bool {
+        do { return try writePhotoOrientation(at: index, replay: (from, to)) != nil }
+        catch { operationError(error.localizedDescription); return false }
+    }
+
+    private func writePhotoOrientation(at index: Int, action: PhotoOrientationAction? = nil,
+                                       replay: (PhotoOrientationState, PhotoOrientationState)? = nil)
+        throws -> (PhotoOrientationState, PhotoOrientationState)? {
+        let url = paths[index]
+        // Other formats and multi-image containers retain the existing preview metadata.
+        guard editableImageTypes[url.pathExtension.lowercased()] != nil else { return nil }
+        guard checkedMedia(url) else { throw editOutputError("Unsichere Arbeitsdatei", "Unsafe working file") }
+        let lock = mediaLock()
+        guard lock >= 0 else { throw editOutputError("Ziel gesperrt", "Destination locked") }
+        defer { close(lock) }
+        guard checkedMedia(url), let oldID = HistoryFile.identity(of: url) else {
+            throw editOutputError("Unsichere Arbeitsdatei", "Unsafe working file")
+        }
+        let identity = try EditFileIdentity(url)
+        guard let source = orientationSource(url), let type = CGImageSourceGetType(source) else { return nil }
+        let before = PhotoOrientationState(url, source: source)
+        let after: PhotoOrientationState
+        if let action {
+            after = before.applying(action)
+        } else if let (expected, desired) = replay, before == expected {
+            after = desired
+        } else {
+            return nil
+        }
+
+        let staging = url.deletingLastPathComponent().appendingPathComponent(".fotosort-orient-" + UUID().uuidString)
+        let fm = FileManager.default
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: staging) }
+        let output = staging.appendingPathComponent(url.lastPathComponent)
+        let failed = editOutputError("Ausrichtung konnte nicht verlustfrei gespeichert werden", "Could not save orientation losslessly")
+        guard let writer = CGImageDestinationCreateWithURL(output as CFURL, type, 1, nil) else { throw failed }
+        let options: [CFString: Any] = [kCGImageDestinationOrientation: after.tag, kCGImageDestinationMergeMetadata: true]
+        var failure: Unmanaged<CFError>?
+        let copied = CGImageDestinationCopyImageSource(writer, source, options as CFDictionary, &failure)
+        let imageError = failure?.takeRetainedValue()
+        guard copied, let check = orientationSource(output) else {
+            if let imageError { logSight("ORIENTATION ImageIO " + String(describing: imageError)) }
+            throw failed
+        }
+        let incomingReview = MediaReview.read(url, backup: reviewBackup(for: url))
+        try preserveEditedAttributes(from: url, to: output)
+        if !incomingReview.isEmpty && MediaReview.read(output).isEmpty {
+            let fd = try MediaReview.openWorkingFile(output)
+            defer { close(fd) }
+            try incomingReview.write(fd)
+        }
+        if after.turns != 0 { try setImageTurns(output, after.turns) }
+        if after.mirror != 0 {
+            var bits = after.mirror
+            guard setxattr(output.path, "local.fotosort.mirror", &bits, 1, 0, XATTR_NOFOLLOW) == 0 else {
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+            }
+        }
+        guard PhotoOrientationState(output, source: check) == after,
+              let newID = HistoryFile.identity(of: output), checkedMedia(url) else { throw failed }
+        try commitEditOutput(output, source: url, identity: identity,
+                             destination: EditDestination(url: url, existing: identity, replacesSource: true))
+
+        rebindHistoryIdentity(oldID, to: newID)
+        syncReviewBackups(adding: [url])
+        generation += 1
+        cache.removeAll()
+        pending.removeAll()
+        return (before, after)
+    }
+}

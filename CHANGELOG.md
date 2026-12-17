@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## 1.3.8 – Build 38
+
+- **R, X und Y:** Drehen und Spiegeln wirken sofort auf das ausgewählte Arbeitsbild. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Rückgängig und Wiederholen stellen die Ausrichtung wieder her.
+- RAW, GIF, BMP und weitere Formate ohne passende Ausrichtungsmetadaten zeigen die Änderung in FotoSort sofort an. Beim Umwandeln wird die Ausrichtung in die Kopie übernommen.
+
 ## 1.3.7 – Build 37
 
 ### Wichtige Korrekturen

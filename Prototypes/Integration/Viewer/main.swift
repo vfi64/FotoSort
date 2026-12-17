@@ -30,6 +30,10 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--edit-workflow-selftest
     do { try editWorkflowSelfTest(); exit(0) }
     catch { fputs("EDIT WORKFLOW FAIL: \(error)\n", stderr); exit(1) }
 }
+if CommandLine.arguments == [CommandLine.arguments[0], "--photo-orientation-selftest"] {
+    do { try photoOrientationSelfTest(); exit(0) }
+    catch { print(error.localizedDescription); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--tree-operations-selftest"] {
     do { try treeOperationsSelfTest(); exit(0) }
     catch { fputs("TREE OPERATIONS FAIL: \(error.localizedDescription)\n", stderr); exit(1) }

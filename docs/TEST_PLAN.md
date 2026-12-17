@@ -1,5 +1,12 @@
 # Testplan
 
+## 1.3.8, Build 38
+
+- R, X und Y ändern synthetische JPEG-, PNG-, TIFF- und HEIC-Dateien ohne Speicherdialog. Der Test vergleicht Bildausschnitte und die im Viewer angezeigte Vorschau. Die komprimierten JPEG-Bilddaten bleiben bytegleich.
+- Rückgängig und Wiederholen prüfen mehrere Ausrichtungsänderungen und einen früheren Sichtungseintrag. Aufnahmezeit, Herkunft, Sichtungsstatus und geschützte Quellkopie bleiben erhalten. Legacy-Markierungen werden einmalig übernommen und bei Rückgängig wiederhergestellt.
+- GIF behält seine Bytes beim Drehen und Spiegeln. Formatumwandlung wendet die Vorschauausrichtung an. Export und Wiederimport prüfen Dateiausrichtung beziehungsweise den Schutz vor Duplikaten.
+- Praktische Abnahme: eine gedrehte und eine gespiegelte JPEG aus dem Fotobuch-Export in CEWE vergleichen.
+
 ## 1.3.7, Build 37
 
 Automatische Prüfungen in der nativen Testsuite und beim DMG-Bau:
