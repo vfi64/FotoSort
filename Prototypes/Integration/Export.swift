@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import CryptoKit
+import ImageIO
 
 struct ExportEntry { let source: URL; let relative: String; let bytes: Int64; let unreviewed: Bool }
 struct ExportPlan {
@@ -108,7 +109,15 @@ func exportSelfTest() throws {
     let b=canonicalExisting(base)!;let archive=b.appendingPathComponent("archive"),work=b.appendingPathComponent("work"),parent=b.appendingPathComponent("out"),root=work.appendingPathComponent("2020"),day=root.appendingPathComponent("01-02"),red=day.appendingPathComponent("aussortiert")
     for u in [archive,parent,red] {try fm.createDirectory(at:u,withIntermediateDirectories:true)}
     let data=Data("synthetic export fixture".utf8);let original=day.appendingPathComponent("a.jpg")
-    for u in [original,day.appendingPathComponent("b.pdf"),red.appendingPathComponent("c.png"),day.appendingPathComponent(".hidden.jpg")] {try data.write(to:u)}
+    for u in [day.appendingPathComponent("b.pdf"),red.appendingPathComponent("c.png"),day.appendingPathComponent(".hidden.jpg")] {try data.write(to:u)}
+    let bitmap = CGContext(data: nil, width: 16, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+                           space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    bitmap.setFillColor(red: 0.1, green: 0.4, blue: 0.7, alpha: 1)
+    bitmap.fill(CGRect(x: 0, y: 0, width: 16, height: 8))
+    let jpeg = CGImageDestinationCreateWithURL(original as CFURL, "public.jpeg" as CFString, 1, nil)!
+    CGImageDestinationAddImage(jpeg, bitmap.makeImage()!, [kCGImagePropertyOrientation: 5] as CFDictionary)
+    guard CGImageDestinationFinalize(jpeg) else { throw PhotoExport.problem("JPEG-Testbild fehlt", "Failed to make JPEG fixture") }
+    let photoBytes = try Data(contentsOf: original)
     try fm.createSymbolicLink(at:day.appendingPathComponent("link.jpg"),withDestinationURL:original)
     func require(_ ok:Bool, _ label:String)throws {if !ok {throw PhotoExport.problem("Exporttest: "+label,"Export test: "+label)}}
     print("EXPORT FIXTURE root=\(root.path.debugDescription) canonical=\(String(describing: canonicalExisting(root)?.path))")
@@ -135,7 +144,7 @@ func exportSelfTest() throws {
         $0.reviews = ["01-02/a.jpg": decision]
     }
     let withoutAttributes = day.appendingPathComponent(".without-attributes")
-    try data.write(to: withoutAttributes)
+    try photoBytes.write(to: withoutAttributes)
     try require(rename(withoutAttributes.path, original.path) == 0, "replace the fixture without xattrs")
     try require(MediaReview.read(original).isEmpty, "export fixture has no review attribute")
     let book = try PhotoExport.plan(root: root, archive: archive, work: work, parent: parent, selection: .photoBook)
@@ -146,7 +155,13 @@ func exportSelfTest() throws {
     try require(restored.entries.map(\.source) == [original], "export keeps decisions from the portable project")
     let p=try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)
     let c=ExportCancellation();c.cancel();var refused=false;do{try PhotoExport.execute(p,cancel:c){_ in}}catch{refused=true};try require(refused && PhotoExport.absent(p.destination),"cancellation")
-    try PhotoExport.execute(p,cancel:ExportCancellation()){_ in};let copied=try Data(contentsOf:p.destination.appendingPathComponent("01-02/a.jpg"));let unchanged=try Data(contentsOf:original);try require(copied==data && unchanged==data,"copy and original")
+    try PhotoExport.execute(p,cancel:ExportCancellation()){_ in}
+    let export = p.destination.appendingPathComponent("01-02/a.jpg")
+    let copied = try Data(contentsOf: export), unchanged = try Data(contentsOf: original)
+    try require(copied == photoBytes && unchanged == photoBytes, "copy and original")
+    let exportedImage = CGImageSourceCreateWithURL(export as CFURL, nil)!
+    let properties = CGImageSourceCopyPropertiesAtIndex(exportedImage, 0, nil) as? [CFString: Any]
+    try require(properties?[kCGImagePropertyOrientation] as? Int == 5, "export retains rotation and mirroring")
     refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:parent,format:1,selection:.bookmarked)}catch{refused=true};try require(refused,"conflict or overlap")
     refused=false;do{_ = try PhotoExport.plan(root:root,archive:archive,work:work,parent:work,format:1,selection:.bookmarked)}catch{refused=true};try require(refused,"conflict or overlap")
     let trip = root.appendingPathComponent("Sommerreise")

@@ -898,8 +898,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
     }
 
+    private var replacedHistoryIdentities: [String: String] = [:]
+
+    // A verified edit replaces the working file atomically, so its physical identity changes.
+    func rebindHistoryIdentity(_ previous: String, to current: String) {
+        let older = replacedHistoryIdentities.compactMap { $0.value == previous ? $0.key : nil }
+        for identity in older { replacedHistoryIdentities[identity] = current }
+        replacedHistoryIdentities[previous] = current
+        replacedHistoryIdentities.removeValue(forKey: current)
+    }
+
     func historyIndex(_ file: HistoryFile) -> Int? {
-        guard let identity = file.identity else { return nil }
+        guard let original = file.identity else { return nil }
+        let identity = replacedHistoryIdentities[original] ?? original
         if let position = paths.firstIndex(of: file.path), checkedMedia(paths[position]),
            HistoryFile.identity(of: paths[position]) == identity { return position }
         return paths.firstIndex { HistoryFile.identity(of: $0) == identity && checkedMedia($0) }
@@ -907,7 +918,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func historyFile(_ index: Int) -> HistoryFile { HistoryFile(paths[index]) }
 
-    indirect enum Edit { case batch([Edit]); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
+    indirect enum Edit { case batch([Edit]); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case photoOrientation(HistoryFile,PhotoOrientationState,PhotoOrientationState); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
     var undo: [Edit] = []
     var redo: [Edit] = []
     var quality = 1600
@@ -1213,6 +1224,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(choose) == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
         }
         if mode=="videoEdit" { editVideo();return }
+        if let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
         guard let sourceIdentity = try? EditFileIdentity(u) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
@@ -1863,6 +1875,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let n = historyIndex(file) else { skipMissing(); return }
             i = n
             ok = rotateMedia(n, !reverse)
+        case let .photoOrientation(file, before, after):
+            guard let n = historyIndex(file) else { skipMissing(); return }
+            i = n
+            ok = replayPhotoOrientation(n, from: reverse ? after : before, to: reverse ? before : after)
         case let .pdfRotation(file, page, clockwise):
             guard let n = historyIndex(file) else { skipMissing(); return }
             i = n

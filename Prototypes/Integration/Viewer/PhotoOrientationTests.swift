@@ -1,0 +1,167 @@
+import AppKit
+import ImageIO
+import UniformTypeIdentifiers
+
+func photoOrientationSelfTest() throws {
+    func check(_ passes: Bool, _ message: String) throws {
+        guard passes else { throw editOutputError(message, message) }
+    }
+    let app = NSApplication.shared
+    let day = try JSONDecoder().decode(String.self, from: Data(contentsOf: Bundle.main.url(forResource: "day", withExtension: "json")!))
+    let source = try JSONDecoder().decode(String.self, from: Data(contentsOf: Bundle.main.url(forResource: "source", withExtension: "json")!))
+    let folder = URL(fileURLWithPath: day, isDirectory: true).appendingPathComponent("01-02", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    let bitmap = CGContext(data: nil, width: 48, height: 32, bitsPerComponent: 8, bytesPerRow: 0,
+                           space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                           bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    for (i, shade) in [0.08, 0.30, 0.60, 0.90].enumerated() {
+        bitmap.setFillColor(red: shade, green: shade, blue: shade, alpha: 1)
+        bitmap.fill(CGRect(x: i % 2 * 24, y: i / 2 * 16, width: 24, height: 16))
+    }
+    let date = "2024:01:02 11:22:33"
+    func make(_ name: String, _ type: UTType) throws -> URL {
+        let url = folder.appendingPathComponent(name)
+        let writer = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil)!
+        let metadata: [CFString: Any] = [kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: date]]
+        CGImageDestinationAddImage(writer, bitmap.makeImage()!, metadata as CFDictionary)
+        try check(CGImageDestinationFinalize(writer), "create \(name) fixture")
+        return url
+    }
+    let jpeg = try make("A.jpg", .jpeg)
+    let png = try make("B.png", .png)
+    let tiff = try make("C.tiff", .tiff)
+    let heic = try make("D.heic", .heic)
+    let gif = try make("E.gif", .gif)
+    let archive = URL(fileURLWithPath: source, isDirectory: true).appendingPathComponent(jpeg.lastPathComponent)
+    try FileManager.default.copyItem(at: jpeg, to: archive)
+    let original = try Data(contentsOf: archive)
+    try storeOrigin(jpeg, "2025/01-02")
+
+    let viewer = Viewer([jpeg, png, tiff, heic, gif])
+    viewer.window.contentView?.addSubview(viewer.picture)
+    viewer.index = 0
+    viewer.lastWorkingAreaWasTree = false
+    viewer.show()
+    try check(viewer.window.makeFirstResponder(viewer.picture), "activate image focus")
+
+    func press(_ code: UInt16, _ key: String, _ flags: NSEvent.ModifierFlags = []) throws {
+        var alert = false
+        let closeAlert = Timer(timeInterval: 0.02, repeats: true) { _ in
+            if app.modalWindow != nil { alert = true; app.stopModal(withCode: .alertSecondButtonReturn) }
+        }
+        RunLoop.current.add(closeAlert, forMode: .modalPanel)
+        defer { closeAlert.invalidate() }
+        let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                     windowNumber: viewer.window.windowNumber, context: nil,
+                                     characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!
+        let consumed = viewer.handleViewerKey(event, responder: viewer.window.firstResponder) == nil
+        try check(consumed && !alert && !viewer.conversionInProgress && viewer.window.attachedSheet == nil,
+                  "\(key.uppercased()) must apply immediately without opening an edit or save dialog")
+    }
+    func imageSource(_ file: URL) -> CGImageSource { CGImageSourceCreateWithURL(file as CFURL, nil)! }
+    func properties(_ file: URL) -> [CFString: Any] {
+        CGImageSourceCopyPropertiesAtIndex(imageSource(file), 0, nil) as? [CFString: Any] ?? [:]
+    }
+    func orientation(_ file: URL) -> Int { properties(file)[kCGImagePropertyOrientation] as? Int ?? 1 }
+    func sample(_ image: CGImage) -> [CGFloat] {
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        let xs = [image.width / 4, image.width * 3 / 4], ys = [image.height / 4, image.height * 3 / 4]
+        let shades = ys.flatMap { y in
+            xs.map { x in bitmap.colorAt(x: x, y: y)!.usingColorSpace(.sRGB)!.redComponent }
+        }
+        let sorted = shades.sorted()
+        // ImageIO and Core Image can use different transfer curves. Compare the four
+        // distinguishable patches by their order, retaining the exact pixel dimensions.
+        guard zip(sorted, sorted.dropFirst()).allSatisfy({ $1 - $0 > 0.05 }) else { return [] }
+        return [CGFloat(image.width), CGFloat(image.height)] + shades.map { CGFloat(sorted.firstIndex(of: $0)!) }
+    }
+    func matches(_ a: [CGFloat], _ b: [CGFloat]) -> Bool {
+        !a.isEmpty && a == b
+    }
+    func pixels(_ original: CGImage, _ tag: Int) -> [CGFloat] {
+        let quadrants = [
+            [0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 3, 0, 1],
+            [0, 2, 1, 3], [2, 0, 3, 1], [3, 1, 2, 0], [1, 3, 0, 2]
+        ]
+        let values = sample(original)
+        guard !values.isEmpty else { return [] }
+        return (tag >= 5 ? [values[1], values[0]] : [values[0], values[1]]) + quadrants[tag - 1].map { values[$0 + 2] }
+    }
+    let jpegPixels = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)!
+    func expect(_ file: URL, _ tag: Int, preview: Bool = false) throws {
+        try check(orientation(file) == tag && imageTurns(file) == 0 && imageMirror(file) == 0,
+                  "\(file.lastPathComponent): expected embedded orientation \(tag), got \(orientation(file))")
+        let raw = CGImageSourceCreateImageAtIndex(imageSource(file), 0, nil)!
+        let expected = pixels(file == jpeg ? jpegPixels : raw, tag)
+        try check(matches(sample(photoThumbnail(file, maxSize: 64)!), expected), "decode file orientation \(file.lastPathComponent) \(tag)")
+        if preview {
+            let deadline = Date().addingTimeInterval(2)
+            repeat {
+                if let displayed = viewer.picture.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                   matches(sample(displayed), expected), viewer.window.representedURL == file { return }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            } while Date() < deadline
+            try check(false, "viewer must show the expected pixels and path immediately")
+        }
+    }
+
+    try check(viewer.transition(0, ReviewStatus.kept.rawValue), "mark the original working photo reviewed")
+    viewer.undo.append(.state(viewer.historyFile(0), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
+    try press(15, "r")
+    try expect(jpeg, 6, preview: true)
+    try press(7, "x")
+    try expect(jpeg, 5, preview: true)
+    try press(16, "y")
+    try expect(jpeg, 8, preview: true)
+    let rotated = try Data(contentsOf: jpeg)
+    let scanMarker = Data([0xff, 0xda])
+    let originalScan = original.range(of: scanMarker)!.lowerBound
+    let rotatedScan = rotated.range(of: scanMarker)!.lowerBound
+    try check(original[originalScan...] == rotated[rotatedScan...], "JPEG compressed scan bytes remain identical")
+    let exif = properties(jpeg)[kCGImagePropertyExifDictionary] as? [CFString: Any]
+    try check(exif?[kCGImagePropertyExifDateTimeOriginal] as? String == date &&
+              savedOrigin(jpeg) == "2025/01-02" && viewer.reviewStatus(jpeg) == .kept &&
+              MediaReview.read(jpeg).contains(.kept) && (try Data(contentsOf: archive)) == original,
+              "capture date, origin, review and source archive are preserved")
+
+    for tag in [5, 6, 1] { try press(6, "z", .command); try expect(jpeg, tag, preview: true) }
+    try press(6, "z", .command)
+    try check(viewer.reviewStatus(jpeg) == .unreviewed, "undo from before atomic replacement still finds the working photo")
+    try press(6, "z", [.command, .shift])
+    try check(viewer.reviewStatus(jpeg) == .kept, "redo from before atomic replacement still finds the working photo")
+    for tag in [6, 5, 8] { try press(6, "z", [.command, .shift]); try expect(jpeg, tag) }
+    for _ in 0..<4 { try press(15, "r") }
+    for _ in 0..<2 { try press(7, "x") }
+    for _ in 0..<2 { try press(16, "y") }
+    try expect(jpeg, 8)
+
+    try setImageTurns(jpeg, 1)
+    try toggleImageMirror(jpeg, false)
+    let legacy = photoThumbnail(jpeg, maxSize: 64)!
+    try press(7, "x")
+    try check(matches(sample(photoThumbnail(jpeg, maxSize: 64)!), pixels(legacy, 2)) &&
+              orientation(jpeg) == 3 && imageTurns(jpeg) == 0 && imageMirror(jpeg) == 0, "compose the existing embedded and legacy rotations without doubling")
+    try press(6, "z", .command)
+    try check(orientation(jpeg) == 8 && imageTurns(jpeg) == 1 && imageMirror(jpeg) == 1,
+              "undo also restores the original legacy transform")
+
+    for (i, file) in [png, tiff, heic].enumerated() {
+        viewer.selectIndex(i + 1)
+        try press(15, "r")
+        try expect(file, 6)
+        try press(7, "x")
+        try expect(file, 5)
+        try press(16, "y")
+        try expect(file, 8)
+    }
+    viewer.selectIndex(4)
+    let gifBytes = try Data(contentsOf: gif)
+    try press(7, "x")
+    try press(15, "r")
+    try check(try Data(contentsOf: gif) == gifBytes && imageTurns(gif) == 1 && imageMirror(gif) == 1,
+              "unsupported GIF keeps its file bytes while preview orientation changes")
+    let expected = photoThumbnail(gif, maxSize: 64)!
+    let converted = try renderConversion(gif, folder, "png")[0]
+    try check(matches(sample(photoThumbnail(converted, maxSize: 64)!), sample(expected)), "U conversion applies preview-only orientation")
+    print("PHOTO_ORIENTATION_PASS")
+}
