@@ -1,5 +1,14 @@
 # Entwicklungsplan
 
+## Build 38 – FotoSort 1.3.8
+
+- R dreht ein Standbild um 90° im Uhrzeigersinn. X spiegelt horizontal, Y vertikal. Die Vorschau zeigt die Änderung sofort. Taste, Werkzeugleiste und Menü verwenden dieselbe Einzeldatei-Regel.
+- JPEG, PNG, TIFF und HEIC mit einem Bild erhalten die Ausrichtung direkt in der Arbeitsdatei. FotoSort prüft die Dateisicherheit, sichert Metadaten und ersetzt die Arbeitsdatei atomar. Alte FotoSort-Markierungen gehen einmalig in die gespeicherte Ausrichtung ein. Das Quellarchiv bleibt geschützt.
+- RAW, GIF, BMP und andere Container ohne geeignete Ausrichtungsmetadaten behalten die sofortige Ausrichtung in der FotoSort-Vorschau. „Format umwandeln“ übernimmt sie in die konvertierte Kopie.
+- Rückgängig und Wiederholen stellen die jeweilige Ausrichtung wieder her. Frühere Einträge zur selben Arbeitsdatei bleiben über den atomaren Wechsel gültig.
+- Die Speicherauswahl für die übrige Bildbearbeitung sowie die Drehung von Video und PDF behalten ihre bisherigen Abläufe.
+- Automatisiert prüfen: Tastendrücke, Vorschaubild, komprimierte JPEG-Bilddaten, ältere FotoSort-Ausrichtung, Undo/Redo, Metadaten, FotoSort-Export und Wiederimport. Gedrehtes und gespiegeltes JPEG abschließend in CEWE prüfen.
+
 ## Build 36 – Release 1.3.6
 
 Die Einzelbuchstaben für Bild- und Videobearbeitungen gelten auch bei Dateibaumfokus, wenn genau eine passende Datei ausgewählt ist. Diese Datei wird vor dem Bearbeiten angezeigt. Mehrfach- und Ordnerauswahl deaktivieren Einzeldateibearbeitungen. Texteingaben bleiben geschützt. Tastatur, Werkzeugleiste und Menüs verwenden dieselbe Zielauswahl. Z öffnet den Videoschnitt, Q bleibt Druckqualität.
