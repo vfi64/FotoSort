@@ -113,7 +113,8 @@ func tryStamp(_ u:URL)->String? {try? stamp(u)}
 func mkdir(_ u:URL)throws {if !fm.fileExists(atPath:u.path){try fm.createDirectory(at:u,withIntermediateDirectories:false)}; try safeDirectory(u)}
 func save<T:Encodable>(_ x:T,_ u:URL)throws {let e=JSONEncoder(); e.outputFormatting=[.prettyPrinted,.sortedKeys]; try e.encode(x).write(to:u,options:.atomic)}
 struct Event:Codable {let hash:String;let destination:String;let status:String;let temporary:String}
-func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws {
+func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws -> Set<String> {
+ var completed = Set<String>()
  for r in try fm.contentsOfDirectory(at:journal,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey],options:[.skipsHiddenFiles]) where r.pathExtension=="json" {
   _ = try stamp(r)
   let e=try JSONDecoder().decode(Event.self,from:Data(contentsOf:r))
@@ -131,7 +132,11 @@ func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws {
               (direct || grouped), "Ungültiger Journalpfad: " + r.lastPathComponent)
   try require(d.deletingLastPathComponent().path == folder.path, "Ungültiges Journalziel")
   // Completed imports are historical records. The viewer can move their days.
-  if e.status == "complete" || e.status == "recovered" { continue }
+  if e.status == "complete" {
+   completed.insert(e.hash)
+   continue
+  }
+  if e.status == "recovered" { continue }
   var candidates = [folder]
   if let dayName {
    candidates += (directDayLocations(in: year, themes: themes)[dayName] ?? []) +
@@ -150,6 +155,7 @@ func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws {
   }
   try save(Event(hash:e.hash,destination:e.destination,status:"recovered",temporary:e.temporary),r)
  }
+ return completed
 }
 func preserveDates(_ source:URL,_ target:URL)throws {
  let a=try fm.attributesOfItem(atPath:source.path)
@@ -187,16 +193,19 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
  } else { throw Failure("Ungültiger Importmodus") }
  let legacyThemes = importerThemeNames()
  let themesByYear = try years.mapValues { try PhotoYearProject.read(in: $0)?.themes ?? legacyThemes }
- var known = Set<String>()
+ var ledger = ImportLedger()
  for (number, folder) in years.sorted(by: { $0.key < $1.key }) {
   let themes = themesByYear[number] ?? legacyThemes
   let journal = folder.appendingPathComponent(".fotosort-journal")
-  if fm.fileExists(atPath: journal.path) { try safeDirectory(journal); try recover(folder, journal, themes: themes) }
+  if fm.fileExists(atPath: journal.path) {
+   try safeDirectory(journal)
+   ledger.addCompleted(try recover(folder, journal, themes: themes))
+  }
   for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
    if let period = plan.period, let day = captureDayFolder(file, in: folder, themes: themes),
       let key = dateKey(day.lastPathComponent, year: String(number)),
       !period.contains(folder: key, inYear: String(number)) { continue }
-   known.insert(try digest(file))
+   ledger.recordPresent(try digest(file))
   }
  }
  let groupedDays = Dictionary(uniqueKeysWithValues: years.map { (number, folder) in
@@ -223,16 +232,27 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   return (year, matching.first ?? direct)
  }
  var destinations: [String: (year: URL, day: URL)] = [:]
- for entry in plan.entries where !known.contains(entry.hash) && destinations[entry.day] == nil {
+ for entry in plan.entries where ledger.status(of: entry.hash) == .new && destinations[entry.day] == nil {
   try require(entry.day=="Datum_unbekannt" || validDay(entry.day) != nil,"Ungültiger Plantag")
   destinations[entry.day] = try destination(for: entry)
  }
- var done=0
+ var done = 0, alreadyPresent = 0, previouslyImported = 0
  for e in plan.entries {
   try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Quelle/Ziel gewechselt")
   let u=URL(fileURLWithPath:e.path); try require(u.resolvingSymlinksInPath().path.hasPrefix(source.resolvingSymlinksInPath().path+"/") && tryStamp(u)==e.stamp,"Quelle verändert")
   if plan.period != nil { try require(dateInfo(u).0 == e.day, "Aufnahmedatum stimmt nicht mit dem Importplan überein") }
-  if known.contains(e.hash){diagnostic("Duplikat \(e.path)",file:"Import.log");continue}
+  switch ledger.status(of: e.hash) {
+  case .present:
+   alreadyPresent += 1
+   diagnostic("Duplikat \(e.path)",file:"Import.log")
+   continue
+  case .previouslyImported:
+   previouslyImported += 1
+   diagnostic("Früher importiert; Originalinhalt fehlt im Ziel \(e.path)",file:"Import.log")
+   continue
+  case .new:
+   break
+  }
   guard let (year, day) = destinations[e.day] else { throw Failure("Ungültiges Zielverzeichnis") }
   let journal = year.appendingPathComponent(".fotosort-journal"); try mkdir(journal)
   try mkdir(day)
@@ -252,9 +272,13 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
    if renamex_np(temp.path,dest.path,UInt32(RENAME_EXCL))==0 {if ProcessInfo.processInfo.environment["FOTOSORT_TEST_CRASH"]=="published" {_exit(77)}; try save(Event(hash:e.hash,destination:dest.path,status:"complete",temporary:temp.path),record);break}
    try require(errno==EEXIST,"Exklusive Veröffentlichung fehlgeschlagen; Dateisystem nicht freigegeben");n+=1
   }
-  diagnostic("Kopie verifiziert \(e.path)",file:"Import.log");known.insert(e.hash);done+=1; if let limit=stopAfter,done>=limit {throw Failure("Testabbruch")}
+  diagnostic("Kopie verifiziert \(e.path)",file:"Import.log")
+  ledger.recordPresent(e.hash)
+  done += 1
+  if let limit = stopAfter, done >= limit { throw Failure("Testabbruch") }
  }
- print(fsReport("Import: \(done) neue Dateien; übrige bereits vorhanden", "Import: \(done) new files; remaining files already present"))
+ print(fsReport("Import: \(done) neu; \(alreadyPresent) bereits vorhanden; \(previouslyImported) früher importiert (z. B. gelöscht, verschoben oder bearbeitet)",
+                "Import: \(done) new; \(alreadyPresent) already present; \(previouslyImported) previously imported (e.g. deleted, moved or edited)"))
 }
 func main()throws {
  let a=CommandLine.arguments

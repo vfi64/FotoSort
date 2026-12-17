@@ -1,6 +1,47 @@
 import AppKit
 import Darwin
 
+enum OperationTarget {
+    case tree([URL])
+    case picture(URL)
+
+    static func resolve(treeFocused: Bool, selected: [URL], rowCount: Int, displayed: URL?) -> Self? {
+        if treeFocused {
+            guard !selected.isEmpty, selected.count == rowCount else { return nil }
+            return .tree(selected)
+        }
+        return displayed.map(Self.picture)
+    }
+
+    var files: [URL] {
+        switch self {
+        case .tree(let files): return files
+        case .picture(let file): return [file]
+        }
+    }
+}
+
+enum ReviewCursor: Equatable {
+    case file(Int)
+    case folder(URL)
+}
+
+func reviewSuccessor(in order: [Int], selected: Set<Int>, rejecting: Bool,
+                     isRejected: (Int) -> Bool, folder: (Int) -> URL) -> ReviewCursor? {
+    guard let first = order.firstIndex(where: selected.contains),
+          let last = order.lastIndex(where: selected.contains) else { return nil }
+    func eligible(_ index: Int) -> Bool {
+        !rejecting || !isRejected(index)
+    }
+    if let next = order.dropFirst(last + 1).first(where: eligible) {
+        return .file(next)
+    }
+    if let previous = order.prefix(first).reversed().first(where: eligible) {
+        return .file(previous)
+    }
+    return .folder(folder(order[first]))
+}
+
 extension ReviewStatus {
     var symbol: String {
         switch self {

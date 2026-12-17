@@ -488,7 +488,7 @@ extension Viewer {
 
     @objc private func moveFilesToThemeMenuDestination(_ item: NSMenuItem) {
         guard let (files, destination) = item.representedObject as? ([URL], URL) else { return }
-        _ = batchTransfer(files, destination, true, false)
+        moveSelectedFilesToTheme(files, destination)
     }
 
     private func renameThemeFromTree(_ folder: URL, to name: String) {

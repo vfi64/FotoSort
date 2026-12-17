@@ -8,7 +8,7 @@ FotoSort is a native macOS app written in Swift for Apple silicon. The interface
 
 ## Download and installation
 
-**Latest release: 1.3.6 (build 36).** [Download the DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.6) · [Changelog](CHANGELOG.md#136--build-36) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
+[Download the latest released DMG](https://github.com/vfi64/FotoSort/releases/latest) · [Changelog](CHANGELOG.md) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
 FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
 
@@ -23,6 +23,12 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 ![FotoSort viewer showing the file tree, photo preview, metadata and toolbar](docs/help-assets/viewer-en.jpg)
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
+
+## New in 1.3.7
+
+- Repeat imports skip content already recorded as a completed import, even after you delete, move, rotate or edit the working file.
+- Space rejects or restores the selection and moves the cursor in file-tree order. When there is no eligible file, the day folder stays selected and the filter stays active.
+- Theme-folder shortcuts and their context menu actions use the same cursor rules. The file tree selection and image preview stay in sync.
 
 ## New in 1.3.6
 

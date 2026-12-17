@@ -112,8 +112,6 @@ class HelpImageTests(unittest.TestCase):
                 self.assertIn('Beim Öffnen des Viewers' if german else 'When the Viewer opens', example)
                 self.assertIn('.DS_Store', example)
                 self.assertIn('vollständig eingeklapptem Dateibaum' if german else 'the entire file tree is collapsed', example)
-                rejection = 'nächsten sichtbaren Datei außerhalb von aussortiert' if german else 'next visible file outside rejected folders'
-                self.assertIn(rejection, example)
                 viewer = page.split('<section id="viewer">', 1)[1].split('</section>', 1)[0]
                 self.assertIn('„← Zurück“, „Weiter →“' if german else '“← Previous”, “Next →”', viewer)
                 self.assertIn('rückt das rechte nach links' if german else 'shifts the right photo to the left', viewer)
@@ -123,6 +121,26 @@ class HelpImageTests(unittest.TestCase):
                 for name in (*names, 'HDR'):
                     self.assertIn(name, editing)
                 self.assertIn('<a href="#folder-types">', page)
+
+    def test_import_history_and_cursor_rules_are_documented(self):
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        for path, content in pages.items():
+            with self.subTest(page=str(path)):
+                page = content.decode()
+                german = path.name in ("HELP_de.html", "de.html")
+                imports = page.split('<section id="import">', 1)[1].split("</section>", 1)[0]
+                shortcuts = page.split('<section id="keyboard">', 1)[1].split("</section>", 1)[0]
+                for phrase in (("Importjournal", "Löschen, Verschieben, Drehen oder Bearbeiten",
+                                "neu, bereits vorhanden und früher importiert") if german else
+                               ("completed import in its journal", "delete, move, rotate or edit",
+                                "new, already present and previously imported")):
+                    self.assertIn(phrase, imports)
+                for phrase in (("passenden Datei darunter", "passende Datei darüber", "Filter bleibt aktiv",
+                                "überspringt es bereits aussortierte Dateien", "dieselbe Cursorregel") if german else
+                               ("next eligible file below", "eligible file above", "current filter stays active",
+                                "skips already rejected files", "follow the same cursor rules")):
+                    self.assertIn(phrase, shortcuts)
 
     def test_import_examples_cover_the_three_project_types(self):
         pages = generate_docs.help_outputs(ROOT)

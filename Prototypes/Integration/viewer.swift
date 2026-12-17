@@ -479,12 +479,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return batchTransfer(urls, folder, !copies, false)
     }
     func trashReviewSelection() {
-        if reviewUsesTreeSelection() {
-            let files = selectedWorkingFiles()
-            guard !files.isEmpty, files.count == tree.selectedRowIndexes.count else { return }
-            batchTrash(files)
-        } else {
-            trashMedia()
+        guard let target = operationTarget() else { return }
+        switch target {
+        case .tree(let files): batchTrash(files)
+        case .picture: trashMedia()
         }
     }
 
@@ -641,6 +639,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !syncing else { return }
+        if reviewCursorFolder != nil { index = -1 }
         if NSApp.keyWindow?.firstResponder === tree { lastWorkingAreaWasTree = true }
         let chosen = treeSelectedNodes()
         preserveTreeSelection = chosen.count > 1 || chosen.contains { $0.index == nil }
@@ -742,6 +741,16 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 preserveTreeSelection = !wanted.isEmpty
             }
             logSight("TREE refresh: \(active.count) Dateien, \(year.children.count) Bereiche")
+        }
+        if let folder = reviewCursorFolder {
+            if isYearTarget(folder), let root = treeRoots.first {
+                let row = tree.row(forItem: root)
+                if row >= 0 { tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
+            } else {
+                revealFolder(folder, select: true, scroll: false)
+            }
+            itemToReveal = treeSelectedNodes().first
+            return
         }
         if preserveTreeSelection && !tree.selectedRowIndexes.isEmpty { return }
         guard valid,let n=nodes[index] else {tree.deselectAll(nil);return}
@@ -862,7 +871,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var hiddenGroups: Set<String> = []
     var showCaptions = false
     let customize = NSButton(title:fsText("Werkzeuge anpassen …", "Customize tools …"),target:nil,action:nil)
-    var mode = 0 { didSet { if mode != oldValue { invalidateNavigation() } } }
+    var mode = 0 {
+        didSet {
+            if mode != oldValue {
+                reviewCursorFolder = nil
+                invalidateNavigation()
+            }
+        }
+    }
     var separate = true
     var hidden = false
     struct HistoryFile {
@@ -923,8 +939,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var visible: [Int] { navigation.visible }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
 
-    var isThemeSelection:Bool { valid && (dayURL.map{isThemeMedia(paths[index],in:$0)} ?? false) }
-    var valid: Bool { navigation.position[index] != nil }
+    var valid: Bool { reviewCursorFolder == nil && navigation.position[index] != nil }
     var buttons: [String:NSButton] = [:]
     let commands: [(String,String,String)] = [
       ("manageThemes","",fsText("Sonderverzeichnisse verwalten","Manage theme folders")),
@@ -1440,14 +1455,34 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func save() { UserDefaults.standard.set(mode,forKey:"filter"); UserDefaults.standard.set(separate,forKey:"separate"); UserDefaults.standard.set(hidden,forKey:"hidden") }
     func filter(_ m:Int) { guard ReviewFilter(rawValue:m) != nil else{return}; mode=m; if !valid { index=visible.first ?? index }; save(); show() }
+    private func reviewCursor(after selected: Set<Int>, rejecting: Bool) -> ReviewCursor? {
+        reviewSuccessor(in: visible, selected: selected, rejecting: rejecting,
+                        isRejected: { reviewStatus(paths[$0]) == .rejected },
+                        folder: { mediaDay(paths[$0]) })
+    }
+
+    private func selectReviewCursor(_ cursor: ReviewCursor) {
+        preserveTreeSelection = false
+        switch cursor {
+        case .file(let next): index = next
+        case .folder(var folder):
+            // Moving the last file can remove its now-empty day.
+            if let year = dayURL {
+                while !isWorkingDirectory(folder), folder.path.hasPrefix(year.path + "/") {
+                    folder.deleteLastPathComponent()
+                }
+            }
+            reviewCursorFolder = folder
+        }
+    }
+
     func change(_ value: Int, advance: Bool) {
         guard valid, !conversionInProgress else { return }
         let i = index
         let old = reviewStatus(paths[i]).rawValue
         let source = paths[i]
         let rejecting = old != value && value == ReviewStatus.rejected.rawValue
-        let candidates = rejecting ? visible.filter { reviewStatus(paths[$0]) != .rejected } : visible
-        let successor = nextBeforeMove(candidates, i)
+        let successor = advance ? reviewCursor(after: [i], rejecting: rejecting) : nil
         let openingComparison = rejecting && photoComparison?.urls.first == source
         let nextPair = openingComparison ? photoComparison.flatMap {
             comparisonPair(startingAt: $0.urls[1], step: 0)
@@ -1457,8 +1492,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             undo.append(.state(historyFile(i), old, value))
             redo.removeAll()
         }
-        index = advance ? successor ?? i : i
-        if advance { preserveTreeSelection = false }
+        if let successor { selectReviewCursor(successor) }
         if openingComparison {
             if let nextPair, let promoted = paths.firstIndex(of: nextPair[0]) {
                 photoComparison?.display(nextPair)
@@ -1467,9 +1501,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 photoComparison?.close()
             }
         }
-        if !valid { mode = 0 }
+        if !advance && !valid { mode = 0 }
         let day = mediaDay(source)
-        let reveal = rejecting && index != i && mediaDay(paths[index]).path == day.path
+        let reveal = rejecting && valid && index != i && mediaDay(paths[index]).path == day.path
             ? day.appendingPathComponent("aussortiert", isDirectory: true) : nil
         save()
         show(revealingRejection: reveal)
@@ -1498,10 +1532,26 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let from=paths[i].standardizedFileURL, requested=destination.standardizedFileURL
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return nil};defer{close(fd)}
         let outward=isThemeMedia(requested,in:year), inward=isThemeMedia(from,in:year)
-        guard outward || inward, from.deletingLastPathComponent().path != requested.deletingLastPathComponent().path,
-              checkedMedia(from), !folderLocks.skips(from), !folderLocks.skips(requested),
-              let area = workingArea(outward ? from : requested, in: year) else {
-            operationError(fsText("Unsicherer Dateipfad", "Unsafe file path"))
+        guard outward || inward else {
+            operationError(fsText("Quelle und Ziel liegen außerhalb eines Sonderverzeichnisses.",
+                                  "Neither the source nor the destination is in a theme folder."))
+            return nil
+        }
+        guard from.deletingLastPathComponent().path != requested.deletingLastPathComponent().path else {
+            reportSameTheme(requested.deletingLastPathComponent())
+            return nil
+        }
+        guard checkedMedia(from) else {
+            operationError(fsText("Die Quelldatei ist nicht sicher erreichbar.", "The source file cannot be accessed safely."))
+            return nil
+        }
+        guard !folderLocks.skips(from), !folderLocks.skips(requested) else {
+            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
+            return nil
+        }
+        guard let area = workingArea(outward ? from : requested, in: year) else {
+            operationError(fsText("Die Datei liegt außerhalb des Arbeitsbereichs des Fotojahrs.",
+                                  "The file is outside the working area of the photo year."))
             return nil
         }
         let parent=requested.deletingLastPathComponent()
@@ -1560,16 +1610,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func backTheme() {
-        let selection = selectedWorkingFiles()
-        if NSApp.keyWindow?.firstResponder === tree, tree.selectedRowIndexes.count > 1 {
-            guard selection.count == tree.selectedRowIndexes.count else { return }
-            returnThemes(selection)
-        } else if isThemeSelection {
-            returnThemes([paths[index]])
-        }
+        guard let target = operationTarget() else { return }
+        returnThemes(target.files)
     }
 
-    func returnThemes(_ files: [URL]) {
+    private func returnThemes(_ files: [URL]) {
         guard !conversionInProgress, let year = dayURL,
               !files.isEmpty, files.allSatisfy({ isThemeMedia($0, in: year) }) else { return }
         var moves: [(Int, URL, URL)] = []
@@ -1577,6 +1622,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let i = paths.firstIndex(of: source), let day = returnDay(source, year) else { return }
             moves.append((i, source, day.appendingPathComponent(source.lastPathComponent)))
         }
+        let cursor = reviewCursor(after: Set(moves.map { $0.0 }), rejecting: false)
         let edits = moves.compactMap { i, source, destination -> Edit? in
             guard let result = themeMove(i, destination, true) else { return nil }
             return .theme(historyFile(i), source, result)
@@ -1585,22 +1631,62 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         undo.append(edits.count == 1 ? edits[0] : .batch(edits))
         redo.removeAll()
         treeNeedsReload = true
+        if let cursor { selectReviewCursor(cursor) }
         show()
     }
 
-    func assignTheme(_ key:String) {
-        guard valid,let name=themeKeys[key],validThemeName(name),let year=dayURL else{return}
-        let i=index,from=paths[i],list=visible
-        let next=nextBeforeMove(list,i), previous=list.firstIndex(of:i).flatMap{$0>0 ? list[$0-1]:nil}
-        let requested=year.appendingPathComponent(name).appendingPathComponent(from.lastPathComponent)
-        guard isWorkingDirectory(requested.deletingLastPathComponent()) else {
+    private func reportSameTheme(_ folder: URL) {
+        operationError(fsText("Die Datei liegt bereits in „\(folder.lastPathComponent)“.",
+                              "The file is already in “\(folder.lastPathComponent)”."))
+    }
+
+    func assignTheme(_ key: String) {
+        guard !conversionInProgress, let target = operationTarget(), let name = themeKeys[key],
+              validThemeName(name), let year = dayURL else { return }
+        let folder = year.appendingPathComponent(name, isDirectory: true)
+        guard isWorkingDirectory(folder) else {
             operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderverzeichnisse verwalten …“ an.",
                                   "Create the theme folder in “Manage theme folders …” first."))
             openThemeFolders(focusing: name)
             return
         }
-        guard let dest=themeMove(i,requested,true) else{return}
-        undo.append(.theme(historyFile(i),from,dest));redo.removeAll();if let successor=next ?? previous {index=successor} else {index=i};show()
+        switch target {
+        case .tree(let files):
+            moveSelectedFilesToTheme(files, folder)
+        case .picture(let source):
+            guard let i = paths.firstIndex(of: source) else { return }
+            let cursor = reviewCursor(after: [i], rejecting: true)
+            guard let destination = themeMove(i, folder.appendingPathComponent(source.lastPathComponent), true) else { return }
+            undo.append(.theme(historyFile(i), source, destination))
+            redo.removeAll()
+            if let cursor { selectReviewCursor(cursor) }
+            show()
+        }
+    }
+
+    func moveSelectedFilesToTheme(_ files: [URL], _ folder: URL) {
+        guard !conversionInProgress, let year = dayURL, !files.isEmpty else { return }
+        let indices = files.compactMap { paths.firstIndex(of: $0) }
+        guard indices.count == files.count else { return }
+        let probe = folder.appendingPathComponent("probe")
+        guard isThemeMedia(probe, in: year) else {
+            operationError(fsText("Das Ziel ist kein Sonderverzeichnis.", "The destination is not a theme folder."))
+            return
+        }
+        let folderPath = comparisonPath(folder)
+        guard !files.contains(where: { comparisonPath($0.deletingLastPathComponent()) == folderPath }) else {
+            reportSameTheme(folder)
+            return
+        }
+        guard !files.contains(where: folderLocks.skips), !folderLocks.skips(probe) else {
+            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
+            return
+        }
+        let cursor = reviewCursor(after: Set(indices), rejecting: true)
+        let moved = batchTransfer(files, folder, true, false)
+        guard moved || zip(indices, files).contains(where: { paths[$0.0] != $0.1 }) else { return }
+        if let cursor { selectReviewCursor(cursor) }
+        show()
     }
     var lastWorkingAreaWasTree = false {
         didSet { showWorkingArea() }
@@ -1623,13 +1709,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return lastWorkingAreaWasTree
     }
 
+    private func operationTarget() -> OperationTarget? {
+        let treeFocused = reviewUsesTreeSelection()
+        return OperationTarget.resolve(treeFocused: treeFocused,
+                                       selected: treeFocused ? selectedWorkingFiles() : [],
+                                       rowCount: tree.selectedRowIndexes.count,
+                                       displayed: !treeFocused && valid ? paths[index] : nil)
+    }
+
     func switchSelectedReviewState(requested: ReviewStatus? = nil) {
-        let selection = selectedWorkingFiles()
-        guard reviewUsesTreeSelection() else {
-            if valid { change(requested?.rawValue ?? (reviewStatus(paths[index]) == .rejected ? 1 : 2), advance: true) }
+        guard !conversionInProgress, let operation = operationTarget() else { return }
+        guard case .tree(let selection) = operation else {
+            change(requested?.rawValue ?? (reviewStatus(paths[index]) == .rejected ? 1 : 2), advance: true)
             return
         }
-        guard !conversionInProgress, !selection.isEmpty, selection.count == tree.selectedRowIndexes.count else { return }
         let indices = selection.compactMap { paths.firstIndex(of: $0) }
         let statuses = indices.map { reviewStatus(paths[$0]) }
         let target: ReviewStatus
@@ -1651,8 +1744,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             default: return
             }
         }
+        guard let cursor = reviewCursor(after: Set(indices), rejecting: target == .rejected) else { return }
         var edits: [Edit] = []
-        let next = visible.first { $0 > (indices.max() ?? index) && !indices.contains($0) && reviewStatus(paths[$0]) != .rejected }
         for (i, status) in zip(indices, statuses) {
             guard (target == .rejected) != (status == .rejected) else { continue }
             if transition(i, target.rawValue) { edits.append(.state(historyFile(i), status.rawValue, target.rawValue)) }
@@ -1661,9 +1754,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         undo.append(.batch(edits))
         redo.removeAll()
         treeNeedsReload = true
-        preserveTreeSelection = false
-        if let next { index = next }
-        if !valid { mode = 0 }
+        selectReviewCursor(cursor)
         save()
         show()
     }
@@ -1705,22 +1796,28 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case let .batch(edits):
             var pending = reverse ? Array(edits.reversed()) : edits
             var applied: [Edit] = []
-            while let edit = pending.first {
+            var affected = Set<Int>()
+            applyEdits: while let edit = pending.first {
                 let succeeded: Bool
+                let affectedIndex: Int
                 switch edit {
                 case let .state(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = reviewStatus(paths[n]).rawValue == (reverse ? new : old)
                         && transition(n, reverse ? old : new)
                 case let .move(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = replayWorkingMove(n, from: reverse ? new : old, to: reverse ? old : new)
                 case let .theme(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = paths[n] == (reverse ? new : old) && themeMove(n, reverse ? old : new, false) != nil
-                default: succeeded = false
+                default: break applyEdits
                 }
                 guard succeeded else { break }
+                affected.insert(affectedIndex)
                 applied.append(pending.removeFirst())
             }
             if applied.isEmpty && pending.isEmpty { skipMissing(); return }
@@ -1735,6 +1832,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 undo.append(.batch(applied))
             }
             treeNeedsReload = true
+            if reviewCursorFolder != nil, let next = visible.first(where: affected.contains) { index = next }
             show()
             return
         case let .state(file, old, new):
@@ -2053,7 +2151,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; positions.removeAll(); showCaptions=false; updateGroups() }
 
     let status = NSTextField(labelWithString: "")
-    var index = 0
+    private var reviewCursorFolder: URL?
+    var index = 0 { didSet { reviewCursorFolder = nil } }
     var cache: [Int: CGImage] = [:]
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
@@ -2115,6 +2214,79 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
         }
     }
+    func handleViewerKey(_ event: NSEvent, responder: NSResponder?) -> NSEvent? {
+        if let text = responder as? NSTextView, text.isEditable {return event}
+        if responder is FolderLockButton, event.keyCode == 49 { return event }
+        let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
+        let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
+        var c:String?=nil
+        let treeFocused = responder === self.tree
+        if f.isEmpty, let comparison = self.photoComparison, (treeFocused || comparison.acceptsNavigationKeys),
+           event.keyCode == 123 || event.keyCode == 124 {
+            self.stepComparison(event.keyCode == 123 ? -1 : 1)
+            return nil
+        }
+        if self.photoComparison?.isKeyWindow == true { return event }
+        if treeFocused {
+            if f == .command && k == "a" {
+                self.tree.selectAll(nil)
+                return nil
+            }
+            if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
+            if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
+            if (f == .command && ["x", "c", "v"].contains(k)) {
+                if !event.isARepeat { self.treeTransferCommand(k) }
+                return nil
+            }
+        }
+        if f == .option {
+            if event.keyCode == 51 {c="backTheme"}
+            else if themeKeys[k] != nil {c="theme:"+k}
+        } else if f == [.command,.control] && k == "f" {c="full"}
+        else if f == [.command,.option] && k == "v" {
+            if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
+        }
+        else if f == .command {
+            if event.keyCode == 51 {
+                if !event.isARepeat { self.perform("trash") }
+                return nil
+            }
+            if Self.finderBindings[k] != nil {
+                if !event.isARepeat { self.finderShortcut(k) }
+                return nil
+            }
+            if k == "z" {c="undo"}
+            else if event.keyCode == 126 {c="first"}
+            else if event.keyCode == 125 {c="last"}
+        } else if f == [.command,.shift] && k == "z" {c="redo"}
+        else if f == .shift {
+            c=Self.panBindings[event.keyCode]
+            if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
+        } else if f.isEmpty {
+            switch event.keyCode {
+            case 125, 126:
+                self.preserveTreeSelection = false
+                self.perform(event.keyCode == 125 ? "next" : "back", repeatKey: event.isARepeat)
+                return nil
+            case 123: if !treeFocused {c="back10"}
+            case 124: if !treeFocused {c="forward10"}
+            case 36,76: if treeFocused {if !event.isARepeat {self.renameTreeSelection()};return nil}
+            case 49: c="switchState"
+            case 122: c="all"
+            case 120: c="keep"
+            case 99: c="red"
+            case 118: c="unreviewed"
+
+            default: c=Self.plainCommand(k)
+            }
+        }
+        if let c = c {
+            self.perform(c, repeatKey: event.isARepeat)
+            return nil
+        }
+        return event
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if fsSnapshotDirectory() != nil {
             NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -2288,76 +2460,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 DispatchQueue.main.async { [weak self] in self?.refreshButtons() }
                 return event
             }
-            if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {return event}
-            if NSApp.keyWindow?.firstResponder is FolderLockButton, event.keyCode == 49 { return event }
-            let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
-            let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
-            var c:String?=nil
-            let treeFocused = NSApp.keyWindow?.firstResponder === self.tree
-            if f.isEmpty, let comparison = self.photoComparison, (treeFocused || comparison.acceptsNavigationKeys),
-               event.keyCode == 123 || event.keyCode == 124 {
-                self.stepComparison(event.keyCode == 123 ? -1 : 1)
-                return nil
-            }
-            if self.photoComparison?.isKeyWindow == true { return event }
-            if treeFocused {
-                if f == .command && k == "a" {
-                    self.tree.selectAll(nil)
-                    return nil
-                }
-                if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
-                if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
-                if (f == .command && ["x", "c", "v"].contains(k)) {
-                    if !event.isARepeat { self.treeTransferCommand(k) }
-                    return nil
-                }
-            }
-            if f == .option {
-                if event.keyCode == 51 {c="backTheme"}
-                else if themeKeys[k] != nil {c="theme:"+k}
-            } else if f == [.command,.control] && k == "f" {c="full"}
-            else if f == [.command,.option] && k == "v" {
-                if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
-            }
-            else if f == .command {
-                if event.keyCode == 51 {
-                    if !event.isARepeat { self.perform("trash") }
-                    return nil
-                }
-                if Self.finderBindings[k] != nil {
-                    if !event.isARepeat { self.finderShortcut(k) }
-                    return nil
-                }
-                if k == "z" {c="undo"}
-                else if event.keyCode == 126 {c="first"}
-                else if event.keyCode == 125 {c="last"}
-            } else if f == [.command,.shift] && k == "z" {c="redo"}
-            else if f == .shift {
-                c=Self.panBindings[event.keyCode]
-                if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
-            } else if f.isEmpty {
-                switch event.keyCode {
-                case 125, 126:
-                    self.preserveTreeSelection = false
-                    self.perform(event.keyCode == 125 ? "next" : "back", repeatKey: event.isARepeat)
-                    return nil
-                case 123: if !treeFocused {c="back10"}
-                case 124: if !treeFocused {c="forward10"}
-                case 36,76: if treeFocused {if !event.isARepeat {self.renameTreeSelection()};return nil}
-                case 49: c="switchState"
-                case 122: c="all"
-                case 120: c="keep"
-                case 99: c="red"
-                case 118: c="unreviewed"
-
-                default: c=Self.plainCommand(k)
-                }
-            }
-            if let c = c {
-                self.perform(c, repeatKey: event.isARepeat)
-                return nil
-            }
-            return event
+            return self.handleViewerKey(event, responder: NSApp.keyWindow?.firstResponder)
         }
         logSight("0069 Viewer: Constraints installiert")
         layoutTools()

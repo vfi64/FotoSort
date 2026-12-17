@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.6"
-APP_BUILD = "36"
+APP_VERSION = "1.3.7"
+APP_BUILD = "37"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -9,6 +9,7 @@ from navigation_test_contract import verify_navigation_result
 from retouch_model import prepare_model
 from sparkle_package import verified_distribution
 from test_edit_workflow import run_edit_workflow
+from test_tree_operations import run_review_cursor_scenarios
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -35,7 +36,7 @@ def navigation_sources():
 
 
 def importer_sources():
-    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
+    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Import/ImportLedger.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
             ROOT / "Prototypes/Shared/PhotoYearProject.swift", ROOT / "Prototypes/Shared/MediaReview.swift",
             ROOT / "Prototypes/Integration/Viewer/WorkingFolders.swift"]
 
@@ -133,6 +134,7 @@ def main():
         tree_result = run(res/'viewer','--folder-locks-selftest')
         require(tree_result.splitlines() == ['FOLDER LOCKS PASS', 'FILE TREE PRESENTATION PASS'], 'Ordnersperren und Dateibaum-Anzeige')
         print(tree_result)
+        print(run_review_cursor_scenarios(res/'viewer'))
         print(run(res/'viewer','--edit-workflow-selftest'))
         print(run_edit_workflow(res/'viewer',ff))
         print(run(res/'viewer','--correction-selftest'))
@@ -154,6 +156,7 @@ def main():
         run(imp,'execute',plan); require(len(list(dest.rglob('*.jpg')))==2,'Wiederimport')
         require(sha(foreign)==sha(other),'Originalschutz')
         print(run(sys.executable, ROOT/'scripts/test_period_import.py', imp, mac/'FotoSort', env=env, timeout=60))
+        print(run(sys.executable, ROOT/'scripts/test_import_ledger.py', imp, env=env, timeout=60))
         # Realer Encoder- und Rotationstest mit synthetischem Video und Audio.
         sample=t/'sample.mov'; converted=t/'converted.mp4'
         run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)

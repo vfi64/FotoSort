@@ -26,6 +26,10 @@ extension CapturePeriod {
 }
 
 extension Controller {
+    var importDeduplicationHint: String {
+        fsText("Bereits importierte Inhalte werden übersprungen.", "Already imported content is skipped.")
+    }
+
     var selectionTitle: String {
         period?.descriptionForDisplay ?? fsText("Fotojahr \(year.stringValue)", "Photo year \(year.stringValue)")
     }
@@ -219,7 +223,7 @@ extension Controller {
             let alert = NSAlert()
             alert.messageText = fsText("Zeitraumprojekt importieren?", "Import date-range project?")
             alert.informativeText = selection.descriptionForDisplay + "\n\n" + summary + "\n\n" +
-                fsText("Projektordner", "Project folder") + "\n" + destination.path
+                fsText("Projektordner", "Project folder") + "\n" + destination.path + "\n\n" + self.importDeduplicationHint
             alert.addButton(withTitle: fsText("Importieren", "Import"))
             alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
             guard fsReadableAlert(alert) == .alertFirstButtonReturn else { clean(); return }

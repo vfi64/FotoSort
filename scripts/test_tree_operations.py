@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 
-def run_tree_operations(viewer: Path) -> str:
+def run_tree_operations(viewer: Path, *arguments: str) -> str:
     with tempfile.TemporaryDirectory(prefix="FotoSort-tree-test-") as directory:
         root = Path(directory).resolve()
         source = root / "archive"
@@ -27,12 +27,29 @@ def run_tree_operations(viewer: Path) -> str:
             "CFBundlePackageType": "APPL",
         }))
         shutil.copy2(viewer, executable)
-        result = subprocess.run([executable, "--tree-operations-selftest"], text=True,
+        command = arguments or ("--tree-operations-selftest",)
+        result = subprocess.run([executable, *command], text=True,
                                 capture_output=True, timeout=60, check=False)
         if result.returncode:
             raise RuntimeError(result.stdout + result.stderr)
         return result.stdout
 
 
+def run_review_cursor_scenarios(viewer: Path) -> str:
+    cases = (
+        "space-successor", "space-next-day", "space-last", "space-restore",
+        "space-filter", "space-filter-picture", "space-multiple", "space-picture",
+        "space-folder-undo", "space-folder-click",
+        "option-single", "option-selection", "option-picture", "option-return", "option-return-multiple",
+        "menu-theme-single", "menu-theme-multiple",
+        "menu-return-single", "menu-return-multiple",
+    )
+    return "".join(
+        run_tree_operations(viewer, "--tree-scenario-selftest", case, mode)
+        for mode in ("0", "1")
+        for case in cases
+    )
+
+
 if __name__ == "__main__":
-    print(run_tree_operations(Path(sys.argv[1])))
+    print(run_tree_operations(Path(sys.argv[1]), *sys.argv[2:]))

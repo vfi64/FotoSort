@@ -34,6 +34,11 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--tree-operations-selfte
     do { try treeOperationsSelfTest(); exit(0) }
     catch { fputs("TREE OPERATIONS FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
 }
+if (3...4).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--tree-scenario-selftest" {
+    let mode = CommandLine.arguments.count == 4 ? Int(CommandLine.arguments[3]) ?? -1 : 0
+    do { try treeScenarioSelfTest(CommandLine.arguments[2], treeMode: mode); exit(0) }
+    catch { fputs("TREE SCENARIO FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--hdr-selftest"] {
     do { try hdrMergeSelfTest(); exit(0) }
     catch { fputs("HDR FAIL: \(error)\n", stderr); exit(1) }
