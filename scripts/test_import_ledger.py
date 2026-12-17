@@ -47,7 +47,7 @@ class ImportLedgerTests(unittest.TestCase):
 
     def assert_report(self, report, new, present, historical):
         self.assertEqual(report, f"Import: {new} new; {present} already present; "
-                                 f"{historical} previously imported, original content no longer present")
+                                 f"{historical} previously imported (e.g. deleted, moved or edited)")
 
     def test_deleted_file_does_not_recreate_its_day(self):
         file = self.write_source()
@@ -60,7 +60,7 @@ class ImportLedgerTests(unittest.TestCase):
         self.assert_report(report, 0, 0, 1)
         self.env["FOTOSORT_UI_LANGUAGE"] = "de"
         self.assertEqual(self.import_files(),
-                         "Import: 0 neu; 0 bereits vorhanden; 1 früher importiert, Originalinhalt im Ziel nicht mehr vorhanden")
+                         "Import: 0 neu; 0 bereits vorhanden; 1 früher importiert (z. B. gelöscht, verschoben oder bearbeitet)")
 
     def test_file_moved_out_of_the_year_stays_moved(self):
         file = self.write_source()

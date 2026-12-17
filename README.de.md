@@ -6,11 +6,11 @@ Fotobücher sind eine tolle Sache. Wären da nur das lästige Sortieren und die 
 
 Native deutsch- und englischsprachige macOS-App zur jährlichen Fotosichtung für Fotobücher wie das CEWE-Fotobuch. Swift, Apple Silicon, offline. Das Originalarchiv soll unverändert bleiben.
 
-Aktuelle Version: **1.3.6 (Build 36)**. Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md#136--build-36).
+Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellungen wählbar und werden nach Neustart wirksam. Die Offline-Hilfe öffnet im Standardbrowser. Details finden Sie im [Änderungsverzeichnis](CHANGELOG.md).
 
 ## Installation und Build
 
-[Release 1.3.6 und DMG](https://github.com/vfi64/FotoSort/releases/tag/v1.3.6) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
+[Letzte veröffentlichte Version und DMG](https://github.com/vfi64/FotoSort/releases/latest) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
 
 Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
 
@@ -64,6 +64,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Änderungen](CHANGELOG.md)
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
+
+## Neu in 1.3.7
+
+- Beim erneuten Import werden Inhalte mit abgeschlossenem Journaleintrag übersprungen, auch wenn Sie die Arbeitsdatei gelöscht, verschoben, gedreht oder bearbeitet haben.
+- Die Leertaste sortiert aus oder legt zurück. Der Cursor folgt der Dateibaumreihenfolge. Ist keine passende Datei mehr übrig, bleibt der Tagesordner markiert und der Filter aktiv.
+- Kontextmenü und Tastenkürzel verwenden beim Verschieben in und aus Sonderverzeichnissen dieselbe Cursorregel. Auswahl und Vorschau bleiben synchron.
 
 ## Neu in 1.3.6
 

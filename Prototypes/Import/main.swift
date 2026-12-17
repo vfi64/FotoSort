@@ -277,8 +277,8 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   done += 1
   if let limit = stopAfter, done >= limit { throw Failure("Testabbruch") }
  }
- print(fsReport("Import: \(done) neu; \(alreadyPresent) bereits vorhanden; \(previouslyImported) früher importiert, Originalinhalt im Ziel nicht mehr vorhanden",
-                "Import: \(done) new; \(alreadyPresent) already present; \(previouslyImported) previously imported, original content no longer present"))
+ print(fsReport("Import: \(done) neu; \(alreadyPresent) bereits vorhanden; \(previouslyImported) früher importiert (z. B. gelöscht, verschoben oder bearbeitet)",
+                "Import: \(done) new; \(alreadyPresent) already present; \(previouslyImported) previously imported (e.g. deleted, moved or edited)"))
 }
 func main()throws {
  let a=CommandLine.arguments

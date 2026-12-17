@@ -42,6 +42,7 @@ def run_review_cursor_scenarios(viewer: Path) -> str:
         "space-folder-undo", "space-folder-click",
         "option-single", "option-selection", "option-picture", "option-return", "option-return-multiple",
         "menu-theme-single", "menu-theme-multiple",
+        "menu-return-single", "menu-return-multiple",
     )
     return "".join(
         run_tree_operations(viewer, "--tree-scenario-selftest", case, mode)

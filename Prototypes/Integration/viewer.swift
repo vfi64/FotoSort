@@ -1611,10 +1611,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func backTheme() {
         guard let target = operationTarget() else { return }
-        returnThemes(target.files, advance: true)
+        returnThemes(target.files)
     }
 
-    func returnThemes(_ files: [URL], advance: Bool = false) {
+    private func returnThemes(_ files: [URL]) {
         guard !conversionInProgress, let year = dayURL,
               !files.isEmpty, files.allSatisfy({ isThemeMedia($0, in: year) }) else { return }
         var moves: [(Int, URL, URL)] = []
@@ -1622,7 +1622,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let i = paths.firstIndex(of: source), let day = returnDay(source, year) else { return }
             moves.append((i, source, day.appendingPathComponent(source.lastPathComponent)))
         }
-        let cursor = advance ? reviewCursor(after: Set(moves.map { $0.0 }), rejecting: false) : nil
+        let cursor = reviewCursor(after: Set(moves.map { $0.0 }), rejecting: false)
         let edits = moves.compactMap { i, source, destination -> Edit? in
             guard let result = themeMove(i, destination, true) else { return nil }
             return .theme(historyFile(i), source, result)
@@ -1650,32 +1650,41 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             openThemeFolders(focusing: name)
             return
         }
-        let files = target.files
-        let indices = files.compactMap { paths.firstIndex(of: $0) }
-        guard indices.count == files.count else { return }
-        let cursor = reviewCursor(after: Set(indices), rejecting: true)
         switch target {
-        case .tree:
-            guard isThemeMedia(folder.appendingPathComponent("probe"), in: year) else {
-                operationError(fsText("Das Ziel ist kein Sonderverzeichnis.", "The destination is not a theme folder."))
-                return
-            }
-            guard !files.contains(where: { comparisonPath($0.deletingLastPathComponent()) == comparisonPath(folder) }) else {
-                reportSameTheme(folder)
-                return
-            }
-            guard !files.contains(where: folderLocks.skips), !folderLocks.skips(folder.appendingPathComponent("probe")) else {
-                operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
-                return
-            }
-            let moved = batchTransfer(files, folder, true, false)
-            guard moved || zip(indices, files).contains(where: { paths[$0.0] != $0.1 }) else { return }
+        case .tree(let files):
+            moveSelectedFilesToTheme(files, folder)
         case .picture(let source):
-            let i = indices[0]
+            guard let i = paths.firstIndex(of: source) else { return }
+            let cursor = reviewCursor(after: [i], rejecting: true)
             guard let destination = themeMove(i, folder.appendingPathComponent(source.lastPathComponent), true) else { return }
             undo.append(.theme(historyFile(i), source, destination))
             redo.removeAll()
+            if let cursor { selectReviewCursor(cursor) }
+            show()
         }
+    }
+
+    func moveSelectedFilesToTheme(_ files: [URL], _ folder: URL) {
+        guard !conversionInProgress, let year = dayURL, !files.isEmpty else { return }
+        let indices = files.compactMap { paths.firstIndex(of: $0) }
+        guard indices.count == files.count else { return }
+        let probe = folder.appendingPathComponent("probe")
+        guard isThemeMedia(probe, in: year) else {
+            operationError(fsText("Das Ziel ist kein Sonderverzeichnis.", "The destination is not a theme folder."))
+            return
+        }
+        let folderPath = comparisonPath(folder)
+        guard !files.contains(where: { comparisonPath($0.deletingLastPathComponent()) == folderPath }) else {
+            reportSameTheme(folder)
+            return
+        }
+        guard !files.contains(where: folderLocks.skips), !folderLocks.skips(probe) else {
+            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
+            return
+        }
+        let cursor = reviewCursor(after: Set(indices), rejecting: true)
+        let moved = batchTransfer(files, folder, true, false)
+        guard moved || zip(indices, files).contains(where: { paths[$0.0] != $0.1 }) else { return }
         if let cursor { selectReviewCursor(cursor) }
         show()
     }

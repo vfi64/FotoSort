@@ -1,5 +1,21 @@
 # Testplan
 
+## 1.3.7, Build 37
+
+Automatische Prüfungen in der nativen Testsuite und beim DMG-Bau:
+
+- Leertaste im Dateibaum und in der Vorschau, einschließlich Tageswechsel, Jahresende, Mehrfachauswahl, Zurücklegen und leerer Vorschau mit aktivem Filter. Prüft beide Ansichten „Alle“ und „Aktuell“.
+- Verschieben in und aus Sonderverzeichnissen über Tastatur und Kontextmenü, je eine und mehrere Dateien. Auswahl, geladenes Vorschaubild, Herkunft und Rückgängig werden geprüft.
+- Wiederimport nach Löschen, Verschieben, Bearbeiten und PNG-Drehung. Weitere Fälle prüfen abgebrochene Importe vor und nach dem Veröffentlichen der Kopie, neue und vorhandene Dateien, identische Quellinhalte unter verschiedenen Namen und die Historie eines Zeitraumprojekts.
+
+Praktische Abnahme mit dem DMG an einer Arbeitskopie:
+
+1. Mit der Leertaste mitten im Tag und am Tagesende aussortieren. Eine aussortierte Datei zurücklegen und die Auswahl beobachten.
+2. Drei Dateien mit ⌥ und dem Buchstaben des Sonderverzeichnisses verschieben. Danach ⌘Z drücken und Speicherort sowie Vorschau prüfen. Den Ablauf mit dem Kontextmenü wiederholen.
+3. Mit gedrückter Wahltaste eine Datei ziehen. Prüfen, dass Original und Kopie an beiden Arbeitsorten liegen.
+4. Eine importierte Arbeitsdatei löschen und eine PNG-Arbeitsdatei drehen. Erneut importieren. Beide Originalinhalte müssen übersprungen und als früher importiert gezählt werden.
+5. Eine neue Datei in die Testquelle legen und erneut importieren. Sie muss im Arbeitsziel erscheinen und als neu gezählt werden.
+
 ## Build 36 – Fokus und Größenbegrenzung
 
 Der alte Stand scheitert an Tests für eine einzelne markierte Datei bei abweichender Vorschau und für die Fenstergröße nach dem Laden eines großen Videobilds. Geprüft werden gemeinsame Bearbeitungsziele und Menüfreigaben, mehrere ausgewählte Dateien, Ordner, Formatgrenzen, Texteingabe und Z/Q. Große synthetische Videos mit Ton werden als MP4 und MOV exportiert, auch gedreht. Die Prüfungen vergleichen Fenster und Bedienelemente vor und nach dem Laden sowie im tatsächlichen modalen Bearbeitungsfenster. Der ursprüngliche Test mit einem kleinen Clip prüfte nur Mindestgrößen und deckte das Fensterwachstum nicht ab.

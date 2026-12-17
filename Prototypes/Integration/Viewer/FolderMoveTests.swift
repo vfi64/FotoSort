@@ -52,7 +52,8 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     let nextRejected = try media("01-02/aussortiert/S.png")
     let day = path("01-02")
     let last = path("Reise/01-06/Y.png")
-    let returning = scenario.hasPrefix("option-return")
+    let returnMenu = scenario.hasPrefix("menu-return")
+    let returning = returnMenu || scenario.hasPrefix("option-return")
     let themeMenu = scenario.hasPrefix("menu-theme")
     let assigning = themeMenu || ["option-single", "option-selection", "option-picture"].contains(scenario)
     let pictureFocus = ["space-picture", "space-filter-picture", "option-picture"].contains(scenario)
@@ -88,13 +89,13 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     case "option-picture":
         start = first; expected = second; changed = [first]
     case "menu-theme-single":
-        start = preview; expected = path("Familie/A.png"); changed = [first]
+        start = preview; expected = second; changed = [first]
     case "menu-theme-multiple":
-        start = preview; expected = path("Familie/B.png"); changed = [first, second]
-    case "option-return":
+        start = preview; expected = successor; changed = [first, second]
+    case "option-return", "menu-return-single":
         start = preview; expected = returnB; changed = [returnA]
-    case "option-return-multiple":
-        start = preview; expected = preview; changed = [returnA, returnB]
+    case "option-return-multiple", "menu-return-multiple":
+        start = path("Schule/D.png"); expected = preview; changed = [returnA, returnB]
     default:
         throw NSError(domain: "TreeScenario", code: 1,
                       userInfo: [NSLocalizedDescriptionKey: "Unknown scenario: \(scenario)"])
@@ -199,15 +200,15 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     }
 
     let warning: String?
-    if themeMenu {
+    if themeMenu || returnMenu {
         let point = tree.convert(NSPoint(x: 120, y: tree.rect(ofRow: tree.selectedRow).midY), to: nil)
         let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
                                        windowNumber: viewer.window.windowNumber, context: nil,
                                        eventNumber: 1, clickCount: 1, pressure: 1)!
-        let item = viewer.treeContext(event)?.items.compactMap(\.submenu).flatMap(\.items).first {
-            $0.title.hasPrefix("Familie")
-        }
-        try check(item?.action != nil, "The selected files must have a Familie destination in the context menu")
+        let items = viewer.treeContext(event)?.items ?? []
+        let item = returnMenu ? items.first { $0.action == #selector(Viewer.returnSelectedThemes(_:)) }
+            : items.compactMap(\.submenu).flatMap(\.items).first { $0.title.hasPrefix("Familie") }
+        try check(item?.action != nil, "The selected files must have the requested context menu action")
         warning = try runCommand {
             try check(app.sendAction(item!.action!, to: item!.target, from: item), "The theme menu action must run")
         }

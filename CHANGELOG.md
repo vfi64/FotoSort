@@ -1,5 +1,14 @@
 # Änderungsverzeichnis
 
+## 1.3.7 – Build 37
+
+### Wichtige Korrekturen
+
+- **Erneuter Import:** Seit 1.0.0 konnten gelöschte Arbeitsdateien oder Originale nach einer Bearbeitung oder Drehung erneut importiert werden. FotoSort berücksichtigt jetzt auch abgeschlossene Importe im Journal. Der Bericht unterscheidet neue, vorhandene und früher importierte Inhalte.
+- **Dateibaum:** In 1.3.5 und 1.3.6 konnte die Leertaste nach dem Aussortieren an eine falsche Stelle springen. ⌥ mit einem Buchstaben und ⌥⌫ konnten auf die Vorschau statt auf die markierten Dateien wirken. Die Auswahl folgt jetzt der Reihenfolge im Dateibaum. Kontextmenü und Tastenkürzel setzen Auswahl und Vorschau nach dem Verschieben gleich.
+
+Wer vor 1.3.7 Arbeitsdateien gelöscht, gedreht oder bearbeitet und danach erneut importiert hat, sollte nach wieder aufgetauchten Dateien und Kopien mit Namen wie `_1` suchen. Auch andere Namenskonflikte können solche Zusätze erzeugen. Prüfen Sie die Dateien deshalb einzeln, bevor Sie sie entfernen.
+
 ## 1.3.6 – Build 36
 
 - Videoschnitt behält seine Fenstergröße auch nach dem Laden großer Standbilder und Zeitleistenbilder. Bedienelemente bleiben sichtbar.
