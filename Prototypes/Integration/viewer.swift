@@ -479,12 +479,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return batchTransfer(urls, folder, !copies, false)
     }
     func trashReviewSelection() {
-        if reviewUsesTreeSelection() {
-            let files = selectedWorkingFiles()
-            guard !files.isEmpty, files.count == tree.selectedRowIndexes.count else { return }
-            batchTrash(files)
-        } else {
-            trashMedia()
+        guard let target = operationTarget() else { return }
+        switch target {
+        case .tree(let files): batchTrash(files)
+        case .picture: trashMedia()
         }
     }
 
@@ -641,6 +639,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !syncing else { return }
+        if reviewCursorFolder != nil { index = -1 }
         if NSApp.keyWindow?.firstResponder === tree { lastWorkingAreaWasTree = true }
         let chosen = treeSelectedNodes()
         preserveTreeSelection = chosen.count > 1 || chosen.contains { $0.index == nil }
@@ -744,7 +743,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             logSight("TREE refresh: \(active.count) Dateien, \(year.children.count) Bereiche")
         }
         if let folder = reviewCursorFolder {
-            revealFolder(folder, select: true, scroll: false)
+            if isYearTarget(folder), let root = treeRoots.first {
+                let row = tree.row(forItem: root)
+                if row >= 0 { tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
+            } else {
+                revealFolder(folder, select: true, scroll: false)
+            }
             itemToReveal = treeSelectedNodes().first
             return
         }
@@ -935,7 +939,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var visible: [Int] { navigation.visible }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
 
-    var isThemeSelection:Bool { valid && (dayURL.map{isThemeMedia(paths[index],in:$0)} ?? false) }
     var valid: Bool { reviewCursorFolder == nil && navigation.position[index] != nil }
     var buttons: [String:NSButton] = [:]
     let commands: [(String,String,String)] = [
@@ -1462,7 +1465,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         preserveTreeSelection = false
         switch cursor {
         case .file(let next): index = next
-        case .folder(let folder): reviewCursorFolder = folder
+        case .folder(var folder):
+            // Moving the last file can remove its now-empty day.
+            if let year = dayURL {
+                while !isWorkingDirectory(folder), folder.path.hasPrefix(year.path + "/") {
+                    folder.deleteLastPathComponent()
+                }
+            }
+            reviewCursorFolder = folder
         }
     }
 
@@ -1522,10 +1532,26 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let from=paths[i].standardizedFileURL, requested=destination.standardizedFileURL
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return nil};defer{close(fd)}
         let outward=isThemeMedia(requested,in:year), inward=isThemeMedia(from,in:year)
-        guard outward || inward, from.deletingLastPathComponent().path != requested.deletingLastPathComponent().path,
-              checkedMedia(from), !folderLocks.skips(from), !folderLocks.skips(requested),
-              let area = workingArea(outward ? from : requested, in: year) else {
-            operationError(fsText("Unsicherer Dateipfad", "Unsafe file path"))
+        guard outward || inward else {
+            operationError(fsText("Quelle und Ziel liegen außerhalb eines Sonderverzeichnisses.",
+                                  "Neither the source nor the destination is in a theme folder."))
+            return nil
+        }
+        guard from.deletingLastPathComponent().path != requested.deletingLastPathComponent().path else {
+            reportSameTheme(requested.deletingLastPathComponent())
+            return nil
+        }
+        guard checkedMedia(from) else {
+            operationError(fsText("Die Quelldatei ist nicht sicher erreichbar.", "The source file cannot be accessed safely."))
+            return nil
+        }
+        guard !folderLocks.skips(from), !folderLocks.skips(requested) else {
+            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
+            return nil
+        }
+        guard let area = workingArea(outward ? from : requested, in: year) else {
+            operationError(fsText("Die Datei liegt außerhalb des Arbeitsbereichs des Fotojahrs.",
+                                  "The file is outside the working area of the photo year."))
             return nil
         }
         let parent=requested.deletingLastPathComponent()
@@ -1584,16 +1610,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func backTheme() {
-        let selection = selectedWorkingFiles()
-        if NSApp.keyWindow?.firstResponder === tree, tree.selectedRowIndexes.count > 1 {
-            guard selection.count == tree.selectedRowIndexes.count else { return }
-            returnThemes(selection)
-        } else if isThemeSelection {
-            returnThemes([paths[index]])
-        }
+        guard let target = operationTarget() else { return }
+        returnThemes(target.files, advance: true)
     }
 
-    func returnThemes(_ files: [URL]) {
+    func returnThemes(_ files: [URL], advance: Bool = false) {
         guard !conversionInProgress, let year = dayURL,
               !files.isEmpty, files.allSatisfy({ isThemeMedia($0, in: year) }) else { return }
         var moves: [(Int, URL, URL)] = []
@@ -1601,6 +1622,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let i = paths.firstIndex(of: source), let day = returnDay(source, year) else { return }
             moves.append((i, source, day.appendingPathComponent(source.lastPathComponent)))
         }
+        let cursor = advance ? reviewCursor(after: Set(moves.map { $0.0 }), rejecting: false) : nil
         let edits = moves.compactMap { i, source, destination -> Edit? in
             guard let result = themeMove(i, destination, true) else { return nil }
             return .theme(historyFile(i), source, result)
@@ -1609,22 +1631,53 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         undo.append(edits.count == 1 ? edits[0] : .batch(edits))
         redo.removeAll()
         treeNeedsReload = true
+        if let cursor { selectReviewCursor(cursor) }
         show()
     }
 
-    func assignTheme(_ key:String) {
-        guard valid,let name=themeKeys[key],validThemeName(name),let year=dayURL else{return}
-        let i=index,from=paths[i],list=visible
-        let next=nextBeforeMove(list,i), previous=list.firstIndex(of:i).flatMap{$0>0 ? list[$0-1]:nil}
-        let requested=year.appendingPathComponent(name).appendingPathComponent(from.lastPathComponent)
-        guard isWorkingDirectory(requested.deletingLastPathComponent()) else {
+    private func reportSameTheme(_ folder: URL) {
+        operationError(fsText("Die Datei liegt bereits in „\(folder.lastPathComponent)“.",
+                              "The file is already in “\(folder.lastPathComponent)”."))
+    }
+
+    func assignTheme(_ key: String) {
+        guard !conversionInProgress, let target = operationTarget(), let name = themeKeys[key],
+              validThemeName(name), let year = dayURL else { return }
+        let folder = year.appendingPathComponent(name, isDirectory: true)
+        guard isWorkingDirectory(folder) else {
             operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderverzeichnisse verwalten …“ an.",
                                   "Create the theme folder in “Manage theme folders …” first."))
             openThemeFolders(focusing: name)
             return
         }
-        guard let dest=themeMove(i,requested,true) else{return}
-        undo.append(.theme(historyFile(i),from,dest));redo.removeAll();if let successor=next ?? previous {index=successor} else {index=i};show()
+        let files = target.files
+        let indices = files.compactMap { paths.firstIndex(of: $0) }
+        guard indices.count == files.count else { return }
+        let cursor = reviewCursor(after: Set(indices), rejecting: true)
+        switch target {
+        case .tree:
+            guard isThemeMedia(folder.appendingPathComponent("probe"), in: year) else {
+                operationError(fsText("Das Ziel ist kein Sonderverzeichnis.", "The destination is not a theme folder."))
+                return
+            }
+            guard !files.contains(where: { comparisonPath($0.deletingLastPathComponent()) == comparisonPath(folder) }) else {
+                reportSameTheme(folder)
+                return
+            }
+            guard !files.contains(where: folderLocks.skips), !folderLocks.skips(folder.appendingPathComponent("probe")) else {
+                operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
+                return
+            }
+            let moved = batchTransfer(files, folder, true, false)
+            guard moved || zip(indices, files).contains(where: { paths[$0.0] != $0.1 }) else { return }
+        case .picture(let source):
+            let i = indices[0]
+            guard let destination = themeMove(i, folder.appendingPathComponent(source.lastPathComponent), true) else { return }
+            undo.append(.theme(historyFile(i), source, destination))
+            redo.removeAll()
+        }
+        if let cursor { selectReviewCursor(cursor) }
+        show()
     }
     var lastWorkingAreaWasTree = false {
         didSet { showWorkingArea() }
@@ -1647,13 +1700,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return lastWorkingAreaWasTree
     }
 
+    private func operationTarget() -> OperationTarget? {
+        let treeFocused = reviewUsesTreeSelection()
+        return OperationTarget.resolve(treeFocused: treeFocused,
+                                       selected: treeFocused ? selectedWorkingFiles() : [],
+                                       rowCount: tree.selectedRowIndexes.count,
+                                       displayed: !treeFocused && valid ? paths[index] : nil)
+    }
+
     func switchSelectedReviewState(requested: ReviewStatus? = nil) {
-        let selection = selectedWorkingFiles()
-        guard reviewUsesTreeSelection() else {
-            if valid { change(requested?.rawValue ?? (reviewStatus(paths[index]) == .rejected ? 1 : 2), advance: true) }
+        guard !conversionInProgress, let operation = operationTarget() else { return }
+        guard case .tree(let selection) = operation else {
+            change(requested?.rawValue ?? (reviewStatus(paths[index]) == .rejected ? 1 : 2), advance: true)
             return
         }
-        guard !conversionInProgress, !selection.isEmpty, selection.count == tree.selectedRowIndexes.count else { return }
         let indices = selection.compactMap { paths.firstIndex(of: $0) }
         let statuses = indices.map { reviewStatus(paths[$0]) }
         let target: ReviewStatus
@@ -1727,22 +1787,28 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case let .batch(edits):
             var pending = reverse ? Array(edits.reversed()) : edits
             var applied: [Edit] = []
-            while let edit = pending.first {
+            var affected = Set<Int>()
+            applyEdits: while let edit = pending.first {
                 let succeeded: Bool
+                let affectedIndex: Int
                 switch edit {
                 case let .state(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = reviewStatus(paths[n]).rawValue == (reverse ? new : old)
                         && transition(n, reverse ? old : new)
                 case let .move(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = replayWorkingMove(n, from: reverse ? new : old, to: reverse ? old : new)
                 case let .theme(file, old, new):
                     guard let n = historyIndex(file) else { pending.removeFirst(); continue }
+                    affectedIndex = n
                     succeeded = paths[n] == (reverse ? new : old) && themeMove(n, reverse ? old : new, false) != nil
-                default: succeeded = false
+                default: break applyEdits
                 }
                 guard succeeded else { break }
+                affected.insert(affectedIndex)
                 applied.append(pending.removeFirst())
             }
             if applied.isEmpty && pending.isEmpty { skipMissing(); return }
@@ -1757,7 +1823,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 undo.append(.batch(applied))
             }
             treeNeedsReload = true
-            if reviewCursorFolder != nil, let next = visible.first { index = next }
+            if reviewCursorFolder != nil, let next = visible.first(where: affected.contains) { index = next }
             show()
             return
         case let .state(file, old, new):

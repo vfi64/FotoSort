@@ -36,10 +36,12 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
 
 
 def run_review_cursor_scenarios(viewer: Path) -> str:
-    # The Option shortcut scenario remains opt-in until its separate repair.
     cases = (
         "space-successor", "space-next-day", "space-last", "space-restore",
         "space-filter", "space-filter-picture", "space-multiple", "space-picture",
+        "space-folder-undo", "space-folder-click",
+        "option-single", "option-selection", "option-picture", "option-return", "option-return-multiple",
+        "menu-theme-single", "menu-theme-multiple",
     )
     return "".join(
         run_tree_operations(viewer, "--tree-scenario-selftest", case, mode)

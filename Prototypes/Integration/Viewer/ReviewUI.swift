@@ -1,6 +1,26 @@
 import AppKit
 import Darwin
 
+enum OperationTarget {
+    case tree([URL])
+    case picture(URL)
+
+    static func resolve(treeFocused: Bool, selected: [URL], rowCount: Int, displayed: URL?) -> Self? {
+        if treeFocused {
+            guard !selected.isEmpty, selected.count == rowCount else { return nil }
+            return .tree(selected)
+        }
+        return displayed.map(Self.picture)
+    }
+
+    var files: [URL] {
+        switch self {
+        case .tree(let files): return files
+        case .picture(let file): return [file]
+        }
+    }
+}
+
 enum ReviewCursor: Equatable {
     case file(Int)
     case folder(URL)
