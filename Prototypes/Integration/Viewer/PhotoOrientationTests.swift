@@ -78,22 +78,23 @@ func photoOrientationSelfTest() throws {
     func matches(_ a: [CGFloat], _ b: [CGFloat]) -> Bool {
         !a.isEmpty && a == b
     }
-    func pixels(_ original: CGImage, _ tag: Int) -> [CGFloat] {
+    func pixels(_ values: [CGFloat], _ tag: Int) -> [CGFloat] {
         let quadrants = [
             [0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 3, 0, 1],
             [0, 2, 1, 3], [2, 0, 3, 1], [3, 1, 2, 0], [1, 3, 0, 2]
         ]
-        let values = sample(original)
         guard !values.isEmpty else { return [] }
         return (tag >= 5 ? [values[1], values[0]] : [values[0], values[1]]) + quadrants[tag - 1].map { values[$0 + 2] }
     }
-    let jpegPixels = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)!
+    // Finish reading the fixture before the first atomic replacement of its path.
+    let jpegPixels = sample(CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)!)
     func expect(_ file: URL, _ tag: Int, preview: Bool = false) throws {
         try check(orientation(file) == tag && imageTurns(file) == 0 && imageMirror(file) == 0,
                   "\(file.lastPathComponent): expected embedded orientation \(tag), got \(orientation(file))")
-        let raw = CGImageSourceCreateImageAtIndex(imageSource(file), 0, nil)!
-        let expected = pixels(file == jpeg ? jpegPixels : raw, tag)
-        try check(matches(sample(photoThumbnail(file, maxSize: 64)!), expected), "decode file orientation \(file.lastPathComponent) \(tag)")
+        let raw = file == jpeg ? jpegPixels : sample(CGImageSourceCreateImageAtIndex(imageSource(file), 0, nil)!)
+        let expected = pixels(raw, tag)
+        let actual = sample(photoThumbnail(file, maxSize: 64)!)
+        try check(matches(actual, expected), "decode file orientation \(file.lastPathComponent) \(tag): \(actual) vs \(expected)")
         if preview {
             let deadline = Date().addingTimeInterval(2)
             repeat {
@@ -139,7 +140,7 @@ func photoOrientationSelfTest() throws {
     try toggleImageMirror(jpeg, false)
     let legacy = photoThumbnail(jpeg, maxSize: 64)!
     try press(7, "x")
-    try check(matches(sample(photoThumbnail(jpeg, maxSize: 64)!), pixels(legacy, 2)) &&
+    try check(matches(sample(photoThumbnail(jpeg, maxSize: 64)!), pixels(sample(legacy), 2)) &&
               orientation(jpeg) == 3 && imageTurns(jpeg) == 0 && imageMirror(jpeg) == 0, "compose the existing embedded and legacy rotations without doubling")
     try press(6, "z", .command)
     try check(orientation(jpeg) == 8 && imageTurns(jpeg) == 1 && imageMirror(jpeg) == 1,
