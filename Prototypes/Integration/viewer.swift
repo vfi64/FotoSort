@@ -2115,6 +2115,79 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
         }
     }
+    func handleViewerKey(_ event: NSEvent, responder: NSResponder?) -> NSEvent? {
+        if let text = responder as? NSTextView, text.isEditable {return event}
+        if responder is FolderLockButton, event.keyCode == 49 { return event }
+        let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
+        let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
+        var c:String?=nil
+        let treeFocused = responder === self.tree
+        if f.isEmpty, let comparison = self.photoComparison, (treeFocused || comparison.acceptsNavigationKeys),
+           event.keyCode == 123 || event.keyCode == 124 {
+            self.stepComparison(event.keyCode == 123 ? -1 : 1)
+            return nil
+        }
+        if self.photoComparison?.isKeyWindow == true { return event }
+        if treeFocused {
+            if f == .command && k == "a" {
+                self.tree.selectAll(nil)
+                return nil
+            }
+            if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
+            if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
+            if (f == .command && ["x", "c", "v"].contains(k)) {
+                if !event.isARepeat { self.treeTransferCommand(k) }
+                return nil
+            }
+        }
+        if f == .option {
+            if event.keyCode == 51 {c="backTheme"}
+            else if themeKeys[k] != nil {c="theme:"+k}
+        } else if f == [.command,.control] && k == "f" {c="full"}
+        else if f == [.command,.option] && k == "v" {
+            if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
+        }
+        else if f == .command {
+            if event.keyCode == 51 {
+                if !event.isARepeat { self.perform("trash") }
+                return nil
+            }
+            if Self.finderBindings[k] != nil {
+                if !event.isARepeat { self.finderShortcut(k) }
+                return nil
+            }
+            if k == "z" {c="undo"}
+            else if event.keyCode == 126 {c="first"}
+            else if event.keyCode == 125 {c="last"}
+        } else if f == [.command,.shift] && k == "z" {c="redo"}
+        else if f == .shift {
+            c=Self.panBindings[event.keyCode]
+            if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
+        } else if f.isEmpty {
+            switch event.keyCode {
+            case 125, 126:
+                self.preserveTreeSelection = false
+                self.perform(event.keyCode == 125 ? "next" : "back", repeatKey: event.isARepeat)
+                return nil
+            case 123: if !treeFocused {c="back10"}
+            case 124: if !treeFocused {c="forward10"}
+            case 36,76: if treeFocused {if !event.isARepeat {self.renameTreeSelection()};return nil}
+            case 49: c="switchState"
+            case 122: c="all"
+            case 120: c="keep"
+            case 99: c="red"
+            case 118: c="unreviewed"
+
+            default: c=Self.plainCommand(k)
+            }
+        }
+        if let c = c {
+            self.perform(c, repeatKey: event.isARepeat)
+            return nil
+        }
+        return event
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if fsSnapshotDirectory() != nil {
             NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -2288,76 +2361,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 DispatchQueue.main.async { [weak self] in self?.refreshButtons() }
                 return event
             }
-            if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {return event}
-            if NSApp.keyWindow?.firstResponder is FolderLockButton, event.keyCode == 49 { return event }
-            let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
-            let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
-            var c:String?=nil
-            let treeFocused = NSApp.keyWindow?.firstResponder === self.tree
-            if f.isEmpty, let comparison = self.photoComparison, (treeFocused || comparison.acceptsNavigationKeys),
-               event.keyCode == 123 || event.keyCode == 124 {
-                self.stepComparison(event.keyCode == 123 ? -1 : 1)
-                return nil
-            }
-            if self.photoComparison?.isKeyWindow == true { return event }
-            if treeFocused {
-                if f == .command && k == "a" {
-                    self.tree.selectAll(nil)
-                    return nil
-                }
-                if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
-                if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
-                if (f == .command && ["x", "c", "v"].contains(k)) {
-                    if !event.isARepeat { self.treeTransferCommand(k) }
-                    return nil
-                }
-            }
-            if f == .option {
-                if event.keyCode == 51 {c="backTheme"}
-                else if themeKeys[k] != nil {c="theme:"+k}
-            } else if f == [.command,.control] && k == "f" {c="full"}
-            else if f == [.command,.option] && k == "v" {
-                if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
-            }
-            else if f == .command {
-                if event.keyCode == 51 {
-                    if !event.isARepeat { self.perform("trash") }
-                    return nil
-                }
-                if Self.finderBindings[k] != nil {
-                    if !event.isARepeat { self.finderShortcut(k) }
-                    return nil
-                }
-                if k == "z" {c="undo"}
-                else if event.keyCode == 126 {c="first"}
-                else if event.keyCode == 125 {c="last"}
-            } else if f == [.command,.shift] && k == "z" {c="redo"}
-            else if f == .shift {
-                c=Self.panBindings[event.keyCode]
-                if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
-            } else if f.isEmpty {
-                switch event.keyCode {
-                case 125, 126:
-                    self.preserveTreeSelection = false
-                    self.perform(event.keyCode == 125 ? "next" : "back", repeatKey: event.isARepeat)
-                    return nil
-                case 123: if !treeFocused {c="back10"}
-                case 124: if !treeFocused {c="forward10"}
-                case 36,76: if treeFocused {if !event.isARepeat {self.renameTreeSelection()};return nil}
-                case 49: c="switchState"
-                case 122: c="all"
-                case 120: c="keep"
-                case 99: c="red"
-                case 118: c="unreviewed"
-
-                default: c=Self.plainCommand(k)
-                }
-            }
-            if let c = c {
-                self.perform(c, repeatKey: event.isARepeat)
-                return nil
-            }
-            return event
+            return self.handleViewerKey(event, responder: NSApp.keyWindow?.firstResponder)
         }
         logSight("0069 Viewer: Constraints installiert")
         layoutTools()

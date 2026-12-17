@@ -2,6 +2,139 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
+func treeScenarioSelfTest(_ scenario: String) throws {
+    func check(_ passes: Bool, _ message: String) throws {
+        guard passes else {
+            throw NSError(domain: "TreeScenario", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+        }
+    }
+    try check(["space-successor", "option-selection"].contains(scenario), "Unknown scenario: \(scenario)")
+    let fm = FileManager.default
+    let manifest = Bundle.main.url(forResource: "day", withExtension: "json")!
+    let year = URL(fileURLWithPath: try JSONDecoder().decode(String.self, from: Data(contentsOf: manifest)),
+                   isDirectory: true)
+    func path(_ relative: String) -> URL { year.appendingPathComponent(relative) }
+    func folder(_ relative: String) throws {
+        try fm.createDirectory(at: path(relative), withIntermediateDirectories: true)
+    }
+    var originals: [URL] = []
+    func media(_ relative: String) throws -> URL {
+        let url = path(relative)
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8,
+                                      bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        let color = NSColor(deviceRed: CGFloat(originals.count) / 32, green: 0.4, blue: 0.7, alpha: 1)
+        for y in 0..<8 { for x in 0..<8 { bitmap.setColor(color, atX: x, y: y) } }
+        try bitmap.representation(using: .png, properties: [:])!.write(to: url)
+        originals.append(url)
+        return url
+    }
+    themeKeys = ["f": "Familie", "s": "Schule", "g": "Garten"]
+    let days = ["01-02", "01-03", "01-04", "Reise/01-05", "Reise/01-06"]
+    for day in days { try folder(day + "/aussortiert") }
+    for special in ["Andere-Jahre", "Datum_unbekannt", "Familie", "Schule", "Garten"] { try folder(special) }
+    let first = try media("01-02/A.png")
+    let second = try media("01-02/B.png")
+    let successor = try media("01-02/C.png")
+    let preview = try media("Familie/Vorschau.png")
+    let locked = try media("01-03/Gesperrt.png")
+    for day in days {
+        _ = try media(day + "/aussortiert/R.png")
+        if day != "01-02" {
+            _ = try media(day + "/X.png")
+            _ = try media(day + "/Y.png")
+        }
+    }
+    for special in ["Andere-Jahre", "Datum_unbekannt", "Schule", "Garten"] { _ = try media(special + "/D.png") }
+    let leading = [first, successor, locked, preview, second]
+    let input = leading + originals.filter { !leading.contains($0) }.reversed()
+    let originalBytes = try originals.map { try Data(contentsOf: $0) }
+    func inventory(_ files: [URL]) throws -> [Data: Int] {
+        try Dictionary(grouping: files.map { try Data(contentsOf: $0) }, by: { $0 }).mapValues(\.count)
+    }
+    let before = try inventory(originals)
+    try check(before.count == originals.count, "Fixture images must have distinct contents")
+    let app = NSApplication.shared
+    let viewer = Viewer(input)
+    viewer.folderLocks.toggle(path("01-03"))
+    let tree = viewer.tree
+    let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("scenario"))
+    tree.addTableColumn(column)
+    tree.outlineTableColumn = column
+    tree.allowsMultipleSelection = true
+    tree.dataSource = viewer
+    tree.delegate = viewer
+    viewer.sidebar.frame = NSRect(x: 0, y: 0, width: 260, height: 360)
+    viewer.sidebar.documentView = tree
+    viewer.window.contentView?.addSubview(viewer.sidebar)
+    viewer.treeMode = 0
+    viewer.index = input.firstIndex(of: scenario == "space-successor" ? first : preview)!
+    viewer.syncTree()
+    try check(viewer.window.makeFirstResponder(tree) && viewer.window.firstResponder === tree,
+              "Fixture must focus the outline view")
+    // A test window can own a responder without becoming the system key window.
+    viewer.lastWorkingAreaWasTree = true
+    func selected() -> [URL] {
+        viewer.treeSelectedNodes().compactMap { $0.index.map { viewer.paths[$0] } }
+    }
+    func press(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = [],
+               typed: String? = nil) throws -> String? {
+        let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                     windowNumber: viewer.window.windowNumber, context: nil,
+                                     characters: typed ?? characters, charactersIgnoringModifiers: characters,
+                                     isARepeat: false, keyCode: code)!
+        var warning: String?
+        let timer = Timer(timeInterval: 0.03, repeats: true) { _ in
+            guard let window = app.modalWindow else { return }
+            func labels(_ view: NSView) -> [String] {
+                (view as? NSTextField).map { [$0.stringValue] } ?? view.subviews.flatMap(labels)
+            }
+            warning = window.contentView.map(labels)?.joined(separator: " / ") ?? "Unexpected modal alert"
+            app.stopModal(withCode: .alertSecondButtonReturn)
+        }
+        RunLoop.current.add(timer, forMode: .modalPanel)
+        defer { timer.invalidate() }
+        try check(viewer.handleViewerKey(event, responder: viewer.window.firstResponder) == nil,
+                  "Viewer must consume the synthetic key")
+        return warning
+    }
+    let order = viewer.visible.map { viewer.paths[$0] }
+    try check(!order.contains(locked) && order.firstIndex(of: preview)! < order.firstIndex(of: first)! &&
+              order.firstIndex(of: second) == order.firstIndex(of: first).map { $0 + 1 },
+              "Fixture must diverge from input order and skip the locked day")
+
+    if scenario == "space-successor" {
+        try check(selected() == [first], "Fixture must start on A.png")
+        let warning = try press(49, " ")
+        try check(warning == nil, "Space unexpectedly showed an alert: \(warning ?? "")")
+        let rejected = path("01-02/aussortiert/A.png")
+        try check(!fm.fileExists(atPath: first.path) && fm.fileExists(atPath: rejected.path) &&
+                  viewer.reviewStatus(rejected) == .rejected, "Space must actually reject A.png")
+        try check(selected() == [second] && viewer.paths[viewer.index] == second,
+                  "Space must select B.png below A.png; selected \(selected().map(\.lastPathComponent)), preview \(viewer.paths[viewer.index].lastPathComponent)")
+    } else {
+        let rows = [first, second].map { tree.row(forItem: viewer.nodes[input.firstIndex(of: $0)!]) }
+        try check(rows.allSatisfy { $0 >= 0 }, "Fixture must expose both selected files")
+        tree.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
+        try check(Set(selected()) == Set([first, second]) && viewer.paths[viewer.index] == preview,
+                  "Fixture must keep the unrelated preview while A.png and B.png are selected")
+        let warning = try press(3, "f", .option, typed: "ƒ")
+        let moved = [first, second].allSatisfy {
+            !fm.fileExists(atPath: $0.path) && fm.fileExists(atPath: path("Familie/" + $0.lastPathComponent).path)
+        }
+        try check(moved && warning == nil && fm.fileExists(atPath: preview.path),
+                  "Option-F must move both selected files and leave the preview alone; alert: \(warning ?? "none")")
+        try check(selected() == [successor] && viewer.paths[viewer.index] == successor,
+                  "Option-F must select C.png after moving A.png and B.png")
+    }
+    try check(try inventory(viewer.paths) == before, "Operation must preserve all image contents")
+    let undoWarning = try press(6, "z", .command)
+    try check(undoWarning == nil, "Undo unexpectedly showed an alert: \(undoWarning ?? "")")
+    try check(try originals.map { try Data(contentsOf: $0) } == originalBytes &&
+              Set(viewer.paths) == Set(originals), "Undo must restore all original file locations and contents")
+    print("TREE SCENARIO PASS \(scenario)")
+}
+
 func folderMoveSelfTest() throws {
     let fm = FileManager.default
     let scratch = fm.temporaryDirectory.appendingPathComponent("FotoSort-folder-tests-" + UUID().uuidString).resolvingSymlinksInPath()
