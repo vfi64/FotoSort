@@ -35,5 +35,18 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
         return result.stdout
 
 
+def run_review_cursor_scenarios(viewer: Path) -> str:
+    # The Option shortcut scenario remains opt-in until its separate repair.
+    cases = (
+        "space-successor", "space-next-day", "space-last", "space-restore",
+        "space-filter", "space-filter-picture", "space-multiple", "space-picture",
+    )
+    return "".join(
+        run_tree_operations(viewer, "--tree-scenario-selftest", case, mode)
+        for mode in ("0", "1")
+        for case in cases
+    )
+
+
 if __name__ == "__main__":
     print(run_tree_operations(Path(sys.argv[1]), *sys.argv[2:]))

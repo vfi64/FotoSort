@@ -743,6 +743,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             logSight("TREE refresh: \(active.count) Dateien, \(year.children.count) Bereiche")
         }
+        if let folder = reviewCursorFolder {
+            revealFolder(folder, select: true, scroll: false)
+            itemToReveal = treeSelectedNodes().first
+            return
+        }
         if preserveTreeSelection && !tree.selectedRowIndexes.isEmpty { return }
         guard valid,let n=nodes[index] else {tree.deselectAll(nil);return}
         if treeMode == 1, rejectedFolderToOpen == nil, !opened.isEmpty {
@@ -862,7 +867,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var hiddenGroups: Set<String> = []
     var showCaptions = false
     let customize = NSButton(title:fsText("Werkzeuge anpassen …", "Customize tools …"),target:nil,action:nil)
-    var mode = 0 { didSet { if mode != oldValue { invalidateNavigation() } } }
+    var mode = 0 {
+        didSet {
+            if mode != oldValue {
+                reviewCursorFolder = nil
+                invalidateNavigation()
+            }
+        }
+    }
     var separate = true
     var hidden = false
     struct HistoryFile {
@@ -924,7 +936,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
 
     var isThemeSelection:Bool { valid && (dayURL.map{isThemeMedia(paths[index],in:$0)} ?? false) }
-    var valid: Bool { navigation.position[index] != nil }
+    var valid: Bool { reviewCursorFolder == nil && navigation.position[index] != nil }
     var buttons: [String:NSButton] = [:]
     let commands: [(String,String,String)] = [
       ("manageThemes","",fsText("Sonderverzeichnisse verwalten","Manage theme folders")),
@@ -1440,14 +1452,27 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func save() { UserDefaults.standard.set(mode,forKey:"filter"); UserDefaults.standard.set(separate,forKey:"separate"); UserDefaults.standard.set(hidden,forKey:"hidden") }
     func filter(_ m:Int) { guard ReviewFilter(rawValue:m) != nil else{return}; mode=m; if !valid { index=visible.first ?? index }; save(); show() }
+    private func reviewCursor(after selected: Set<Int>, rejecting: Bool) -> ReviewCursor? {
+        reviewSuccessor(in: visible, selected: selected, rejecting: rejecting,
+                        isRejected: { reviewStatus(paths[$0]) == .rejected },
+                        folder: { mediaDay(paths[$0]) })
+    }
+
+    private func selectReviewCursor(_ cursor: ReviewCursor) {
+        preserveTreeSelection = false
+        switch cursor {
+        case .file(let next): index = next
+        case .folder(let folder): reviewCursorFolder = folder
+        }
+    }
+
     func change(_ value: Int, advance: Bool) {
         guard valid, !conversionInProgress else { return }
         let i = index
         let old = reviewStatus(paths[i]).rawValue
         let source = paths[i]
         let rejecting = old != value && value == ReviewStatus.rejected.rawValue
-        let candidates = rejecting ? visible.filter { reviewStatus(paths[$0]) != .rejected } : visible
-        let successor = nextBeforeMove(candidates, i)
+        let successor = advance ? reviewCursor(after: [i], rejecting: rejecting) : nil
         let openingComparison = rejecting && photoComparison?.urls.first == source
         let nextPair = openingComparison ? photoComparison.flatMap {
             comparisonPair(startingAt: $0.urls[1], step: 0)
@@ -1457,8 +1482,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             undo.append(.state(historyFile(i), old, value))
             redo.removeAll()
         }
-        index = advance ? successor ?? i : i
-        if advance { preserveTreeSelection = false }
+        if let successor { selectReviewCursor(successor) }
         if openingComparison {
             if let nextPair, let promoted = paths.firstIndex(of: nextPair[0]) {
                 photoComparison?.display(nextPair)
@@ -1467,9 +1491,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 photoComparison?.close()
             }
         }
-        if !valid { mode = 0 }
+        if !advance && !valid { mode = 0 }
         let day = mediaDay(source)
-        let reveal = rejecting && index != i && mediaDay(paths[index]).path == day.path
+        let reveal = rejecting && valid && index != i && mediaDay(paths[index]).path == day.path
             ? day.appendingPathComponent("aussortiert", isDirectory: true) : nil
         save()
         show(revealingRejection: reveal)
@@ -1651,8 +1675,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             default: return
             }
         }
+        guard let cursor = reviewCursor(after: Set(indices), rejecting: target == .rejected) else { return }
         var edits: [Edit] = []
-        let next = visible.first { $0 > (indices.max() ?? index) && !indices.contains($0) && reviewStatus(paths[$0]) != .rejected }
         for (i, status) in zip(indices, statuses) {
             guard (target == .rejected) != (status == .rejected) else { continue }
             if transition(i, target.rawValue) { edits.append(.state(historyFile(i), status.rawValue, target.rawValue)) }
@@ -1661,9 +1685,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         undo.append(.batch(edits))
         redo.removeAll()
         treeNeedsReload = true
-        preserveTreeSelection = false
-        if let next { index = next }
-        if !valid { mode = 0 }
+        selectReviewCursor(cursor)
         save()
         show()
     }
@@ -1735,6 +1757,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 undo.append(.batch(applied))
             }
             treeNeedsReload = true
+            if reviewCursorFolder != nil, let next = visible.first { index = next }
             show()
             return
         case let .state(file, old, new):
@@ -2053,7 +2076,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; positions.removeAll(); showCaptions=false; updateGroups() }
 
     let status = NSTextField(labelWithString: "")
-    var index = 0
+    private var reviewCursorFolder: URL?
+    var index = 0 { didSet { reviewCursorFolder = nil } }
     var cache: [Int: CGImage] = [:]
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)

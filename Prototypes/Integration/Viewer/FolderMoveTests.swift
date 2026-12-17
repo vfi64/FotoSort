@@ -2,13 +2,13 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-func treeScenarioSelfTest(_ scenario: String) throws {
+func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     func check(_ passes: Bool, _ message: String) throws {
         guard passes else {
             throw NSError(domain: "TreeScenario", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
         }
     }
-    try check(["space-successor", "option-selection"].contains(scenario), "Unknown scenario: \(scenario)")
+    try check([0, 1].contains(treeMode), "Unsupported tree mode: \(treeMode)")
     let fm = FileManager.default
     let manifest = Bundle.main.url(forResource: "day", withExtension: "json")!
     let year = URL(fileURLWithPath: try JSONDecoder().decode(String.self, from: Data(contentsOf: manifest)),
@@ -29,7 +29,9 @@ func treeScenarioSelfTest(_ scenario: String) throws {
         originals.append(url)
         return url
     }
-    themeKeys = ["f": "Familie", "s": "Schule", "g": "Garten"]
+    let keys = ["f": "Familie", "s": "Schule", "g": "Garten"]
+    themePrefs.setVolatileDomain(["keys": keys, "known": [String]()], forName: UserDefaults.argumentDomain)
+    themeKeys = keys
     let days = ["01-02", "01-03", "01-04", "Reise/01-05", "Reise/01-06"]
     for day in days { try folder(day + "/aussortiert") }
     for special in ["Andere-Jahre", "Datum_unbekannt", "Familie", "Schule", "Garten"] { try folder(special) }
@@ -46,6 +48,34 @@ func treeScenarioSelfTest(_ scenario: String) throws {
         }
     }
     for special in ["Andere-Jahre", "Datum_unbekannt", "Schule", "Garten"] { _ = try media(special + "/D.png") }
+    let restored = path("01-02/aussortiert/R.png")
+    let nextRejected = try media("01-02/aussortiert/S.png")
+    let day = path("01-02")
+    let last = path("Reise/01-06/Y.png")
+    let pictureFocus = scenario == "space-picture" || scenario == "space-filter-picture"
+    let filtered = scenario == "space-filter" || scenario == "space-filter-picture"
+    let start: URL
+    let expected: URL?
+    let changed: [URL]
+    switch scenario {
+    case "space-successor", "space-picture":
+        start = first; expected = second; changed = [first]
+    case "space-next-day":
+        start = successor; expected = path("01-04/X.png"); changed = [successor]
+    case "space-last":
+        start = last; expected = path("Reise/01-06/X.png"); changed = [last]
+    case "space-restore":
+        start = restored; expected = nextRejected; changed = [restored]
+    case "space-filter", "space-filter-picture":
+        start = first; expected = nil; changed = [first]
+    case "space-multiple":
+        start = first; expected = successor; changed = [first, second]
+    case "option-selection":
+        start = preview; expected = successor; changed = [first, second]
+    default:
+        throw NSError(domain: "TreeScenario", code: 1,
+                      userInfo: [NSLocalizedDescriptionKey: "Unknown scenario: \(scenario)"])
+    }
     let leading = [first, successor, locked, preview, second]
     let input = leading + originals.filter { !leading.contains($0) }.reversed()
     let originalBytes = try originals.map { try Data(contentsOf: $0) }
@@ -56,7 +86,18 @@ func treeScenarioSelfTest(_ scenario: String) throws {
     try check(before.count == originals.count, "Fixture images must have distinct contents")
     let app = NSApplication.shared
     let viewer = Viewer(input)
+    if filtered {
+        for file in originals where file != first && viewer.reviewStatus(file) == .unreviewed {
+            try check(viewer.transition(input.firstIndex(of: file)!, ReviewStatus.kept.rawValue),
+                      "Fixture must mark other files as reviewed")
+        }
+        viewer.mode = ReviewFilter.unreviewed.rawValue
+    }
     viewer.folderLocks.toggle(path("01-03"))
+    if scenario == "space-last" {
+        viewer.folderLocks.toggle(path("Datum_unbekannt"))
+    }
+    let originalStatuses = originals.map { viewer.reviewStatus($0) }
     let tree = viewer.tree
     let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("scenario"))
     tree.addTableColumn(column)
@@ -67,13 +108,15 @@ func treeScenarioSelfTest(_ scenario: String) throws {
     viewer.sidebar.frame = NSRect(x: 0, y: 0, width: 260, height: 360)
     viewer.sidebar.documentView = tree
     viewer.window.contentView?.addSubview(viewer.sidebar)
-    viewer.treeMode = 0
-    viewer.index = input.firstIndex(of: scenario == "space-successor" ? first : preview)!
+    viewer.treeMode = treeMode
+    viewer.index = input.firstIndex(of: start)!
     viewer.syncTree()
-    try check(viewer.window.makeFirstResponder(tree) && viewer.window.firstResponder === tree,
-              "Fixture must focus the outline view")
+    if pictureFocus { viewer.window.contentView?.addSubview(viewer.picture) }
+    let responder: NSView = pictureFocus ? viewer.picture : tree
+    try check(viewer.window.makeFirstResponder(responder) && viewer.window.firstResponder === responder,
+              "Fixture must focus the requested working area")
     // A test window can own a responder without becoming the system key window.
-    viewer.lastWorkingAreaWasTree = true
+    viewer.lastWorkingAreaWasTree = !pictureFocus
     func selected() -> [URL] {
         viewer.treeSelectedNodes().compactMap { $0.index.map { viewer.paths[$0] } }
     }
@@ -99,43 +142,94 @@ func treeScenarioSelfTest(_ scenario: String) throws {
         return warning
     }
     let order = viewer.visible.map { viewer.paths[$0] }
-    try check(!order.contains(locked) && order.firstIndex(of: preview)! < order.firstIndex(of: first)! &&
-              order.firstIndex(of: second) == order.firstIndex(of: first).map { $0 + 1 },
-              "Fixture must diverge from input order and skip the locked day")
-
-    if scenario == "space-successor" {
-        try check(selected() == [first], "Fixture must start on A.png")
-        let warning = try press(49, " ")
-        try check(warning == nil, "Space unexpectedly showed an alert: \(warning ?? "")")
-        let rejected = path("01-02/aussortiert/A.png")
-        try check(!fm.fileExists(atPath: first.path) && fm.fileExists(atPath: rejected.path) &&
-                  viewer.reviewStatus(rejected) == .rejected, "Space must actually reject A.png")
-        try check(selected() == [second] && viewer.paths[viewer.index] == second,
-                  "Space must select B.png below A.png; selected \(selected().map(\.lastPathComponent)), preview \(viewer.paths[viewer.index].lastPathComponent)")
+    try check(!order.contains(locked), "Fixture must skip the locked day")
+    if !filtered {
+        try check(order.firstIndex(of: preview)! < order.firstIndex(of: first)! &&
+                  order.firstIndex(of: second) == order.firstIndex(of: first).map { $0 + 1 },
+                  "Fixture must diverge from input order")
     } else {
-        let rows = [first, second].map { tree.row(forItem: viewer.nodes[input.firstIndex(of: $0)!]) }
-        try check(rows.allSatisfy { $0 >= 0 }, "Fixture must expose both selected files")
+        try check(order == [first], "Fixture must expose exactly one unreviewed photo")
+    }
+    if scenario == "space-last" {
+        try check(order.last == last, "Fixture must place the starting image last, got \(order.last?.path ?? "none")")
+    }
+    if scenario == "space-multiple" || scenario == "option-selection" || pictureFocus && !filtered {
+        viewer.revealFolder(day, expand: true)
+        let selection = pictureFocus ? [second] : changed
+        let rows = selection.map { tree.row(forItem: viewer.nodes[input.firstIndex(of: $0)!]) }
+        try check(rows.allSatisfy { $0 >= 0 }, "Fixture must expose the selected files")
         tree.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
-        try check(Set(selected()) == Set([first, second]) && viewer.paths[viewer.index] == preview,
-                  "Fixture must keep the unrelated preview while A.png and B.png are selected")
-        let warning = try press(3, "f", .option, typed: "ƒ")
-        let moved = [first, second].allSatisfy {
-            !fm.fileExists(atPath: $0.path) && fm.fileExists(atPath: path("Familie/" + $0.lastPathComponent).path)
+        // Selecting a single row updates the preview. Restore the deliberate mismatch.
+        viewer.index = input.firstIndex(of: start)!
+        try check(Set(selected()) == Set(selection) && viewer.paths[viewer.index] == start,
+                  "Fixture must retain the intended selection and preview")
+    } else {
+        try check(selected() == [start], "Fixture must start on the expected file")
+    }
+
+    let warning = try scenario == "option-selection" ? press(3, "f", .option, typed: "ƒ") : press(49, " ")
+    try check(warning == nil, "Keyboard command unexpectedly showed an alert: \(warning ?? "")")
+    for file in changed {
+        let destination: URL
+        if scenario == "option-selection" {
+            destination = path("Familie/" + file.lastPathComponent)
+        } else if scenario == "space-restore" {
+            destination = day.appendingPathComponent(file.lastPathComponent)
+        } else {
+            destination = file.deletingLastPathComponent().appendingPathComponent("aussortiert/" + file.lastPathComponent)
         }
-        try check(moved && warning == nil && fm.fileExists(atPath: preview.path),
-                  "Option-F must move both selected files and leave the preview alone; alert: \(warning ?? "none")")
-        try check(selected() == [successor] && viewer.paths[viewer.index] == successor,
-                  "Option-F must select C.png after moving A.png and B.png")
+        try check(!fm.fileExists(atPath: file.path) && fm.fileExists(atPath: destination.path),
+                  "The command must move \(file.lastPathComponent) to \(destination.deletingLastPathComponent().lastPathComponent)")
+        if scenario != "option-selection" {
+            let expectedStatus: ReviewStatus = scenario == "space-restore" ? .kept : .rejected
+            try check(viewer.reviewStatus(destination) == expectedStatus, "The review status must match the new location")
+        }
+    }
+    if let expected {
+        try check(selected().map(comparisonPath) == [comparisonPath(expected)] &&
+                  viewer.valid && comparisonPath(viewer.paths[viewer.index]) == comparisonPath(expected),
+                  "Expected \(expected.path), selected \(selected().map(\.path))")
+    } else {
+        try check(viewer.mode == ReviewFilter.unreviewed.rawValue && !viewer.valid &&
+                  viewer.picture.image == nil &&
+                  viewer.treeSelectedNodes().first?.folder.map(comparisonPath) == comparisonPath(day),
+                  "F4 must remain active with the day selected and the preview empty")
+    }
+    if treeMode == 1 && scenario == "space-next-day" {
+        try check(viewer.treeNode(for: day, below: viewer.treeRoots[0]).map { !tree.isItemExpanded($0) } == true &&
+                  viewer.treeNode(for: path("01-04"), below: viewer.treeRoots[0]).map { tree.isItemExpanded($0) } == true,
+                  "Current view must close the previous day and expand the next one")
     }
     try check(try inventory(viewer.paths) == before, "Operation must preserve all image contents")
     let undoWarning = try press(6, "z", .command)
     try check(undoWarning == nil, "Undo unexpectedly showed an alert: \(undoWarning ?? "")")
     try check(try originals.map { try Data(contentsOf: $0) } == originalBytes &&
-              Set(viewer.paths) == Set(originals), "Undo must restore all original file locations and contents")
-    print("TREE SCENARIO PASS \(scenario)")
+              Set(viewer.paths.map(comparisonPath)) == Set(originals.map(comparisonPath)),
+              "Undo must restore all original file locations and contents")
+    try check(originals.map { viewer.reviewStatus($0) } == originalStatuses, "Undo must restore the review statuses")
+    if filtered {
+        try check(viewer.mode == ReviewFilter.unreviewed.rawValue && viewer.valid &&
+                  selected().map(comparisonPath) == [comparisonPath(first)],
+                  "Undo must show the restored unreviewed photo under F4 (\(scenario), mode \(viewer.mode), selected \(selected().map(\.lastPathComponent)))")
+    }
+    print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
 }
 
 func folderMoveSelfTest() throws {
+    let folder = URL(fileURLWithPath: "/sample/day", isDirectory: true)
+    func cursor(_ order: [Int], _ selection: Set<Int>, rejecting: Bool = true) -> ReviewCursor? {
+        reviewSuccessor(in: order, selected: selection, rejecting: rejecting,
+                        isRejected: { $0 == 9 }, folder: { _ in folder })
+    }
+    guard cursor([8, 2, 9, 3], [2]) == .file(3),
+          cursor([8, 2, 9, 3], [2], rejecting: false) == .file(9),
+          cursor([8, 2, 7, 9, 3], [2, 3]) == .file(8),
+          cursor([8, 2, 7, 3, 5], [2, 3]) == .file(5),
+          cursor([8, 9, 3], [3]) == .file(8),
+          cursor([9, 3], [3]) == .folder(folder),
+          cursor([8, 9], [3]) == nil else {
+        throw FolderMoveError.invalid("Review cursor must use the visible order and respect the selection bounds")
+    }
     let fm = FileManager.default
     let scratch = fm.temporaryDirectory.appendingPathComponent("FotoSort-folder-tests-" + UUID().uuidString).resolvingSymlinksInPath()
     let root = scratch.appendingPathComponent("2026", isDirectory: true)

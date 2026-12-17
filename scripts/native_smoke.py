@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 from sparkle_package import verified_distribution
-from test_tree_operations import run_tree_operations
+from test_tree_operations import run_review_cursor_scenarios, run_tree_operations
 
 ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION = ROOT / "Prototypes/Integration"
@@ -42,6 +42,7 @@ def main():
         print(builder.run(root / "uninstaller", "--selftest"))
         print(builder.run(sys.executable, ROOT / "scripts/test_period_import.py", root / "importer", root / "controller", timeout=60))
         print(run_tree_operations(root / "viewer"))
+        print(run_review_cursor_scenarios(root / "viewer"))
         print("FOTOSORT NATIVE SMOKE PASS")
 
 

@@ -1,6 +1,27 @@
 import AppKit
 import Darwin
 
+enum ReviewCursor: Equatable {
+    case file(Int)
+    case folder(URL)
+}
+
+func reviewSuccessor(in order: [Int], selected: Set<Int>, rejecting: Bool,
+                     isRejected: (Int) -> Bool, folder: (Int) -> URL) -> ReviewCursor? {
+    guard let first = order.firstIndex(where: selected.contains),
+          let last = order.lastIndex(where: selected.contains) else { return nil }
+    func eligible(_ index: Int) -> Bool {
+        !rejecting || !isRejected(index)
+    }
+    if let next = order.dropFirst(last + 1).first(where: eligible) {
+        return .file(next)
+    }
+    if let previous = order.prefix(first).reversed().first(where: eligible) {
+        return .file(previous)
+    }
+    return .folder(folder(order[first]))
+}
+
 extension ReviewStatus {
     var symbol: String {
         switch self {

@@ -9,6 +9,7 @@ from navigation_test_contract import verify_navigation_result
 from retouch_model import prepare_model
 from sparkle_package import verified_distribution
 from test_edit_workflow import run_edit_workflow
+from test_tree_operations import run_review_cursor_scenarios
 out=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT/'Download'/'build-dmg'
 TARGET=f'arm64-apple-macos{MIN_MACOS}'
 def require(ok,msg):
@@ -133,6 +134,7 @@ def main():
         tree_result = run(res/'viewer','--folder-locks-selftest')
         require(tree_result.splitlines() == ['FOLDER LOCKS PASS', 'FILE TREE PRESENTATION PASS'], 'Ordnersperren und Dateibaum-Anzeige')
         print(tree_result)
+        print(run_review_cursor_scenarios(res/'viewer'))
         print(run(res/'viewer','--edit-workflow-selftest'))
         print(run_edit_workflow(res/'viewer',ff))
         print(run(res/'viewer','--correction-selftest'))
