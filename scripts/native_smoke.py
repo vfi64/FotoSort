@@ -41,6 +41,7 @@ def main():
         print(builder.run(root / "viewer", "--hdr-selftest"))
         print(builder.run(root / "uninstaller", "--selftest"))
         print(builder.run(sys.executable, ROOT / "scripts/test_period_import.py", root / "importer", root / "controller", timeout=60))
+        print(builder.run(sys.executable, ROOT / "scripts/test_import_ledger.py", root / "importer", timeout=60))
         print(run_tree_operations(root / "viewer"))
         print(run_review_cursor_scenarios(root / "viewer"))
         print("FOTOSORT NATIVE SMOKE PASS")

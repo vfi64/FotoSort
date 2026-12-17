@@ -36,7 +36,7 @@ def navigation_sources():
 
 
 def importer_sources():
-    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
+    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Import/ImportLedger.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
             ROOT / "Prototypes/Shared/PhotoYearProject.swift", ROOT / "Prototypes/Shared/MediaReview.swift",
             ROOT / "Prototypes/Integration/Viewer/WorkingFolders.swift"]
 
@@ -156,6 +156,7 @@ def main():
         run(imp,'execute',plan); require(len(list(dest.rglob('*.jpg')))==2,'Wiederimport')
         require(sha(foreign)==sha(other),'Originalschutz')
         print(run(sys.executable, ROOT/'scripts/test_period_import.py', imp, mac/'FotoSort', env=env, timeout=60))
+        print(run(sys.executable, ROOT/'scripts/test_import_ledger.py', imp, env=env, timeout=60))
         # Realer Encoder- und Rotationstest mit synthetischem Video und Audio.
         sample=t/'sample.mov'; converted=t/'converted.mp4'
         run(ff,'-nostdin','-f','lavfi','-i','testsrc2=size=320x240:rate=25','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','mpeg4','-c:a','aac',sample,env=env)
