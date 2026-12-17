@@ -1,5 +1,11 @@
 # Spezifikation FotoSort
 
+## Standbilder drehen und spiegeln in 1.3.8, Build 38
+
+R dreht das Standbild um 90° im Uhrzeigersinn, X spiegelt waagerecht und Y senkrecht. Tastenkürzel, Werkzeugleiste und Menü aktualisieren die Vorschau ohne Speicherdialog. Die Einzeldatei-Regel gilt auch im Dateibaum.
+
+Bei JPEG, PNG, TIFF und HEIC mit einem Bild wird die Ausrichtung verlustfrei in der Arbeitsdatei gespeichert. Frühere FotoSort-Ausrichtungsattribute werden dabei übernommen. Bei RAW, GIF, BMP und weiteren Formaten ohne geeignete Ausrichtungsmetadaten zeigt FotoSort die Änderung in der Vorschau an. „Format umwandeln“ übernimmt sie in die umgewandelte Kopie. Rückgängig und Wiederholen gelten für beide Wege. Das Quellarchiv bleibt geschützt.
+
 ## Fokusregeln in 1.3.6, Build 36
 
 Bildfokus bearbeitet das angezeigte Medium. Dateibaumfokus bearbeitet ausschließlich eine einzelne markierte Datei, die vor der Aktion angezeigt wird. Mehrere Dateien und Ordner sperren Einzeldateibearbeitungen. Formatgrenzen bleiben wirksam. Texteingaben erhalten alle Buchstaben. Werkzeugleiste und Menüs übernehmen dieselbe Zielauswahl. Z öffnet den Videoschnitt. Q bleibt Druckqualität. Die Leertaste bleibt Aussortieren/Zurücklegen.

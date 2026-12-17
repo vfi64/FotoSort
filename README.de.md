@@ -65,7 +65,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.3.7
+## Neu in 1.3.8
+
+- R dreht das Standbild im Uhrzeigersinn, X spiegelt es waagerecht und Y senkrecht. Die Vorschau folgt sofort. Rückgängig und Wiederholen stellen die jeweilige Ausrichtung wieder her.
+- JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und weiteren Formaten ohne passende Metadaten übernimmt U die Vorschauausrichtung in die umgewandelte Kopie.
+
+## Weitere Korrekturen aus Build 37
 
 - Beim erneuten Import werden Inhalte mit abgeschlossenem Journaleintrag übersprungen, auch wenn Sie die Arbeitsdatei gelöscht, verschoben, gedreht oder bearbeitet haben.
 - Die Leertaste sortiert aus oder legt zurück. Der Cursor folgt der Dateibaumreihenfolge. Ist keine passende Datei mehr übrig, bleibt der Tagesordner markiert und der Filter aktiv.

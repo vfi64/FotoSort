@@ -24,7 +24,12 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
-## New in 1.3.7
+## New in 1.3.8
+
+- R rotates a photo clockwise, X flips it horizontally and Y flips it vertically. All three update the preview immediately and support Undo and Redo.
+- Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file. For RAW, GIF, BMP and other formats without suitable metadata, U applies the preview orientation to a converted copy.
+
+## Additional fixes from Build 37
 
 - Repeat imports skip content already recorded as a completed import, even after you delete, move, rotate or edit the working file.
 - Space rejects or restores the selection and moves the cursor in file-tree order. When there is no eligible file, the day folder stays selected and the filter stays active.
