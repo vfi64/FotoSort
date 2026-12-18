@@ -511,17 +511,21 @@ func folderMoveSelfTest() throws {
     try fm.createDirectory(at: year, withIntermediateDirectories: false)
     try check(safeWorkYear(year, workspace, archive) && !safeWorkYear(calendar, workspace, archive), "only direct safe year")
     do {
-        _ = try makeYearFolder("Nur-im-projekt", in: year, themes: ["Nur-im-Projekt"])
-        throw FolderMoveError.changed
-    } catch FolderMoveError.invalid { }
+        _ = try makeYearFolder("Nur-im-projekt", in: year, themes: ["Nur-im-projekt"])
+        throw FolderMoveError.invalid("reserved theme name accepted")
+    } catch WorkingNameError.occupied { }
     let trip = try makeYearFolder("Sommerferien", in: year, themes: [])
     try check(workDirectories(year).contains(where: { comparisonPath($0) == comparisonPath(trip) }) &&
               (try? fm.contentsOfDirectory(atPath: trip.path).isEmpty) == true, "new empty folder directly in year")
-    for invalid in ["Sommerferien", "aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
+    do {
+        _ = try makeYearFolder("Sommerferien", in: year, themes: [])
+        throw FolderMoveError.invalid("existing date-range folder name accepted")
+    } catch WorkingNameError.occupied { }
+    for invalid in ["aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
         do {
             _ = try makeYearFolder(invalid, in: year, themes: [])
-            throw FolderMoveError.unsafe
-        } catch FolderMoveError.invalid { }
+            throw FolderMoveError.invalid("invalid folder name accepted: \(invalid)")
+        } catch WorkingNameError.invalid { }
     }
     try check(workDirectories(year).map(\.lastPathComponent) == ["Sommerferien"], "duplicate and invalid names leave tree unchanged")
     let day = trip.appendingPathComponent("07-04")
