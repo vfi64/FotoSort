@@ -51,13 +51,36 @@ private func orientationSource(_ url: URL) -> CGImageSource? {
     return source
 }
 
+private let orientationAuxiliaryTypes = [
+    kCGImageAuxiliaryDataTypeHDRGainMap, kCGImageAuxiliaryDataTypeISOGainMap,
+    kCGImageAuxiliaryDataTypeDepth, kCGImageAuxiliaryDataTypeDisparity,
+    kCGImageAuxiliaryDataTypePortraitEffectsMatte, kCGImageAuxiliaryDataTypeSemanticSegmentationSkinMatte,
+    kCGImageAuxiliaryDataTypeSemanticSegmentationHairMatte, kCGImageAuxiliaryDataTypeSemanticSegmentationTeethMatte,
+    kCGImageAuxiliaryDataTypeSemanticSegmentationGlassesMatte, kCGImageAuxiliaryDataTypeSemanticSegmentationSkyMatte,
+]
+
+private func preservesOrientationAuxiliaryData(_ source: CGImageSource, _ output: CGImageSource) -> Bool {
+    orientationAuxiliaryTypes.allSatisfy { type in
+        guard let original = CGImageSourceCopyAuxiliaryDataInfoAtIndex(source, 0, type) else { return true }
+        guard let retained = CGImageSourceCopyAuxiliaryDataInfoAtIndex(output, 0, type) else { return false }
+        let data = kCGImageAuxiliaryDataInfoData as String
+        return (original as NSDictionary)[data] as? Data == (retained as NSDictionary)[data] as? Data
+    }
+}
+
 extension Viewer {
     func orientPhoto(_ action: PhotoOrientationAction) {
         let file = historyFile(index)
         do {
+            var notice: String?
             if let (before, after) = try writePhotoOrientation(at: index, action: action) {
                 undo.append(.photoOrientation(file, before, after))
             } else {
+                let url = paths[index]
+                let source = CGImageSourceCreateWithURL(url as CFURL, nil)
+                let canConvert = source.map { CGImageSourceGetCount($0) == 1 } == true || url.pathExtension.lowercased() == "gif"
+                let previewOnly = fsText("Nur in FotoSort gedreht oder gespiegelt.", "Rotated or flipped only in FotoSort.")
+                notice = previewOnly + (canConvert ? fsText(" Für das Fotobuch mit U umwandeln.", " Press U to convert for your photo book.") : "")
                 switch action {
                 case .rotateRight:
                     guard rotateMedia(index, true) else { return }
@@ -70,14 +93,19 @@ extension Viewer {
             }
             redo.removeAll()
             show()
+            if let notice { reportViewerStatus(notice) }
         } catch {
             operationError(error.localizedDescription)
         }
     }
 
     func replayPhotoOrientation(_ index: Int, from: PhotoOrientationState, to: PhotoOrientationState) -> Bool {
-        do { return try writePhotoOrientation(at: index, replay: (from, to)) != nil }
-        catch { operationError(error.localizedDescription); return false }
+        do {
+            guard try writePhotoOrientation(at: index, replay: (from, to)) != nil else {
+                throw editOutputError("Die Ausrichtung wurde zwischenzeitlich geändert.", "The orientation has changed since this edit.")
+            }
+            return true
+        } catch { operationError(error.localizedDescription); return false }
     }
 
     private func writePhotoOrientation(at index: Int, action: PhotoOrientationAction? = nil,
@@ -94,6 +122,7 @@ extension Viewer {
             throw editOutputError("Unsichere Arbeitsdatei", "Unsafe working file")
         }
         let identity = try EditFileIdentity(url)
+        let priorEntry = try FolderEntry(url)
         guard let source = orientationSource(url), let type = CGImageSourceGetType(source) else { return nil }
         let before = PhotoOrientationState(url, source: source)
         let after: PhotoOrientationState
@@ -120,8 +149,14 @@ extension Viewer {
             if let imageError { logSight("ORIENTATION ImageIO " + String(describing: imageError)) }
             throw failed
         }
+        guard preservesOrientationAuxiliaryData(source, check) else { return nil }
         let incomingReview = MediaReview.read(url, backup: reviewBackup(for: url))
         try preserveEditedAttributes(from: url, to: output)
+        let dateKeys: Set<FileAttributeKey> = [.creationDate, .modificationDate]
+        let dates = try fm.attributesOfItem(atPath: url.path).filter { dateKeys.contains($0.key) }
+        let outputDates = try fm.attributesOfItem(atPath: output.path)
+        let changedDates = dates.filter { outputDates[$0.key] as? Date != $0.value as? Date }
+        if !changedDates.isEmpty { try fm.setAttributes(changedDates, ofItemAtPath: output.path) }
         if !incomingReview.isEmpty && MediaReview.read(output).isEmpty {
             let fd = try MediaReview.openWorkingFile(output)
             defer { close(fd) }
@@ -136,10 +171,16 @@ extension Viewer {
         }
         guard PhotoOrientationState(output, source: check) == after,
               let newID = HistoryFile.identity(of: output), checkedMedia(url) else { throw failed }
+        let stagedEntry = try FolderEntry(output)
         try commitEditOutput(output, source: url, identity: identity,
                              destination: EditDestination(url: url, existing: identity, replacesSource: true))
 
         rebindHistoryIdentity(oldID, to: newID)
+        for edit in undo + redo {
+            if case .folder(let moving) = edit {
+                for move in moving.batch.moves { move.rebindReplacement(priorEntry, to: stagedEntry) }
+            }
+        }
         syncReviewBackups(adding: [url])
         generation += 1
         cache.removeAll()

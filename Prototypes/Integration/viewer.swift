@@ -2168,7 +2168,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     let status = NSTextField(labelWithString: "")
     private var reviewCursorFolder: URL?
-    var index = 0 { didSet { reviewCursorFolder = nil } }
+    var viewerStatusNotice: String?
+    var index = 0 { didSet { reviewCursorFolder = nil; viewerStatusNotice = nil } }
+
+    func reportViewerStatus(_ message: String) {
+        viewerStatusNotice = message
+        status.stringValue = message
+    }
     var cache: [Int: CGImage] = [:]
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
@@ -2777,7 +2783,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if let im=cache[index] { display(im,"RAM-Cache") } else { label(fsText("Lädt …", "Loading …")); request(index) }
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
-    func label(_ text:String) { status.stringValue = "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
+    func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
     func display(_ im:CGImage,_ text:String) {
         guard valid, video.isHidden else { return }
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)

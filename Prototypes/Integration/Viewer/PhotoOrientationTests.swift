@@ -108,12 +108,20 @@ func photoOrientationSelfTest() throws {
 
     try check(viewer.transition(0, ReviewStatus.kept.rawValue), "mark the original working photo reviewed")
     viewer.undo.append(.state(viewer.historyFile(0), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
+    let datesBefore = try FileManager.default.attributesOfItem(atPath: jpeg.path)
+    let profileBefore = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)?.colorSpace?.copyICCData() as Data?
     try press(15, "r")
     try expect(jpeg, 6, preview: true)
     try press(7, "x")
     try expect(jpeg, 5, preview: true)
     try press(16, "y")
     try expect(jpeg, 8, preview: true)
+    let datesAfter = try FileManager.default.attributesOfItem(atPath: jpeg.path)
+    for key in [FileAttributeKey.creationDate, .modificationDate] {
+        try check(datesBefore[key] as? Date == datesAfter[key] as? Date, "preserve JPEG \(key)")
+    }
+    let profileAfter = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)?.colorSpace?.copyICCData() as Data?
+    try check(profileBefore != nil && profileAfter == profileBefore, "preserve JPEG color profile")
     let rotated = try Data(contentsOf: jpeg)
     let scanMarker = Data([0xff, 0xda])
     let originalScan = original.range(of: scanMarker)!.lowerBound
@@ -155,6 +163,10 @@ func photoOrientationSelfTest() throws {
         try press(16, "y")
         try expect(file, 8)
     }
+    let heicPreview = sample(photoThumbnail(heic, maxSize: 64)!)
+    let jpegFromHEIC = try renderConversion(heic, folder, "jpg")[0]
+    try check(matches(sample(photoThumbnail(jpegFromHEIC, maxSize: 64)!), heicPreview),
+              "HEIC conversion retains the applied orientation")
     viewer.selectIndex(4)
     let gifBytes = try Data(contentsOf: gif)
     try press(7, "x")

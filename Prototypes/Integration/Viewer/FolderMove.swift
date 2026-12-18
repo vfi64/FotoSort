@@ -45,13 +45,13 @@ enum FolderMoveError: LocalizedError {
     }
 }
 
-private struct FolderEntry: Equatable {
+struct FolderEntry: Equatable {
     let url: URL
     let directory: Bool
     let volume: NSNumber?
-    let inode: NSNumber?
-    let size: NSNumber?
-    let modified: Date?
+    private(set) var inode: NSNumber?
+    private(set) var size: NSNumber?
+    private(set) var modified: Date?
 
     init(_ url: URL) throws {
         guard url.standardizedFileURL.path == url.resolvingSymlinksInPath().path else { throw FolderMoveError.unsafe }
@@ -64,6 +64,17 @@ private struct FolderEntry: Equatable {
         inode = attrs[.systemFileNumber] as? NSNumber
         size = directory ? nil : attrs[.size] as? NSNumber
         modified = directory ? nil : attrs[.modificationDate] as? Date
+    }
+
+    func rebinding(_ old: FolderEntry, to new: FolderEntry) -> Self {
+        guard !directory, !old.directory, !new.directory, let volume, let inode,
+              volume == old.volume, volume == new.volume, inode == old.inode,
+              size == old.size, modified == old.modified else { return self }
+        var result = self
+        result.inode = new.inode
+        result.size = new.size
+        result.modified = new.modified
+        return result
     }
 }
 
@@ -78,7 +89,7 @@ final class FolderMove {
     private var copyStage: URL { backup.appendingPathComponent("copy", isDirectory: true) }
     private let targetParent: URL
     private let steps: [Step]
-    private let before: [FolderEntry]
+    private var before: [FolderEntry]
     private var after: [FolderEntry]?
     private var keepBackup = false
     private var ownsBackup = false
@@ -224,6 +235,11 @@ final class FolderMove {
             catch { keepBackup = true; throw FolderMoveError.incomplete(backup) }
             throw error
         }
+    }
+
+    func rebindReplacement(_ old: FolderEntry, to new: FolderEntry) {
+        before = before.map { $0.rebinding(old, to: new) }
+        after = after?.map { $0.rebinding(old, to: new) }
     }
 
     func verify(_ reverse: Bool) throws {
