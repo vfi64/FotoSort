@@ -278,6 +278,14 @@ extension Viewer {
         }
     }
 
+    func rebindFolderHistory(_ old: FolderEntry, to new: FolderEntry) {
+        for edit in undo + redo {
+            if case .folder(let moving) = edit {
+                for move in moving.batch.moves { move.rebindReplacement(old, to: new) }
+            }
+        }
+    }
+
     func folderHistory(_ edit: FolderMoveEdit, reverse: Bool) -> Bool {
         guard paths.map(\.path) == (reverse ? edit.after : edit.before).map(\.path) else {
             operationError(FolderMoveError.changed.localizedDescription); return false

@@ -58,7 +58,7 @@ if __name__ == "__main__":
 def run_build39_scenarios(viewer: Path) -> str:
     cases = (
         "folder-orientation", "orientation-folder", "external-replacement",
-        "trash", "trash-batch", "trash-collision", "trash-missing", "trash-permanent",
+        "trash", "trash-folder-history", "trash-batch", "trash-collision", "trash-missing", "trash-permanent",
         "rename-menu", "rename-backup", "editor-geometry",
     )
     return "".join(run_tree_operations(viewer, "--build39-selftest", case) for case in cases)

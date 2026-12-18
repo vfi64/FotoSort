@@ -64,7 +64,7 @@ struct FolderEntry: Equatable {
     }
 
     func rebinding(_ old: FolderEntry, to new: FolderEntry) -> Self {
-        guard !directory, !old.directory, !new.directory, let volume, let inode,
+        guard directory == old.directory, directory == new.directory, let volume, let inode,
               volume == old.volume, volume == new.volume, inode == old.inode,
               size == old.size, modified == old.modified else { return self }
         var result = self

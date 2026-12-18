@@ -83,6 +83,22 @@ func build39SelfTest(_ scenario: String) throws {
                 try check(alerts == before && fm.fileExists(atPath: a.path), "Undo must restore the day after Undo of rotation")
             }
         }
+    case "trash-folder-history":
+        nextResponse = .alertFirstButtonReturn
+        try check(viewer.acceptFolderMove([a.deletingLastPathComponent()], into: period), "move a day before trashing its last file")
+        nextResponse = .alertSecondButtonReturn
+        viewer.removeWorkingFiles([moved])
+        viewer.history(true)
+        try check(fm.fileExists(atPath: moved.path), "restore the last file into the moved day")
+        let before = alerts
+        viewer.history(true)
+        try check(fm.fileExists(atPath: a.path) && alerts == before, "restoring Trash must keep earlier folder Undo usable")
+        viewer.history(false)
+        viewer.history(false)
+        try check(!fm.fileExists(atPath: moved.path), "Redo restores the folder move then again sends its file to Trash")
+        viewer.history(true)
+        viewer.history(true)
+        try check(fm.fileExists(atPath: a.path), "a second Undo round trip keeps the folder history usable")
     case "trash":
         let contents = try Data(contentsOf: a)
         viewer.perform("trash")

@@ -176,11 +176,7 @@ extension Viewer {
                              destination: EditDestination(url: url, existing: identity, replacesSource: true))
 
         rebindHistoryIdentity(oldID, to: newID)
-        for edit in undo + redo {
-            if case .folder(let moving) = edit {
-                for move in moving.batch.moves { move.rebindReplacement(priorEntry, to: stagedEntry) }
-            }
-        }
+        rebindFolderHistory(priorEntry, to: stagedEntry)
         syncReviewBackups(adding: [url])
         generation += 1
         cache.removeAll()

@@ -6,6 +6,8 @@ struct WorkingTrashEdit {
     let trash: URL
     let identity: String
     let flags: MediaReview
+    let position: Int
+    let originalParents: [FolderEntry]
 }
 
 extension Viewer {
@@ -63,21 +65,26 @@ extension Viewer {
         var records = [WorkingTrashEdit]()
         var failures = 0
         stopVideo()
-        for file in files {
+        for (file, expected) in zip(files, identities) {
             do {
+                guard expected.matches(file), let position = paths.firstIndex(of: file) else {
+                    throw FolderMoveError.changed
+                }
                 if permanently {
                     guard unlink(file.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
                     removed.insert(file)
                 } else {
                     let oldIdentity = HistoryFile.identity(of: file)
                     let flags = MediaReview.read(file, backup: reviewBackup(for: file))
+                    let parents = trashFolderEntries(for: file)
                     var resultingURL: NSURL?
                     try FileManager.default.trashItem(at: file, resultingItemURL: &resultingURL)
                     removed.insert(file)
                     if let result = resultingURL as URL?,
                        let identity = HistoryFile.identity(of: result.resolvingSymlinksInPath()) {
                         if let oldIdentity, oldIdentity != identity { rebindHistoryIdentity(oldIdentity, to: identity) }
-                        records.append(WorkingTrashEdit(source: file, trash: result.resolvingSymlinksInPath(), identity: identity, flags: flags))
+                        records.append(WorkingTrashEdit(source: file, trash: result.resolvingSymlinksInPath(), identity: identity, flags: flags,
+                                                        position: position, originalParents: parents))
                     }
                 }
                 logSight("TRASH " + file.path)
@@ -101,6 +108,12 @@ extension Viewer {
             reportViewerStatus(count == 1 ? fsText("1 Datei im Papierkorb – ⌘Z legt zurück", "1 file in Trash – ⌘Z restores it")
                 : fsText("\(count) Dateien im Papierkorb – ⌘Z legt zurück", "\(count) files in Trash – ⌘Z restores them"))
         }
+    }
+
+    private func trashFolderEntries(for file: URL) -> [FolderEntry] {
+        let parent = file.deletingLastPathComponent()
+        let day = mediaDay(file)
+        return (day.path == parent.path ? [parent] : [parent, day]).compactMap { try? FolderEntry($0) }
     }
 
     private func confirmPermanentRemoval(_ files: [URL]) -> Bool {
@@ -169,13 +182,15 @@ extension Viewer {
                     try restoreTrashedFile(record, in: year)
                     applied.append(record)
                 } else {
-                    guard checkedMedia(from), !folderLocks.skips(from), paths.contains(from) else { continue }
+                    guard checkedMedia(from), !folderLocks.skips(from), let position = paths.firstIndex(of: from) else { continue }
+                    let parents = trashFolderEntries(for: from)
                     var result: NSURL?
                     try fm.trashItem(at: from, resultingItemURL: &result)
                     if let url = (result as URL?)?.resolvingSymlinksInPath(),
                        let identity = HistoryFile.identity(of: url) {
                         if identity != record.identity { rebindHistoryIdentity(record.identity, to: identity) }
-                        applied.append(WorkingTrashEdit(source: from, trash: url, identity: identity, flags: record.flags))
+                        applied.append(WorkingTrashEdit(source: from, trash: url, identity: identity, flags: record.flags,
+                                                       position: position, originalParents: parents))
                     } else {
                         finishRemoving([from])
                     }
@@ -187,7 +202,9 @@ extension Viewer {
             if let entry = trashHistoryEntry(Array(applied.reversed())) { redo.append(entry) }
             let restored = applied.reversed().map(\.source)
             if let first = restored.first {
-                paths.append(contentsOf: restored)
+                for entry in applied.sorted(by: { $0.position < $1.position }) {
+                    paths.insert(entry.source, at: min(entry.position, paths.count))
+                }
                 syncReviewBackups(adding: Set(restored))
                 refreshAfterTrash(preferred: first)
                 show()
@@ -225,6 +242,12 @@ extension Viewer {
             }
             guard renamex_np(edit.trash.path, to.path, UInt32(RENAME_EXCL)) == 0 else {
                 throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            for folder in created {
+                if let original = edit.originalParents.first(where: { $0.url.path == folder.path }),
+                   let recreated = try? FolderEntry(folder) {
+                    rebindFolderHistory(original, to: recreated)
+                }
             }
         } catch {
             for folder in created.reversed() { _ = rmdir(folder.path) }
