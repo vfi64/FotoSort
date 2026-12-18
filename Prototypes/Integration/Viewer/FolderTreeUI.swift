@@ -258,10 +258,7 @@ extension Viewer {
             item.representedObject = action
         }
         edit.addItem(.separator())
-        let trash = edit.addItem(withTitle: fsText("In den Papierkorb legen", "Move to Trash"),
-                                 action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
-        trash.representedObject = "trash"
-        trash.target = self
+        addTrashMenuItems(to: edit)
         let create = edit.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
                                   action: #selector(createYearFolder(_:)), keyEquivalent: "")
         create.target = self

@@ -844,6 +844,8 @@ func treeOperationsSelfTest() throws {
     viewer.undo.append(.state(viewer.historyFile(undoPosition), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
     answer([.alertSecondButtonReturn]) { viewer.batchTrash([removedBeforeUndo]) }
     viewer.history(true)
+    if !fm.fileExists(atPath: removedBeforeUndo.path) { throw FolderMoveError.changed }
+    viewer.history(true)
     try check(viewer.reviewStatus(undoCandidate) == .unreviewed, "undo after earlier row goes to trash resolves file identity")
 
     let displayedReview = try fixture("04-05/Vorschau.jpg", "displayed review")

@@ -51,6 +51,12 @@ struct FolderLocks {
         commit(newLocks, previous)
     }
 
+    mutating func loadPortableNames(_ state: PhotoYearProject) {
+        locked = state.locked
+        previous = state.previousLocks
+        persistenceError = nil
+    }
+
     mutating func rename(_ from: URL, to: URL) {
         guard let old = relative(from)?.joined(separator: "/"),
               let new = relative(to)?.joined(separator: "/"), old != new else { return }
@@ -100,6 +106,11 @@ final class FolderLockButton: NSButton {
 extension Viewer: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(trashMenuAction(_:)):
+            guard canUseTrashCommands else { return false }
+            if let files = item.representedObject as? [URL] { return !files.isEmpty }
+            return reviewUsesTreeSelection()
+                ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count : valid
         case #selector(compareSelectedPhotos): return photoComparisonSelection != nil
         case #selector(markKeptFromMenu), #selector(toggleBookmarkedMedia): return valid && !conversionInProgress
         case #selector(selectReviewFilter(_:)):

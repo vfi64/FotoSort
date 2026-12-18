@@ -265,7 +265,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func pictureContext()->NSMenu? {
         guard !conversionInProgress,valid,paths.indices.contains(index),checkedMedia(paths[index]) else{return nil}
-        let menu=NSMenu();menu.autoenablesItems=false;addMediaActions(menu,paths[index]);return menu.items.isEmpty ? nil:menu
+        let file = paths[index]
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        addMediaActions(menu, file)
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        addTrashMenuItems(to: menu, files: [file])
+        return menu
     }
     func treeContext(_ event:NSEvent)->NSMenu? {
         let row=tree.row(at:tree.convert(event.locationInWindow,from:nil));guard !conversionInProgress,row>=0,let node=tree.item(atRow:row) as? TreeNode,node.kind != .separator else{return nil}
@@ -348,7 +354,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 hdr.target = self
                 menu.addItem(.separator())
             }
-            for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d"),(fsText("Auswahl in Papierkorb","Trash selection"),"delete")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)};return menu
+            for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)}
+            addTrashMenuItems(to: menu, files: files)
+            return menu
         }
         func add(_ title:String,_ action:Selector,_ url:URL) {let item=NSMenuItem(title:title,action:action,keyEquivalent:"");item.target=self;item.representedObject=url;menu.addItem(item)}
         if let i=node.index,paths.indices.contains(i),checkedMedia(paths[i]) {
@@ -358,9 +366,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             add(fsText("Ausschneiden", "Cut"), #selector(treeCut(_:)), u)
             add(fsText("Kopieren","Copy"),#selector(treeCopy(_:)),u)
             add(fsText("Duplizieren","Duplicate"),#selector(treeDuplicate(_:)),u)
-            add(fsText("Umbenennen …","Rename …"),#selector(treeRename(_:)),u)
+            add(fsText("Umbenennen","Rename"),#selector(treeRename(_:)),u)
             add(fsText("Verschieben …","Move …"),#selector(treeMove(_:)),u)
-            add(fsText("In Papierkorb verschieben","Move to Trash"),#selector(treeTrash(_:)),u)
+            addTrashMenuItems(to: menu, files: [u])
             menu.addItem(.separator())
         }
         if let year=dayURL,safeYear(year) {
@@ -478,11 +486,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
               !urls.isEmpty, urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else { return false }
         return batchTransfer(urls, folder, !copies, false)
     }
-    func trashReviewSelection() {
+    func trashReviewSelection(permanently: Bool = false) {
         guard let target = operationTarget() else { return }
         switch target {
-        case .tree(let files): batchTrash(files)
-        case .picture: trashMedia()
+        case .tree(let files): removeWorkingFiles(files, permanently: permanently)
+        case .picture(let file): removeWorkingFiles([file], permanently: permanently)
         }
     }
 
@@ -540,7 +548,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         selectIndex(i);show();perform(action)
     }
     @objc func treeRename(_ item:NSMenuItem){if treeSelect(item){renameSelected()}}
-    @objc func treeTrash(_ item:NSMenuItem){if treeSelect(item){trashMedia()}}
+    @objc func treeTrash(_ item:NSMenuItem){if let url = item.representedObject as? URL { removeWorkingFiles([url]) }}
     @objc func treeDuplicate(_ item:NSMenuItem){if let u=item.representedObject as? URL {treeTransfer(u,u.deletingLastPathComponent(),false,true)}}
     @objc func treePaste(_ item:NSMenuItem) {
         guard let folder = item.representedObject as? URL else { return }
@@ -918,7 +926,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func historyFile(_ index: Int) -> HistoryFile { HistoryFile(paths[index]) }
 
-    indirect enum Edit { case batch([Edit]); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case photoOrientation(HistoryFile,PhotoOrientationState,PhotoOrientationState); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
+    indirect enum Edit { case batch([Edit]); case trash(WorkingTrashEdit); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case photoOrientation(HistoryFile,PhotoOrientationState,PhotoOrientationState); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
     var undo: [Edit] = []
     var redo: [Edit] = []
     var quality = 1600
@@ -1031,7 +1039,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             ("F3 / ⌘3", fsText("Aussortierte", "Rejected")),
             ("F4 / ⌘4", fsText("Ungesichtete", "Unreviewed"))
         ] { line(key, title) }
-        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("Papierkorb (mit Rückfrage)","Trash (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
+        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("In den Papierkorb legen","Move to Trash"));line("⌥⌘⌫",fsText("Sofort löschen (mit Rückfrage)","Delete immediately (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
         heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
         heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
         helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
@@ -1158,23 +1166,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             try toggleImageMirror(u,horizontal);generation+=1;cache.removeAll();pending.removeAll();return true
         } catch {operationError(error.localizedDescription);return false}
     }
-    func batchTrash(_ urls:[URL]) {
-        guard !conversionInProgress,!urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else{return}
-        let a=NSAlert();a.messageText=fsText("Ausgewählte Arbeitsdateien in den Papierkorb?","Move selected working files to Trash?");a.informativeText="\(urls.count)";a.addButton(withTitle:fsText("Abbrechen","Cancel"));a.addButton(withTitle:fsText("Papierkorb","Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return};defer{close(fd)}
-        stopVideo();var failures=0
-        for u in urls {guard checkedMedia(u) else{failures+=1;continue};do {try FileManager.default.trashItem(at:u,resultingItemURL:nil);paths.removeAll{$0==u};removeEmptiedDay(for: u);logSight("TRASH "+u.path)}catch{failures+=1;logSight("TRASH ERROR "+error.localizedDescription)}}
-        generation+=1;cache.removeAll();pending.removeAll();treeNeedsReload=true;index=paths.isEmpty ? -1 : min(max(0,index),paths.count-1);show()
-        if failures>0 {operationError(fsText("Nicht alle Dateien verschoben: ","Some files were not moved: ")+String(failures))}
-    }
-    func trashMedia() {
-        guard valid else{return};let u=paths[index];guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
-        let a=NSAlert();a.messageText=fsText("Datei in den Papierkorb verschieben?", "Move file to Trash?");a.informativeText=u.path+"\nNur die Zieldatei wird entfernt. Kein endgültiges Löschen. Frühere Änderungen an vorhandenen Dateien bleiben rückgängig zu machen.";a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("In Papierkorb verschieben", "Move to Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return};defer{close(fd)}
-        guard checkedMedia(u) else{operationError(fsText("Datei nicht mehr sicher erreichbar", "File no longer safely accessible"));return}
-        let next=nextBeforeMove(visible,index).map{paths[$0]};let previous=visible.firstIndex(of:index).flatMap{$0>0 ? paths[visible[$0-1]]:nil}
-        do {stopVideo();try FileManager.default.trashItem(at:u,resultingItemURL:nil);logSight("TRASH "+u.path);paths.remove(at:index);removeEmptiedDay(for: u);generation+=1;cache.removeAll();pending.removeAll();if let i=(next ?? previous).flatMap({paths.firstIndex(of:$0)}) {selectIndex(i)} else {index = -1};show()}catch{operationError("Papierkorb fehlgeschlagen: \(error)")}
-    }
+    func batchTrash(_ urls: [URL]) { removeWorkingFiles(urls) }
+    func trashMedia() { if valid { removeWorkingFiles([paths[index]]) } }
     var conversionInProgress = false
     private func brandedAlert() -> NSAlert {
         let alert = NSAlert()
@@ -1471,6 +1464,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         reviewSuccessor(in: visible, selected: selected, rejecting: rejecting,
                         isRejected: { reviewStatus(paths[$0]) == .rejected },
                         folder: { mediaDay(paths[$0]) })
+    }
+
+    func applyTrashFolderCursor(_ cursor: ReviewCursor?) {
+        if let cursor { selectReviewCursor(cursor) }
     }
 
     private func selectReviewCursor(_ cursor: ReviewCursor) {
@@ -1805,7 +1802,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             history(reverse)
         }
         switch a {
+        case let .trash(record):
+            replayTrash([record], restoring: reverse)
+            return
         case let .batch(edits):
+            let trashed = edits.compactMap { edit -> WorkingTrashEdit? in
+                if case .trash(let record) = edit { return record }
+                return nil
+            }
+            if !trashed.isEmpty && trashed.count == edits.count {
+                replayTrash(trashed, restoring: reverse)
+                return
+            }
             var pending = reverse ? Array(edits.reversed()) : edits
             var applied: [Edit] = []
             var affected = Set<Int>()
@@ -2265,6 +2273,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if event.keyCode == 51 {c="backTheme"}
             else if themeKeys[k] != nil {c="theme:"+k}
         } else if f == [.command,.control] && k == "f" {c="full"}
+        else if f == [.command,.option] && event.keyCode == 51 {
+            if !event.isARepeat { self.trashReviewSelection(permanently: true) }
+            return nil
+        }
         else if f == [.command,.option] && k == "v" {
             if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
         }
