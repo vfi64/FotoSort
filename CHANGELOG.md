@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 40
+
+- **Papierkorb:** Sind Dateien und eine Ordnerzeile gemeinsam markiert, verschiebt FotoSort die markierten Dateien. ⌘Z stellt sie gemeinsam wieder her.
+- **Videoschnitt:** HLG und PQ bleiben beim Kürzen und Zuschneiden HDR. Der Export speichert HEVC mit 10 Bit. Die Tonspuren werden ohne Neukodierung übernommen.
+- **Zoom:** ⌘+, ⌘− und ⌘0, ⌥-Scrollen und ⌥-Pfeile vereinheitlichen Zoomen und Verschieben. Ein Rechtsklick öffnet das Bildkontextmenü.
+- **Hilfe und Website:** Der Videoschnitt zeigt denselben synthetischen Küstenclip wie die Videovorschau.
+
 ## 1.3.9 – Build 39
 
 - Ordnerbewegungen bleiben nach Drehen und Spiegeln rückgängig und wiederholbar. Der Viewer meldet, wenn eine Ausrichtung nur in FotoSort gespeichert wird.

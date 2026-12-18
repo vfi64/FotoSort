@@ -1,5 +1,12 @@
 # Testplan
 
+## 1.3.9, Build 40
+
+- Zwei Dateien und ihren Ordner „aussortiert“ gemeinsam markieren. ⌘⌫, Hauptmenü und Kontextmenü in „Alle“ und „Aktuell“ prüfen. Eine Rückgängig-Aktion stellt beide Dateien bytegleich wieder her. Nicht ausgewählte Dateien im Unterordner werden nicht erfasst.
+- Synthetische HLG- und PQ-Clips mit Ton prüfen, jeweils kürzen, beschneiden, drehen und kombiniert beschneiden/drehen. Die Tests prüfen die erwarteten Farbfelder und Dimensionen, Farbangaben, Bittiefe, Dauer, Tonspuren und den unveränderten Inhalt der Quelldatei. Die SDR-Prüfungen laufen weiter.
+- ⌘+ und ⌘0 bei Bild- und Dateibaumfokus, ⌥-Pfeile im Bild und ⇧-Pfeile im Dateibaum prüfen. Im Videoschnitt bleiben Zoom, Bildausschnitt und Fenstergröße unabhängig voneinander.
+- Praktisches Abnahmevideo: eine iPhone-HDR-Arbeitskopie in Fotos und QuickTime mit dem Original vergleichen.
+
 ## 1.3.9, Build 39
 
 - Ordner verschieben, JPEG drehen und beide Aktionen rückgängig machen. In umgekehrter Reihenfolge zusätzlich zweimal wiederholen. Fremdersatz unter demselben Namen blockiert Ordner-Undo weiterhin.

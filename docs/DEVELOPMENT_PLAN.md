@@ -13,6 +13,12 @@ Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthäl
 
 Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build 41 orientiert sich der gemeinsame Befehlsweg an der Arbeitsposition. Build 40 belässt U und V für HDR-Video auf dem abgenommenen Stand. Kann beim reinen Kürzen die Schnittgenauigkeit ohne Neukodierung nicht belegt werden, verwendet der Export den geprüften HDR-Weg mit Neukodierung.
 
+### Build 40
+
+- Der Papierkorb verarbeitet bei gemischter Auswahl die ausdrücklich markierten Dateien. Ordnerzeilen beziehen ihre Inhalte dabei nicht in die Auswahl ein. Das endgültige Löschen setzt eine reine Dateiauswahl voraus.
+- HDR-Schnitte nutzen auch beim reinen Kürzen die geprüfte HEVC-Neukodierung mit 10 Bit. Die bildgenaue Wiedergabe in QuickTime für beliebige Schnittpunkte innerhalb einer Bildgruppe ist für Passthrough noch nicht belegt. HLG bzw. PQ und die BT.2020-Farbangaben bleiben erhalten. Die ursprünglichen Tonspuren werden ohne Neukodierung eingesetzt.
+- Praktische Abnahme mit einer Kopie eines iPhone-HDR-Videos in Fotos und QuickTime. Kürzen, beschneiden und drehen. Außerdem eine gemischte Papierkorbauswahl und die Zoomgesten im Viewer und in den Bearbeitungsfenstern prüfen.
+
 ## Build 38 – FotoSort 1.3.8
 
 - R dreht ein Standbild um 90° im Uhrzeigersinn. X spiegelt horizontal, Y vertikal. Die Vorschau zeigt die Änderung sofort. Taste, Werkzeugleiste und Menü verwenden dieselbe Einzeldatei-Regel.

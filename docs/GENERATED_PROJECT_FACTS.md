@@ -53,17 +53,19 @@ flowchart TD
     unit27["MediaConversion.swift"] --> executable
     unit28["EditOutput.swift"] --> executable
     unit29["EditorWindowFrame.swift"] --> executable
-    unit30["VideoEditing.swift"] --> executable
-    unit31["VideoEditor.swift"] --> executable
-    unit32["EditWorkflowUI.swift"] --> executable
-    unit33["EditWorkflowTests.swift"] --> executable
-    unit34["Corrections.swift"] --> executable
-    unit35["LightOptimization.swift"] --> executable
-    unit36["Retouching.swift"] --> executable
-    unit37["RetouchSelection.swift"] --> executable
-    unit38["RetouchCanvas.swift"] --> executable
-    unit39["RetouchWindow.swift"] --> executable
-    unit40["SmudgeEngine.swift"] --> executable
-    unit41["SmudgeWindow.swift"] --> executable
-    unit42["main.swift"] --> executable
+    unit30["ViewportInput.swift"] --> executable
+    unit31["VideoEditing.swift"] --> executable
+    unit32["VideoHDRTests.swift"] --> executable
+    unit33["VideoEditor.swift"] --> executable
+    unit34["EditWorkflowUI.swift"] --> executable
+    unit35["EditWorkflowTests.swift"] --> executable
+    unit36["Corrections.swift"] --> executable
+    unit37["LightOptimization.swift"] --> executable
+    unit38["Retouching.swift"] --> executable
+    unit39["RetouchSelection.swift"] --> executable
+    unit40["RetouchCanvas.swift"] --> executable
+    unit41["RetouchWindow.swift"] --> executable
+    unit42["SmudgeEngine.swift"] --> executable
+    unit43["SmudgeWindow.swift"] --> executable
+    unit44["main.swift"] --> executable
 ```
