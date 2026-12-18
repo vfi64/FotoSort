@@ -1,7 +1,7 @@
 {
   "de": {
     "title": "FotoSort – Hilfe",
-    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 40), macOS ab {min_macos}.",
+    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 41), macOS ab {min_macos}.",
     "sections": [
       {
         "id": "purpose",
@@ -286,10 +286,10 @@
           "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger, E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
           "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Bei „Sofort löschen …“ ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
           "Wählen Sie im Dateibaum eine oder mehrere Dateien aus oder wechseln Sie in die Vorschau. Die Leertaste sortiert die markierten Dateien oder das angezeigte Bild aus. Bei bereits aussortierten Dateien legt sie diese zurück.",
-          "Die Auswahl springt zur nächsten passenden Datei darunter, bei Bedarf auch zum nächsten Tag. Gibt es darunter keine, wählt FotoSort die nächstgelegene passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien.",
-          "Ist keine passende Datei übrig, bleibt der bisherige Tagesordner markiert. Die Vorschau ist leer und der Filter bleibt aktiv.",
+          "Dateibefehle richten sich nach dem Fokus. Im Dateibaum wirken sie auf die markierten Dateien, im Bildbereich auf das angezeigte Medium. Bleibt die bisherige Arbeitsposition sichtbar und ist sie vom Verschieben, Aussortieren oder Löschen nicht betroffen, bleibt die Vorschau dort. Sonst geht FotoSort von dieser Stelle zur nächsten passenden Datei darunter. Ist dort keine, wählt es die nächste passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien.",
+          "Ist keine passende Datei übrig, bleibt der bisherige Ordner markiert. Ist er entfallen, markiert FotoSort seinen übergeordneten Ordner. Die Vorschau ist leer und der Filter bleibt aktiv.",
           "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderverzeichnis. ⌥⌫ legt markierte Dateien aus Sonderverzeichnissen in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei.",
-          "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben ins Sonderverzeichnis überspringt FotoSort bereits aussortierte Dateien. Beim Zurücklegen sind sie als nächste Auswahl möglich.",
+          "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein.",
           "Drücken Sie ↑ oder ↓ einmal oder klicken Sie auf „Zurück“ oder „Weiter“. Beim Wechsel wird das verlassene ungesichtete Bild grün. Aussortierte bleiben rot. Halten Sie eine Pfeiltaste gedrückt, blättern die Wiederholungen ohne weitere Markierungen. Am Anfang und Ende bleibt die Auswahl stehen. ← und → wechseln außerhalb des Dateibaums den Tag, wenn kein Vergleich geöffnet ist. F1 zeigt alle, F2 gesichtete, F3 aussortierte, F4 ungesichtete.",
           "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
           "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
@@ -325,7 +325,7 @@
   },
   "en": {
     "title": "FotoSort – Help",
-    "intro": "From photo archive to photo book selection. Version {version} (Build 40), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
+    "intro": "From photo archive to photo book selection. Version {version} (Build 41), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
     "sections": [
       {
         "id": "purpose",
@@ -611,10 +611,10 @@
           "? opens the current keyboard overview. O object removal, W smudge, E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
           "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default for Delete Immediately. Arrow keys keep their normal function in text fields and sliders.",
           "Select one or more files in the tree or switch to the preview. Press Space to reject the selected files or the displayed image. Press Space on rejected files to restore them.",
-          "The selection moves to the next eligible file below, including in the next day folder. If there is none below, FotoSort selects the nearest eligible file above. When rejecting, it skips already rejected files.",
+          "File commands follow focus. The file tree uses the selected files, while the picture area uses the displayed media. If the current working position stays visible and the move, rejection or deletion leaves it intact, the preview stays there. Otherwise FotoSort looks for the next eligible file below that position, then the nearest eligible file above. Rejecting skips already rejected files.",
           "If no eligible file remains, the original day folder stays selected. The preview is blank and the current filter stays active.",
           "Option plus a letter moves selected files into the corresponding theme folder. Option plus Backspace returns selected files from theme folders to their day folders. When the preview is active, both shortcuts act on the displayed file.",
-          "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Moving to a theme folder skips already rejected files when choosing the next item. Returning a file can select a rejected item.",
+          "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Visible rejected files can be the next selection when moving or returning files.",
           "Press Up or Down once or click Previous or Next. When you move, the unreviewed item you leave turns green. Rejected items stay red. Holding a key browses without marking any further items. The selection stops at either end. Left and Right change the day outside the file tree when the comparison is closed. F1 shows all, F2 reviewed, F3 rejected, F4 unreviewed.",
           "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
           "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",

@@ -1,5 +1,11 @@
 # Testplan
 
+## 1.3.9, Build 41
+
+- Auswahl A und C mit Arbeitsposition A sowie mit Arbeitsposition B. Jeweils B als Vorschau und Auswahl nach dem Aussortieren prüfen. Beide Fälle springen in Build 40 über B hinweg.
+- Arbeitsposition über fünf Filter und übliche Auswahlformen prüfen. Dabei einbezogen sind Tage und Zeiträume, Sonderverzeichnisse, der Ordner „aussortiert“, die Jahresgrenze sowie der leere Filter nach einem Befehl.
+- Tastatur, Sichtungsmenü und Werkzeugleiste müssen dieselbe Dateiauswahl treffen. Zusätzlich die vorhandenen Tests für Kontextmenü, Papierkorb, Zwischenablage und Ordner-Undo ausführen.
+
 ## 1.3.9, Build 40
 
 - Zwei Dateien und ihren Ordner „aussortiert“ gemeinsam markieren. ⌘⌫, Hauptmenü und Kontextmenü in „Alle“ und „Aktuell“ prüfen. Eine Rückgängig-Aktion stellt beide Dateien bytegleich wieder her. Nicht ausgewählte Dateien im Unterordner werden nicht erfasst.

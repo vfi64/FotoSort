@@ -13,6 +13,12 @@ Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthäl
 
 Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build 41 orientiert sich der gemeinsame Befehlsweg an der Arbeitsposition. Build 40 belässt U und V für HDR-Video auf dem abgenommenen Stand. Kann beim reinen Kürzen die Schnittgenauigkeit ohne Neukodierung nicht belegt werden, verwendet der Export den geprüften HDR-Weg mit Neukodierung.
 
+### Build 41
+
+- Der gemeinsame Befehlsweg bestimmt das Ziel aus Dateibaum, Bildfokus oder ausdrücklichem Kontext- und Ablageziel. Vorhandene Prüfungen für verriegelte und unsichere Pfade gelten weiter.
+- Die Arbeitsposition orientiert sich an der sichtbaren Reihenfolge vor dem Vorgang. Dateibefehle behalten eine unbetroffene sichtbare Position. Muss die Auswahl weiterwandern, sucht FotoSort von dort nach unten und dann nach oben. Der Filter bleibt aktiv. Bei verschobenen Tagesordnern werden die Ziele markiert und die Vorschau folgt der weiterhin vorhandenen Arbeitsdatei.
+- Offene Abnahme aus Build 40: echte iPhone-HEIC beim Drehen und im Fotobuch-Export, iPhone-HDR-Video in Fotos und QuickTime. Der Bericht vom CoreMedia-Absturz in Build 39 zeigt einen Fehler in Apples Wiedergabe-Routing. Ein Wiederauftreten mit dem Arbeitsjahr ist weiterhin praktisch zu prüfen.
+
 ### Build 40
 
 - Der Papierkorb verarbeitet bei gemischter Auswahl die ausdrücklich markierten Dateien. Ordnerzeilen beziehen ihre Inhalte dabei nicht in die Auswahl ein. Das endgültige Löschen setzt eine reine Dateiauswahl voraus.

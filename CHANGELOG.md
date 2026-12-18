@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 41
+
+- Datei-, Ordner- und Sichtungsbefehle teilen sich Zielprüfung und Ausführung.
+- Beim Aussortieren, Verschieben oder Löschen bestimmt die bisherige Arbeitsposition, wo es im Dateibaum weitergeht. Kopieren und Duplizieren halten die sichtbare Arbeitsposition fest.
+- Die Hinweise bei einem fehlgeschlagenen Rückgängig einer Ausrichtungsänderung unterscheiden eine geänderte Datei von einer Ausrichtung, die sich nicht verlustfrei wiederherstellen lässt.
+
 ## 1.3.9 – Build 40
 
 - **Papierkorb:** Sind Dateien und eine Ordnerzeile gemeinsam markiert, verschiebt FotoSort die markierten Dateien. ⌘Z stellt sie gemeinsam wieder her.
