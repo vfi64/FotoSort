@@ -1,45 +1,9 @@
 import AppKit
 import Darwin
 
-enum OperationTarget {
-    case tree([URL])
-    case picture(URL)
-
-    static func resolve(treeFocused: Bool, selected: [URL], rowCount: Int, displayed: URL?) -> Self? {
-        if treeFocused {
-            guard !selected.isEmpty, selected.count == rowCount else { return nil }
-            return .tree(selected)
-        }
-        return displayed.map(Self.picture)
-    }
-
-    var files: [URL] {
-        switch self {
-        case .tree(let files): return files
-        case .picture(let file): return [file]
-        }
-    }
-}
-
 enum ReviewCursor: Equatable {
     case file(Int)
     case folder(URL)
-}
-
-func reviewSuccessor(in order: [Int], selected: Set<Int>, rejecting: Bool,
-                     isRejected: (Int) -> Bool, folder: (Int) -> URL) -> ReviewCursor? {
-    guard let first = order.firstIndex(where: selected.contains),
-          let last = order.lastIndex(where: selected.contains) else { return nil }
-    func eligible(_ index: Int) -> Bool {
-        !rejecting || !isRejected(index)
-    }
-    if let next = order.dropFirst(last + 1).first(where: eligible) {
-        return .file(next)
-    }
-    if let previous = order.prefix(first).reversed().first(where: eligible) {
-        return .file(previous)
-    }
-    return .folder(folder(order[first]))
 }
 
 extension ReviewStatus {
@@ -150,14 +114,34 @@ extension Viewer {
     @objc func selectReviewFilter(_ item: NSMenuItem) { filter(item.tag) }
     @objc func markKeptFromMenu() { perform("markKept") }
 
-    @objc func toggleBookmarkedMedia() {
-        guard valid else { return }
-        let selected = index
-        let previous = reviewFlags(paths[selected]).bookmarked
-        guard writeBookmark(selected, expected: previous, value: !previous) else { return }
-        undo.append(.bookmark(historyFile(selected), previous, !previous))
+    @objc func toggleBookmarkedMedia() { runWorkingCommand(.bookmark) }
+
+    func toggleWorkingBookmarks(_ files: [URL]) {
+        let before = captureWorkingPosition()
+        let edits = files.compactMap { file -> Edit? in
+            guard let selected = paths.firstIndex(of: file) else { return nil }
+            let previous = reviewFlags(file).bookmarked
+            guard writeBookmark(selected, expected: previous, value: !previous) else { return nil }
+            return .bookmark(historyFile(selected), previous, !previous)
+        }
+        finishPersistentReview(before, edits: edits)
+    }
+
+    func markWorkingFilesReviewed(_ files: [URL]) {
+        let before = captureWorkingPosition()
+        let edits = files.compactMap { file -> Edit? in
+            guard let selected = paths.firstIndex(of: file), reviewStatus(file) == .unreviewed,
+                  transition(selected, ReviewStatus.kept.rawValue) else { return nil }
+            return .state(historyFile(selected), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue)
+        }
+        finishPersistentReview(before, edits: edits)
+    }
+
+    private func finishPersistentReview(_ before: WorkingPosition, edits: [Edit]) {
+        guard let first = edits.first else { return }
+        undo.append(edits.count == 1 ? first : .batch(edits))
         redo.removeAll()
-        if !valid { index = visible.first ?? selected }
+        applyWorkingPosition(before, affected: [], advances: false)
         show()
     }
 
@@ -190,4 +174,82 @@ extension Viewer {
             return false
         }
     }
+
+    func change(_ value: Int, advance: Bool) {
+        guard valid, !conversionInProgress else { return }
+        let i = index
+        let old = reviewStatus(paths[i]).rawValue
+        let source = paths[i]
+        let rejecting = old != value && value == ReviewStatus.rejected.rawValue
+        let before = captureWorkingPosition()
+        let openingComparison = rejecting && photoComparison?.urls.first == source
+        let nextPair = openingComparison ? photoComparison.flatMap {
+            comparisonPair(startingAt: $0.urls[1], step: 0)
+        } : nil
+        if old != value {
+            guard transition(i, value) else { show(); return }
+            undo.append(.state(historyFile(i), old, value))
+            redo.removeAll()
+        }
+        if old != value { applyWorkingPosition(before, affected: [source], advances: advance, rejecting: rejecting) }
+        if openingComparison {
+            if let nextPair, let promoted = paths.firstIndex(of: nextPair[0]) {
+                photoComparison?.display(nextPair)
+                index = promoted
+            } else {
+                photoComparison?.close()
+            }
+        }
+        let day = mediaDay(source)
+        let reveal = rejecting && valid && index != i && mediaDay(paths[index]).path == day.path
+            ? day.appendingPathComponent("aussortiert", isDirectory: true) : nil
+        save()
+        show(revealingRejection: reveal)
+    }
+    func applyReviewCommand(to selection: [URL], requested: ReviewStatus?) {
+        if selection.count == 1, valid, selection[0] == paths[index] {
+            change(requested?.rawValue ?? (reviewStatus(selection[0]) == .rejected ? 1 : 2), advance: true)
+            return
+        }
+        let indices = selection.compactMap { paths.firstIndex(of: $0) }
+        let statuses = indices.map { reviewStatus(paths[$0]) }
+        let target: ReviewStatus
+        if let requested {
+            target = requested
+        } else if statuses.allSatisfy({ $0 == .rejected }) {
+            target = .kept
+        } else if statuses.allSatisfy({ $0 != .rejected }) {
+            target = .rejected
+        } else {
+            let alert = NSAlert()
+            alert.messageText = fsText("Auswahl enthält aktive und aussortierte Dateien", "Selection contains active and rejected files")
+            alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+            alert.addButton(withTitle: fsText("Aussortieren", "Reject"))
+            alert.addButton(withTitle: fsText("Zurücklegen", "Restore"))
+            switch fsReadableAlert(alert) {
+            case .alertSecondButtonReturn: target = .rejected
+            case .alertThirdButtonReturn: target = .kept
+            default: return
+            }
+        }
+        let before = captureWorkingPosition()
+        var affected = Set<URL>()
+        var edits: [Edit] = []
+        for (i, status) in zip(indices, statuses) {
+            guard (target == .rejected) != (status == .rejected) else { continue }
+            let source = paths[i]
+            if transition(i, target.rawValue) {
+                affected.insert(source)
+                edits.append(.state(historyFile(i), status.rawValue, target.rawValue))
+            }
+        }
+        guard !edits.isEmpty else { return }
+        undo.append(.batch(edits))
+        redo.removeAll()
+        treeNeedsReload = true
+        applyWorkingPosition(before, affected: affected, advances: true, rejecting: target == .rejected)
+        save()
+        show()
+    }
+
 }

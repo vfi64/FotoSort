@@ -70,10 +70,11 @@ extension Viewer {
     }
 
     @objc func createDayFolder(_ item: NSMenuItem) {
-        guard !conversionInProgress, let year = dayURL, safeYear(year),
-              let parent = item.representedObject as? URL,
-              comparisonPath(parent) == comparisonPath(year)
-                || (isCustomYearFolder(parent, in: year) && treeSafeFolder(parent)) else { return }
+        if let parent = item.representedObject as? URL { runWorkingCommand(.createDay, target: .destination(parent)) }
+    }
+
+    func promptNewDay(in parent: URL) {
+        guard let year = dayURL else { return }
         let alert = NSAlert()
         alert.messageText = fsText("Neues Tagesverzeichnis", "New Day Folder")
         alert.informativeText = fsText("MM-TT oder MM-TT-Beschreibung. Für einen bereits vorhandenen Tag ist eine Beschreibung erforderlich.",
@@ -116,9 +117,12 @@ extension Viewer {
     }
 
     @objc func createYearFolder(_ item: NSMenuItem) {
-        guard !conversionInProgress, let year = dayURL, safeYear(year),
-              (item.representedObject as? URL).map({ comparisonPath($0) == comparisonPath(year) }) ?? true else { return }
-        let days = item.representedObject as? [URL] ?? []
+        if let parent = item.representedObject as? URL, !isYearTarget(parent) { return }
+        runWorkingCommand(.createPeriod, target: .period(item.representedObject as? [URL] ?? []))
+    }
+
+    func promptNewPeriod(with days: [URL]) {
+        guard let year = dayURL else { return }
         let dates = days.compactMap { dateKey($0.lastPathComponent, year: year.lastPathComponent) }.sorted()
         let alert = NSAlert()
         alert.messageText = fsText("Neues Zeitraumverzeichnis", "New Date-Range Folder")
@@ -169,6 +173,10 @@ extension Viewer {
     }
 
     func acceptFolderMove(_ sources: [URL], into parent: URL, copies: Bool = false) -> Bool {
+        runWorkingCommand(.transferFolders(parent, copies: copies), target: .folders(sources))
+    }
+
+    func executeFolderMove(_ sources: [URL], into parent: URL, copies: Bool) -> Bool {
         guard let year = dayURL, acceptsFolderSelection(sources, into: parent) else { return false }
         let preview = NSAlert()
         preview.messageText = copies ? fsText("Ordner kopieren?", "Copy folders?") : fsText("Ordner verschieben?", "Move folders?")

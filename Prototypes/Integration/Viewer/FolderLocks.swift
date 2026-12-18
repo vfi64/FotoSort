@@ -107,24 +107,29 @@ extension Viewer: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(trashMenuAction(_:)):
-            guard canUseTrashCommands else { return false }
-            if let files = item.representedObject as? [URL] { return !files.isEmpty }
-            return trashSelection(permanently: item.tag == 1, treeFocused: reviewUsesTreeSelection()) != nil
+            let command = WorkingCommand.trash(permanent: item.tag == 1)
+            let target = (item.representedObject as? [URL]).map(WorkingTarget.files) ?? workingTarget(for: command)
+            return workingCommandBlock(command, target: target) == nil
         case #selector(compareSelectedPhotos): return photoComparisonSelection != nil
-        case #selector(markKeptFromMenu), #selector(toggleBookmarkedMedia): return valid && !conversionInProgress
+        case #selector(markKeptFromMenu):
+            return workingCommandBlock(.markReviewed, target: workingTarget(for: .markReviewed)) == nil
+        case #selector(toggleBookmarkedMedia):
+            return workingCommandBlock(.bookmark, target: workingTarget(for: .bookmark)) == nil
         case #selector(selectReviewFilter(_:)):
             item.state = mode == item.tag ? .on : .off
             return true
         case #selector(runViewerMenuCommand(_:)):
             switch item.representedObject as? String {
             case "full", "help": return true
-            case "trash":
-                return canUseTrashCommands
-                    && trashSelection(permanently: false, treeFocused: reviewUsesTreeSelection()) != nil
-            case "markKept", "reject", "restore":
-                return !conversionInProgress && (reviewUsesTreeSelection()
-                    ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count
-                    : valid)
+            case "trash", "markKept", "reject", "restore":
+                let command: WorkingCommand
+                switch item.representedObject as? String {
+                case "trash": command = .trash(permanent: false)
+                case "reject": command = .review(.rejected)
+                case "restore": command = .review(.kept)
+                default: command = .markReviewed
+                }
+                return workingCommandBlock(command, target: workingTarget(for: command)) == nil
             case "convert":
                 return editingAvailable("convert")
             case "rotate":
@@ -143,23 +148,10 @@ extension Viewer: NSMenuItemValidation {
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):
             guard !conversionInProgress, let action = item.representedObject as? String else { return false }
-            let nodes = treeSelectedNodes()
-            switch action {
-            case "undo": return !undo.isEmpty
-            case "redo": return !redo.isEmpty
-            case "x": return !nodes.isEmpty && (nodes.allSatisfy { $0.kind == .day } || nodes.allSatisfy { $0.index != nil })
-            case "c": return valid || !nodes.isEmpty
-            case "v":
-                if let clip = folderClipboard {
-                    return nodes.count == 1 && (nodes.first.flatMap(treeTargetFolder)
-                        .map { acceptsFolderSelection(clip.folders, into: $0) } ?? false)
-                }
-                return nodes.first.flatMap(treeTargetFolder).map(canPlaceMedia) ?? valid
-            case "rename":
-                if !reviewUsesTreeSelection() { return valid }
-                return nodes.count == 1 && (nodes[0].index != nil || [.day, .period, .theme].contains(nodes[0].kind))
-            default: return false
-            }
+            if action == "undo" { return !undo.isEmpty }
+            if action == "redo" { return !redo.isEmpty }
+            guard let command = Self.treeCommand(action) else { return false }
+            return workingCommandBlock(command, target: workingTarget(for: command)) == nil
         case #selector(openAllFolders): return !conversionInProgress && !folderLocks.locked.isEmpty
         case #selector(restoreFolderLocks): return !conversionInProgress && !folderLocks.previous.isEmpty
         default: validateTreePresentationMenuItem(item); return true

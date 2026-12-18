@@ -66,6 +66,10 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--hdr-selftest"] {
     do { try hdrMergeSelfTest(); exit(0) }
     catch { fputs("HDR FAIL: \(error)\n", stderr); exit(1) }
 }
+if CommandLine.arguments == [CommandLine.arguments[0], "--working-position-selftest"] {
+    do { try workingPositionMatrix(); exit(0) }
+    catch { fputs("WORKING POSITION FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--folder-move-selftest"] {
     do { try folderMoveSelfTest(); exit(0) }
     catch { fputs("FOLDER MOVE FAIL: \(error)\n", stderr); exit(1) }

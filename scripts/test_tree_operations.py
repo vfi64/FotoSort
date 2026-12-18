@@ -39,7 +39,8 @@ def run_review_cursor_scenarios(viewer: Path) -> str:
     cases = (
         "space-successor", "space-next-day", "space-last", "space-restore",
         "space-filter", "space-filter-picture", "space-multiple", "space-picture",
-        "space-folder-undo", "space-folder-click",
+        "space-folder-undo", "space-folder-click", "space-sparse-with-anchor", "space-sparse-without-anchor",
+        "menu-reject-sparse", "toolbar-reject-sparse",
         "option-single", "option-selection", "option-picture", "option-return", "option-return-multiple",
         "menu-theme-single", "menu-theme-multiple",
         "menu-return-single", "menu-return-multiple",

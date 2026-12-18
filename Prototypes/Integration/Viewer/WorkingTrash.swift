@@ -20,19 +20,14 @@ extension Viewer {
     }
 
     func trashSelection(permanently: Bool, treeFocused: Bool) -> [URL]? {
-        if !treeFocused { return valid ? [paths[index]] : nil }
-        let rows = treeSelectedNodes()
-        let files = selectedWorkingFiles()
-        let fileCount = rows.filter { $0.index != nil }.count
-        guard !files.isEmpty, files.count == fileCount,
-              !permanently || fileCount == rows.count else { return nil }
-        return files
+        if case .files(let files) = workingTarget(for: .trash(permanent: permanently), treeFocused: treeFocused) {
+            return files
+        }
+        return nil
     }
 
     func trashReviewSelection(permanently: Bool = false) {
-        guard canUseTrashCommands,
-              let files = trashSelection(permanently: permanently, treeFocused: reviewUsesTreeSelection()) else { return }
-        removeWorkingFiles(files, permanently: permanently)
+        runWorkingCommand(.trash(permanent: permanently))
     }
 
     func addTrashMenuItems(to menu: NSMenu, files: [URL]? = nil, allowPermanent: Bool = true) {
@@ -52,8 +47,8 @@ extension Viewer {
     }
 
     @objc func trashMenuAction(_ item: NSMenuItem) {
-        if let files = item.representedObject as? [URL] { removeWorkingFiles(files, permanently: item.tag == 1) }
-        else { trashReviewSelection(permanently: item.tag == 1) }
+        runWorkingCommand(.trash(permanent: item.tag == 1),
+                          target: (item.representedObject as? [URL]).map(WorkingTarget.files))
     }
 
     func removeWorkingFiles(_ files: [URL], permanently: Bool = false) {
@@ -151,17 +146,12 @@ extension Viewer {
     }
 
     private func finishRemoving(_ files: Set<URL>) {
-        let order = visible
-        let selected = Set(paths.indices.filter { files.contains(paths[$0]) })
-        let cursor = reviewSuccessor(in: order, selected: selected, rejecting: false,
-                                     isRejected: { _ in false }, folder: { mediaDay(paths[$0]) })
-        let current = valid ? paths[index] : nil
-        let next: URL? = if case .file(let position) = cursor { paths[position] } else { nil }
+        let before = captureWorkingPosition()
         paths.removeAll(where: files.contains)
         for file in files { removeEmptiedDay(for: file) }
         syncReviewBackups(adding: [], removing: files)
-        refreshAfterTrash(preferred: next ?? current)
-        if case .folder = cursor { applyTrashFolderCursor(cursor) }
+        refreshAfterTrash(preferred: nil)
+        applyWorkingPosition(before, affected: files, advances: true)
         show()
     }
 

@@ -102,7 +102,8 @@ extension Viewer {
     func replayPhotoOrientation(_ index: Int, from: PhotoOrientationState, to: PhotoOrientationState) -> Bool {
         do {
             guard try writePhotoOrientation(at: index, replay: (from, to)) != nil else {
-                throw editOutputError("Die Ausrichtung wurde zwischenzeitlich geändert.", "The orientation has changed since this edit.")
+                throw editOutputError("Die Ausrichtung lässt sich nicht verlustfrei wiederherstellen.",
+                                      "The orientation cannot be restored losslessly.")
             }
             return true
         } catch { operationError(error.localizedDescription); return false }
@@ -128,7 +129,11 @@ extension Viewer {
         let after: PhotoOrientationState
         if let action {
             after = before.applying(action)
-        } else if let (expected, desired) = replay, before == expected {
+        } else if let (expected, desired) = replay {
+            guard before == expected else {
+                throw editOutputError("Die Ausrichtung wurde zwischenzeitlich geändert.",
+                                      "The orientation has changed since this edit.")
+            }
             after = desired
         } else {
             return nil

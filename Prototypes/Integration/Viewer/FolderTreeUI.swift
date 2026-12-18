@@ -121,26 +121,29 @@ extension Viewer {
         preserveTreeSelection = true
         tree.selectRowIndexes(rows, byExtendingSelection: false)
         tree.window?.makeFirstResponder(tree)
+        lastWorkingAreaWasTree = true
         if let row = rows.first { tree.scrollRowToVisible(row) }
     }
 
     func writeWorkingFileClipboard(_ files: [URL], cut: Bool) {
         guard !files.isEmpty else { return }
         folderClipboard = nil
-        let board = NSPasteboard.general
+        let board = workingFilePasteboard
         board.clearContents()
         cutFilePasteboardChange = board.writeObjects(files.map { $0 as NSURL }) && cut ? board.changeCount : nil
     }
 
-    func pasteWorkingFiles(into folder: URL, move: Bool = false) {
-        let board = NSPasteboard.general
+    func pasteWorkingFiles(into folder: URL, move: Bool = false) -> Bool {
+        let board = workingFilePasteboard
         let cut = cutFilePasteboardChange == board.changeCount
         let files = (board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) ?? [])
             .compactMap { $0 as? URL }
-        if batchTransfer(files, folder, move || cut, false), cut {
+        let transferred = batchTransfer(files, folder, move || cut, false)
+        if transferred, cut {
             cutFilePasteboardChange = nil
             board.clearContents()
         }
+        return transferred
     }
 
     func stepCurrentTree(_ keyCode: UInt16, repeatKey: Bool) -> Bool {
@@ -152,94 +155,38 @@ extension Viewer {
         return true
     }
 
+    static func treeCommand(_ action: String) -> WorkingCommand? {
+        switch action {
+        case "x": return .clipboard(cut: true)
+        case "c": return .clipboard(cut: false)
+        case "v": return .paste(move: false)
+        case "rename": return .rename
+        default: return nil
+        }
+    }
+
     func treeTransferCommand(_ action: String) {
-        guard !conversionInProgress else { return }
-        let nodes = treeSelectedNodes()
-        if action == "rename" {
-            if reviewUsesTreeSelection() { renameTreeSelection() } else { renameSelected() }
-            return
-        }
-        if action == "v", let clipboard = folderClipboard {
-            guard nodes.count == 1, let parent = nodes.first.flatMap(treeTargetFolder),
-                  clipboard.matches, acceptsFolderSelection(clipboard.folders, into: parent) else {
-                operationError(fsText("Wähle ein zulässiges Jahres- oder Zeitraumverzeichnis als Ziel.",
-                                      "Select an eligible year or date-range folder as destination."))
-                return
-            }
-            if acceptFolderMove(clipboard.folders, into: parent, copies: !clipboard.move), clipboard.move {
-                folderClipboard = nil
-            }
-            return
-        }
-        if ["x", "c"].contains(action), nodes.contains(where: { $0.index == nil }) {
-            guard let year = dayURL, !nodes.isEmpty, nodes.allSatisfy({ $0.kind == .day }) else {
-                operationError(fsText("Wähle ausschließlich Tagesverzeichnisse.", "Select day folders only."))
-                return
-            }
-            let folders = nodes.compactMap { folderDragURL($0) }.filter { isTransferableDay($0, in: year) }
-            guard folders.count == nodes.count else {
-                operationError(fsText("Mindestens ein Tagesverzeichnis ist verriegelt oder nicht verfügbar.",
-                                      "At least one day folder is locked or unavailable."))
-                return
-            }
-            folderClipboard = FolderClipboard(folders: folders, move: action == "x")
-            return
-        }
-        if action == "v", nodes.count == 1, let folder = nodes.first.flatMap(treeTargetFolder), isYearTarget(folder) {
-            pasteWorkingFiles(into: folder)
-            return
-        }
-        if action == "x" {
-            let files = selectedWorkingFiles()
-            if files.count == nodes.count { writeWorkingFileClipboard(files, cut: true) }
-        } else {
-            if action == "c" { folderClipboard = nil }
-            finderShortcut(action)
-        }
+        if let command = Self.treeCommand(action) { runWorkingCommand(command, treeFocused: true) }
     }
 
     @objc func saveFolderClipboard(_ sender: NSMenuItem) {
-        guard let folders = sender.representedObject as? [URL], let year = dayURL,
-              !folders.isEmpty, folders.allSatisfy({ isTransferableDay($0, in: year) && treeSafeFolder($0) }) else { return }
-        guard folders.allSatisfy({ !folderContainsLocks($0) }) else {
-            operationError(fsText("Mindestens ein Tagesverzeichnis ist verriegelt.", "At least one day folder is locked."))
-            return
+        if let folders = sender.representedObject as? [URL] {
+            runWorkingCommand(.clipboard(cut: sender.tag == 1), target: .folders(folders))
         }
-        folderClipboard = FolderClipboard(folders: folders, move: sender.tag == 1)
     }
 
     @objc func pasteFolderClipboard(_ sender: NSMenuItem) {
-        guard let clipboard = folderClipboard, let parent = sender.representedObject as? URL else { return }
-        guard clipboard.matches else { operationError(FolderMoveError.changed.localizedDescription); return }
-        if acceptFolderMove(clipboard.folders, into: parent, copies: !clipboard.move), clipboard.move {
-            folderClipboard = nil
-        }
+        if let parent = sender.representedObject as? URL { runWorkingCommand(.paste(move: false), target: .destination(parent)) }
     }
 
     @objc func removeEmptyPeriod(_ sender: NSMenuItem) {
-        guard let folder = sender.representedObject as? URL, let year = dayURL,
-              isCustomYearFolder(folder, in: year), treeSafeFolder(folder), !folderContainsLocks(folder) else { return }
-        let alert = NSAlert()
-        alert.messageText = fsText("Leeren Zeitraumordner entfernen?", "Remove empty date-range folder?")
-        alert.informativeText = folder.path
-        alert.addButton(withTitle: fsText("Entfernen", "Remove"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let fd = mediaLock()
-        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return }
-        defer { close(fd) }
-        guard treeSafeFolder(folder), rmdir(folder.path) == 0 else {
-            operationError(fsText("Der Ordner muss leer und sicher erreichbar sein.", "The folder must be empty and safely accessible."))
-            return
-        }
-        treeNeedsReload = true
-        syncTree()
+        if let folder = sender.representedObject as? URL { runWorkingCommand(.removeEmptyFolder, target: .destination(folder)) }
     }
 
     @objc func treeEditMenu(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         if key == "undo" || key == "redo" { perform(key) }
-        else { treeTransferCommand(key) }
+        else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }
 
     func installTreeEditMenu(in menu: NSMenu) {
@@ -411,7 +358,7 @@ extension Viewer {
     }
 
     @objc func renameTreeFolder(_ item: NSMenuItem) {
-        if let folder = item.representedObject as? URL { requestFolderRename(folder) }
+        if let folder = item.representedObject as? URL { runWorkingCommand(.rename, target: .folders([folder])) }
     }
 
     func renameFolder(_ edit: FolderRenameEdit, reverse: Bool) -> Bool {
@@ -567,6 +514,6 @@ extension Viewer {
 
     @objc private func moveFilesToThemeMenuDestination(_ item: NSMenuItem) {
         guard let (files, destination) = item.representedObject as? ([URL], URL) else { return }
-        moveSelectedFilesToTheme(files, destination)
+        runWorkingCommand(.placeInTheme(destination), target: .files(files))
     }
 }
