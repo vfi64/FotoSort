@@ -87,9 +87,11 @@ final class RetouchCanvas: NSView {
     func apply(_ command: ViewportCommand) {
         var offset = CGPoint(x: pan.x * bounds.width, y: pan.y * bounds.height)
         command.apply(zoom: &zoom, offset: &offset, limit: 8)
-        let size = fittedMediaSize(CGSize(width: source.width, height: source.height), in: bounds, zoom: zoom)
-        offset = limitedMediaOffset(offset, size: size, bounds: bounds)
-        pan = CGPoint(x: offset.x / max(1, bounds.width), y: offset.y / max(1, bounds.height))
+        // A retouch stroke can reach the edge of an image at fit scale.
+        // Keep the existing room to move that edge into the working area.
+        let x = offset.x / max(1, bounds.width)
+        let y = offset.y / max(1, bounds.height)
+        pan = CGPoint(x: min(zoom, max(-zoom, x)), y: min(zoom, max(-zoom, y)))
         onViewport?()
     }
     override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
