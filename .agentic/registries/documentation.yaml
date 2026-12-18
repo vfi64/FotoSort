@@ -259,3 +259,7 @@ canonical_facts:
   - README.md
   - docs/ARCHITECTURE.md
   review_paths: []
+- path: docs/BEDIENKONZEPT.md
+  class: planning
+  owner: maintainers
+  summary: Bedienkonzept für Dateibaum, Arbeitsposition und Bildansicht

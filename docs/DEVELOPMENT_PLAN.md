@@ -1,5 +1,18 @@
 # Entwicklungsplan
 
+## FotoSort 1.3.9 – Builds 39 bis 42
+
+Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthält die fachlichen Entscheidungen. Alle Builds entstehen auf einem Entwicklungszweig. Zu jedem Build gehören reproduzierende Tests auf dem vorherigen Stand, ein grüner Kit-Check, ein vollständiger Paketlauf mit synthetischen Testmedien und ein DMG zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten abgenommenen Builds.
+
+| Build | Umfang | Abnahme |
+| --- | --- | --- |
+| 39 | Ordner-Undo nach R, X und Y, Hinweis für Ausrichtung nur in FotoSort, einheitlicher Papierkorb mit Undo und Redo, endgültiges Löschen mit Bestätigung, Umbenennen in der Zeile, bildschirmfüllende Bearbeitungsfenster mit gespeicherter Größe | Codeprüfung und praktische Abnahme |
+| 40 | HDR-Videoschnitt mit Ausgabeprüfung, einheitliche Zoom- und Verschiebegesten und Tastenkürzel | Praktische Abnahme |
+| 41 | Reproduzierende Matrix für Auswahl und Arbeitsposition, gemeinsame Zielauflösung und Ausführung der Datei-, Ordner- und Sichtungsbefehle einschließlich Ziehen | Codeprüfung und praktische Abnahme |
+| 42 | Auswahlregeln, sichtbare Arbeitsposition, einheitliche Menüs, Rückfragen und Statusmeldungen | Codeprüfung und praktische Abnahme |
+
+Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build 41 orientiert sich der gemeinsame Befehlsweg an der Arbeitsposition. Build 40 belässt U und V für HDR-Video auf dem abgenommenen Stand. Kann beim reinen Kürzen die Schnittgenauigkeit ohne Neukodierung nicht belegt werden, verwendet der Export den geprüften HDR-Weg mit Neukodierung.
+
 ## Build 38 – FotoSort 1.3.8
 
 - R dreht ein Standbild um 90° im Uhrzeigersinn. X spiegelt horizontal, Y vertikal. Die Vorschau zeigt die Änderung sofort. Taste, Werkzeugleiste und Menü verwenden dieselbe Einzeldatei-Regel.
