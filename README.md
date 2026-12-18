@@ -24,6 +24,12 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.3.9
+
+- A light bar shows the working position in the file tree. Shift selects a range, Command-click toggles rows and Escape returns to the working position.
+- Command-Backspace moves files to the Trash. Command-Z restores them. Rename files and folders directly in the tree.
+- The video editor preserves HLG and PQ as 10-bit HEVC and copies audio without re-encoding. Its preview supports trimming and cropping.
+
 ## New in 1.3.8
 
 - R rotates a photo clockwise, X flips it horizontally and Y flips it vertically. All three update the preview immediately and support Undo and Redo.

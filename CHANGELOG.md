@@ -7,20 +7,20 @@
 - Aussortieren und Zurücklegen stehen im Datei-Kontextmenü. Konfliktfreie Ordnertransfers laufen direkt. Beim Entfernen leerer Ordner ist „Abbrechen“ vorausgewählt.
 - Das Viewer-Gesamtbild in Hilfe und Website zeigt die vollständige Iconleiste in einer Zeile.
 
-## 1.3.9 – Build 41
+### Build 41
 
 - Datei-, Ordner- und Sichtungsbefehle teilen sich Zielprüfung und Ausführung.
 - Beim Aussortieren, Verschieben oder Löschen bestimmt die bisherige Arbeitsposition, wo es im Dateibaum weitergeht. Kopieren und Duplizieren halten die sichtbare Arbeitsposition fest.
 - Die Hinweise bei einem fehlgeschlagenen Rückgängig einer Ausrichtungsänderung unterscheiden eine geänderte Datei von einer Ausrichtung, die sich nicht verlustfrei wiederherstellen lässt.
 
-## 1.3.9 – Build 40
+### Build 40
 
 - **Papierkorb:** Sind Dateien und eine Ordnerzeile gemeinsam markiert, verschiebt FotoSort die markierten Dateien. ⌘Z stellt sie gemeinsam wieder her.
 - **Videoschnitt:** HLG und PQ bleiben beim Kürzen und Zuschneiden HDR. Der Export speichert HEVC mit 10 Bit. Die Tonspuren werden ohne Neukodierung übernommen.
 - **Zoom:** ⌘+, ⌘− und ⌘0, ⌥-Scrollen und ⌥-Pfeile vereinheitlichen Zoomen und Verschieben. Ein Rechtsklick öffnet das Bildkontextmenü.
 - **Hilfe und Website:** Der Videoschnitt zeigt denselben synthetischen Küstenclip wie die Videovorschau.
 
-## 1.3.9 – Build 39
+### Build 39
 
 - Ordnerbewegungen bleiben nach Drehen und Spiegeln rückgängig und wiederholbar. Der Viewer meldet, wenn eine Ausrichtung nur in FotoSort gespeichert wird.
 - ⌘⌫ legt Dateien ohne Rückfrage in den Papierkorb. ⌘Z stellt sie wieder her. Endgültiges Löschen über ⌥⌘⌫ fragt ausdrücklich nach.
