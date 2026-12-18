@@ -258,7 +258,10 @@ func build39SelfTest(_ scenario: String) throws {
                   "Option-arrow pans a zoomed image")
         try check(key(29, "0", .command, tree) == nil && viewer.picture.zoom == 1 && viewer.picture.pan == .zero,
                   "Command-zero fits the image even with tree focus")
-        try check(key(125, "", .shift, tree) != nil, "Shift-arrow passes through to the tree")
+        try check(key(125, "", .shift, tree) == nil &&
+                  Set(viewer.selectedWorkingFiles()) == Set([a, b]) && viewer.workingAnchor == .file(a) &&
+                  viewer.window.representedURL == b && viewer.picture.pan == .zero,
+                  "Shift-Down extends the tree selection without panning and previews the added file")
     case "editor-geometry":
         let suite = "local.fotosort.Build39Frame." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
