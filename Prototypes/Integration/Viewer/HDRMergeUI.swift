@@ -61,9 +61,18 @@ extension Viewer {
         let heading = NSTextField(wrappingLabelWithString: fsText(
             "Vergleiche die mittlere Belichtung mit der Druckvorschau und wähle die gewünschten Kopien.",
             "Compare the middle exposure with the print preview and select the copies to save."))
-        func pane(_ title: String, _ bitmap: CGImage) -> NSStackView {
-            let image = NSImageView(image: NSImage(cgImage: bitmap, size: .zero))
-            image.imageScaling = .scaleProportionallyUpOrDown
+        let middle = PreviewView(), printPreview = PreviewView()
+        middle.image = NSImage(cgImage: original, size: .zero)
+        printPreview.image = NSImage(cgImage: preview, size: .zero)
+        middle.onViewportChange = { [weak middle, weak printPreview] in
+            guard let middle else { return }
+            printPreview?.applyViewport(zoom: middle.zoom, offset: middle.normalizedPan)
+        }
+        printPreview.onViewportChange = { [weak middle, weak printPreview] in
+            guard let printPreview else { return }
+            middle?.applyViewport(zoom: printPreview.zoom, offset: printPreview.normalizedPan)
+        }
+        func pane(_ title: String, _ image: PreviewView) -> NSStackView {
             image.setContentHuggingPriority(.init(1), for: .vertical)
             image.setContentCompressionResistancePriority(.init(1), for: .vertical)
             image.setContentCompressionResistancePriority(.init(1), for: .horizontal)
@@ -73,8 +82,8 @@ extension Viewer {
             image.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             return stack
         }
-        let row = NSStackView(views: [pane(fsText("Mittlere Belichtung", "Middle exposure"), original),
-                                      pane(fsText("Druckvorschau", "Print preview"), preview)])
+        let row = NSStackView(views: [pane(fsText("Mittlere Belichtung", "Middle exposure"), middle),
+                                      pane(fsText("Druckvorschau", "Print preview"), printPreview)])
         row.distribution = .fillEqually
         row.alignment = .top
         row.spacing = 12
@@ -107,7 +116,11 @@ extension Viewer {
         ])
         let placement = EditorWindowFrame(review, kind: "hdr", parent: window)
         review.makeKeyAndOrderFront(nil)
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            imageViewportKey(event, in: review, apply: middle.apply) ? nil : event
+        }
         let response = withDialogKeyboard(window: review, actions: [cancel, accept]) { NSApp.runModal(for: review) }
+        if let monitor { NSEvent.removeMonitor(monitor) }
         placement.save(review)
         review.orderOut(nil)
         guard response == .OK, hdr.state == .on || jpeg.state == .on else { return }

@@ -13,6 +13,19 @@ final class FittedVideoThumbnail: NSButton {
     override var intrinsicContentSize: NSSize { NSSize(width:NSView.noIntrinsicMetric,height:46) }
 }
 
+private final class VideoEditorViewport: NSView {
+    var resized: (() -> Void)?
+    weak var cropOverlay: VideoCropOverlay?
+
+    override func layout() { super.layout(); resized?() }
+    // The preview has no playback controls of its own. In both preview modes
+    // use the same surface for scrolling, zooming and crop input.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard super.hitTest(point) != nil else { return nil }
+        return cropOverlay
+    }
+}
+
 final class VideoCropOverlay: NSView {
     var imageRect = CGRect.zero
     var crop = CGRect(x:0,y:0,width:1,height:1)
@@ -20,9 +33,13 @@ final class VideoCropOverlay: NSView {
     private var anchor: CGPoint?
     private var starting = CGRect.zero
     private var moving = false
+    private var panning = false
+    var showsCrop = true
+    var viewportCommand: ((ViewportCommand) -> Void)?
+    var toggleFit: (() -> Void)?
     override var acceptsFirstResponder: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
-        guard imageRect.width > 0 else { return }
+        guard showsCrop, imageRect.width > 0 else { return }
         let rect = CGRect(x:imageRect.minX+crop.minX*imageRect.width,y:imageRect.minY+crop.minY*imageRect.height,width:crop.width*imageRect.width,height:crop.height*imageRect.height)
         let shade = NSBezierPath(rect:imageRect); shade.appendRect(rect); shade.windingRule = .evenOdd
         NSColor.black.withAlphaComponent(0.55).setFill(); shade.fill()
@@ -39,7 +56,9 @@ final class VideoCropOverlay: NSView {
         return CGPoint(x:max(0,min(1,(p.x-imageRect.minX)/max(1,imageRect.width))),y:max(0,min(1,(p.y-imageRect.minY)/max(1,imageRect.height))))
     }
     override func mouseDown(with event: NSEvent) {
-        guard imageRect.contains(convert(event.locationInWindow,from:nil)) else { return }
+        if event.clickCount == 2 { anchor = nil; toggleFit?(); return }
+        panning = event.modifierFlags.contains(.option)
+        guard !panning, showsCrop, imageRect.contains(convert(event.locationInWindow,from:nil)) else { return }
         let p=normalized(event);anchor=p;starting=crop
         let corners=[CGPoint(x:crop.minX,y:crop.minY),CGPoint(x:crop.maxX,y:crop.minY),CGPoint(x:crop.minX,y:crop.maxY),CGPoint(x:crop.maxX,y:crop.maxY)]
         if let nearest=corners.min(by:{hypot($0.x-p.x,$0.y-p.y)<hypot($1.x-p.x,$1.y-p.y)}),
@@ -49,12 +68,18 @@ final class VideoCropOverlay: NSView {
         moving = crop.insetBy(dx:0.015,dy:0.015).contains(p) && (crop.width < 0.99 || crop.height < 0.99)
     }
     override func mouseDragged(with event: NSEvent) {
+        if panning {
+            viewportCommand?(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
+            return
+        }
         guard let a=anchor else { return };let p=normalized(event)
         if moving { crop.origin=CGPoint(x:max(0,min(1-starting.width,starting.minX+p.x-a.x)),y:max(0,min(1-starting.height,starting.minY+p.y-a.y))) }
         else { crop=CGRect(x:min(a.x,p.x),y:min(a.y,p.y),width:max(0.02,abs(p.x-a.x)),height:max(0.02,abs(p.y-a.y)));crop=crop.intersection(CGRect(x:0,y:0,width:1,height:1)) }
         needsDisplay=true;changed?()
     }
-    override func mouseUp(with event: NSEvent) { anchor=nil }
+    override func mouseUp(with event: NSEvent) { anchor=nil; panning=false }
+    override func scrollWheel(with event: NSEvent) { viewportCommand?(.scroll(event)) }
+    override func magnify(with event: NSEvent) { viewportCommand?(.zoom(1 + event.magnification)) }
 }
 
 final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
@@ -62,7 +87,10 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     let source: URL
     let asset: AVURLAsset
     let player = AVPlayer()
+    private let host = VideoEditorViewport()
     let view = FittedVideoPlayerView()
+    private var zoom: CGFloat = 1
+    private var offset = CGPoint.zero
     let overlay = VideoCropOverlay()
     let poster = FittedVideoImageView()
     var posterTime = Double.nan
@@ -100,7 +128,7 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private func row(_ views:[NSView])->NSStackView { let s=NSStackView(views:views);s.orientation = .horizontal;s.spacing=10;s.alignment = .centerY;return s }
     private func build() {
         let heading=NSTextField(wrappingLabelWithString:fsText("1. Anfang und Ende wählen · 2. Ausschnitt im Bild ziehen · 3. Ergebnis prüfen", "1. Choose start and end · 2. Drag a crop in the picture · 3. Review the result"))
-        let host=NSView();host.wantsLayer=true;host.layer?.backgroundColor=NSColor.black.cgColor;host.layer?.masksToBounds=true
+        host.wantsLayer=true;host.layer?.backgroundColor=NSColor.black.cgColor;host.layer?.masksToBounds=true
         view.player=player;view.controlsStyle = .none;view.videoGravity = .resizeAspect
         poster.imageScaling = .scaleProportionallyUpOrDown
         for imageView in [view as NSView,poster] {
@@ -108,7 +136,19 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             imageView.setContentCompressionResistancePriority(.init(1),for:.horizontal)
             imageView.setContentCompressionResistancePriority(.init(1),for:.vertical)
         }
-        for v in [view,poster,overlay] { v.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(v);NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo:host.leadingAnchor),v.trailingAnchor.constraint(equalTo:host.trailingAnchor),v.topAnchor.constraint(equalTo:host.topAnchor),v.bottomAnchor.constraint(equalTo:host.bottomAnchor)]) }
+        for v in [view, poster, overlay] { host.addSubview(v) }
+        host.cropOverlay = overlay
+        host.resized = { [weak self] in self?.layoutCrop() }
+        overlay.viewportCommand = { [weak self] in self?.applyViewport($0) }
+        overlay.toggleFit = { [weak self] in
+            guard let self else { return }
+            if zoom > 1 { applyViewport(.fit) }
+            else {
+                let fit = fittedMediaSize(previewSize, in: host.bounds)
+                zoom = max(1, previewSize.width / max(1, fit.width))
+                layoutCrop()
+            }
+        }
         host.heightAnchor.constraint(greaterThanOrEqualToConstant:300).isActive=true
         overlay.changed = { [weak self] in guard let self else{return};self.edit.crop=self.overlay.crop;self.updateLabel() }
         let duration=asset.duration.seconds
@@ -161,18 +201,43 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             DispatchQueue.main.async{guard let self,self.posterGeneration==generation,self.player.rate==0 else{return};self.poster.image=NSImage(cgImage:image,size:.zero);self.poster.isHidden=false}
         }
     }
+    private var previewSize: CGSize {
+        preview.state == .on ? CGSize(width: size.width * edit.crop.width, height: size.height * edit.crop.height) : size
+    }
+
     private func layoutCrop() {
-        let bounds=overlay.bounds;let scale=min(bounds.width/max(1,size.width),bounds.height/max(1,size.height))
-        overlay.imageRect=CGRect(x:(bounds.width-size.width*scale)/2,y:(bounds.height-size.height*scale)/2,width:size.width*scale,height:size.height*scale);overlay.needsDisplay=true
+        let bounds = host.bounds
+        let image = fittedMediaSize(previewSize, in: bounds, zoom: zoom)
+        offset = limitedMediaOffset(offset, size: image, bounds: bounds)
+        let rect = CGRect(x: bounds.midX - image.width / 2 + offset.x,
+                          y: bounds.midY - image.height / 2 + offset.y,
+                          width: image.width, height: image.height)
+        overlay.frame = bounds
+        overlay.imageRect = rect
+        overlay.needsDisplay = true
+        view.frame = rect
+        poster.frame = rect
+    }
+
+    func applyViewport(_ command: ViewportCommand) {
+        command.apply(zoom: &zoom, offset: &offset, limit: 8)
+        layoutCrop()
     }
     private func updateLabel() { status.stringValue=String(format:fsText("Auswahl %.3f s · Bildausschnitt %.0f × %.0f Pixel", "Selection %.3f s · Crop %.0f × %.0f pixels"),edit.end-edit.start,floor(size.width*edit.crop.width/2)*2,floor(size.height*edit.crop.height/2)*2) }
     private func refresh() {
         let position=player.currentTime();let item=AVPlayerItem(asset:asset)
         item.videoComposition = preview.state == .on ? try? edit.composition(asset:asset,turns:imageTurns(source)) : videoComposition(asset,imageTurns(source))
+        if preview.state == .on { item.appliesPerFrameHDRDisplayMetadata = false }
         posterTime = .nan
         player.replaceCurrentItem(with:item);item.reversePlaybackEndTime=CMTime(seconds:edit.start,preferredTimescale:60000);item.forwardPlaybackEndTime=CMTime(seconds:edit.end,preferredTimescale:60000)
-        player.seek(to:CMTime(seconds:max(edit.start,min(edit.end,position.seconds.isFinite ? position.seconds : edit.start)),preferredTimescale:60000),toleranceBefore:.zero,toleranceAfter:.zero)
-        overlay.isHidden=preview.state == .on;layoutCrop();updateLabel()
+        let seconds = max(edit.start, min(edit.end, position.seconds.isFinite ? position.seconds : edit.start))
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 60_000),
+                    toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            if finished { DispatchQueue.main.async { self?.updatePoster() } }
+        }
+        overlay.showsCrop = preview.state == .off
+        layoutCrop()
+        updateLabel()
     }
     @objc func rangeChanged(_ sender:NSSlider) {
         let frame=max(0.001,Double(asset.tracks(withMediaType:.video).first?.minFrameDuration.seconds ?? 0.033))
@@ -203,7 +268,10 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     func windowShouldClose(_ sender:NSWindow)->Bool {cancel();return false}
     func run() -> VideoEdit? {
         let monitor=NSEvent.addLocalMonitorForEvents(matching:.keyDown){[weak self] event in
-            guard let self,NSApp.modalWindow === self.window,!(self.window.firstResponder is NSTextView),event.modifierFlags.intersection([.command,.control,.option]).isEmpty else{return event}
+            guard let self, NSApp.modalWindow === self.window else { return event }
+            if imageViewportKey(event, in: window, apply: applyViewport) { return nil }
+            guard !(window.firstResponder is NSTextView),
+                  event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
             switch event.keyCode {case 49:self.play();return nil;case 123:self.previousFrame();return nil;case 124:self.nextFrame();return nil;default:return event}
         }
         defer{if let monitor {NSEvent.removeMonitor(monitor)}}

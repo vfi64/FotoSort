@@ -274,9 +274,80 @@ final class CorrectionCanvas: NSView {
         }
     }
     func normalized(_ e:NSEvent)->CGPoint {let p=convert(e.locationInWindow,from:nil);return CGPoint(x:max(0,min(1,(p.x-rect.minX)/rect.width)),y:max(0,min(1,(p.y-rect.minY)/rect.height)))}
-    override func mouseDown(with e:NSEvent){if let sample=onSample,rect.contains(convert(e.locationInWindow,from:nil)) {sample(normalized(e));return};if correction.coloring || correction.filtering || correction.sharpening || e.modifierFlags.contains(.option) || preview != nil {panStart=convert(e.locationInWindow,from:nil);return};guard rect.contains(convert(e.locationInWindow,from:nil)) else{return};let p=normalized(e);if correction.horizon != nil {if correction.points.count >= 2 {correction.points=[]};correction.points.append(p);if correction.points.count == 2 {let a=correction.points[0],b=correction.points[1];let dx=(b.x-a.x)*CGFloat(source.width),dy=(b.y-a.y)*CGFloat(source.height);if abs(dx)>1 {correction.horizon=max(-CGFloat.pi/4,min(CGFloat.pi/4,-atan(dy/dx)))}};needsDisplay=true;onChange?();return};if correction.perspective {if let i=guidedCorner,correction.points.indices.contains(i) {correction.points[i]=p;guidedCorner=i == 3 ? nil : i+1;needsDisplay=true;onChange?();return};dragIndex=correction.points.indices.min{a,b in hypot(correction.points[a].x-p.x,correction.points[a].y-p.y)<hypot(correction.points[b].x-p.x,correction.points[b].y-p.y)};mouseDragged(with:e)} else {correction.automatic=false;if let i=correction.points.firstIndex(where:{hypot($0.x-p.x,$0.y-p.y)<correction.radius}) {correction.points.remove(at:i)} else {correction.points.append(p)};needsDisplay=true;onChange?()}}
-    override func mouseDragged(with e:NSEvent){if let start=panStart {let q=convert(e.locationInWindow,from:nil);pan.x += (q.x-start.x)/max(1,bounds.width);pan.y += (q.y-start.y)/max(1,bounds.height);panStart=q;needsDisplay=true;onPan?();return};if let i=dragIndex {correction.points[i]=normalized(e);needsDisplay=true;onChange?()}}
-    override func mouseUp(with e:NSEvent){dragIndex=nil;panStart=nil}
+    func apply(_ command: ViewportCommand) {
+        var offset = CGPoint(x: pan.x * bounds.width, y: pan.y * bounds.height)
+        command.apply(zoom: &zoom, offset: &offset, limit: 5)
+        let size = fittedMediaSize(CGSize(width: source.width, height: source.height), in: bounds, zoom: zoom)
+        offset = limitedMediaOffset(offset, size: size, bounds: bounds)
+        pan = CGPoint(x: offset.x / max(1, bounds.width), y: offset.y / max(1, bounds.height))
+        needsDisplay = true
+        onPan?()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let panning = event.modifierFlags.contains(.option)
+            || (onSample == nil && (correction.coloring || correction.filtering || correction.sharpening))
+            || preview != nil
+        if panning {
+            if event.clickCount == 2 {
+                let scale = fittedMediaSize(CGSize(width: source.width, height: source.height), in: bounds)
+                apply(zoom > 1 ? .fit : .zoom(CGFloat(source.width) / max(1, scale.width)))
+            } else {
+                panStart = point
+            }
+            return
+        }
+        guard rect.contains(point) else { return }
+        let p = normalized(event)
+        if let sample = onSample { sample(p); return }
+        if correction.horizon != nil {
+            if correction.points.count >= 2 { correction.points = [] }
+            correction.points.append(p)
+            if correction.points.count == 2 {
+                let a = correction.points[0], b = correction.points[1]
+                let dx = (b.x - a.x) * CGFloat(source.width), dy = (b.y - a.y) * CGFloat(source.height)
+                if abs(dx) > 1 { correction.horizon = max(-CGFloat.pi / 4, min(CGFloat.pi / 4, -atan(dy / dx))) }
+            }
+        } else if correction.perspective {
+            if let i = guidedCorner, correction.points.indices.contains(i) {
+                correction.points[i] = p
+                guidedCorner = i == 3 ? nil : i + 1
+            } else {
+                dragIndex = correction.points.indices.min { a, b in
+                    hypot(correction.points[a].x - p.x, correction.points[a].y - p.y)
+                        < hypot(correction.points[b].x - p.x, correction.points[b].y - p.y)
+                }
+                mouseDragged(with: event)
+                return
+            }
+        } else {
+            correction.automatic = false
+            if let i = correction.points.firstIndex(where: { hypot($0.x - p.x, $0.y - p.y) < correction.radius }) {
+                correction.points.remove(at: i)
+            } else {
+                correction.points.append(p)
+            }
+        }
+        needsDisplay = true
+        onChange?()
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        if let start = panStart {
+            let point = convert(event.locationInWindow, from: nil)
+            panStart = point
+            apply(.pan(CGPoint(x: point.x - start.x, y: point.y - start.y)))
+        } else if let i = dragIndex {
+            correction.points[i] = normalized(event)
+            needsDisplay = true
+            onChange?()
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) { dragIndex = nil; panStart = nil }
+    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
+    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
 }
 private final class CorrectionControlsDocument: NSView {
     override var isFlipped: Bool { true }
@@ -617,7 +688,14 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     for (control,action) in [(slider,parameters),(strength,parameters),(vertical,geometry),(horizontal,geometry),(angle,geometry),(zoom,zoomAction)] {control.target=action;control.action=#selector(CorrectionActions.changed(_:));control.isContinuous=true}
     for (button,action) in [(apply,acceptAction),(cancel,cancelAction),(reset,resetAction),(auto,autoAction)] {button.target=action;button.action=#selector(CorrectionActions.changed(_:))}
     canvas.onChange={if horizon {angle.doubleValue=Double(canvas.correction.horizon ?? 0)*180/Double.pi};refresh()}
-    canvas.onPan={result.pan=canvas.pan;result.needsDisplay=true};result.onPan={canvas.pan=result.pan;canvas.needsDisplay=true}
+    func synchronizeViewport(_ from: CorrectionCanvas, _ to: CorrectionCanvas) {
+        to.zoom = from.zoom
+        to.pan = from.pan
+        to.needsDisplay = true
+        zoom.doubleValue = Double(from.zoom)
+    }
+    canvas.onPan = { synchronizeViewport(canvas, result) }
+    result.onPan = { synchronizeViewport(result, canvas) }
     defer {canvas.onChange=nil;canvas.onPan=nil;result.onPan=nil;window.orderOut(nil)}
     defer {withExtendedLifetime(resetHandlers) {}}
     let kind = filtering ? "filter" : coloring ? "color" : sharpening ? "sharpen" : horizon ? "horizon" : perspective ? "perspective" : "red-eye"
@@ -629,8 +707,9 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     scroll.reflectScrolledClipView(scroll.contentView)
     let shortcut = filtering ? "b" : coloring ? "c" : sharpening ? "s" : horizon ? "h" : perspective ? "p" : "e"
     let toggleMonitor=NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) {event in
-        guard NSApp.modalWindow === window,
-              event.modifierFlags.intersection([.control,.command,.shift,.option]).isEmpty,
+        guard NSApp.modalWindow === window else { return event }
+        if imageViewportKey(event, in: window, apply: canvas.apply) { return nil }
+        guard event.modifierFlags.intersection([.control,.command,.shift,.option]).isEmpty,
               event.charactersIgnoringModifiers?.lowercased() == shortcut else {return event}
         if event.isARepeat {return nil}
         // Commit any pending field edit before comparing the actual correction state.

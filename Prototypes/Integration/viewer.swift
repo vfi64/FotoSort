@@ -36,14 +36,29 @@ final class PreviewView: NSView {
     }
     func shift(_ x:CGFloat,_ y:CGFloat) { pan.x += x; pan.y += y; clampPan(); needsDisplay = true }
     func actualSize() { guard let im=image else{return}; zoom=max(1,1/min(bounds.width/im.size.width,bounds.height/im.size.height)) }
+    func apply(_ command: ViewportCommand) {
+        var nextZoom = zoom
+        var nextPan = pan
+        command.apply(zoom: &nextZoom, offset: &nextPan, limit: 4)
+        zoom = nextZoom
+        pan = nextPan
+        clampPan()
+        needsDisplay = true
+        onViewportChange?()
+    }
+
     var contextProvider: (() -> NSMenu?)?
-    private var dragged = false
-    override func menu(for event:NSEvent)->NSMenu? { contextProvider?() }
-    override func mouseDown(with event:NSEvent) { dragged=false; if event.clickCount==2 { if zoom>1 { zoom=1; pan = .zero } else { actualSize() }; if onViewportChange != nil && zoom > 4 { zoom = 4 }; onViewportChange?() } }
-    override func mouseUp(with event:NSEvent) { if !dragged && event.clickCount==1, let menu=contextProvider?() { NSMenu.popUpContextMenu(menu,with:event,for:self) } }
-    override func mouseDragged(with event:NSEvent) { dragged=true; shift(event.deltaX,-event.deltaY); onViewportChange?() }
-    override func scrollWheel(with event:NSEvent) { if event.modifierFlags.contains(.command) { zoom=min(4,max(1,zoom*(1+event.scrollingDeltaY*0.02))) } else { shift(event.scrollingDeltaX,-event.scrollingDeltaY) }; onViewportChange?() }
-    override func magnify(with event:NSEvent) { zoom = min(4,max(1,zoom*(1+event.magnification))); onViewportChange?() }
+    override func menu(for event: NSEvent) -> NSMenu? { contextProvider?() }
+    override func mouseDown(with event: NSEvent) {
+        guard event.clickCount == 2, !event.modifierFlags.contains(.control) else { return }
+        if zoom > 1 { apply(.fit) }
+        else { actualSize(); onViewportChange?() }
+    }
+    override func mouseDragged(with event: NSEvent) {
+        apply(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
+    }
+    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
+    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
     override var isOpaque: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill(); NSBezierPath(rect: bounds).fill()
@@ -346,7 +361,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if chosenDays.count > 1 {
             let files = selectedWorkingFiles()
-            guard files.count == chosenDays.count else { return menu.items.isEmpty ? nil : menu }
+            guard files.count == chosenDays.count else {
+                if let trashFiles = trashSelection(permanently: false, treeFocused: true) {
+                    addTrashMenuItems(to: menu, files: trashFiles, allowPermanent: false)
+                }
+                return menu.items.isEmpty ? nil : menu
+            }
             if photoComparisonSelection != nil {
                 let compare = menu.addItem(withTitle: fsText("Zwei Fotos vergleichen …", "Compare two photos …"),
                                            action: #selector(compareSelectedPhotos), keyEquivalent: "")
@@ -489,14 +509,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
               !urls.isEmpty, urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else { return false }
         return batchTransfer(urls, folder, !copies, false)
     }
-    func trashReviewSelection(permanently: Bool = false) {
-        guard let target = operationTarget() else { return }
-        switch target {
-        case .tree(let files): removeWorkingFiles(files, permanently: permanently)
-        case .picture(let file): removeWorkingFiles([file], permanently: permanently)
-        }
-    }
-
     func finderShortcut(_ key:String, move:Bool=false) {
         guard !conversionInProgress else{return}
         let node=tree.selectedRow >= 0 ? tree.item(atRow:tree.selectedRow) as? TreeNode : nil
@@ -981,7 +993,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("frame","",fsText("Videostandbild · V","Capture video frame · V")),
 ("videoEdit","✂",fsText("Video kürzen und zuschneiden · Z", "Trim and crop video · Z")),
       ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","← Tag",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","Tag →",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","⊘",fsText("Aussortieren / zurücklegen · Leertaste", "Reject / restore · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","⌘⌫",fsText("Papierkorb · ⌘⌫", "Trash · ⌘⌫")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
-      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Verriegelte Ordner ausblenden", "Hide locked folders")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
+      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Verriegelte Ordner ausblenden", "Hide locked folders")),("minus","−",fsText("Verkleinern · − / ⌘−", "Zoom out · − / ⌘−")),("fit","Einpassen",fsText("Einpassen · 0 / ⌘0", "Fit · 0 / ⌘0")),("plus","+",fsText("Vergrößern · + / ⌘+", "Zoom in · + / ⌘+")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⌥←", "Pan left · ⌥←")),("right","→",fsText("Ausschnitt rechts · ⌥→", "Pan right · ⌥→")),("up","↑",fsText("Ausschnitt oben · ⌥↑", "Pan up · ⌥↑")),("down","↓",fsText("Ausschnitt unten · ⌥↓", "Pan down · ⌥↓")),
       ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
 
     // Stable bindings independent of translated labels.
@@ -997,7 +1009,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return shifted ? nil : plainShortcuts[key]
     }
     static let finderBindings = ["c":"c","v":"v","d":"d","r":"r"]
-    static let panBindings: [UInt16:String] = [123:"left",124:"right",126:"up",125:"down"]
 
     let helpSide=NSTabView()
     var helpWidth:NSLayoutConstraint?
@@ -1028,7 +1039,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func heading(_ s:String){if result.length>0 {gap()};result.append(NSAttributedString(string:s+"\n",attributes:[.font:NSFont.boldSystemFont(ofSize:13),.foregroundColor:NSColor.systemBlue]))}
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"\t",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]))}
         func note(_ text:String){gap();result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
-        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();line(key == "full" ? "F / ⌃⌘F" : (binding ?? (parts.count>1 ? parts[1] : "Symbol")),parts[0])}}}
+        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();let label = parts.count > 1 ? parts[1] : "Symbol"; line(key == "full" ? "F / ⌃⌘F" : (["minus", "fit", "plus"].contains(key) ? label : (binding ?? label)), parts[0])}}}
         for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
             heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
         }
@@ -1048,6 +1059,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
         result.mutableString.setString("")
         heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
+        note(fsText("⌥-Scrollen oder Zusammenziehen zoomt. Scrollen oder ⌥-Ziehen verschiebt den Ausschnitt.",
+                    "Option-scroll or pinch to zoom. Scroll or Option-drag to pan."))
         heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
         heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: in beiden Bildern mit linker Maustaste nacharbeiten; Ergebnis rechts.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: left-drag in either image; result on the right."))
         helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
@@ -1989,7 +2002,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "minus": zoomOut(); case "plus": zoomIn(); case "fit": resetZoom(); case "actual": picture.actualSize()
         case "left": picture.shift(40,0); case "right": picture.shift(-40,0); case "up": picture.shift(0,-40); case "down": picture.shift(0,40)
         case "q1","q2","q3": quality = c == "q1" ? 512 : (c == "q2" ? 1600 : 2560); generation += 1; cache.removeAll(); pending.removeAll(); show()
-        case "play": if !repeatKey && valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player == nil { startVideo() } else { video.player?.play(); playing=true } } }
+        case "play": if !repeatKey && valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player?.currentItem == nil { startVideo() } else { video.player?.play(); playing=true } } }
         case "full": if !repeatKey { window.toggleFullScreen(nil) }
         case "toggle": if repeatKey { break }; cycleTools()
         case "tree": if !repeatKey {toggleSidebar()}
@@ -2268,6 +2281,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func handleViewerKey(_ event: NSEvent, responder: NSResponder?) -> NSEvent? {
         if let text = responder as? NSTextView, text.isEditable {return event}
+        if let field = responder as? NSTextField, field.isEditable { return event }
         if responder is FolderLockButton, event.keyCode == 49 { return event }
         let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
         let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
@@ -2278,7 +2292,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             self.stepComparison(event.keyCode == 123 ? -1 : 1)
             return nil
         }
-        if self.photoComparison?.isKeyWindow == true { return event }
+        if let comparison = photoComparison, comparison.isKeyWindow {
+            return comparison.handleViewportKey(event) ? nil : event
+        }
+        if let command = ViewportCommand(event, allowPan: !treeFocused) {
+            picture.apply(command)
+            return nil
+        }
         if treeFocused {
             if f == .command && k == "a" {
                 self.tree.selectAll(nil)
@@ -2316,7 +2336,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             else if event.keyCode == 125 {c="last"}
         } else if f == [.command,.shift] && k == "z" {c="redo"}
         else if f == .shift {
-            c=Self.panBindings[event.keyCode]
             if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
         } else if f.isEmpty {
             switch event.keyCode {
@@ -2738,7 +2757,26 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var proxyFolder:URL?
     var proxyToken=UUID()
     var proxyPending=false
-    func stopVideo() { proxyToken=UUID();proxyPending=false; if let token=videoEnd { NotificationCenter.default.removeObserver(token); videoEnd=nil }; video.player?.pause(); video.player=nil; currentVideoIndex=nil; if let folder=proxyFolder {try? FileManager.default.removeItem(at:folder);proxyFolder=nil} }
+    func stopVideo() {
+        proxyToken = UUID()
+        proxyPending = false
+        if let token = videoEnd {
+            NotificationCenter.default.removeObserver(token)
+            videoEnd = nil
+        }
+        // Keep the view's player attached while switching media. Releasing it
+        // rebuilds the system's remote playback routing context each time.
+        if let player = video.player, player.currentItem != nil {
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+        }
+        currentVideoIndex = nil
+        playing = false
+        if let folder = proxyFolder {
+            try? FileManager.default.removeItem(at: folder)
+            proxyFolder = nil
+        }
+    }
     func startVideo() {
         guard valid,isVideo,!proxyPending else{return}
         stopVideo();let u=paths[index];let asset=AVURLAsset(url:u);let turns=imageTurns(u)
@@ -2769,7 +2807,22 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
         }
     }
-    func playAsset(_ asset:AVURLAsset,_ composition:AVMutableVideoComposition?) {let item=AVPlayerItem(asset:asset);item.videoComposition=composition;let player=AVPlayer(playerItem:item); video.player=player; currentVideoIndex=index; picture.isHidden=true; video.isHidden=false; player.actionAtItemEnd = .pause; if let item=player.currentItem { videoEnd=NotificationCenter.default.addObserver(forName:.AVPlayerItemDidPlayToEndTime,object:item,queue:.main) { [weak self] _ in self?.playing=false } }; player.play(); playing=true; label("Video") }
+    func playAsset(_ asset: AVURLAsset, _ composition: AVMutableVideoComposition?) {
+        let item = AVPlayerItem(asset: asset)
+        item.videoComposition = composition
+        let player = video.player ?? AVPlayer()
+        if video.player == nil { video.player = player }
+        player.actionAtItemEnd = .pause
+        player.replaceCurrentItem(with: item)
+        currentVideoIndex = index
+        picture.isHidden = true
+        video.isHidden = false
+        videoEnd = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime,
+            object: item, queue: .main) { [weak self] _ in self?.playing = false }
+        player.play()
+        playing = true
+        label("Video")
+    }
     @objc func toggleTools() { perform("toggle") }
     @objc func detachTools() { perform("detach") }
     @objc func zoomIn() { picture.zoom = min(4,picture.zoom * 1.25) }

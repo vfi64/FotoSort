@@ -109,8 +109,7 @@ extension Viewer: NSMenuItemValidation {
         case #selector(trashMenuAction(_:)):
             guard canUseTrashCommands else { return false }
             if let files = item.representedObject as? [URL] { return !files.isEmpty }
-            return reviewUsesTreeSelection()
-                ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count : valid
+            return trashSelection(permanently: item.tag == 1, treeFocused: reviewUsesTreeSelection()) != nil
         case #selector(compareSelectedPhotos): return photoComparisonSelection != nil
         case #selector(markKeptFromMenu), #selector(toggleBookmarkedMedia): return valid && !conversionInProgress
         case #selector(selectReviewFilter(_:)):
@@ -119,7 +118,10 @@ extension Viewer: NSMenuItemValidation {
         case #selector(runViewerMenuCommand(_:)):
             switch item.representedObject as? String {
             case "full", "help": return true
-            case "markKept", "reject", "restore", "trash":
+            case "trash":
+                return canUseTrashCommands
+                    && trashSelection(permanently: false, treeFocused: reviewUsesTreeSelection()) != nil
+            case "markKept", "reject", "restore":
                 return !conversionInProgress && (reviewUsesTreeSelection()
                     ? !selectedWorkingFiles().isEmpty && selectedWorkingFiles().count == tree.selectedRowIndexes.count
                     : valid)

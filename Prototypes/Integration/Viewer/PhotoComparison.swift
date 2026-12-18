@@ -138,6 +138,12 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
         onClose?()
     }
 
+    func handleViewportKey(_ event: NSEvent) -> Bool {
+        imageViewportKey(event, in: window) { command in
+            (window.firstResponder === right ? right : left).apply(command)
+        }
+    }
+
     private func synchronize(fromLeft: Bool) {
         let source = fromLeft ? left : right
         let target = fromLeft ? right : left

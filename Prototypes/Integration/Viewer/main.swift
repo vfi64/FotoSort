@@ -15,10 +15,25 @@ if CommandLine.arguments.contains("--video-editor-snapshot"), CommandLine.argume
         let source=URL(fileURLWithPath:CommandLine.arguments[index+1])
         let editor=try VideoEditor(source:source);editor.window.center();editor.window.makeKeyAndOrderFront(nil)
         RunLoop.current.run(until:Date(timeIntervalSinceNow:1.5))
+        let generator = AVAssetImageGenerator(asset: editor.asset)
+        generator.appliesPreferredTrackTransform = true
+        let frame = try generator.copyCGImage(at: .zero, actualTime: nil)
+        editor.poster.image = NSImage(cgImage: frame, size: .zero)
+        editor.poster.isHidden = false
+        editor.overlay.crop = CGRect(x: 0.09, y: 0.10, width: 0.82, height: 0.80)
+        editor.overlay.changed?()
+        editor.overlay.needsDisplay = true
         _ = fsSnapshot(editor.window,"video-editor")
         _ = chooseEditDestination(source:source,suggested:"Video-cut.mp4",canReplace:true)
         editor.window.orderOut(nil);exit(0)
     } catch {fputs("VIDEO SNAPSHOT FAIL: \(error)\n",stderr);exit(1)}
+}
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-hdr-selftest" {
+    do {
+        try videoHDRSelfTest(sound: URL(fileURLWithPath: CommandLine.arguments[2]),
+                             directory: URL(fileURLWithPath: CommandLine.arguments[3]))
+        exit(0)
+    } catch { fputs("HDR VIDEO FAIL: \(error)\n", stderr); exit(1) }
 }
 if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-edit-selftest" {
     _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.finishLaunching()

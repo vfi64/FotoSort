@@ -3,6 +3,7 @@ import ImageIO
 import CoreImage
 
 final class RetouchWindow: NSObject, NSWindowDelegate {
+    private weak var zoomSlider: NSSlider?
     let window: NSWindow
     let original: RetouchCanvas
     let preview: RetouchCanvas
@@ -95,6 +96,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
         original.heightAnchor.constraint(equalTo: preview.heightAnchor).isActive = true
         original.heightAnchor.constraint(greaterThanOrEqualToConstant: 280).isActive = true
         let zoom = NSSlider(value: 1, minValue: 1, maxValue: 8, target: self, action: #selector(zoomChanged(_:)))
+        zoomSlider = zoom
         zoom.setAccessibilityLabel(fsText("Vergrößerung", "Zoom"))
         zoom.widthAnchor.constraint(equalToConstant: 170).isActive = true
         applyButton = button(fsText("Übernehmen …", "Apply …"), #selector(apply))
@@ -139,6 +141,12 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
     private func syncViewport(fromOriginal: Bool) {
         let from = fromOriginal ? original : preview, to = fromOriginal ? preview : original
         to.zoom = from.zoom; to.pan = from.pan
+        zoomSlider?.doubleValue = Double(from.zoom)
+    }
+    func handleViewportKey(_ event: NSEvent) -> Bool {
+        imageViewportKey(event, in: window) { command in
+            (window.firstResponder === preview ? preview : original).apply(command)
+        }
     }
     @objc func toolChanged(_ sender: NSSegmentedControl) { original.tool = [.object, .brush, .erase][sender.selectedSegment] }
     @objc func brushChanged(_ sender: NSSlider) { original.brushRadius = CGFloat(sender.doubleValue) }
@@ -232,7 +240,11 @@ func chooseRetouch(_ url: URL, parent: NSWindow? = nil) -> RetouchRequest? {
         defer { placement.save(editor.window) }
         editor.window.makeKeyAndOrderFront(nil)
         let code = withDialogKeyboard(window: editor.window, actions: [editor.cancelButton, editor.applyButton]) {
-            NSApp.runModal(for: editor.window)
+            let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                editor.handleViewportKey(event) ? nil : event
+            }
+            defer { if let monitor { NSEvent.removeMonitor(monitor) } }
+            return NSApp.runModal(for: editor.window)
         }
         editor.window.orderOut(nil); editor.window.close()
         return code == .OK ? editor.accepted : nil

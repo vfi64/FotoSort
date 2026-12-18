@@ -55,10 +55,11 @@ func encodedEditImage(_ png: URL, replacing source: URL, to output: URL) throws 
           let decoded = CGImageSourceCreateImageAtIndex(check,0,nil), decoded.width == image.width, decoded.height == image.height else { throw editOutputError("Ausgabebild konnte nicht geprüft werden", "Cannot verify output image") }
 }
 
-func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil) -> EditDestination? {
+func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil, note: String? = nil) -> EditDestination? {
     let dialog = NSAlert()
     dialog.messageText = fsText("Bearbeitung speichern", "Save edit")
     dialog.informativeText = fsText("Eine Kopie erhält die Arbeitsdatei. Beim Ersetzen wird nur diese Arbeitsdatei geändert.", "A copy keeps the working file. Replacing changes only this working file.")
+    if let note { dialog.informativeText += "\n\n" + note }
     dialog.accessoryView = preview
     dialog.addButton(withTitle: fsText("Kopie erstellen …", "Create copy…"))
     dialog.addButton(withTitle: fsText("Abbrechen", "Cancel"))

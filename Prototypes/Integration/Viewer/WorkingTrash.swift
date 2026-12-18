@@ -19,12 +19,29 @@ extension Viewer {
         return true
     }
 
-    func addTrashMenuItems(to menu: NSMenu, files: [URL]? = nil) {
+    func trashSelection(permanently: Bool, treeFocused: Bool) -> [URL]? {
+        if !treeFocused { return valid ? [paths[index]] : nil }
+        let rows = treeSelectedNodes()
+        let files = selectedWorkingFiles()
+        let fileCount = rows.filter { $0.index != nil }.count
+        guard !files.isEmpty, files.count == fileCount,
+              !permanently || fileCount == rows.count else { return nil }
+        return files
+    }
+
+    func trashReviewSelection(permanently: Bool = false) {
+        guard canUseTrashCommands,
+              let files = trashSelection(permanently: permanently, treeFocused: reviewUsesTreeSelection()) else { return }
+        removeWorkingFiles(files, permanently: permanently)
+    }
+
+    func addTrashMenuItems(to menu: NSMenu, files: [URL]? = nil, allowPermanent: Bool = true) {
         let backspace = "\u{8}"
         let trash = menu.addItem(withTitle: fsText("In den Papierkorb legen", "Move to Trash"),
                                  action: #selector(trashMenuAction(_:)), keyEquivalent: backspace)
         trash.target = self
         trash.representedObject = files
+        guard allowPermanent else { return }
         let remove = menu.addItem(withTitle: fsText("Sofort löschen …", "Delete Immediately …"),
                                   action: #selector(trashMenuAction(_:)), keyEquivalent: backspace)
         remove.target = self

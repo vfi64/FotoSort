@@ -53,7 +53,15 @@ final class RetouchCanvas: NSView {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         let point = convert(event.locationInWindow, from: nil)
-        if event.modifierFlags.contains(.option) || !editable { panStart = point; return }
+        if event.modifierFlags.contains(.option) || !editable {
+            if event.clickCount == 2 {
+                let fit = fittedMediaSize(CGSize(width: source.width, height: source.height), in: bounds)
+                apply(zoom > 1 ? .fit : .zoom(CGFloat(source.width) / max(1, fit.width)))
+            } else {
+                panStart = point
+            }
+            return
+        }
         guard imageRect.contains(point) else { return }
         let target = normalized(point)
         if tool == .object { onObject?(target); return }
@@ -65,9 +73,9 @@ final class RetouchCanvas: NSView {
     override func mouseDragged(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if let start = panStart {
-            pan.x = max(-zoom, min(zoom, pan.x + (point.x - start.x) / max(1, bounds.width)))
-            pan.y = max(-zoom, min(zoom, pan.y + (point.y - start.y) / max(1, bounds.height)))
-            panStart = point; onViewport?(); return
+            panStart = point
+            apply(.pan(CGPoint(x: point.x - start.x, y: point.y - start.y)))
+            return
         }
         guard editable, let previous = lastPoint else { return }
         let target = normalized(point)
@@ -76,7 +84,14 @@ final class RetouchCanvas: NSView {
         lastPoint = target; onChange?()
     }
     override func mouseUp(with event: NSEvent) { if lastPoint != nil { onStrokeEnd?() }; lastPoint = nil; panStart = nil }
-    override func magnify(with event: NSEvent) {
-        zoom = max(1, min(8, zoom * (1 + event.magnification))); onViewport?()
+    func apply(_ command: ViewportCommand) {
+        var offset = CGPoint(x: pan.x * bounds.width, y: pan.y * bounds.height)
+        command.apply(zoom: &zoom, offset: &offset, limit: 8)
+        let size = fittedMediaSize(CGSize(width: source.width, height: source.height), in: bounds, zoom: zoom)
+        offset = limitedMediaOffset(offset, size: size, bounds: bounds)
+        pan = CGPoint(x: offset.x / max(1, bounds.width), y: offset.y / max(1, bounds.height))
+        onViewport?()
     }
+    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
+    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
 }

@@ -141,6 +141,67 @@ func build39SelfTest(_ scenario: String) throws {
         viewer.history(true)
         try check(MediaReview.read(a).kept && savedOrigin(a) == "2025/01-02" && fm.fileExists(atPath: b.path),
                   "undo restores both files, backed-up review and origin")
+    case "trash-mixed-key", "trash-mixed-menu", "trash-mixed-context":
+        let second = try photo("01-02/C.jpg")
+        let rejected = try photo("01-02/aussortiert/R.jpg")
+        viewer.paths += [second, rejected]
+        viewer.treeNeedsReload = true
+        let paths = [a, second, rejected, b]
+        let bytes = try paths.map { try Data(contentsOf: $0) }
+        let folder = rejected.deletingLastPathComponent()
+        for mode in [0, 1] {
+            viewer.treeMode = mode
+            viewer.syncTree()
+            let rows = IndexSet((0..<tree.numberOfRows).filter { row in
+                guard let node = tree.item(atRow: row) as? TreeNode else { return false }
+                if node.folder?.path == folder.path { return true }
+                return node.index.map { [a, second].contains(viewer.paths[$0]) } ?? false
+            })
+            try check(rows.count == 3, "two working files and their rejected folder are visible")
+            tree.selectRowIndexes(rows, byExtendingSelection: false)
+            viewer.window.makeFirstResponder(tree)
+            viewer.lastWorkingAreaWasTree = true
+            func key(_ code: UInt16, _ characters: String) {
+                let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                    timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil,
+                    characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+                _ = viewer.handleViewerKey(event, responder: tree)
+            }
+            if scenario == "trash-mixed-key" {
+                key(51, "\u{8}")
+            } else {
+                let menu: NSMenu
+                if scenario == "trash-mixed-context" {
+                    let rect = tree.rect(ofRow: rows.first!)
+                    let point = tree.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+                    let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [],
+                        timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil, eventNumber: 0,
+                        clickCount: 1, pressure: 1)!
+                    guard let context = viewer.treeContext(event) else {
+                        throw FolderMoveError.invalid("mixed selection must offer Move to Trash")
+                    }
+                    menu = context
+                } else {
+                    menu = NSMenu()
+                    viewer.addTrashMenuItems(to: menu)
+                }
+                let item = menu.items.first { $0.action == #selector(Viewer.trashMenuAction(_:)) && !$0.isAlternate }
+                guard let item else { throw FolderMoveError.invalid("missing Move to Trash") }
+                try check(viewer.validateMenuItem(item), "Move to Trash is enabled for selected files")
+                viewer.trashMenuAction(item)
+            }
+            try check(alerts == 0 && !fm.fileExists(atPath: a.path) && !fm.fileExists(atPath: second.path),
+                      "mixed selection must move both explicitly marked files")
+            try check(fm.fileExists(atPath: rejected.path) && fm.fileExists(atPath: b.path),
+                      "the marked folder and the unselected files stay intact")
+            try check(viewer.window.representedURL == b || viewer.window.representedURL == rejected,
+                      "the cursor and preview move to an available file")
+            key(6, "z")
+            try check(try paths.map { try Data(contentsOf: $0) } == bytes,
+                      "one Command-Z restores both working files with their original bytes")
+            try check(alerts == 0 && [a, second].contains(viewer.window.representedURL),
+                      "undo is dialog-free and previews one of the restored files")
+        }
     case "trash-permanent":
         nextResponse = .alertFirstButtonReturn
         viewer.trashReviewSelection(permanently: true)
@@ -179,6 +240,25 @@ func build39SelfTest(_ scenario: String) throws {
         try viewer.commitFileRename(1, to: renamed)
         try check(viewer.reviewStatus(renamed) == .kept && viewer.reviewBackup(for: a) == nil,
                   "rename carries the portable review without relying on the xattr")
+    case "viewport-shortcuts":
+        viewer.picture.frame = NSRect(x: 0, y: 0, width: 260, height: 190)
+        viewer.picture.image = NSImage(size: NSSize(width: 520, height: 380))
+        func key(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags,
+                 _ responder: NSResponder) -> NSEvent? {
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil,
+                characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+            return viewer.handleViewerKey(event, responder: responder)
+        }
+        try check(key(24, "=", .command, viewer.picture) == nil && viewer.picture.zoom > 1, "Command-plus zooms at image focus")
+        let position = viewer.picture.pan
+        try check(key(124, "", .shift, viewer.picture) != nil && viewer.picture.pan == position,
+                  "Shift-arrow does not pan at image focus")
+        try check(key(124, "", .option, viewer.picture) == nil && viewer.picture.pan != position,
+                  "Option-arrow pans a zoomed image")
+        try check(key(29, "0", .command, tree) == nil && viewer.picture.zoom == 1 && viewer.picture.pan == .zero,
+                  "Command-zero fits the image even with tree focus")
+        try check(key(125, "", .shift, tree) != nil, "Shift-arrow passes through to the tree")
     case "editor-geometry":
         let suite = "local.fotosort.Build39Frame." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
