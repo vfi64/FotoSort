@@ -211,7 +211,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
     func windowShouldClose(_ sender: NSWindow) -> Bool { cancel(); return false }
 }
 
-func chooseRetouch(_ url: URL) -> RetouchRequest? {
+func chooseRetouch(_ url: URL, parent: NSWindow? = nil) -> RetouchRequest? {
     do {
         guard let modelURL = retouchModelURL() else { throw RetouchError.missingModel }
         let digest = try retouchSourceDigest(url), turns = imageTurns(url), mirror = imageMirror(url)
@@ -228,7 +228,9 @@ func chooseRetouch(_ url: URL) -> RetouchRequest? {
         guard let image = CIContext().createCGImage(scaled, from: scaled.extent) else { throw RetouchError.invalidMask }
         let editor = try RetouchWindow(url: url, image: image, fullImage: full, sourceDigest: digest,
                                       sourceTurns: turns, sourceMirror: mirror, modelURL: modelURL)
-        editor.window.center(); editor.window.makeKeyAndOrderFront(nil)
+        let placement = EditorWindowFrame(editor.window, kind: "retouch", parent: parent)
+        defer { placement.save(editor.window) }
+        editor.window.makeKeyAndOrderFront(nil)
         let code = withDialogKeyboard(window: editor.window, actions: [editor.cancelButton, editor.applyButton]) {
             NSApp.runModal(for: editor.window)
         }

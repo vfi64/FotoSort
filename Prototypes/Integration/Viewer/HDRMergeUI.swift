@@ -51,30 +51,66 @@ extension Viewer {
     }
 
     private func reviewHDR(_ worker: HDRMerge, _ result: HDRMerge.Result, original: CGImage, preview: CGImage, source: URL) {
-        let alert = NSAlert()
-        alert.messageText = fsText("HDR-Vorschau", "HDR preview")
-        alert.informativeText = fsText("Vergleiche die mittlere Belichtung mit der Druckvorschau und wähle die gewünschten Kopien.", "Compare the middle exposure with the print preview and select the copies to save.")
-        alert.addButton(withTitle: fsText("Kopien speichern", "Save copies"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        let review = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 610),
+                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        review.isReleasedWhenClosed = false
+        review.minSize = NSSize(width: 640, height: 420)
+        review.title = fsText("HDR-Vorschau", "HDR preview")
+        let controls = HDRPreviewDecision()
+        review.delegate = controls
+        let heading = NSTextField(wrappingLabelWithString: fsText(
+            "Vergleiche die mittlere Belichtung mit der Druckvorschau und wähle die gewünschten Kopien.",
+            "Compare the middle exposure with the print preview and select the copies to save."))
         func pane(_ title: String, _ bitmap: CGImage) -> NSStackView {
             let image = NSImageView(image: NSImage(cgImage: bitmap, size: .zero))
             image.imageScaling = .scaleProportionallyUpOrDown
-            image.widthAnchor.constraint(equalToConstant: 280).isActive = true
-            image.heightAnchor.constraint(equalToConstant: 195).isActive = true
+            image.setContentHuggingPriority(.init(1), for: .vertical)
+            image.setContentCompressionResistancePriority(.init(1), for: .vertical)
+            image.setContentCompressionResistancePriority(.init(1), for: .horizontal)
             let stack = NSStackView(views: [NSTextField(labelWithString: title), image])
-            stack.orientation = .vertical; stack.alignment = .leading
+            stack.orientation = .vertical
+            stack.alignment = .leading
+            image.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             return stack
         }
-        let row = NSStackView(views: [pane(fsText("Mittlere Belichtung", "Middle exposure"), original), pane(fsText("Druckvorschau", "Print preview"), preview)])
+        let row = NSStackView(views: [pane(fsText("Mittlere Belichtung", "Middle exposure"), original),
+                                      pane(fsText("Druckvorschau", "Print preview"), preview)])
+        row.distribution = .fillEqually
+        row.alignment = .top
         row.spacing = 12
+        for pane in row.arrangedSubviews { pane.heightAnchor.constraint(equalTo: row.heightAnchor).isActive = true }
         let hdr = NSButton(checkboxWithTitle: fsText("HDR-Bild (10-Bit-HEIF)", "HDR image (10-bit HEIF)"), target: nil, action: nil)
         let jpeg = NSButton(checkboxWithTitle: fsText("Fotobuch-Kopie (sRGB-JPEG)", "Photo book copy (sRGB JPEG)"), target: nil, action: nil)
-        hdr.state = .on; jpeg.state = .on
-        let container = NSStackView(views: [row, hdr, jpeg])
-        container.orientation = .vertical; container.alignment = .leading; container.spacing = 10
-        container.frame = NSRect(x: 0, y: 0, width: 575, height: 268)
-        alert.accessoryView = container
-        guard runDecisionAlert(alert) == .alertFirstButtonReturn, hdr.state == .on || jpeg.state == .on else { return }
+        hdr.state = .on
+        jpeg.state = .on
+        let accept = NSButton(title: fsText("Kopien speichern", "Save copies"), target: controls,
+                              action: #selector(HDRPreviewDecision.accept))
+        let cancel = NSButton(title: fsText("Abbrechen", "Cancel"), target: controls,
+                              action: #selector(HDRPreviewDecision.cancel))
+        accept.keyEquivalent = "\r"
+        cancel.keyEquivalent = "\u{1b}"
+        let buttons = NSStackView(views: [cancel, accept])
+        let layout = NSStackView(views: [heading, row, hdr, jpeg, buttons])
+        layout.orientation = .vertical
+        layout.alignment = .leading
+        layout.spacing = 10
+        layout.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        let host = NSView()
+        review.contentView = host
+        host.addSubview(layout)
+        layout.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            layout.topAnchor.constraint(equalTo: host.topAnchor), layout.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            layout.leadingAnchor.constraint(equalTo: host.leadingAnchor), layout.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            row.widthAnchor.constraint(equalTo: layout.widthAnchor, constant: -32),
+            heading.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor),
+        ])
+        let placement = EditorWindowFrame(review, kind: "hdr", parent: window)
+        review.makeKeyAndOrderFront(nil)
+        let response = withDialogKeyboard(window: review, actions: [cancel, accept]) { NSApp.runModal(for: review) }
+        placement.save(review)
+        review.orderOut(nil)
+        guard response == .OK, hdr.state == .on || jpeg.state == .on else { return }
         guard checkedMedia(source) else { return }
         let folder = mediaDay(source)
         let fd = mediaLock()
@@ -119,4 +155,11 @@ extension Viewer {
         } catch { operationError(error.localizedDescription) }
         if let first = outputs.first { refreshAfterFolderMove(paths: paths + outputs, selected: first, reveal: folder) }
     }
+}
+
+
+private final class HDRPreviewDecision: NSObject, NSWindowDelegate {
+    @objc func accept() { NSApp.stopModal(withCode: .OK) }
+    @objc func cancel() { NSApp.stopModal(withCode: .cancel) }
+    func windowShouldClose(_ sender: NSWindow) -> Bool { cancel(); return false }
 }

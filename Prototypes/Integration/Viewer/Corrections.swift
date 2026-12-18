@@ -282,7 +282,7 @@ private final class CorrectionControlsDocument: NSView {
     override var isFlipped: Bool { true }
 }
 
-func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpening:Bool = false, coloring:Bool = false, filtering:Bool = false)->Correction? {
+func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpening:Bool = false, coloring:Bool = false, filtering:Bool = false, parent: NSWindow? = nil)->Correction? {
     guard let src=CGImageSourceCreateWithURL(u as CFURL,nil),CGImageSourceGetCount(src)==1,let thumb=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:1200] as CFDictionary),let im=orientedPhoto(thumb,u,preserveRGBProfile:coloring) else{return nil}
     let canvas=CorrectionCanvas(im,perspective)
     if perspective {
@@ -620,7 +620,10 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     canvas.onPan={result.pan=canvas.pan;result.needsDisplay=true};result.onPan={canvas.pan=result.pan;canvas.needsDisplay=true}
     defer {canvas.onChange=nil;canvas.onPan=nil;result.onPan=nil;window.orderOut(nil)}
     defer {withExtendedLifetime(resetHandlers) {}}
-    refresh();if let screen=NSScreen.main {let f=screen.visibleFrame;window.setContentSize(NSSize(width:min(window.contentView!.bounds.width,f.width-24),height:min(window.contentView!.bounds.height,f.height-48)))};window.center()
+    let kind = filtering ? "filter" : coloring ? "color" : sharpening ? "sharpen" : horizon ? "horizon" : perspective ? "perspective" : "red-eye"
+    let placement = EditorWindowFrame(window, kind: kind, parent: parent)
+    defer { placement.save(window) }
+    refresh()
     root.layoutSubtreeIfNeeded()
     scroll.contentView.scroll(to: .zero)
     scroll.reflectScrolledClipView(scroll.contentView)

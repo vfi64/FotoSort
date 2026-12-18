@@ -170,7 +170,7 @@ final class SmudgeWindow: NSObject, NSWindowDelegate {
     func windowShouldClose(_ sender: NSWindow) -> Bool { cancel(); return false }
 }
 
-func chooseSmudge(_ url: URL) -> RetouchRequest? {
+func chooseSmudge(_ url: URL, parent: NSWindow? = nil) -> RetouchRequest? {
     do {
         let digest = try retouchSourceDigest(url), turns = imageTurns(url), mirror = imageMirror(url)
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) == 1,
@@ -183,7 +183,9 @@ func chooseSmudge(_ url: URL) -> RetouchRequest? {
         let scaled = CIImage(cgImage: full).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         guard let image = CIContext().createCGImage(scaled, from: scaled.extent) else { throw RetouchError.invalidMask }
         let editor = try SmudgeWindow(url: url, image: image, fullImage: full, sourceDigest: digest, sourceTurns: turns, sourceMirror: mirror)
-        editor.window.center(); editor.window.makeKeyAndOrderFront(nil)
+        let placement = EditorWindowFrame(editor.window, kind: "smudge", parent: parent)
+        defer { placement.save(editor.window) }
+        editor.window.makeKeyAndOrderFront(nil)
         let code = withDialogKeyboard(window: editor.window, actions: [editor.cancelButton, editor.applyButton]) {
             NSApp.runModal(for: editor.window)
         }; editor.window.orderOut(nil); editor.window.close()

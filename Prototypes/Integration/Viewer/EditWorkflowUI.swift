@@ -8,7 +8,7 @@ extension Viewer {
         let source=paths[index]
         do {
             let identity=try EditFileIdentity(source)
-            let editor=try VideoEditor(source:source)
+            let editor=try VideoEditor(source:source,parent:window)
             guard let edit=editor.run() else{return}
             let ext = ["mov","mp4","m4v"].contains(source.pathExtension.lowercased()) ? source.pathExtension.lowercased():"mp4"
             let name=source.deletingPathExtension().lastPathComponent+"-cut."+ext

@@ -83,14 +83,17 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     var observer: Any?
     var timer: Timer?
     private let size: CGSize
-    init(source: URL) throws {
+    private var placement: EditorWindowFrame?
+    init(source: URL, parent: NSWindow? = nil) throws {
         self.source=source;asset=AVURLAsset(url:source)
         guard asset.duration.seconds.isFinite, asset.duration.seconds>0,let track=asset.tracks(withMediaType:.video).first else { throw editOutputError("Video nicht lesbar", "Video cannot be read") }
         edit=VideoEdit(start:0,end:asset.duration.seconds)
         size=videoTransform(track.naturalSize,track.preferredTransform,imageTurns(source)).1
         window=NSWindow(contentRect:NSRect(x:0,y:0,width:1000,height:820),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
         super.init();window.delegate=self;window.isReleasedWhenClosed=false;window.minSize=NSSize(width:800,height:740);window.title=fsText("Video kürzen und zuschneiden", "Trim and crop video")
-        build();refresh()
+        build()
+        placement = EditorWindowFrame(window, kind: "video", parent: parent)
+        refresh()
     }
     deinit { if let observer { player.removeTimeObserver(observer) };timer?.invalidate() }
     private func button(_ title:String,_ action:Selector)->NSButton { let b=NSButton(title:title,target:self,action:action);b.bezelStyle = .rounded;return b }
@@ -204,5 +207,11 @@ final class VideoEditor: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             switch event.keyCode {case 49:self.play();return nil;case 123:self.previousFrame();return nil;case 124:self.nextFrame();return nil;default:return event}
         }
         defer{if let monitor {NSEvent.removeMonitor(monitor)}}
-        window.center();window.makeKeyAndOrderFront(nil);NSApp.runModal(for:window);player.pause();window.orderOut(nil);return accepted}
+        window.makeKeyAndOrderFront(nil)
+        NSApp.runModal(for: window)
+        placement?.save(window)
+        player.pause()
+        window.orderOut(nil)
+        return accepted
+    }
 }

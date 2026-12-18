@@ -53,3 +53,12 @@ def run_review_cursor_scenarios(viewer: Path) -> str:
 
 if __name__ == "__main__":
     print(run_tree_operations(Path(sys.argv[1]), *sys.argv[2:]))
+
+
+def run_build39_scenarios(viewer: Path) -> str:
+    cases = (
+        "folder-orientation", "orientation-folder", "external-replacement",
+        "trash", "trash-batch", "trash-collision", "trash-missing", "trash-permanent",
+        "rename-menu", "rename-backup", "editor-geometry",
+    )
+    return "".join(run_tree_operations(viewer, "--build39-selftest", case) for case in cases)

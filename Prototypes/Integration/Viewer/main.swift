@@ -34,6 +34,10 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--photo-orientation-self
     do { try photoOrientationSelfTest(); exit(0) }
     catch { print(error.localizedDescription); exit(1) }
 }
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--build39-selftest" {
+    do { try build39SelfTest(CommandLine.arguments[2]); exit(0) }
+    catch { fputs("BUILD 39 FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--tree-operations-selftest"] {
     do { try treeOperationsSelfTest(); exit(0) }
     catch { fputs("TREE OPERATIONS FAIL: \(error.localizedDescription)\n", stderr); exit(1) }

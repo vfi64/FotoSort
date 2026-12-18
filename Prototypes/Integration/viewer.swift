@@ -1224,9 +1224,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let sourceIdentity = try? EditFileIdentity(u) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
-        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter"):nil
+        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter",parent:window):nil
         if correctionMode && correction==nil{return}
-        let retouch = mode=="retouch" ? chooseRetouch(u):(mode=="smudge" ? chooseSmudge(u):nil)
+        let retouch = mode=="retouch" ? chooseRetouch(u,parent:window):(mode=="smudge" ? chooseSmudge(u,parent:window):nil)
         if ["retouch","smudge"].contains(mode) && retouch==nil{return}
         if mode=="date" {
             guard let chosen = captureDate(u) else{return};seconds=chosen
