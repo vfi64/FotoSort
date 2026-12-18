@@ -1,5 +1,13 @@
 # Testplan
 
+## 1.3.9, Build 39
+
+- Ordner verschieben, JPEG drehen und beide Aktionen rückgängig machen. In umgekehrter Reihenfolge zusätzlich zweimal wiederholen. Fremdersatz unter demselben Namen blockiert Ordner-Undo weiterhin.
+- Einzel- und Mehrfachaktionen in den Papierkorb, Rückgängig und Wiederholen, unzugängliche Dateien und belegte Rückgabeziele. Endgültiges Löschen mit Bestätigen und Abbrechen. Rückgabe erhält Herkunft und Sichtung auch aus der portablen Projektsicherung.
+- „Bearbeiten → Umbenennen“ öffnet den Editor in der Baumzeile. Ungültige und belegte Namen bleiben korrigierbar, reine Schreibweise und Unicode werden geprüft. Vorhandene Tests decken unter anderem den Doppelklick auf Tagesordner und Esc ab.
+- Die anfängliche Fenstergröße folgt der nutzbaren Bildschirmfläche. Gespeicherte Frames werden wiederhergestellt, sofern sie erreichbar sind. Die vorhandenen Videoschnitt- und GUI-Tests prüfen die Vorschau und die Bedienbarkeit nach Größenänderungen.
+- Praktische Abnahme gemäß Entwicklungsplan mit einer Arbeitskopie.
+
 ## 1.3.8, Build 38
 
 - R, X und Y ändern synthetische JPEG-, PNG-, TIFF- und HEIC-Dateien ohne Speicherdialog. Der Test vergleicht Bildausschnitte und die im Viewer angezeigte Vorschau. Die komprimierten JPEG-Bilddaten bleiben bytegleich.

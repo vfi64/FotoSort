@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 39
+
+- Ordnerbewegungen bleiben nach Drehen und Spiegeln rückgängig und wiederholbar. Der Viewer meldet, wenn eine Ausrichtung nur in FotoSort gespeichert wird.
+- ⌘⌫ legt Dateien ohne Rückfrage in den Papierkorb. ⌘Z stellt sie wieder her. Endgültiges Löschen über ⌥⌘⌫ fragt ausdrücklich nach.
+- Dateien, Tages-, Zeitraum- und Sonderordner lassen sich direkt im Dateibaum umbenennen. Ungültige oder belegte Namen lassen das Eingabefeld geöffnet.
+- Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Vergleich öffnen zunächst auf der nutzbaren Bildschirmfläche. Größe und Lage werden je Fenstertyp gespeichert.
+
 ## 1.3.8 – Build 38
 
 - **R, X und Y:** Drehen und Spiegeln wirken sofort auf das ausgewählte Arbeitsbild. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Rückgängig und Wiederholen stellen die Ausrichtung wieder her.
