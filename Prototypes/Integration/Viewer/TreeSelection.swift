@@ -167,6 +167,9 @@ extension Viewer {
             perform(delta > 0 ? "next" : "back", repeatKey: repeatKey)
         } else {
             guard let start = rowsForSelection([anchor]).first else { return false }
+            if delta > 0, tree.numberOfRows == 1, let year = treeRoots.first, !tree.isItemExpanded(year) {
+                tree.expandItem(year)
+            }
             var row = start + delta
             while (0..<tree.numberOfRows).contains(row) {
                 if let node = tree.item(atRow: row) as? TreeNode, let id = selectionID(node) {

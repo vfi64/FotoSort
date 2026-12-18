@@ -1146,9 +1146,10 @@ func treeOperationsSelfTest() throws {
     tree.collapseItem(yearRow, collapseChildren: true)
     tree.selectRowIndexes(IndexSet(integer: tree.row(forItem: yearRow)), byExtendingSelection: false)
     let steppedFromClosedTree = viewer.stepCurrentTree(125, repeatKey: false)
-    regression(steppedFromClosedTree && viewer.paths[viewer.index] == winterSecond &&
-               node(winterSecond.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
-               "Down starts browsing from a collapsed tree with a folder row selected")
+    regression(steppedFromClosedTree && tree.isItemExpanded(yearRow) &&
+               viewer.treeSelectedNodes().count == 1 && viewer.treeSelectedNodes().first !== yearRow &&
+               viewer.treeSelectedNodes().first.flatMap(viewer.selectionID) == viewer.workingAnchor,
+               "Down opens a collapsed year and moves the working position to the first selectable row")
 
     viewer.index = viewer.visible.first!
     viewer.preserveTreeSelection = false
