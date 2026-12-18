@@ -2208,6 +2208,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 let separate = self.separate
                 let hidden = self.hidden
                 let hiddenGroups = self.hiddenGroups
+                let originalFrame = self.window.frame
+                let captions = self.showCaptions
                 self.treeMode = 0
                 self.treePresentation = FileTreePresentation()
                 self.treeNeedsReload = true
@@ -2217,9 +2219,23 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 self.separate = false
                 self.hidden = false
                 self.hiddenGroups = Self.standardHiddenGroups
+                self.showCaptions = false
                 self.rebuildGroups()
                 self.layoutTools()
-                wrapToolGroups()
+                // The overview must show the entire toolbar in one row even
+                // when the display used to capture it is narrower.
+                let content = self.window.contentRect(forFrameRect: self.window.frame)
+                self.window.setContentSize(NSSize(width: max(content.width, self.toolDocument.frame.width + 16),
+                                                   height: content.height))
+                self.window.contentView?.layoutSubtreeIfNeeded()
+                self.toolScroll.contentView.scroll(to: .zero)
+                self.toolScroll.reflectScrolledClipView(self.toolScroll.contentView)
+                let frames = self.boxes.values.map(\.frame)
+                let clip = self.toolScroll.contentView.bounds
+                guard !frames.isEmpty, Set(frames.map(\.minY)).count == 1, frames.allSatisfy(clip.contains) else {
+                    fputs("Workspace capture requires a complete one-row toolbar.\n", stderr)
+                    exit(1)
+                }
                 self.treeHostWidth?.constant = 320
                 self.syncTree()
                 self.tree.scrollRowToVisible(0)
@@ -2227,7 +2243,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     self.pathField.stringValue = self.paths[self.index].path.replacingOccurrences(
                         of: year.deletingLastPathComponent().path + "/", with: "")
                 }
-                _ = fsSnapshot(self.window, "workspace")
+                guard fsSnapshot(self.window, "workspace") else {
+                    fputs("Workspace capture failed.\n", stderr)
+                    exit(1)
+                }
+                self.window.setFrame(originalFrame, display: true)
+                self.showCaptions = captions
                 self.separate = separate
                 self.hidden = hidden
                 self.hiddenGroups = hiddenGroups
