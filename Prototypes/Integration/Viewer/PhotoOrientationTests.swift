@@ -1,4 +1,5 @@
 import AppKit
+import CoreVideo
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -19,11 +20,19 @@ func photoOrientationSelfTest() throws {
         bitmap.fill(CGRect(x: i % 2 * 24, y: i / 2 * 16, width: 24, height: 16))
     }
     let date = "2024:01:02 11:22:33"
-    func make(_ name: String, _ type: UTType) throws -> URL {
+    func make(_ name: String, _ type: UTType, withDepth: Bool = false) throws -> URL {
         let url = folder.appendingPathComponent(name)
         let writer = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil)!
         let metadata: [CFString: Any] = [kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: date]]
         CGImageDestinationAddImage(writer, bitmap.makeImage()!, metadata as CFDictionary)
+        if withDepth {
+            let depth: [CFString: Any] = [
+                kCGImageAuxiliaryDataInfoData: Data(repeating: 0x3c, count: 24 * 16 * 2),
+                kCGImageAuxiliaryDataInfoDataDescription: ["Width": 24, "Height": 16, "BytesPerRow": 48,
+                                                         "PixelFormat": Int(kCVPixelFormatType_DisparityFloat16)],
+            ]
+            CGImageDestinationAddAuxiliaryDataInfo(writer, kCGImageAuxiliaryDataTypeDisparity, depth as CFDictionary)
+        }
         try check(CGImageDestinationFinalize(writer), "create \(name) fixture")
         return url
     }
@@ -32,12 +41,13 @@ func photoOrientationSelfTest() throws {
     let tiff = try make("C.tiff", .tiff)
     let heic = try make("D.heic", .heic)
     let gif = try make("E.gif", .gif)
+    let depthHEIC = try make("F.heic", .heic, withDepth: true)
     let archive = URL(fileURLWithPath: source, isDirectory: true).appendingPathComponent(jpeg.lastPathComponent)
     try FileManager.default.copyItem(at: jpeg, to: archive)
     let original = try Data(contentsOf: archive)
     try storeOrigin(jpeg, "2025/01-02")
 
-    let viewer = Viewer([jpeg, png, tiff, heic, gif])
+    let viewer = Viewer([jpeg, png, tiff, heic, gif, depthHEIC])
     viewer.window.contentView?.addSubview(viewer.picture)
     viewer.index = 0
     viewer.lastWorkingAreaWasTree = false
@@ -108,12 +118,20 @@ func photoOrientationSelfTest() throws {
 
     try check(viewer.transition(0, ReviewStatus.kept.rawValue), "mark the original working photo reviewed")
     viewer.undo.append(.state(viewer.historyFile(0), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
+    let datesBefore = try FileManager.default.attributesOfItem(atPath: jpeg.path)
+    let profileBefore = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)?.colorSpace?.copyICCData() as Data?
     try press(15, "r")
     try expect(jpeg, 6, preview: true)
     try press(7, "x")
     try expect(jpeg, 5, preview: true)
     try press(16, "y")
     try expect(jpeg, 8, preview: true)
+    let datesAfter = try FileManager.default.attributesOfItem(atPath: jpeg.path)
+    for key in [FileAttributeKey.creationDate, .modificationDate] {
+        try check(datesBefore[key] as? Date == datesAfter[key] as? Date, "preserve JPEG \(key)")
+    }
+    let profileAfter = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)?.colorSpace?.copyICCData() as Data?
+    try check(profileBefore != nil && profileAfter == profileBefore, "preserve JPEG color profile")
     let rotated = try Data(contentsOf: jpeg)
     let scanMarker = Data([0xff, 0xda])
     let originalScan = original.range(of: scanMarker)!.lowerBound
@@ -155,6 +173,43 @@ func photoOrientationSelfTest() throws {
         try press(16, "y")
         try expect(file, 8)
     }
+    let tree = viewer.tree
+    let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("orientation-tree"))
+    tree.addTableColumn(column)
+    tree.outlineTableColumn = column
+    tree.dataSource = viewer
+    tree.delegate = viewer
+    viewer.sidebar.frame = NSRect(x: 0, y: 0, width: 300, height: 420)
+    viewer.sidebar.documentView = tree
+    viewer.window.contentView?.addSubview(viewer.sidebar)
+    viewer.treeDisplay = 1
+    viewer.selectIndex(1)
+    viewer.syncTree()
+    viewer.revealFolder(png.deletingLastPathComponent(), expand: true)
+    let row = tree.row(forItem: viewer.nodes[1])
+    try check(row >= 0, "expose PNG in the file tree")
+    tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+    viewer.lastWorkingAreaWasTree = true
+    try check(viewer.window.makeFirstResponder(tree), "activate file-tree focus")
+    try press(15, "r")
+    try expect(png, 1)
+    let menu = NSMenu()
+    viewer.installTreeEditMenu(in: menu)
+    let horizontal = menu.items.compactMap(\.submenu).flatMap(\.items).compactMap(\.submenu)
+        .flatMap(\.items).first { $0.representedObject as? String == "horizontal" }!
+    try check(app.sendAction(horizontal.action!, to: horizontal.target, from: horizontal), "flip through the main menu")
+    try expect(png, 2)
+    let vertical = NSButton()
+    vertical.identifier = NSUserInterfaceItemIdentifier("vertical")
+    viewer.clicked(vertical)
+    try expect(png, 3, preview: true)
+    viewer.lastWorkingAreaWasTree = false
+    viewer.window.makeFirstResponder(viewer.picture)
+
+    let heicPreview = sample(photoThumbnail(heic, maxSize: 64)!)
+    let jpegFromHEIC = try renderConversion(heic, folder, "jpg")[0]
+    try check(matches(sample(photoThumbnail(jpegFromHEIC, maxSize: 64)!), heicPreview),
+              "HEIC conversion retains the applied orientation")
     viewer.selectIndex(4)
     let gifBytes = try Data(contentsOf: gif)
     try press(7, "x")
@@ -164,5 +219,21 @@ func photoOrientationSelfTest() throws {
     let expected = photoThumbnail(gif, maxSize: 64)!
     let converted = try renderConversion(gif, folder, "png")[0]
     try check(matches(sample(photoThumbnail(converted, maxSize: 64)!), sample(expected)), "U conversion applies preview-only orientation")
+    func disparity(_ file: URL) -> Data? {
+        CGImageSourceCopyAuxiliaryDataInfoAtIndex(imageSource(file), 0, kCGImageAuxiliaryDataTypeDisparity)
+            .flatMap { ($0 as NSDictionary)[kCGImageAuxiliaryDataInfoData as String] as? Data }
+    }
+    let depthBefore = disparity(depthHEIC)
+    try check(depthBefore != nil, "synthetic HEIC contains disparity data")
+    let depthBytes = try Data(contentsOf: depthHEIC)
+    viewer.selectIndex(5)
+    try press(15, "r")
+    try check(disparity(depthHEIC) == depthBefore, "rotating HEIC retains disparity data")
+    if imageTurns(depthHEIC) == 1 {
+        try check(try Data(contentsOf: depthHEIC) == depthBytes && viewer.viewerStatusNotice != nil,
+                  "preserve HEIC container and explain preview-only fallback")
+    } else {
+        try expect(depthHEIC, 6, preview: true)
+    }
     print("PHOTO_ORIENTATION_PASS")
 }

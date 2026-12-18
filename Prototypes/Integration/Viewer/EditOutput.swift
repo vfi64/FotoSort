@@ -55,10 +55,11 @@ func encodedEditImage(_ png: URL, replacing source: URL, to output: URL) throws 
           let decoded = CGImageSourceCreateImageAtIndex(check,0,nil), decoded.width == image.width, decoded.height == image.height else { throw editOutputError("Ausgabebild konnte nicht geprüft werden", "Cannot verify output image") }
 }
 
-func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil) -> EditDestination? {
+func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil, note: String? = nil) -> EditDestination? {
     let dialog = NSAlert()
     dialog.messageText = fsText("Bearbeitung speichern", "Save edit")
     dialog.informativeText = fsText("Eine Kopie erhält die Arbeitsdatei. Beim Ersetzen wird nur diese Arbeitsdatei geändert.", "A copy keeps the working file. Replacing changes only this working file.")
+    if let note { dialog.informativeText += "\n\n" + note }
     dialog.accessoryView = preview
     dialog.addButton(withTitle: fsText("Kopie erstellen …", "Create copy…"))
     dialog.addButton(withTitle: fsText("Abbrechen", "Cancel"))
@@ -81,15 +82,20 @@ func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, pre
     let field = NSTextField(string: suggested); field.frame = NSRect(x:0,y:0,width:400,height:28); name.accessoryView = field
     name.addButton(withTitle: fsText("Speichern", "Save")); name.addButton(withTitle: fsText("Abbrechen", "Cancel"))
     while fsReadableAlert(name) == .alertFirstButtonReturn {
-        let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !text.hasPrefix("."), !text.contains("/"), !text.contains(":"), !text.contains("\n"), text.count <= 200,
-              (text as NSString).pathExtension.lowercased() == (suggested as NSString).pathExtension.lowercased() else { name.informativeText = fsText("Bitte einen gültigen Namen mit unveränderter Dateiendung eingeben.", "Enter a valid name with the same file extension."); continue }
+        guard let text = try? workingName(field.stringValue) else {
+            name.informativeText = WorkingNameError.invalid.localizedDescription
+            continue
+        }
+        guard (text as NSString).pathExtension.lowercased() == (suggested as NSString).pathExtension.lowercased() else {
+            name.informativeText = fsText("Die Dateiendung bleibt erhalten.", "Keep the same file extension.")
+            continue
+        }
         let url = source.deletingLastPathComponent().appendingPathComponent(text)
         guard url != source else { name.informativeText = fsText("Zum Ersetzen bitte „Arbeitsdatei ersetzen“ wählen.", "Use Replace working file to replace the source."); continue }
         var st = stat()
         if lstat(url.path, &st) == 0 {
             guard let id = try? EditFileIdentity(url) else { name.informativeText = fsText("Dieses Ziel kann nicht ersetzt werden.", "This destination cannot be replaced."); continue }
-            let conflict = NSAlert(); conflict.alertStyle = .warning; conflict.messageText = fsText("Name bereits vorhanden", "Name already exists"); conflict.informativeText = text
+            let conflict = NSAlert(); conflict.alertStyle = .warning; conflict.messageText = WorkingNameError.occupied.localizedDescription; conflict.informativeText = text
             conflict.addButton(withTitle: fsText("Abbrechen", "Cancel")); conflict.addButton(withTitle: fsText("Überschreiben", "Replace"))
             guard fsReadableAlert(conflict) == .alertSecondButtonReturn else { return nil }
             return EditDestination(url: url, existing: id, replacesSource: false)

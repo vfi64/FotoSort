@@ -99,15 +99,24 @@ func videoEditSelfTest(_ source: URL, _ output: URL) throws {
     editor.start.doubleValue=1;editor.rangeChanged(editor.start);editor.end.doubleValue=3;editor.rangeChanged(editor.end)
     try check(editor.edit.start==1 && editor.edit.end==3,"time controls edit the selected interval")
     editor.preview.state = .on;editor.togglePreview()
-    try check(editor.player.currentItem?.videoComposition != nil && editor.overlay.isHidden,"result preview applies composition and hides selection overlay")
+    try check(editor.player.currentItem?.videoComposition != nil && !editor.overlay.showsCrop,"result preview applies composition and hides selection overlay")
     editor.preview.state = .off;editor.togglePreview()
-    try check(!editor.overlay.isHidden,"return to crop editing restores the overlay")
+    try check(editor.overlay.showsCrop,"return to crop editing restores the overlay")
     editor.window.center();editor.window.makeKeyAndOrderFront(nil)
     RunLoop.current.run(until:Date(timeIntervalSinceNow:0.3));editor.window.contentView!.layoutSubtreeIfNeeded()
     try check(editor.start.frame.width > 100 && editor.end.frame.width > 100 && editor.overlay.bounds.height >= 300,"video editor gives controls and preview usable space")
     if editor.window.frame.size != requestedWindow {print("VIDEO LAYOUT requested",requestedWindow,"actual",editor.window.frame.size,"minimum",editor.window.contentMinSize)}
     try check(editor.window.frame.size==requestedWindow,"loading a video frame preserves the initial window size")
     let normalSize=editor.window.frame.size
+    let fit = editor.overlay.imageRect
+    let unchangedCrop = editor.edit.crop
+    editor.applyViewport(.zoom(2))
+    editor.applyViewport(.pan(CGPoint(x: 35, y: 30)))
+    try check(editor.overlay.imageRect.width > fit.width && editor.overlay.imageRect.midY != fit.midY,
+              "video viewport zooms and pans without affecting its controls")
+    try check(editor.edit.crop == unchangedCrop, "viewport gestures do not modify the video crop")
+    editor.applyViewport(.fit)
+    try check(editor.overlay.imageRect == fit, "video viewport fits and centers again")
     var modalPhase=0
     var modalFailure:Error?
     let modalTimer=Timer(timeInterval:0.35,repeats:true){_ in

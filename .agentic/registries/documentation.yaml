@@ -252,6 +252,10 @@ documents:
   owner: maintainers
   status: active
   summary: Synthetic editing fixtures and provenance boundaries
+- path: docs/BEDIENKONZEPT.md
+  class: planning
+  owner: maintainers
+  summary: Bedienkonzept für Dateibaum, Arbeitsposition und Bildansicht
 canonical_facts:
 - id: fotosort.minimum_macos
   value: macOS 27.0

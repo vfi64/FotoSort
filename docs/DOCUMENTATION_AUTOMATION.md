@@ -11,6 +11,8 @@ App-Integration: HTML-Hilfe passend zur Programmsprache im Standardbrowser offli
 
 Die Hilfe und die Webseiten referenzieren dieselben JPEG-Dateien aus `docs/help-assets/`. Das DMG und das temporäre Viewer-Bundle enthalten den Satz für die Offline-Hilfe. Screenshots werden im Dunkelmodus aus synthetischen Beispielen aufgenommen. Dateibaumbilder zeigen offene und verriegelte Ordner sowie sichtbare aussortierte Dateien.
 
+Das Viewer-Gesamtbild für Hilfe und Website zeigt die vollständige Iconleiste in genau einer Zeile. Die Aufnahme erweitert dafür das Fenster auf die Breite der Werkzeuggruppen. Sie bricht ab, wenn eine Gruppe teilweise aus dem sichtbaren Bereich ragt oder auf eine zweite Zeile rutscht. Beide Sprachfassungen vor dem Paketbau kontrollieren.
+
 Website: index.html (English) and de.html are generated from the same validated help content and assets. Only these two HTML files are intended for the Pages deployment artifact, not the entire docs directory. The latest published release link avoids pointing to an unpublished build. Direct versioned DMG link and Pages deployment follow release validation.
 
 Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. The artifact contains the two generated HTML pages and the shared screenshot directory. Enable GitHub Actions as the Pages source after owner approval.

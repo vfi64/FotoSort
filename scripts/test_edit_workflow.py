@@ -19,6 +19,11 @@ def run_edit_workflow(viewer, ffmpeg):
                 raise RuntimeError(result.stdout+result.stderr)
             subprocess.run([str(ffmpeg),"-v","error","-nostdin","-i",str(output),"-map","0:v:0","-map","0:a:0","-f","null","-"],check=True,capture_output=True,timeout=60)
             results.append(result.stdout)
+        hdr = subprocess.run([str(viewer), "--video-hdr-selftest", str(source), str(root)],
+                             capture_output=True, text=True, timeout=180)
+        if hdr.returncode or hdr.stdout.splitlines().count("HDR VIDEO SELFTEST PASS") != 1:
+            raise RuntimeError(hdr.stdout + hdr.stderr)
+        results.append(hdr.stdout)
         return "\n".join(results)+"VIDEO EDIT INTEGRATION PASS\n"
 
 if __name__ == "__main__":

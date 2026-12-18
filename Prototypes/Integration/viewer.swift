@@ -36,14 +36,29 @@ final class PreviewView: NSView {
     }
     func shift(_ x:CGFloat,_ y:CGFloat) { pan.x += x; pan.y += y; clampPan(); needsDisplay = true }
     func actualSize() { guard let im=image else{return}; zoom=max(1,1/min(bounds.width/im.size.width,bounds.height/im.size.height)) }
+    func apply(_ command: ViewportCommand) {
+        var nextZoom = zoom
+        var nextPan = pan
+        command.apply(zoom: &nextZoom, offset: &nextPan, limit: 4)
+        zoom = nextZoom
+        pan = nextPan
+        clampPan()
+        needsDisplay = true
+        onViewportChange?()
+    }
+
     var contextProvider: (() -> NSMenu?)?
-    private var dragged = false
-    override func menu(for event:NSEvent)->NSMenu? { contextProvider?() }
-    override func mouseDown(with event:NSEvent) { dragged=false; if event.clickCount==2 { if zoom>1 { zoom=1; pan = .zero } else { actualSize() }; if onViewportChange != nil && zoom > 4 { zoom = 4 }; onViewportChange?() } }
-    override func mouseUp(with event:NSEvent) { if !dragged && event.clickCount==1, let menu=contextProvider?() { NSMenu.popUpContextMenu(menu,with:event,for:self) } }
-    override func mouseDragged(with event:NSEvent) { dragged=true; shift(event.deltaX,-event.deltaY); onViewportChange?() }
-    override func scrollWheel(with event:NSEvent) { if event.modifierFlags.contains(.command) { zoom=min(4,max(1,zoom*(1+event.scrollingDeltaY*0.02))) } else { shift(event.scrollingDeltaX,-event.scrollingDeltaY) }; onViewportChange?() }
-    override func magnify(with event:NSEvent) { zoom = min(4,max(1,zoom*(1+event.magnification))); onViewportChange?() }
+    override func menu(for event: NSEvent) -> NSMenu? { contextProvider?() }
+    override func mouseDown(with event: NSEvent) {
+        guard event.clickCount == 2, !event.modifierFlags.contains(.control) else { return }
+        if zoom > 1 { apply(.fit) }
+        else { actualSize(); onViewportChange?() }
+    }
+    override func mouseDragged(with event: NSEvent) {
+        apply(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
+    }
+    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
+    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
     override var isOpaque: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill(); NSBezierPath(rect: bounds).fill()
@@ -95,6 +110,7 @@ func mediaDay(_ u:URL)->URL { let p=u.deletingLastPathComponent(); return p.last
 final class TreeNode: NSObject {
     let title: String
     let index: Int?
+    let file: URL?
     let folder: URL?
     let group: String?
     let kind: FolderRowKind?
@@ -102,8 +118,8 @@ final class TreeNode: NSObject {
     var sortDate: String?
     var children = [TreeNode]()
     weak var parent: TreeNode?
-    init(_ title: String, _ index: Int? = nil, folder: URL? = nil, group: String? = nil, kind: FolderRowKind? = nil) {
-        self.title = title; self.index = index; self.folder = folder; self.group = group; self.kind = kind
+    init(_ title: String, _ index: Int? = nil, file: URL? = nil, folder: URL? = nil, group: String? = nil, kind: FolderRowKind? = nil) {
+        self.title = title; self.index = index; self.file = file; self.folder = folder; self.group = group; self.kind = kind
         displayTitle = title
     }
 }
@@ -126,11 +142,47 @@ final class FormatTooltipRow: NSView {
             return hints[tag] ?? ""
         }
     }
-    final class BlueRow:NSTableRowView {override func drawSelection(in dirtyRect:NSRect){if isSelected {NSColor(srgbRed:0.23,green:0.40,blue:0.66,alpha:1).setFill();NSBezierPath(rect:bounds).fill()}}}
+    final class BlueRow: NSTableRowView {
+    var isWorkingPosition = false {
+        didSet { if isWorkingPosition != oldValue { needsDisplay = true } }
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard isSelected else { return }
+        NSColor(srgbRed: 0.23, green: 0.40, blue: 0.66, alpha: 1).setFill()
+        NSBezierPath(rect: bounds).fill()
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard isWorkingPosition else { return }
+        (isSelected ? NSColor.white : .labelColor).setFill()
+        NSBezierPath(roundedRect: NSRect(x: 2, y: (bounds.height - 14) / 2, width: 3, height: 14),
+                     xRadius: 1.5, yRadius: 1.5).fill()
+    }
+}
 final class ContextOutline: NSOutlineView {
     var contextProvider: ((NSEvent)->NSMenu?)?
     override func menu(for event:NSEvent)->NSMenu? {contextProvider?(event)}
     var selectMediaRows: (() -> Void)?
+    var modifySelection: ((Int, NSEvent.ModifierFlags) -> Bool)?
+    var finishPlainClick: ((Int) -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        let row = self.row(at: convert(event.locationInWindow, from: nil))
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if row >= 0, modifiers == .command || modifiers == .shift,
+           modifySelection?(row, modifiers) == true {
+            window?.makeFirstResponder(self)
+            return
+        }
+        let item = row >= 0 ? item(atRow: row) as? TreeNode : nil
+        super.mouseDown(with: event)
+        if modifiers.isEmpty, event.clickCount == 1, let item {
+            let current = self.row(forItem: item)
+            if current >= 0, selectedRowIndexes.contains(current) { finishPlainClick?(current) }
+        }
+    }
 
     override func selectAll(_ sender: Any?) {
         if let selectMediaRows { selectMediaRows() }
@@ -193,6 +245,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var folderLocks = FolderLocks(root: nil) { didSet { invalidateNavigation() } }
     var folderClipboard: FolderClipboard?
     var preserveTreeSelection = false
+    var pinnedSelectionAnchor: WorkingPosition.Anchor?
+    var selectionExtent: WorkingPosition.Anchor?
+    var workingFilePasteboard: NSPasteboard = .general
     var cutFilePasteboardChange: Int?
     var treePresentation = FileTreePresentation(
         order: FileTreePresentation.NameOrder(rawValue: UserDefaults.standard.integer(forKey: "treeNameOrder")) ?? .standard,
@@ -222,25 +277,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard fsReadableAlert(a) == .alertFirstButtonReturn else{return nil}
         guard validDayName(field.stringValue) else{operationError(fsText("Ungültiger Aufnahmetag","Invalid capture day"));return nil};return field.stringValue
     }
-    @objc func dayFolderAction(_ item:NSMenuItem) {
-        guard !conversionInProgress,let year=dayURL,safeYear(year),let folder=item.representedObject as? URL else{return}
-        let alert = NSAlert()
-        alert.messageText = fsText("Leeren Tagesordner entfernen?", "Remove empty day folder?")
-        alert.informativeText = folder.lastPathComponent
-        alert.addButton(withTitle: fsText("Entfernen", "Remove"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let fd = mediaLock()
-        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return }
-        defer { close(fd) }
-        guard safeYear(year), validDayName(folder.lastPathComponent), treeSafeFolder(folder),
-              !folderContainsLocks(folder), rmdir(folder.path) == 0 else {
-            operationError(fsText("Nur leere, offene Tagesordner können entfernt werden.",
-                                  "Only empty, unlocked day folders can be removed."))
-            return
-        }
-        treeNeedsReload = true
-        syncTree()
+    @objc func dayFolderAction(_ item: NSMenuItem) {
+        if let folder = item.representedObject as? URL { runWorkingCommand(.removeEmptyFolder, target: .destination(folder)) }
     }
 
     func treeFolder(_ node: TreeNode) -> URL? {
@@ -265,10 +303,23 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func pictureContext()->NSMenu? {
         guard !conversionInProgress,valid,paths.indices.contains(index),checkedMedia(paths[index]) else{return nil}
-        let menu=NSMenu();menu.autoenablesItems=false;addMediaActions(menu,paths[index]);return menu.items.isEmpty ? nil:menu
+        let file = paths[index]
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        addMediaActions(menu, file)
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        let rename = menu.addItem(withTitle: fsText("Umbenennen", "Rename"), action: #selector(treeRename(_:)), keyEquivalent: "")
+        rename.target = self
+        rename.representedObject = file
+        addReviewMenuItems(to: menu, files: [file])
+        addTrashMenuItems(to: menu, files: [file])
+        return menu
     }
     func treeContext(_ event:NSEvent)->NSMenu? {
         let row=tree.row(at:tree.convert(event.locationInWindow,from:nil));guard !conversionInProgress,row>=0,let node=tree.item(atRow:row) as? TreeNode,node.kind != .separator else{return nil}
+        if !tree.selectedRowIndexes.contains(row), let id = selectionID(node) {
+            selectTreeRows([id], anchor: workingAnchor ?? id, preview: id, scroll: false)
+        }
         let menu=NSMenu();menu.autoenablesItems=false
         if node.kind == .year, let year = dayURL {
             let create = menu.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
@@ -326,6 +377,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if let year = dayURL {
             let selectedMedia = chosenDays.compactMap { item in item.index.map { paths[$0] } }
+            if selectedMedia.count == chosenDays.count { addReviewMenuItems(to: menu, files: selectedMedia) }
             addThemeDestinations(to: menu, for: selectedMedia, count: chosenDays.count)
             if !selectedMedia.isEmpty, selectedMedia.count == chosenDays.count,
                selectedMedia.allSatisfy({ isThemeMedia($0, in: year) }) {
@@ -337,7 +389,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if chosenDays.count > 1 {
             let files = selectedWorkingFiles()
-            guard files.count == chosenDays.count else { return menu.items.isEmpty ? nil : menu }
+            guard files.count == chosenDays.count else {
+                if let trashFiles = trashSelection(permanently: false, treeFocused: true) {
+                    addTrashMenuItems(to: menu, files: trashFiles, allowPermanent: false)
+                }
+                return menu.items.isEmpty ? nil : menu
+            }
             if photoComparisonSelection != nil {
                 let compare = menu.addItem(withTitle: fsText("Zwei Fotos vergleichen …", "Compare two photos …"),
                                            action: #selector(compareSelectedPhotos), keyEquivalent: "")
@@ -348,7 +405,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 hdr.target = self
                 menu.addItem(.separator())
             }
-            for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d"),(fsText("Auswahl in Papierkorb","Trash selection"),"delete")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)};return menu
+            for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)}
+            addTrashMenuItems(to: menu, files: files)
+            return menu
         }
         func add(_ title:String,_ action:Selector,_ url:URL) {let item=NSMenuItem(title:title,action:action,keyEquivalent:"");item.target=self;item.representedObject=url;menu.addItem(item)}
         if let i=node.index,paths.indices.contains(i),checkedMedia(paths[i]) {
@@ -358,9 +417,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             add(fsText("Ausschneiden", "Cut"), #selector(treeCut(_:)), u)
             add(fsText("Kopieren","Copy"),#selector(treeCopy(_:)),u)
             add(fsText("Duplizieren","Duplicate"),#selector(treeDuplicate(_:)),u)
-            add(fsText("Umbenennen …","Rename …"),#selector(treeRename(_:)),u)
+            add(fsText("Umbenennen","Rename"),#selector(treeRename(_:)),u)
             add(fsText("Verschieben …","Move …"),#selector(treeMove(_:)),u)
-            add(fsText("In Papierkorb verschieben","Move to Trash"),#selector(treeTrash(_:)),u)
+            addTrashMenuItems(to: menu, files: [u])
             menu.addItem(.separator())
         }
         if let year=dayURL,safeYear(year) {
@@ -377,7 +436,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 add(fsText("Leeren Zeitraumordner entfernen …", "Remove empty date-range folder …"), #selector(removeEmptyPeriod(_:)), folder)
             }
             if let folder = node.folder, [.day, .period, .theme].contains(node.kind) {
-                add(fsText("Umbenennen …", "Rename …"), #selector(renameTreeFolder(_:)), folder)
+                add(fsText("Umbenennen", "Rename"), #selector(renameTreeFolder(_:)), folder)
                 if node.kind == .theme { add(fsText("Löschen …", "Delete …"), #selector(manageThemeFromTree(_:)), folder) }
             }
             if let target = treeTargetFolder(node), let clip = folderClipboard, acceptsFolderSelection(clip.folders, into: target) {
@@ -395,41 +454,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         return menu.items.isEmpty ? nil : menu
     }
-    @objc func batchMenu(_ item:NSMenuItem) {
-        guard let key=item.representedObject as? String else{return};let urls=selectedWorkingFiles();guard urls.count==tree.selectedRowIndexes.count else{return}
+    @objc func batchMenu(_ item: NSMenuItem) {
+        guard let key = item.representedObject as? String else { return }
         switch key {
-        case "x", "c": writeWorkingFileClipboard(urls, cut: key == "x")
-        case "d": batchTransfer(urls, nil, false, true)
-        case "delete": batchTrash(urls)
+        case "x", "c": runWorkingCommand(.clipboard(cut: key == "x"))
+        case "d": runWorkingCommand(.transfer(nil, move: false, duplicate: true))
+        case "delete": runWorkingCommand(.trash(permanent: false))
         default: break
         }
     }
+
     func selectedWorkingFiles()->[URL] {
         tree.selectedRowIndexes.compactMap { row in
             guard let n=tree.item(atRow:row) as? TreeNode,let i=n.index,paths.indices.contains(i),checkedMedia(paths[i]) else{return nil};return paths[i]
         }
-    }
-    @discardableResult
-    func batchTransfer(_ urls:[URL],_ folder:URL?,_ move:Bool,_ duplicate:Bool) -> Bool {
-        guard !urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}),folder.map(canPlaceMedia) ?? duplicate else {
-            operationError(fsText("Unsichere Auswahl","Unsafe selection"));return false
-        }
-        if !duplicate, let folder, isYearTarget(folder) { return placeFilesInYear(urls, move: move) }
-        if !duplicate,let folder=folder {
-            let destinations=urls.map{folder.appendingPathComponent($0.lastPathComponent).path}
-            guard Set(destinations).count == destinations.count,destinations.allSatisfy({!FileManager.default.fileExists(atPath:$0)}) else {operationError(fsText("Zielkonflikt. Nichts übertragen.","Destination conflict. Nothing transferred."));return false}
-        }
-        let historyStart = undo.count
-        var succeeded = true
-        for u in urls where !treeTransfer(u, folder ?? u.deletingLastPathComponent(), move, duplicate) {
-            succeeded = false
-        }
-        if move, undo.count > historyStart + 1 {
-            let entries = Array(undo[historyStart...])
-            undo.removeSubrange(historyStart...)
-            undo.append(.batch(entries))
-        }
-        return succeeded
     }
     func outlineView(_ outlineView:NSOutlineView,pasteboardWriterForItem item:Any)->NSPasteboardWriting? {
         guard let node = item as? TreeNode else { return nil }
@@ -478,136 +516,43 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
               !urls.isEmpty, urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else { return false }
         return batchTransfer(urls, folder, !copies, false)
     }
-    func trashReviewSelection() {
-        guard let target = operationTarget() else { return }
-        switch target {
-        case .tree(let files): batchTrash(files)
-        case .picture: trashMedia()
-        }
-    }
-
-    func finderShortcut(_ key:String, move:Bool=false) {
-        guard !conversionInProgress else{return}
-        let node=tree.selectedRow >= 0 ? tree.item(atRow:tree.selectedRow) as? TreeNode : nil
-        let focused=NSApp.keyWindow?.firstResponder === tree
-        let current:URL? = valid && paths.indices.contains(index) ? paths[index] : nil
-        let folder = focused && node != nil ? node.flatMap(treeTargetFolder) : current?.deletingLastPathComponent()
-        let item=NSMenuItem()
-        if key == "v" {
-            guard let folder=folder, canPlaceMedia(in: folder) else{return}
-            pasteWorkingFiles(into: folder, move: move)
-            return
-        }
-        if focused,tree.selectedRowIndexes.count > 1 {
-            let urls=selectedWorkingFiles();guard urls.count == tree.selectedRowIndexes.count else{return}
-            switch key {
-            case "c": writeWorkingFileClipboard(urls, cut: false)
-            case "d": batchTransfer(urls,nil,false,true)
-            case "r": NSWorkspace.shared.activateFileViewerSelecting(urls)
-            case "delete": batchTrash(urls)
-            default: break
-            };return
-        }
-        if focused, let node, node.index == nil {
-            if let selectedFolder = treeTargetFolder(node) {
-                if key == "delete" && node.kind == .theme { openThemeFolders(focusing: selectedFolder.lastPathComponent) }
-                if key == "r" { NSWorkspace.shared.activateFileViewerSelecting([selectedFolder]) }
-            }
-            return
-        }
-        guard let u=current,checkedMedia(u) else{return}
-        item.representedObject=u
+    func finderShortcut(_ key: String, move: Bool = false) {
         switch key {
-        case "c": treeCopy(item)
-        case "d": treeDuplicate(item)
-        case "r": NSWorkspace.shared.activateFileViewerSelecting([u])
-        case "delete": trashMedia()
+        case "x", "c": runWorkingCommand(.clipboard(cut: key == "x"))
+        case "d": runWorkingCommand(.transfer(nil, move: false, duplicate: true))
+        case "v": runWorkingCommand(.paste(move: move))
+        case "delete": runWorkingCommand(.trash(permanent: false))
+        case "r":
+            if reviewUsesTreeSelection(), let folder = treeSelectedNodes().first.flatMap(treeTargetFolder),
+               treeSelectedNodes().allSatisfy({ $0.index == nil }) {
+                NSWorkspace.shared.activateFileViewerSelecting([folder])
+            } else if case .files(let files) = workingTarget(for: .clipboard(cut: false)) {
+                NSWorkspace.shared.activateFileViewerSelecting(files)
+            }
         default: break
         }
     }
+
     @objc func treeReveal(_ item:NSMenuItem){if let u=item.representedObject as? URL,treeSafeFolder(u) || (dayURL?.path == u.path && safeYear(u)){NSWorkspace.shared.activateFileViewerSelecting([u])}}
     @objc func treeCut(_ item: NSMenuItem) {
-        guard let file = item.representedObject as? URL, checkedMedia(file) else { return }
-        writeWorkingFileClipboard([file], cut: true)
+        if let file = item.representedObject as? URL { runWorkingCommand(.clipboard(cut: true), target: .files([file])) }
     }
-    @objc func treeCopy(_ item:NSMenuItem) {
-        guard let file = item.representedObject as? URL, checkedMedia(file) else { return }
-        writeWorkingFileClipboard([file], cut: false)
+    @objc func treeCopy(_ item: NSMenuItem) {
+        if let file = item.representedObject as? URL { runWorkingCommand(.clipboard(cut: false), target: .files([file])) }
     }
     func treeSelect(_ item:NSMenuItem)->Bool {guard !conversionInProgress,let u=item.representedObject as? URL,checkedMedia(u),let i=paths.firstIndex(of:u) else{return false};selectIndex(i);show();return true}
     @objc func treeEdit(_ item:NSMenuItem){
         guard !conversionInProgress,let data=item.representedObject as? [String:Any],let u=data["url"] as? URL,let action=data["action"] as? String,checkedMedia(u),let i=paths.firstIndex(of:u) else{return}
         selectIndex(i);show();perform(action)
     }
-    @objc func treeRename(_ item:NSMenuItem){if treeSelect(item){renameSelected()}}
-    @objc func treeTrash(_ item:NSMenuItem){if treeSelect(item){trashMedia()}}
+    @objc func treeRename(_ item:NSMenuItem){if let url = item.representedObject as? URL { runWorkingCommand(.rename, target: .files([url])) }}
+    @objc func treeTrash(_ item:NSMenuItem){if let url = item.representedObject as? URL { runWorkingCommand(.trash(permanent: false), target: .files([url])) }}
     @objc func treeDuplicate(_ item:NSMenuItem){if let u=item.representedObject as? URL {treeTransfer(u,u.deletingLastPathComponent(),false,true)}}
     @objc func treePaste(_ item:NSMenuItem) {
         guard let folder = item.representedObject as? URL else { return }
-        pasteWorkingFiles(into: folder)
+        runWorkingCommand(.paste(move: false), target: .destination(folder))
     }
     @objc func treeMove(_ item:NSMenuItem){guard let u=item.representedObject as? URL,checkedMedia(u) else{return};let p=NSOpenPanel();p.canChooseFiles=false;p.canChooseDirectories=true;p.allowsMultipleSelection=false;p.directoryURL=u.deletingLastPathComponent();guard p.runModal() == .OK,let folder=p.url else{return};treeTransfer(u,folder,true,false)}
-    @discardableResult
-    func treeTransfer(_ from:URL,_ folder:URL,_ move:Bool,_ duplicate:Bool) -> Bool {
-        if !duplicate, isYearTarget(folder) { return placeFilesInYear([from], move: move) }
-        guard !conversionInProgress, checkedMedia(from), !folderLocks.skips(from),
-              let i = paths.firstIndex(of: from), canPlaceMedia(in: folder) else {
-            operationError(fsText("Nur Arbeitsdateien und offene Ziele im aktuellen Fotojahr sind erlaubt.",
-                                  "Only working files and unlocked destinations in the current photo year are allowed."))
-            return false
-        }
-        if move, let year = dayURL, !isThemeMedia(from, in: year),
-           isThemeMedia(folder.appendingPathComponent(from.lastPathComponent), in: year) {
-            if let dest = themeMove(i, folder.appendingPathComponent(from.lastPathComponent), false) {
-                undo.append(.theme(historyFile(i), from, dest))
-                redo.removeAll()
-                showTransferredFile(i)
-                return true
-            }
-            return false
-        }
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return false};defer{close(fd)}
-        guard checkedMedia(from),canPlaceMedia(in: folder) else{return false}
-        let fm=FileManager.default;var dest=folder.appendingPathComponent(from.lastPathComponent)
-        if duplicate {let stem=from.deletingPathExtension().lastPathComponent;var n=1;repeat {let name=stem+" Kopie"+(n==1 ? "":" \(n)");dest=folder.appendingPathComponent(name).appendingPathExtension(from.pathExtension);n+=1} while fm.fileExists(atPath:dest.path)}
-        guard dest != from,!fm.fileExists(atPath:dest.path) else{operationError(fsText("Ziel existiert bereits. Nichts überschrieben.","Destination exists. Nothing overwritten."));return false}
-        do {
-            if move {
-                stopVideo()
-                guard renamex_np(from.path, dest.path, UInt32(RENAME_EXCL)) == 0 else {
-                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-                }
-                paths[i] = dest
-                undo.append(.move(historyFile(i), from, dest))
-                redo.removeAll()
-                syncReviewBackups(adding: [dest], removing: [from])
-                removeEmptiedDay(for: from)
-            }
-            else {let staging=folder.appendingPathComponent(".fotosort-copy-"+UUID().uuidString);defer{try? fm.removeItem(at:staging)};try fm.copyItem(at:from,to:staging)
-                if let year = dayURL, isThemeMedia(dest, in: year), !isThemeMedia(from, in: year),
-                   let day = captureDayFolder(from, in: year, themes: knownThemes),
-                   let key = dateKey(day.lastPathComponent, year: year.lastPathComponent) {
-                    try storeOrigin(staging, year.lastPathComponent + "/" + key)
-                }
-                guard renamex_np(staging.path,dest.path,UInt32(RENAME_EXCL))==0 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(errno))};paths.append(dest)}
-            logSight((move ? "TREE MOVE " : "TREE COPY ") + from.path + " -> " + dest.path)
-            generation += 1
-            cache.removeAll()
-            pending.removeAll()
-            showTransferredFile(move ? i : paths.count - 1)
-            return true
-        }catch{operationError(fsText("Dateivorgang fehlgeschlagen: ","File operation failed: ")+error.localizedDescription);return false}
-    }
-    private func showTransferredFile(_ transferred: Int) {
-        preserveTreeSelection = false
-        treeNeedsReload = true
-        if navigation.position[transferred] != nil {
-            selectIndex(transferred)
-        } else if !valid {
-            index = visible.first ?? -1
-        }
-        show()
-    }
     func outlineView(_ outlineView:NSOutlineView,numberOfChildrenOfItem item:Any?)->Int {(item as? TreeNode)?.children.count ?? treeRoots.count}
     func outlineView(_ outlineView:NSOutlineView,child index:Int,ofItem item:Any?)->Any {((item as? TreeNode)?.children ?? treeRoots)[index]}
     func outlineView(_ outlineView:NSOutlineView,isItemExpandable item:Any)->Bool { !( (item as? TreeNode)?.children.isEmpty ?? true ) }
@@ -615,7 +560,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let node = item as? TreeNode else { return false }
         return node.kind != .separator
     }
-    func outlineView(_ outlineView:NSOutlineView,rowViewForItem item:Any)->NSTableRowView? {BlueRow()}
+    func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+        let row = BlueRow()
+        if let node = item as? TreeNode, let anchor = workingAnchor {
+            row.isWorkingPosition = selectionID(node) == anchor
+        }
+        return row
+    }
     func outlineView(_ outlineView:NSOutlineView,viewFor tableColumn:NSTableColumn?,item:Any)->NSView? {
         guard let n=item as? TreeNode else{return nil}
         guard let i=n.index,paths.indices.contains(i) else { return folderRow(n) }
@@ -639,16 +590,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !syncing else { return }
-        if reviewCursorFolder != nil { index = -1 }
         if NSApp.keyWindow?.firstResponder === tree { lastWorkingAreaWasTree = true }
         let chosen = treeSelectedNodes()
-        preserveTreeSelection = chosen.count > 1 || chosen.contains { $0.index == nil }
-        refreshButtons()
-        guard chosen.count == 1, let node = chosen.first else { return }
-        let selection = node.index ?? node.folder.flatMap { folder in
-            visible.first { paths[$0].path.hasPrefix(folder.path + "/") }
+        if chosen.count == 1, let node = chosen.first, let id = selectionID(node) {
+            selectTreeRows([id], anchor: id, preview: id, scroll: false)
+        } else {
+            preserveTreeSelection = chosen.count > 1
+            refreshButtons()
+            refreshWorkingMarker()
         }
-        if let i = selection, navigation.position[i] != nil, i != index || !valid { selectIndex(i); show() }
     }
 
     @objc func treeDoubleClick(_ sender: NSOutlineView) {
@@ -664,7 +614,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
               row >= 0, sender.selectedRowIndexes.contains(row),
               let node = sender.item(atRow: row) as? TreeNode else { return }
         if [.day, .period, .theme].contains(node.kind), let folder = node.folder {
-            requestFolderRename(folder)
+            runWorkingCommand(.rename, target: .folders([folder]))
             return
         }
         guard let i = node.index, navigation.position[i] != nil else { return }
@@ -700,6 +650,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 tree.scrollRowToVisible(tree.row(forItem: itemToReveal))
             }
             syncing = false
+            refreshWorkingMarker()
         }
         if treeNeedsReload {
             let active = treeFiles
@@ -711,7 +662,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 }
                 for child in node.children where child.index == nil { remember(child) }
             }
-            let previousFolders = preserveTreeSelection ? treeSelectedNodes().compactMap(treeTargetFolder) : []
+            let previousSelection = preserveTreeSelection ? treeSelectedNodes().compactMap(selectionID) : []
             if let oldYear = treeRoots.first {
                 remember(oldYear)
                 tree.deselectAll(nil); tree.collapseItem(oldYear, collapseChildren: true)
@@ -720,25 +671,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             nodes = navigation.nodes
             treeRoots = [year]
             treeNeedsReload = false
-            let rootPath = dayURL.map(comparisonPath)
             func restore(_ branch: TreeNode) {
                 if branch.folder.map({ opened.contains($0.path) }) == true || branch.group.map(openedGroups.contains) == true { tree.expandItem(branch) }
                 for child in branch.children where child.index == nil { restore(child) }
             }
             tree.reloadData(); tree.expandItem(year)
             if treeMode == 2 { restore(year) }
-            if !previousFolders.isEmpty {
-                var wanted = IndexSet()
-                for folder in previousFolders {
-                    let isYear = comparisonPath(folder) == rootPath
-                    if !isYear { revealFolder(folder) }
-                    if let item = isYear ? year : treeNode(for: folder, below: year) {
-                        let row = tree.row(forItem: item)
-                        if row >= 0 { wanted.insert(row) }
-                    }
-                }
+            if preserveTreeSelection {
+                if let anchor = pinnedSelectionAnchor { _ = rowsForSelection([anchor]) }
+                let wanted = rowsForSelection(previousSelection)
                 tree.selectRowIndexes(wanted, byExtendingSelection: false)
-                preserveTreeSelection = !wanted.isEmpty
+                preserveTreeSelection = !wanted.isEmpty || pinnedSelectionAnchor != nil
             }
             logSight("TREE refresh: \(active.count) Dateien, \(year.children.count) Bereiche")
         }
@@ -752,7 +695,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             itemToReveal = treeSelectedNodes().first
             return
         }
-        if preserveTreeSelection && !tree.selectedRowIndexes.isEmpty { return }
+        if preserveTreeSelection { return }
         guard valid,let n=nodes[index] else {tree.deselectAll(nil);return}
         if treeMode == 1, rejectedFolderToOpen == nil, !opened.isEmpty {
             let rejected = mediaDay(paths[index]).appendingPathComponent("aussortiert", isDirectory: true)
@@ -918,7 +861,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func historyFile(_ index: Int) -> HistoryFile { HistoryFile(paths[index]) }
 
-    indirect enum Edit { case batch([Edit]); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case photoOrientation(HistoryFile,PhotoOrientationState,PhotoOrientationState); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
+    indirect enum Edit { case batch([Edit]); case trash(WorkingTrashEdit); case move(HistoryFile, URL, URL); case state(HistoryFile,Int,Int); case bookmark(HistoryFile,Bool,Bool); case name(HistoryFile,URL,URL); case theme(HistoryFile,URL,URL); case rotation(HistoryFile); case mirror(HistoryFile,Bool); case photoOrientation(HistoryFile,PhotoOrientationState,PhotoOrientationState); case pdfRotation(HistoryFile,Int,Bool); case folder(FolderMoveEdit); case folderRename(FolderRenameEdit); case dayGroups(DayGroups, DayGroups) }
     var undo: [Edit] = []
     var redo: [Edit] = []
     var quality = 1600
@@ -934,19 +877,28 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var captureTimeStarted = false
     var navigation: ViewerNavigation {
         if let navigationCache { return navigationCache }
-        let prepared = ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
-            formatFilter == 0 || targetReady(url) == (formatFilter == 1)
+        let prepared = makeNavigation(mode: mode, allFormats: false)
+        navigationCache = prepared
+        return prepared
+    }
+    func makeNavigation(mode: Int, allFormats: Bool) -> ViewerNavigation {
+        ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
+            allFormats || formatFilter == 0 || targetReady(url) == (formatFilter == 1)
         }, isLocked: folderLocks.skips, review: reviewFlags, themes: knownThemes, captureTimes: captureTimes,
            presentation: treePresentation, groups: dayGroups(), lockedFolder: folderLocks.isLocked,
            classify: folderKind, populate: populateTreeFolders)
-        navigationCache = prepared
-        return prepared
     }
     func invalidateNavigation() {
         treeNeedsReload = true
     }
     var treeFiles: [Int] { navigation.treeFiles }
-    @objc func chooseFormatFilter(_ sender:NSMenuItem) { formatFilter=sender.tag; for item in sender.menu?.items ?? [] {item.state=item.tag==formatFilter ? .on : .off};if !valid {index=visible.first ?? index};show() }
+    @objc func chooseFormatFilter(_ sender: NSMenuItem) {
+        let before = captureWorkingPosition(complete: true)
+        formatFilter = sender.tag
+        for item in sender.menu?.items ?? [] { item.state = item.tag == formatFilter ? .on : .off }
+        if !valid { applyWorkingPosition(before, affected: [], advances: true) }
+        show()
+    }
     var visible: [Int] { navigation.visible }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
 
@@ -970,7 +922,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("frame","",fsText("Videostandbild · V","Capture video frame · V")),
 ("videoEdit","✂",fsText("Video kürzen und zuschneiden · Z", "Trim and crop video · Z")),
       ("first","⏮",fsText("Erstes Bild · ⌘↑", "First image · ⌘↑")),("back10","← Tag",fsText("Vorheriger Tag · ←", "Previous day · ←")),("back","◀",fsText("Zurück · ↑", "Previous · ↑")),("next","▶",fsText("Weiter · ↓", "Next · ↓")),("forward10","Tag →",fsText("Nächster Tag · →", "Next day · →")),("last","⏭",fsText("Letztes Bild · ⌘↓", "Last image · ⌘↓")),("switchState","⊘",fsText("Aussortieren / zurücklegen · Leertaste", "Reject / restore · Space")),("convert","U",fsText("Format umwandeln · U", "Convert format · U")),("rotate","↻",fsText("90° im Uhrzeigersinn · R", "90° clockwise · R")),("trash","⌘⌫",fsText("Papierkorb · ⌘⌫", "Trash · ⌘⌫")),("undo","↶",fsText("Rückgängig · ⌘Z", "Undo · ⌘Z")),("redo","↷",fsText("Wiederholen · ⌘⇧Z", "Redo · ⌘⇧Z")),
-      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Verriegelte Ordner ausblenden", "Hide locked folders")),("minus","−",fsText("Verkleinern · −", "Zoom out · −")),("fit","Einpassen",fsText("Einpassen · 0", "Fit · 0")),("plus","+",fsText("Vergrößern · +", "Zoom in · +")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⇧←", "Pan left · ⇧←")),("right","→",fsText("Ausschnitt rechts · ⇧→", "Pan right · ⇧→")),("up","↑",fsText("Ausschnitt oben · ⇧↑", "Pan up · ⇧↑")),("down","↓",fsText("Ausschnitt unten · ⇧↓", "Pan down · ⇧↓")),
+      ("all","Alle",fsText("Alle · F1", "All · F1")),("keep","🟢",fsText("Gesichtete · F2", "Reviewed · F2")),("red","🔴",fsText("Aussortierte · F3", "Rejected · F3")),("openFolders","",fsText("Verriegelte Ordner ausblenden", "Hide locked folders")),("minus","−",fsText("Verkleinern · − / ⌘−", "Zoom out · − / ⌘−")),("fit","Einpassen",fsText("Einpassen · 0 / ⌘0", "Fit · 0 / ⌘0")),("plus","+",fsText("Vergrößern · + / ⌘+", "Zoom in · + / ⌘+")),("actual","100%",fsText("100 Prozent · Doppelklick", "100 percent · Double-click")),("left","←",fsText("Ausschnitt links · ⌥←", "Pan left · ⌥←")),("right","→",fsText("Ausschnitt rechts · ⌥→", "Pan right · ⌥→")),("up","↑",fsText("Ausschnitt oben · ⌥↑", "Pan up · ⌥↑")),("down","↓",fsText("Ausschnitt unten · ⌥↓", "Pan down · ⌥↓")),
       ("q1","1",fsText("Schnelle Vorschau · 1", "Fast preview · 1")),("q2","2","Standard · 2"),("q3","3","Detail · 3"),("play","⏯",fsText("Video starten/pausieren · T", "Play/pause video · T")),("full","⛶",fsText("Vollbild · F / ⌃⌘F", "Full screen · F / ⌃⌘F")),("toggle",fsText("Leiste", "Toolbar"),fsText("Werkzeugleiste: separat / integriert / aus · I", "Toolbar: separate / docked / off · I")),("detach","↗",fsText("Werkzeugleiste integrieren/separieren (Icon)", "Dock/undock toolbar (icon)")),("help","?",fsText("Tastaturübersicht · ?", "Keyboard shortcuts · ?")),("metadata","i",fsText("Metadaten: rechts / separat / aus · M", "Metadata: right / separate / off · M")),("rename","",fsText("Umbenennen · Doppelklick im Dateibaum", "Rename · Double-click in file tree")),("tree","",fsText("Dateibaum: integriert / separat / aus · D", "File tree: docked / separate / off · D"))]
 
     // Stable bindings independent of translated labels.
@@ -985,8 +937,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let key=key.lowercased()
         return shifted ? nil : plainShortcuts[key]
     }
-    static let finderBindings = ["c":"c","v":"v","d":"d","r":"r"]
-    static let panBindings: [UInt16:String] = [123:"left",124:"right",126:"up",125:"down"]
+    static let finderBindings = ["x":"x","c":"c","v":"v","d":"d","r":"r"]
 
     let helpSide=NSTabView()
     var helpWidth:NSLayoutConstraint?
@@ -1017,11 +968,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func heading(_ s:String){if result.length>0 {gap()};result.append(NSAttributedString(string:s+"\n",attributes:[.font:NSFont.boldSystemFont(ofSize:13),.foregroundColor:NSColor.systemBlue]))}
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"\t",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]))}
         func note(_ text:String){gap();result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
-        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();line(key == "full" ? "F / ⌃⌘F" : (binding ?? (parts.count>1 ? parts[1] : "Symbol")),parts[0])}}}
+        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();let label = parts.count > 1 ? parts[1] : "Symbol"; line(key == "full" ? "F / ⌃⌘F" : (["minus", "fit", "plus"].contains(key) ? label : (binding ?? label)), parts[0])}}}
         for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
             heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
         }
         note(fsText("↑ oder ↓ einzeln markiert das verlassene Medium als gesichtet. Gedrückt halten blättert danach nur weiter.", "Press Up or Down once to mark the item you leave as reviewed. Holding the key only browses after the first step."))
+        note(fsText("Dateibaum: ⇧+↑/↓ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zum hellen Strich der Arbeitsposition zurück.",
+                    "File tree: Shift-Up/Down selects a range, Command-click toggles rows. Escape returns to the working position marked by the light bar."))
         heading(fsText("Ansicht und Suche", "View and search"))
         line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
         line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
@@ -1031,12 +984,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             ("F3 / ⌘3", fsText("Aussortierte", "Rejected")),
             ("F4 / ⌘4", fsText("Ungesichtete", "Unreviewed"))
         ] { line(key, title) }
-        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("Papierkorb (mit Rückfrage)","Trash (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
+        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("In den Papierkorb legen","Move to Trash"));line("⌥⌘⌫",fsText("Sofort löschen (mit Rückfrage)","Delete immediately (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
         heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
         heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
         helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
         result.mutableString.setString("")
         heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
+        note(fsText("⌥-Scrollen oder Zusammenziehen zoomt. Scrollen oder ⌥-Ziehen verschiebt den Ausschnitt.",
+                    "Option-scroll or pinch to zoom. Scroll or Option-drag to pan."))
         heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
         heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: in beiden Bildern mit linker Maustaste nacharbeiten; Ergebnis rechts.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: left-drag in either image; result on the right."))
         helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
@@ -1158,23 +1113,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             try toggleImageMirror(u,horizontal);generation+=1;cache.removeAll();pending.removeAll();return true
         } catch {operationError(error.localizedDescription);return false}
     }
-    func batchTrash(_ urls:[URL]) {
-        guard !conversionInProgress,!urls.isEmpty,urls.allSatisfy({checkedMedia($0) && paths.contains($0)}) else{return}
-        let a=NSAlert();a.messageText=fsText("Ausgewählte Arbeitsdateien in den Papierkorb?","Move selected working files to Trash?");a.informativeText="\(urls.count)";a.addButton(withTitle:fsText("Abbrechen","Cancel"));a.addButton(withTitle:fsText("Papierkorb","Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return};defer{close(fd)}
-        stopVideo();var failures=0
-        for u in urls {guard checkedMedia(u) else{failures+=1;continue};do {try FileManager.default.trashItem(at:u,resultingItemURL:nil);paths.removeAll{$0==u};removeEmptiedDay(for: u);logSight("TRASH "+u.path)}catch{failures+=1;logSight("TRASH ERROR "+error.localizedDescription)}}
-        generation+=1;cache.removeAll();pending.removeAll();treeNeedsReload=true;index=paths.isEmpty ? -1 : min(max(0,index),paths.count-1);show()
-        if failures>0 {operationError(fsText("Nicht alle Dateien verschoben: ","Some files were not moved: ")+String(failures))}
-    }
-    func trashMedia() {
-        guard valid else{return};let u=paths[index];guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
-        let a=NSAlert();a.messageText=fsText("Datei in den Papierkorb verschieben?", "Move file to Trash?");a.informativeText=u.path+"\nNur die Zieldatei wird entfernt. Kein endgültiges Löschen. Frühere Änderungen an vorhandenen Dateien bleiben rückgängig zu machen.";a.addButton(withTitle:fsText("Abbrechen", "Cancel"));a.addButton(withTitle:fsText("In Papierkorb verschieben", "Move to Trash"));guard fsReadableAlert(a) == .alertSecondButtonReturn else{return}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return};defer{close(fd)}
-        guard checkedMedia(u) else{operationError(fsText("Datei nicht mehr sicher erreichbar", "File no longer safely accessible"));return}
-        let next=nextBeforeMove(visible,index).map{paths[$0]};let previous=visible.firstIndex(of:index).flatMap{$0>0 ? paths[visible[$0-1]]:nil}
-        do {stopVideo();try FileManager.default.trashItem(at:u,resultingItemURL:nil);logSight("TRASH "+u.path);paths.remove(at:index);removeEmptiedDay(for: u);generation+=1;cache.removeAll();pending.removeAll();if let i=(next ?? previous).flatMap({paths.firstIndex(of:$0)}) {selectIndex(i)} else {index = -1};show()}catch{operationError("Papierkorb fehlgeschlagen: \(error)")}
-    }
+    func batchTrash(_ urls: [URL]) { runWorkingCommand(.trash(permanent: false), target: .files(urls)) }
+    func trashMedia() { runWorkingCommand(.trash(permanent: false), treeFocused: false) }
     var conversionInProgress = false
     private func brandedAlert() -> NSAlert {
         let alert = NSAlert()
@@ -1228,9 +1168,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let sourceIdentity = try? EditFileIdentity(u) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
-        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter"):nil
+        let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter",parent:window):nil
         if correctionMode && correction==nil{return}
-        let retouch = mode=="retouch" ? chooseRetouch(u):(mode=="smudge" ? chooseSmudge(u):nil)
+        let retouch = mode=="retouch" ? chooseRetouch(u,parent:window):(mode=="smudge" ? chooseSmudge(u,parent:window):nil)
         if ["retouch","smudge"].contains(mode) && retouch==nil{return}
         if mode=="date" {
             guard let chosen = captureDate(u) else{return};seconds=chosen
@@ -1466,15 +1406,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func save() { UserDefaults.standard.set(mode,forKey:"filter"); UserDefaults.standard.set(separate,forKey:"separate"); UserDefaults.standard.set(hidden,forKey:"hidden") }
-    func filter(_ m:Int) { guard ReviewFilter(rawValue:m) != nil else{return}; mode=m; if !valid { index=visible.first ?? index }; save(); show() }
-    private func reviewCursor(after selected: Set<Int>, rejecting: Bool) -> ReviewCursor? {
-        reviewSuccessor(in: visible, selected: selected, rejecting: rejecting,
-                        isRejected: { reviewStatus(paths[$0]) == .rejected },
-                        folder: { mediaDay(paths[$0]) })
+    func filter(_ m: Int) {
+        guard ReviewFilter(rawValue: m) != nil else { return }
+        let before = captureWorkingPosition(complete: true)
+        mode = m
+        if !valid { applyWorkingPosition(before, affected: [], advances: true) }
+        save()
+        show()
     }
-
-    private func selectReviewCursor(_ cursor: ReviewCursor) {
+    func selectReviewCursor(_ cursor: ReviewCursor) {
         preserveTreeSelection = false
+        pinnedSelectionAnchor = nil
+        selectionExtent = nil
         switch cursor {
         case .file(let next): index = next
         case .folder(var folder):
@@ -1488,173 +1431,52 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
     }
 
-    func change(_ value: Int, advance: Bool) {
-        guard valid, !conversionInProgress else { return }
-        let i = index
-        let old = reviewStatus(paths[i]).rawValue
-        let source = paths[i]
-        let rejecting = old != value && value == ReviewStatus.rejected.rawValue
-        let successor = advance ? reviewCursor(after: [i], rejecting: rejecting) : nil
-        let openingComparison = rejecting && photoComparison?.urls.first == source
-        let nextPair = openingComparison ? photoComparison.flatMap {
-            comparisonPair(startingAt: $0.urls[1], step: 0)
-        } : nil
-        if old != value {
-            guard transition(i, value) else { show(); return }
-            undo.append(.state(historyFile(i), old, value))
-            redo.removeAll()
-        }
-        if let successor { selectReviewCursor(successor) }
-        if openingComparison {
-            if let nextPair, let promoted = paths.firstIndex(of: nextPair[0]) {
-                photoComparison?.display(nextPair)
-                index = promoted
-            } else {
-                photoComparison?.close()
-            }
-        }
-        if !advance && !valid { mode = 0 }
-        let day = mediaDay(source)
-        let reveal = rejecting && valid && index != i && mediaDay(paths[index]).path == day.path
-            ? day.appendingPathComponent("aussortiert", isDirectory: true) : nil
-        save()
-        show(revealingRejection: reveal)
+    func renameFile(_ i: Int, _ dest: URL) -> Bool {
+        do { try commitFileRename(i, to: dest); return true }
+        catch { operationError(error.localizedDescription); return false }
     }
-    func renameFile(_ i:Int,_ dest:URL)->Bool {
-        guard paths.indices.contains(i) else{return false};let from=paths[i]
-        guard checkedMedia(from),
-              dest.deletingLastPathComponent().standardizedFileURL.path == from.deletingLastPathComponent().standardizedFileURL.path,
-              dest.pathExtension == from.pathExtension else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
-        guard checkedMedia(from) else{return false};stopVideo()
-        guard renamex_np(from.path,dest.path,UInt32(RENAME_EXCL))==0 else{operationError("Umbenennen fehlgeschlagen; kein Überschreiben: \(errno)");return false}
-        paths[i]=dest;generation+=1;cache.removeAll();pending.removeAll();logSight("RENAME \(from.path) -> \(dest.path)");return true
-    }
-    func renameSelected(){
-        guard valid else{return};let i=index,from=paths[i];guard checkedMedia(from) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
-        let a=NSAlert();a.messageText=fsText("Datei umbenennen", "Rename file");a.informativeText=fsText("Die Dateiendung bleibt erhalten.", "The file extension is preserved.");a.addButton(withTitle:fsText("Umbenennen", "Rename"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"))
-        let field=NSTextField(string:from.deletingPathExtension().lastPathComponent);field.frame=NSRect(x:0,y:0,width:340,height:24);a.accessoryView=field;a.window.initialFirstResponder=field
-        guard fsReadableAlert(a) == .alertFirstButtonReturn else{return};let name=field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !name.isEmpty,!name.hasPrefix("."),!name.contains("/"),!name.contains(":"),!name.unicodeScalars.contains(where:{$0.value<32}) else{operationError(fsText("Ungültiger Dateiname", "Invalid filename"));return}
-        let dest=from.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(from.pathExtension);guard dest != from else{return}
-        if renameFile(i,dest){undo.append(.name(historyFile(i),from,dest));redo.removeAll();index=i;show()}
-    }
-    func themeMove(_ i:Int,_ destination:URL,_ chooseName:Bool)->URL? {
-        guard paths.indices.contains(i),let year=dayURL,safeYear(year) else{return nil}
-        let from=paths[i].standardizedFileURL, requested=destination.standardizedFileURL
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return nil};defer{close(fd)}
-        let outward=isThemeMedia(requested,in:year), inward=isThemeMedia(from,in:year)
-        guard outward || inward else {
-            operationError(fsText("Quelle und Ziel liegen außerhalb eines Sonderverzeichnisses.",
-                                  "Neither the source nor the destination is in a theme folder."))
-            return nil
-        }
-        guard from.deletingLastPathComponent().path != requested.deletingLastPathComponent().path else {
-            reportSameTheme(requested.deletingLastPathComponent())
-            return nil
-        }
-        guard checkedMedia(from) else {
-            operationError(fsText("Die Quelldatei ist nicht sicher erreichbar.", "The source file cannot be accessed safely."))
-            return nil
-        }
-        guard !folderLocks.skips(from), !folderLocks.skips(requested) else {
-            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
-            return nil
-        }
-        guard let area = workingArea(outward ? from : requested, in: year) else {
-            operationError(fsText("Die Datei liegt außerhalb des Arbeitsbereichs des Fotojahrs.",
-                                  "The file is outside the working area of the photo year."))
-            return nil
-        }
-        let parent=requested.deletingLastPathComponent()
-        let date = captureDayFolder(outward ? from : requested, in: year, themes: knownThemes) ?? area
-        guard outward ? checkedMedia(from) : [date.path,date.appendingPathComponent("aussortiert").path].contains(parent.path) else{operationError(fsText("Ungültiger Themenvorgang", "Invalid theme operation"));return nil}
-        var created: [URL] = []
+
+    func commitFileRename(_ i: Int, to dest: URL, expected: EditFileIdentity? = nil) throws {
+        guard paths.indices.contains(i), let year = dayURL else { throw FolderMoveError.changed }
+        let from = paths[i]
+        guard checkedMedia(from), dest.deletingLastPathComponent().path == from.deletingLastPathComponent().path,
+              dest.pathExtension == from.pathExtension, !folderLocks.skips(from) else { throw FolderMoveError.unsafe }
+        let fd = mediaLock()
+        guard fd >= 0 else { throw WorkingNameError.busy }
+        defer { close(fd) }
+        let identity = try expected ?? EditFileIdentity(from)
+        guard checkedMedia(from), identity.matches(from) else { throw FolderMoveError.changed }
+        stopVideo()
+        try renameWorkingEntry(from, to: dest)
         do {
-            if !outward { try prepareThemeReturn(parent, in: year, created: &created) }
-            guard treeSafeFolder(parent) else { throw FolderMoveError.unsafe }
-            if outward && !inward {try storeOrigin(from,year.lastPathComponent+"/"+(dateKey(date.lastPathComponent, year: year.lastPathComponent) ?? date.lastPathComponent))}
-            stopVideo();var dest=requested;var n=0
-            while renamex_np(from.path,dest.path,UInt32(RENAME_EXCL)) != 0 {
-                let err=errno;guard chooseName,err==EEXIST,n<10000 else{throw NSError(domain:NSPOSIXErrorDomain,code:Int(err))};n+=1;dest=themeCandidate(from,parent,n)
+            if yearProject != nil {
+                try updateYearProject { rebaseWorkingProjectPaths(&$0, using: [(from, dest)], year: year) }
             }
-            paths[i]=dest;removeEmptiedDay(for: from);generation+=1;cache.removeAll();pending.removeAll();logSight("THEME \(from.path) -> \(dest.path)")
-            return dest
-        } catch {for folder in created.reversed() { _ = rmdir(folder.path) };operationError("Themensortierung fehlgeschlagen: \(error)");return nil}
+        } catch {
+            do { try renameWorkingEntry(dest, to: from) }
+            catch { throw WorkingNameError.recovery }
+            throw error
+        }
+        paths[i] = dest
+        discardFileMetadata()
+        generation += 1
+        cache.removeAll()
+        pending.removeAll()
+        logSight("RENAME " + from.path + " -> " + dest.path)
     }
 
-    func returnDay(_ u:URL,_ year:URL)->URL? {
-        let prefix=year.lastPathComponent+"/"
-        func valid(_ day:String)->Bool {
-            if viewingPeriod == nil && (day == "Datum_unbekannt" || day == "Andere-Jahre") { return true }
-            return validDayName(day)
-        }
-        func resolve(_ name: String) -> URL? {
-            let direct = year.appendingPathComponent(name, isDirectory: true)
-            let key = dateKey(name, year: year.lastPathComponent) ?? name
-            let candidates = (directDayLocations(in: year, themes: knownThemes)[key] ?? [])
-                + (groupedDayLocations(in: year, themes: knownThemes)[key] ?? [])
-            guard candidates.count > 1 else { return candidates.first ?? direct }
-            let alert = NSAlert()
-            alert.messageText = fsText("Tagesverzeichnis auswählen", "Choose a Day Folder")
-            alert.informativeText = u.lastPathComponent
-            alert.addButton(withTitle: fsText("Zurücklegen", "Restore"))
-            alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-            let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
-            picker.addItems(withTitles: candidates.map { String($0.path.dropFirst(year.path.count + 1)) })
-            alert.accessoryView = picker
-            guard fsReadableAlert(alert) == .alertFirstButtonReturn,
-                  candidates.indices.contains(picker.indexOfSelectedItem) else { return nil }
-            return candidates[picker.indexOfSelectedItem]
-        }
-        if let saved=savedOrigin(u),saved.hasPrefix(prefix) {let d=String(saved.dropFirst(prefix.count));if valid(d){return resolve(d)}}
-        let a=NSAlert();a.messageText=fsText("Ursprünglichen Aufnahmetag bestätigen", "Confirm original capture date");a.informativeText=u.lastPathComponent + (viewingPeriod == nil ? " – MM-TT, Andere-Jahre oder Datum_unbekannt" : fsText(" – MM-TT innerhalb des Projektzeitraums", " – MM-DD within the project date range"));a.addButton(withTitle:fsText("Bestätigen", "Confirm"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"))
-        let field=NSTextField(string:"");field.frame=NSRect(x:0,y:0,width:300,height:24);a.accessoryView=field
-        if let src=CGImageSourceCreateWithURL(u as CFURL,nil),let p=CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [String:Any],let ex=p[kCGImagePropertyExifDictionary as String] as? [String:Any],let raw=ex[kCGImagePropertyExifDateTimeOriginal as String] as? String,raw.count >= 10 {
-            let day = String(raw.prefix(10)).replacingOccurrences(of: ":", with: "-")
-            let short = String(day.suffix(5))
-            if captureDay(short) == day { field.stringValue = short }
-        }
-        guard fsReadableAlert(a) == .alertFirstButtonReturn,valid(field.stringValue) else{return nil};return resolve(field.stringValue)
+    func renameSelected() {
+        if valid { requestFileRename(paths[index]) }
     }
+
     @objc func returnSelectedThemes(_ item: NSMenuItem) {
-        if let files = item.representedObject as? [URL] { returnThemes(files) }
+        if let files = item.representedObject as? [URL] { runWorkingCommand(.returnToDay, target: .files(files)) }
     }
 
-    func backTheme() {
-        guard let target = operationTarget() else { return }
-        returnThemes(target.files)
-    }
-
-    private func returnThemes(_ files: [URL]) {
-        guard !conversionInProgress, let year = dayURL,
-              !files.isEmpty, files.allSatisfy({ isThemeMedia($0, in: year) }) else { return }
-        var moves: [(Int, URL, URL)] = []
-        for source in files {
-            guard let i = paths.firstIndex(of: source), let day = returnDay(source, year) else { return }
-            moves.append((i, source, day.appendingPathComponent(source.lastPathComponent)))
-        }
-        let cursor = reviewCursor(after: Set(moves.map { $0.0 }), rejecting: false)
-        let edits = moves.compactMap { i, source, destination -> Edit? in
-            guard let result = themeMove(i, destination, true) else { return nil }
-            return .theme(historyFile(i), source, result)
-        }
-        guard !edits.isEmpty else { return }
-        undo.append(edits.count == 1 ? edits[0] : .batch(edits))
-        redo.removeAll()
-        treeNeedsReload = true
-        if let cursor { selectReviewCursor(cursor) }
-        show()
-    }
-
-    private func reportSameTheme(_ folder: URL) {
-        operationError(fsText("Die Datei liegt bereits in „\(folder.lastPathComponent)“.",
-                              "The file is already in “\(folder.lastPathComponent)”."))
-    }
+    func backTheme() { runWorkingCommand(.returnToDay) }
 
     func assignTheme(_ key: String) {
-        guard !conversionInProgress, let target = operationTarget(), let name = themeKeys[key],
-              validThemeName(name), let year = dayURL else { return }
+        guard !conversionInProgress, let name = themeKeys[key], validThemeName(name), let year = dayURL else { return }
         let folder = year.appendingPathComponent(name, isDirectory: true)
         guard isWorkingDirectory(folder) else {
             operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderverzeichnisse verwalten …“ an.",
@@ -1662,44 +1484,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             openThemeFolders(focusing: name)
             return
         }
-        switch target {
-        case .tree(let files):
-            moveSelectedFilesToTheme(files, folder)
-        case .picture(let source):
-            guard let i = paths.firstIndex(of: source) else { return }
-            let cursor = reviewCursor(after: [i], rejecting: true)
-            guard let destination = themeMove(i, folder.appendingPathComponent(source.lastPathComponent), true) else { return }
-            undo.append(.theme(historyFile(i), source, destination))
-            redo.removeAll()
-            if let cursor { selectReviewCursor(cursor) }
-            show()
-        }
+        runWorkingCommand(.placeInTheme(folder))
     }
 
-    func moveSelectedFilesToTheme(_ files: [URL], _ folder: URL) {
-        guard !conversionInProgress, let year = dayURL, !files.isEmpty else { return }
-        let indices = files.compactMap { paths.firstIndex(of: $0) }
-        guard indices.count == files.count else { return }
-        let probe = folder.appendingPathComponent("probe")
-        guard isThemeMedia(probe, in: year) else {
-            operationError(fsText("Das Ziel ist kein Sonderverzeichnis.", "The destination is not a theme folder."))
-            return
-        }
-        let folderPath = comparisonPath(folder)
-        guard !files.contains(where: { comparisonPath($0.deletingLastPathComponent()) == folderPath }) else {
-            reportSameTheme(folder)
-            return
-        }
-        guard !files.contains(where: folderLocks.skips), !folderLocks.skips(probe) else {
-            operationError(fsText("Der Quell- oder Zielordner ist verriegelt.", "The source or destination folder is locked."))
-            return
-        }
-        let cursor = reviewCursor(after: Set(indices), rejecting: true)
-        let moved = batchTransfer(files, folder, true, false)
-        guard moved || zip(indices, files).contains(where: { paths[$0.0] != $0.1 }) else { return }
-        if let cursor { selectReviewCursor(cursor) }
-        show()
-    }
     var lastWorkingAreaWasTree = false {
         didSet { showWorkingArea() }
     }
@@ -1721,54 +1508,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return lastWorkingAreaWasTree
     }
 
-    private func operationTarget() -> OperationTarget? {
-        let treeFocused = reviewUsesTreeSelection()
-        return OperationTarget.resolve(treeFocused: treeFocused,
-                                       selected: treeFocused ? selectedWorkingFiles() : [],
-                                       rowCount: tree.selectedRowIndexes.count,
-                                       displayed: !treeFocused && valid ? paths[index] : nil)
-    }
-
     func switchSelectedReviewState(requested: ReviewStatus? = nil) {
-        guard !conversionInProgress, let operation = operationTarget() else { return }
-        guard case .tree(let selection) = operation else {
-            change(requested?.rawValue ?? (reviewStatus(paths[index]) == .rejected ? 1 : 2), advance: true)
-            return
-        }
-        let indices = selection.compactMap { paths.firstIndex(of: $0) }
-        let statuses = indices.map { reviewStatus(paths[$0]) }
-        let target: ReviewStatus
-        if let requested {
-            target = requested
-        } else if statuses.allSatisfy({ $0 == .rejected }) {
-            target = .kept
-        } else if statuses.allSatisfy({ $0 != .rejected }) {
-            target = .rejected
-        } else {
-            let alert = NSAlert()
-            alert.messageText = fsText("Auswahl enthält aktive und aussortierte Dateien", "Selection contains active and rejected files")
-            alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-            alert.addButton(withTitle: fsText("Aussortieren", "Reject"))
-            alert.addButton(withTitle: fsText("Zurücklegen", "Restore"))
-            switch fsReadableAlert(alert) {
-            case .alertSecondButtonReturn: target = .rejected
-            case .alertThirdButtonReturn: target = .kept
-            default: return
-            }
-        }
-        guard let cursor = reviewCursor(after: Set(indices), rejecting: target == .rejected) else { return }
-        var edits: [Edit] = []
-        for (i, status) in zip(indices, statuses) {
-            guard (target == .rejected) != (status == .rejected) else { continue }
-            if transition(i, target.rawValue) { edits.append(.state(historyFile(i), status.rawValue, target.rawValue)) }
-        }
-        guard !edits.isEmpty else { return }
-        undo.append(.batch(edits))
-        redo.removeAll()
-        treeNeedsReload = true
-        selectReviewCursor(cursor)
-        save()
-        show()
+        runWorkingCommand(.review(requested))
     }
 
     func replayWorkingMove(_ index: Int, from: URL, to: URL) -> Bool {
@@ -1805,7 +1546,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             history(reverse)
         }
         switch a {
+        case let .trash(record):
+            replayTrash([record], restoring: reverse)
+            return
         case let .batch(edits):
+            let trashed = edits.compactMap { edit -> WorkingTrashEdit? in
+                if case .trash(let record) = edit { return record }
+                return nil
+            }
+            if !trashed.isEmpty && trashed.count == edits.count {
+                replayTrash(trashed, restoring: reverse)
+                return
+            }
             var pending = reverse ? Array(edits.reversed()) : edits
             var applied: [Edit] = []
             var affected = Set<Int>()
@@ -1942,24 +1694,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "reject": if !repeatKey { switchSelectedReviewState(requested: .rejected) }
         case "restore": if !repeatKey { switchSelectedReviewState(requested: .kept) }
         case "undo": if !repeatKey { history(true) }; case "redo": if !repeatKey { history(false) }
-        case "markKept":
-            guard !repeatKey else { return }
-            if reviewUsesTreeSelection() {
-                let files = selectedWorkingFiles()
-                guard files.count == 1, let selected = paths.firstIndex(of: files[0]) else { return }
-                index = selected
-            }
-            if valid, reviewStatus(paths[index]) == .unreviewed {
-                change(ReviewStatus.kept.rawValue, advance: false)
-            }
-        case "toggleBookmark": if !repeatKey { toggleBookmarkedMedia() }
+        case "markKept": if !repeatKey { runWorkingCommand(.markReviewed) }
+        case "toggleBookmark": if !repeatKey { runWorkingCommand(.bookmark) }
         case "all": filter(0); case "keep": filter(1); case "red": filter(2)
         case "unreviewed": filter(3); case "bookmarked": filter(4)
         case "openFolders": if !repeatKey { toggleOnlyOpenFolders() }
         case "minus": zoomOut(); case "plus": zoomIn(); case "fit": resetZoom(); case "actual": picture.actualSize()
         case "left": picture.shift(40,0); case "right": picture.shift(-40,0); case "up": picture.shift(0,-40); case "down": picture.shift(0,40)
         case "q1","q2","q3": quality = c == "q1" ? 512 : (c == "q2" ? 1600 : 2560); generation += 1; cache.removeAll(); pending.removeAll(); show()
-        case "play": if !repeatKey && valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player == nil { startVideo() } else { video.player?.play(); playing=true } } }
+        case "play": if !repeatKey && valid && isVideo { if video.player?.timeControlStatus == .playing { video.player?.pause(); playing=false } else { picture.isHidden=true; video.isHidden=false; if video.player?.currentItem == nil { startVideo() } else { video.player?.play(); playing=true } } }
         case "full": if !repeatKey { window.toggleFullScreen(nil) }
         case "toggle": if repeatKey { break }; cycleTools()
         case "tree": if !repeatKey {toggleSidebar()}
@@ -2007,7 +1750,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if target != index { selectIndex(target); show() }
         return true
     }
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=valid}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=workingCommandBlock(.trash(permanent: false), target: workingTarget(for: .trash(permanent: false))) == nil}; if key=="switchState" {b.isEnabled=workingCommandBlock(.review(nil), target: workingTarget(for: .review(nil))) == nil}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
     func layoutTools() {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
@@ -2167,8 +1910,21 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; positions.removeAll(); showCaptions=false; updateGroups() }
 
     let status = NSTextField(labelWithString: "")
-    private var reviewCursorFolder: URL?
-    var index = 0 { didSet { reviewCursorFolder = nil } }
+    var reviewCursorFolder: URL?
+    var viewerStatusNotice: String?
+    var index = 0 {
+        didSet {
+            reviewCursorFolder = nil
+            pinnedSelectionAnchor = nil
+            selectionExtent = nil
+            viewerStatusNotice = nil
+        }
+    }
+
+    func reportViewerStatus(_ message: String) {
+        viewerStatusNotice = message
+        status.stringValue = message
+    }
     var cache: [Int: CGImage] = [:]
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
@@ -2232,6 +1988,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func handleViewerKey(_ event: NSEvent, responder: NSResponder?) -> NSEvent? {
         if let text = responder as? NSTextView, text.isEditable {return event}
+        if let field = responder as? NSTextField, field.isEditable { return event }
         if responder is FolderLockButton, event.keyCode == 49 { return event }
         let f=event.modifierFlags.intersection([.command,.control,.option,.shift])
         let k=event.charactersIgnoringModifiers?.lowercased() ?? ""
@@ -2242,13 +1999,21 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             self.stepComparison(event.keyCode == 123 ? -1 : 1)
             return nil
         }
-        if self.photoComparison?.isKeyWindow == true { return event }
+        if let comparison = photoComparison, comparison.isKeyWindow {
+            return comparison.handleViewportKey(event) ? nil : event
+        }
+        if let command = ViewportCommand(event, allowPan: !treeFocused) {
+            picture.apply(command)
+            return nil
+        }
         if treeFocused {
             if f == .command && k == "a" {
                 self.tree.selectAll(nil)
                 return nil
             }
-            if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
+            if f.isEmpty, event.keyCode == 53, restoreWorkingSelection() { return nil }
+            if (f.isEmpty || f == .shift),
+               stepCurrentTree(event.keyCode, repeatKey: event.isARepeat, extending: f == .shift) { return nil }
             if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
             if (f == .command && ["x", "c", "v"].contains(k)) {
                 if !event.isARepeat { self.treeTransferCommand(k) }
@@ -2259,6 +2024,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if event.keyCode == 51 {c="backTheme"}
             else if themeKeys[k] != nil {c="theme:"+k}
         } else if f == [.command,.control] && k == "f" {c="full"}
+        else if f == [.command,.option] && event.keyCode == 51 {
+            if !event.isARepeat { self.trashReviewSelection(permanently: true) }
+            return nil
+        }
         else if f == [.command,.option] && k == "v" {
             if !event.isARepeat {self.finderShortcut("v",move:true)};return nil
         }
@@ -2276,7 +2045,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             else if event.keyCode == 125 {c="last"}
         } else if f == [.command,.shift] && k == "z" {c="redo"}
         else if f == .shift {
-            c=Self.panBindings[event.keyCode]
             if k == "?" {c="help"} else if k == "+" {c="plus"} else if let editing=Self.plainCommand(k,shifted:true) {c=editing}
         } else if f.isEmpty {
             switch event.keyCode {
@@ -2349,6 +2117,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         windowMenu.addItem(withTitle: fsText("Schließen", "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         tree.selectMediaRows = { [weak self] in self?.selectVisibleMedia(nil) }
+        tree.modifySelection = { [weak self] row, modifiers in self?.modifyTreeSelection(row, extending: modifiers == .shift) ?? false }
+        tree.finishPlainClick = { [weak self] row in
+            guard let self, let node = self.tree.item(atRow: row) as? TreeNode,
+                  let id = self.selectionID(node), self.workingAnchor != id else { return }
+            self.selectTreeRows([id], anchor: id, preview: id, scroll: false)
+        }
         NSApp.mainMenu = menu
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
@@ -2511,6 +2285,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 let separate = self.separate
                 let hidden = self.hidden
                 let hiddenGroups = self.hiddenGroups
+                let originalFrame = self.window.frame
+                let captions = self.showCaptions
                 self.treeMode = 0
                 self.treePresentation = FileTreePresentation()
                 self.treeNeedsReload = true
@@ -2520,9 +2296,23 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 self.separate = false
                 self.hidden = false
                 self.hiddenGroups = Self.standardHiddenGroups
+                self.showCaptions = false
                 self.rebuildGroups()
                 self.layoutTools()
-                wrapToolGroups()
+                // The overview must show the entire toolbar in one row even
+                // when the display used to capture it is narrower.
+                let content = self.window.contentRect(forFrameRect: self.window.frame)
+                self.window.setContentSize(NSSize(width: max(content.width, self.toolDocument.frame.width + 16),
+                                                   height: content.height))
+                self.window.contentView?.layoutSubtreeIfNeeded()
+                self.toolScroll.contentView.scroll(to: .zero)
+                self.toolScroll.reflectScrolledClipView(self.toolScroll.contentView)
+                let frames = self.boxes.values.map(\.frame)
+                let clip = self.toolScroll.contentView.bounds
+                guard !frames.isEmpty, Set(frames.map(\.minY)).count == 1, frames.allSatisfy(clip.contains) else {
+                    fputs("Workspace capture requires a complete one-row toolbar.\n", stderr)
+                    exit(1)
+                }
                 self.treeHostWidth?.constant = 320
                 self.syncTree()
                 self.tree.scrollRowToVisible(0)
@@ -2530,7 +2320,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     self.pathField.stringValue = self.paths[self.index].path.replacingOccurrences(
                         of: year.deletingLastPathComponent().path + "/", with: "")
                 }
-                _ = fsSnapshot(self.window, "workspace")
+                guard fsSnapshot(self.window, "workspace") else {
+                    fputs("Workspace capture failed.\n", stderr)
+                    exit(1)
+                }
+                self.window.setFrame(originalFrame, display: true)
+                self.showCaptions = captions
                 self.separate = separate
                 self.hidden = hidden
                 self.hiddenGroups = hiddenGroups
@@ -2698,7 +2493,26 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var proxyFolder:URL?
     var proxyToken=UUID()
     var proxyPending=false
-    func stopVideo() { proxyToken=UUID();proxyPending=false; if let token=videoEnd { NotificationCenter.default.removeObserver(token); videoEnd=nil }; video.player?.pause(); video.player=nil; currentVideoIndex=nil; if let folder=proxyFolder {try? FileManager.default.removeItem(at:folder);proxyFolder=nil} }
+    func stopVideo() {
+        proxyToken = UUID()
+        proxyPending = false
+        if let token = videoEnd {
+            NotificationCenter.default.removeObserver(token)
+            videoEnd = nil
+        }
+        // Keep the view's player attached while switching media. Releasing it
+        // rebuilds the system's remote playback routing context each time.
+        if let player = video.player, player.currentItem != nil {
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+        }
+        currentVideoIndex = nil
+        playing = false
+        if let folder = proxyFolder {
+            try? FileManager.default.removeItem(at: folder)
+            proxyFolder = nil
+        }
+    }
     func startVideo() {
         guard valid,isVideo,!proxyPending else{return}
         stopVideo();let u=paths[index];let asset=AVURLAsset(url:u);let turns=imageTurns(u)
@@ -2729,7 +2543,22 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
         }
     }
-    func playAsset(_ asset:AVURLAsset,_ composition:AVMutableVideoComposition?) {let item=AVPlayerItem(asset:asset);item.videoComposition=composition;let player=AVPlayer(playerItem:item); video.player=player; currentVideoIndex=index; picture.isHidden=true; video.isHidden=false; player.actionAtItemEnd = .pause; if let item=player.currentItem { videoEnd=NotificationCenter.default.addObserver(forName:.AVPlayerItemDidPlayToEndTime,object:item,queue:.main) { [weak self] _ in self?.playing=false } }; player.play(); playing=true; label("Video") }
+    func playAsset(_ asset: AVURLAsset, _ composition: AVMutableVideoComposition?) {
+        let item = AVPlayerItem(asset: asset)
+        item.videoComposition = composition
+        let player = video.player ?? AVPlayer()
+        if video.player == nil { video.player = player }
+        player.actionAtItemEnd = .pause
+        player.replaceCurrentItem(with: item)
+        currentVideoIndex = index
+        picture.isHidden = true
+        video.isHidden = false
+        videoEnd = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime,
+            object: item, queue: .main) { [weak self] _ in self?.playing = false }
+        player.play()
+        playing = true
+        label("Video")
+    }
     @objc func toggleTools() { perform("toggle") }
     @objc func detachTools() { perform("detach") }
     @objc func zoomIn() { picture.zoom = min(4,picture.zoom * 1.25) }
@@ -2746,13 +2575,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func move(_ delta: Int, keepOnDeparture: Bool = false) {
         let v = visible
         guard !v.isEmpty else { return }
-        let next = v[max(0, min(v.count - 1, (navigation.position[index] ?? 0) + delta))]
-        if next != index {
-            if keepOnDeparture, !keepBeforeBrowsing() { return }
+        let start = workingAnchor.flatMap { anchor -> Int? in
+            guard case .file(let url) = anchor else { return nil }
+            if paths.indices.contains(index), paths[index] == url { return index }
+            return paths.firstIndex(of: url)
+        } ?? index
+        let next = v[max(0, min(v.count - 1, (navigation.position[start] ?? 0) + delta))]
+        if next != start {
+            if keepOnDeparture, !keepBeforeBrowsing(at: start) { return }
             index = next
             show()
-        }
-        else if treeDisplay != 0 { syncTree() }
+        } else if pinnedSelectionAnchor != nil {
+            index = next
+            show()
+        } else if treeDisplay != 0 { syncTree() }
     }
     func show(revealingRejection: URL? = nil) {
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
@@ -2777,7 +2613,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if let im=cache[index] { display(im,"RAM-Cache") } else { label(fsText("Lädt …", "Loading …")); request(index) }
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
-    func label(_ text:String) { status.stringValue = "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
+    func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
     func display(_ im:CGImage,_ text:String) {
         guard valid, video.isHidden else { return }
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)

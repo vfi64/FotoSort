@@ -1,5 +1,32 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 42
+
+- Ein heller Strich zeigt die Arbeitsposition im Dateibaum unabhängig von der blauen Auswahl. Umschalt- und Befehlstaste erweitern die Auswahl. Escape kehrt zur Arbeitsposition zurück.
+- Blendet ein Filter die aktuelle Datei aus, sucht FotoSort von ihrer Position im vollständigen Baum weiter.
+- Aussortieren und Zurücklegen stehen im Datei-Kontextmenü. Konfliktfreie Ordnertransfers laufen direkt. Beim Entfernen leerer Ordner ist „Abbrechen“ vorausgewählt.
+- Das Viewer-Gesamtbild in Hilfe und Website zeigt die vollständige Iconleiste in einer Zeile.
+
+### Build 41
+
+- Datei-, Ordner- und Sichtungsbefehle teilen sich Zielprüfung und Ausführung.
+- Beim Aussortieren, Verschieben oder Löschen bestimmt die bisherige Arbeitsposition, wo es im Dateibaum weitergeht. Kopieren und Duplizieren halten die sichtbare Arbeitsposition fest.
+- Die Hinweise bei einem fehlgeschlagenen Rückgängig einer Ausrichtungsänderung unterscheiden eine geänderte Datei von einer Ausrichtung, die sich nicht verlustfrei wiederherstellen lässt.
+
+### Build 40
+
+- **Papierkorb:** Sind Dateien und eine Ordnerzeile gemeinsam markiert, verschiebt FotoSort die markierten Dateien. ⌘Z stellt sie gemeinsam wieder her.
+- **Videoschnitt:** HLG und PQ bleiben beim Kürzen und Zuschneiden HDR. Der Export speichert HEVC mit 10 Bit. Die Tonspuren werden ohne Neukodierung übernommen.
+- **Zoom:** ⌘+, ⌘− und ⌘0, ⌥-Scrollen und ⌥-Pfeile vereinheitlichen Zoomen und Verschieben. Ein Rechtsklick öffnet das Bildkontextmenü.
+- **Hilfe und Website:** Der Videoschnitt zeigt denselben synthetischen Küstenclip wie die Videovorschau.
+
+### Build 39
+
+- Ordnerbewegungen bleiben nach Drehen und Spiegeln rückgängig und wiederholbar. Der Viewer meldet, wenn eine Ausrichtung nur in FotoSort gespeichert wird.
+- ⌘⌫ legt Dateien ohne Rückfrage in den Papierkorb. ⌘Z stellt sie wieder her. Endgültiges Löschen über ⌥⌘⌫ fragt ausdrücklich nach.
+- Dateien, Tages-, Zeitraum- und Sonderordner lassen sich direkt im Dateibaum umbenennen. Ungültige oder belegte Namen lassen das Eingabefeld geöffnet.
+- Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Vergleich öffnen zunächst auf der nutzbaren Bildschirmfläche. Größe und Lage werden je Fenstertyp gespeichert.
+
 ## 1.3.8 – Build 38
 
 - **R, X und Y:** Drehen und Spiegeln wirken sofort auf das ausgewählte Arbeitsbild. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Rückgängig und Wiederholen stellen die Ausrichtung wieder her.

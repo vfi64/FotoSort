@@ -11,6 +11,7 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
     let stopAtFolder = NSButton(checkboxWithTitle: fsText("Am Ordnerende stoppen", "Stop at folder boundary"), target: nil, action: nil)
     private(set) var urls: [URL] = []
     private var request = 0
+    private var placement: EditorWindowFrame?
     var onClose: (() -> Void)?
     var onStep: ((Int) -> Void)?
     var onFolderBoundaryChange: (() -> Void)?
@@ -124,16 +125,23 @@ final class PhotoComparisonWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    func open() {
-        if !window.isVisible { window.center() }
+    func open(parent: NSWindow? = nil) {
+        if !window.isVisible { placement = EditorWindowFrame(window, kind: "comparison", parent: parent) }
         window.orderFront(nil)
     }
 
     func close() { window.close() }
 
     func windowWillClose(_ notification: Notification) {
+        placement?.save(window)
         request += 1
         onClose?()
+    }
+
+    func handleViewportKey(_ event: NSEvent) -> Bool {
+        imageViewportKey(event, in: window) { command in
+            (window.firstResponder === right ? right : left).apply(command)
+        }
     }
 
     private func synchronize(fromLeft: Bool) {
@@ -183,7 +191,7 @@ extension Viewer {
         photoComparison = comparison
         comparison.display(photos)
         focusComparisonPhoto(photos[0])
-        comparison.open()
+        comparison.open(parent: window)
         if let treeWindow = tree.window {
             treeWindow.makeFirstResponder(tree)
         }

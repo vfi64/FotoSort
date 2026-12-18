@@ -1,5 +1,33 @@
 # Testplan
 
+## 1.3.9, Build 42
+
+- In „Alle“ und „Aktuell“ die Arbeitsposition mit ⇧+↑/↓, ⌘+Klick, Rechtsklick, ⌘A und Esc prüfen. Der helle Strich, die blaue Auswahl und die Vorschau folgen ihren jeweiligen Regeln. Nach dem Neuladen bleiben die konkret ausgewählten Zeilen erhalten.
+- Einen Filter einschalten, der die aktuelle Datei ausblendet und passende Dateien oberhalb und unterhalb stehen lässt. Die Vorschau springt zur nächsten passenden Datei unterhalb.
+- „Leeren Ordner entfernen …“ öffnen. Eingabe und Esc erhalten den Ordner. Ausschließlich „Entfernen“ löscht ihn. Ordnertransfers ohne Namenskonflikt zeigen keinen Bestätigungsdialog.
+- Das Viewer-Gesamtbild auf Deutsch und Englisch in der eingebauten Hilfe und auf der Website öffnen. Alle sechs Werkzeuggruppen stehen in einer Zeile. Die Arbeitsposition ist neben der blau ausgewählten Datei zu erkennen.
+
+## 1.3.9, Build 41
+
+- Auswahl A und C mit Arbeitsposition A sowie mit Arbeitsposition B. Jeweils B als Vorschau und Auswahl nach dem Aussortieren prüfen. Beide Fälle springen in Build 40 über B hinweg.
+- Arbeitsposition über fünf Filter und übliche Auswahlformen prüfen. Dabei einbezogen sind Tage und Zeiträume, Sonderverzeichnisse, der Ordner „aussortiert“, die Jahresgrenze sowie der leere Filter nach einem Befehl.
+- Tastatur, Sichtungsmenü und Werkzeugleiste müssen dieselbe Dateiauswahl treffen. Zusätzlich die vorhandenen Tests für Kontextmenü, Papierkorb, Zwischenablage und Ordner-Undo ausführen.
+
+## 1.3.9, Build 40
+
+- Zwei Dateien und ihren Ordner „aussortiert“ gemeinsam markieren. ⌘⌫, Hauptmenü und Kontextmenü in „Alle“ und „Aktuell“ prüfen. Eine Rückgängig-Aktion stellt beide Dateien bytegleich wieder her. Nicht ausgewählte Dateien im Unterordner werden nicht erfasst.
+- Synthetische HLG- und PQ-Clips mit Ton prüfen, jeweils kürzen, beschneiden, drehen und kombiniert beschneiden/drehen. Die Tests prüfen die erwarteten Farbfelder und Dimensionen, Farbangaben, Bittiefe, Dauer, Tonspuren und den unveränderten Inhalt der Quelldatei. Die SDR-Prüfungen laufen weiter.
+- ⌘+ und ⌘0 bei Bild- und Dateibaumfokus, ⌥-Pfeile im Bild und ⇧-Pfeile im Dateibaum prüfen. Im Videoschnitt bleiben Zoom, Bildausschnitt und Fenstergröße unabhängig voneinander.
+- Praktisches Abnahmevideo: eine iPhone-HDR-Arbeitskopie in Fotos und QuickTime mit dem Original vergleichen.
+
+## 1.3.9, Build 39
+
+- Ordner verschieben, JPEG drehen und beide Aktionen rückgängig machen. In umgekehrter Reihenfolge zusätzlich zweimal wiederholen. Fremdersatz unter demselben Namen blockiert Ordner-Undo weiterhin.
+- Einzel- und Mehrfachaktionen in den Papierkorb, Rückgängig und Wiederholen, unzugängliche Dateien und belegte Rückgabeziele. Endgültiges Löschen mit Bestätigen und Abbrechen. Rückgabe erhält Herkunft und Sichtung auch aus der portablen Projektsicherung.
+- „Bearbeiten → Umbenennen“ öffnet den Editor in der Baumzeile. Ungültige und belegte Namen bleiben korrigierbar, reine Schreibweise und Unicode werden geprüft. Vorhandene Tests decken unter anderem den Doppelklick auf Tagesordner und Esc ab.
+- Die anfängliche Fenstergröße folgt der nutzbaren Bildschirmfläche. Gespeicherte Frames werden wiederhergestellt, sofern sie erreichbar sind. Die vorhandenen Videoschnitt- und GUI-Tests prüfen die Vorschau und die Bedienbarkeit nach Größenänderungen.
+- Praktische Abnahme gemäß Entwicklungsplan mit einer Arbeitskopie.
+
 ## 1.3.8, Build 38
 
 - R, X und Y ändern synthetische JPEG-, PNG-, TIFF- und HEIC-Dateien ohne Speicherdialog. Der Test vergleicht Bildausschnitte und die im Viewer angezeigte Vorschau. Die komprimierten JPEG-Bilddaten bleiben bytegleich.

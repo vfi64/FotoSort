@@ -30,10 +30,18 @@ struct PhotoYearProject: Codable, Equatable {
     }
 
     static func relativePath(_ url: URL, in year: URL) -> String? {
-        let path = url.standardizedFileURL.path
-        let prefix = year.standardizedFileURL.path + "/"
-        guard path.hasPrefix(prefix) else { return nil }
-        let relative = String(path.dropFirst(prefix.count))
+        let prefix = year.path + "/"
+        let path = url.path
+        // The old entry in a rename or removal may no longer exist. Foundation's
+        // file URL standardization can change the spelling of an absent path.
+        if path.hasPrefix(prefix) {
+            let relative = String(path.dropFirst(prefix.count))
+            if relativePathIsSafe(relative) { return relative }
+        }
+        let standardized = url.standardizedFileURL.path
+        let canonicalPrefix = year.standardizedFileURL.path + "/"
+        guard standardized.hasPrefix(canonicalPrefix) else { return nil }
+        let relative = String(standardized.dropFirst(canonicalPrefix.count))
         return relativePathIsSafe(relative) ? relative : nil
     }
 

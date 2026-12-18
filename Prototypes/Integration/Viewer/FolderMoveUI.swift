@@ -70,10 +70,11 @@ extension Viewer {
     }
 
     @objc func createDayFolder(_ item: NSMenuItem) {
-        guard !conversionInProgress, let year = dayURL, safeYear(year),
-              let parent = item.representedObject as? URL,
-              comparisonPath(parent) == comparisonPath(year)
-                || (isCustomYearFolder(parent, in: year) && treeSafeFolder(parent)) else { return }
+        if let parent = item.representedObject as? URL { runWorkingCommand(.createDay, target: .destination(parent)) }
+    }
+
+    func promptNewDay(in parent: URL) {
+        guard let year = dayURL else { return }
         let alert = NSAlert()
         alert.messageText = fsText("Neues Tagesverzeichnis", "New Day Folder")
         alert.informativeText = fsText("MM-TT oder MM-TT-Beschreibung. Für einen bereits vorhandenen Tag ist eine Beschreibung erforderlich.",
@@ -85,11 +86,9 @@ extension Viewer {
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-        guard let date = dateKey(name, year: year.lastPathComponent),
-              validDayName(name), name == date || validThemeName(String(name.dropFirst(6))),
-              name.utf8.count <= 255 else {
-            operationError(fsText("Ungültiger Tagesordnername.", "Invalid day folder name."))
+        guard let name = try? workingName(field.stringValue), let date = dateKey(name, year: year.lastPathComponent),
+              validDayName(name), name == date || validThemeName(String(name.dropFirst(6))) else {
+            operationError(WorkingNameError.invalid.localizedDescription)
             return
         }
         let fd = mediaLock()
@@ -102,7 +101,7 @@ extension Viewer {
             || groupedDayLocations(in: year, themes: knownThemes)[date] != nil
         guard !existing.contains(where: { workNameKey($0.lastPathComponent) == workNameKey(name) }),
               name != date || !dateExists else {
-            operationError(fsText("Wähle eine eigene Beschreibung für diesen Tag.", "Choose a distinct description for this date."))
+            operationError(WorkingNameError.occupied.localizedDescription)
             return
         }
         let folder = parent.appendingPathComponent(name, isDirectory: true)
@@ -118,9 +117,12 @@ extension Viewer {
     }
 
     @objc func createYearFolder(_ item: NSMenuItem) {
-        guard !conversionInProgress, let year = dayURL, safeYear(year),
-              (item.representedObject as? URL).map({ comparisonPath($0) == comparisonPath(year) }) ?? true else { return }
-        let days = item.representedObject as? [URL] ?? []
+        if let parent = item.representedObject as? URL, !isYearTarget(parent) { return }
+        runWorkingCommand(.createPeriod, target: .period(item.representedObject as? [URL] ?? []))
+    }
+
+    func promptNewPeriod(with days: [URL]) {
+        guard let year = dayURL else { return }
         let dates = days.compactMap { dateKey($0.lastPathComponent, year: year.lastPathComponent) }.sorted()
         let alert = NSAlert()
         alert.messageText = fsText("Neues Zeitraumverzeichnis", "New Date-Range Folder")
@@ -171,13 +173,11 @@ extension Viewer {
     }
 
     func acceptFolderMove(_ sources: [URL], into parent: URL, copies: Bool = false) -> Bool {
+        runWorkingCommand(.transferFolders(parent, copies: copies), target: .folders(sources))
+    }
+
+    func executeFolderMove(_ sources: [URL], into parent: URL, copies: Bool) -> Bool {
         guard let year = dayURL, acceptsFolderSelection(sources, into: parent) else { return false }
-        let preview = NSAlert()
-        preview.messageText = copies ? fsText("Ordner kopieren?", "Copy folders?") : fsText("Ordner verschieben?", "Move folders?")
-        preview.informativeText = sources.map(\.lastPathComponent).joined(separator: ", ") + "\n→ " + parent.path
-        preview.addButton(withTitle: fsText("Weiter", "Continue"))
-        preview.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(preview) == .alertFirstButtonReturn else { return false }
         var all: FolderConflictDecision?
         do {
             var moves = [FolderMove]()
@@ -188,11 +188,13 @@ extension Viewer {
             }, resolve: { incoming, existing in
                 if let all { return all }
                 let prompt = NSAlert()
-                prompt.messageText = fsText("Dateinamenskonflikt", "File name conflict")
-                prompt.informativeText = incoming.lastPathComponent + " · " + existing.deletingLastPathComponent().lastPathComponent
+                prompt.messageText = fsText("„\(existing.lastPathComponent)“ ist bereits vorhanden. Beide behalten?",
+                                            "“\(existing.lastPathComponent)” already exists. Keep both?")
+                prompt.informativeText = relativeWorkingName(incoming) + " → " + relativeWorkingName(existing)
                 prompt.addButton(withTitle: fsText("Beide behalten", "Keep both"))
                 prompt.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-                prompt.addButton(withTitle: fsText("Überschreiben", "Replace"))
+                let replace = prompt.addButton(withTitle: fsText("Überschreiben", "Replace"))
+                replace.hasDestructiveAction = true
                 let checkbox = NSButton(checkboxWithTitle: fsText("Für alle Namenskonflikte anwenden", "Apply to all file name conflicts"), target: nil, action: nil)
                 checkbox.sizeToFit()
                 prompt.accessoryView = checkbox
@@ -226,7 +228,7 @@ extension Viewer {
             undo.append(.folder(FolderMoveEdit(batch: batch, before: before, after: after, selectedBefore: selectedBefore, selectedAfter: selectedAfter)))
             redo.removeAll()
             refreshAfterFolderMove(paths: after, selected: selectedAfter, reveal: moves[0].destination)
-            selectFolders(moves.map(\.destination))
+            selectFolders(moves.map(\.destination), keepingPosition: true)
             return true
         } catch { operationError(error.localizedDescription); return false }
     }
@@ -280,6 +282,14 @@ extension Viewer {
         }
     }
 
+    func rebindFolderHistory(_ old: FolderEntry, to new: FolderEntry) {
+        for edit in undo + redo {
+            if case .folder(let moving) = edit {
+                for move in moving.batch.moves { move.rebindReplacement(old, to: new) }
+            }
+        }
+    }
+
     func folderHistory(_ edit: FolderMoveEdit, reverse: Bool) -> Bool {
         guard paths.map(\.path) == (reverse ? edit.after : edit.before).map(\.path) else {
             operationError(FolderMoveError.changed.localizedDescription); return false
@@ -294,7 +304,7 @@ extension Viewer {
             refreshAfterFolderMove(paths: reverse ? edit.before : edit.after,
                                    selected: reverse ? edit.selectedBefore : edit.selectedAfter,
                                    reveal: folders[0])
-            selectFolders(folders)
+            selectFolders(folders, keepingPosition: true)
             return true
         } catch { operationError(error.localizedDescription); return false }
     }

@@ -37,9 +37,11 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
 
 def run_review_cursor_scenarios(viewer: Path) -> str:
     cases = (
+        "filter-hidden-anchor", "selection-rules", "empty-folder-confirmation",
         "space-successor", "space-next-day", "space-last", "space-restore",
         "space-filter", "space-filter-picture", "space-multiple", "space-picture",
-        "space-folder-undo", "space-folder-click",
+        "space-folder-undo", "space-folder-click", "space-sparse-with-anchor", "space-sparse-without-anchor",
+        "menu-reject-sparse", "toolbar-reject-sparse",
         "option-single", "option-selection", "option-picture", "option-return", "option-return-multiple",
         "menu-theme-single", "menu-theme-multiple",
         "menu-return-single", "menu-return-multiple",
@@ -53,3 +55,13 @@ def run_review_cursor_scenarios(viewer: Path) -> str:
 
 if __name__ == "__main__":
     print(run_tree_operations(Path(sys.argv[1]), *sys.argv[2:]))
+
+
+def run_build39_scenarios(viewer: Path) -> str:
+    cases = (
+        "folder-orientation", "orientation-folder", "external-replacement",
+        "trash", "trash-folder-history", "trash-batch", "trash-collision", "trash-missing", "trash-permanent",
+        "trash-mixed-key", "trash-mixed-menu", "trash-mixed-context",
+        "rename-menu", "rename-backup", "editor-geometry", "viewport-shortcuts",
+    )
+    return "".join(run_tree_operations(viewer, "--build39-selftest", case) for case in cases)

@@ -1,5 +1,37 @@
 # Entwicklungsplan
 
+## FotoSort 1.3.9 – Builds 39 bis 42
+
+Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthält die fachlichen Entscheidungen. Alle Builds entstehen auf einem Entwicklungszweig. Zu jedem Build gehören reproduzierende Tests auf dem vorherigen Stand, ein grüner Kit-Check, ein vollständiger Paketlauf mit synthetischen Testmedien und ein DMG zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten abgenommenen Builds.
+
+| Build | Umfang | Abnahme |
+| --- | --- | --- |
+| 39 | Ordner-Undo nach R, X und Y, Hinweis für Ausrichtung nur in FotoSort, einheitlicher Papierkorb mit Undo und Redo, endgültiges Löschen mit Bestätigung, Umbenennen in der Zeile, bildschirmfüllende Bearbeitungsfenster mit gespeicherter Größe | Codeprüfung und praktische Abnahme |
+| 40 | HDR-Videoschnitt mit Ausgabeprüfung, einheitliche Zoom- und Verschiebegesten und Tastenkürzel | Praktische Abnahme |
+| 41 | Reproduzierende Matrix für Auswahl und Arbeitsposition, gemeinsame Zielauflösung und Ausführung der Datei-, Ordner- und Sichtungsbefehle einschließlich Ziehen | Codeprüfung und praktische Abnahme |
+| 42 | Auswahlregeln, sichtbare Arbeitsposition, einheitliche Menüs, Rückfragen und Statusmeldungen, neues Viewer-Gesamtbild mit einzeiliger Iconleiste | Codeprüfung und praktische Abnahme |
+
+Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build 41 orientiert sich der gemeinsame Befehlsweg an der Arbeitsposition. Build 40 belässt U und V für HDR-Video auf dem abgenommenen Stand. Kann beim reinen Kürzen die Schnittgenauigkeit ohne Neukodierung nicht belegt werden, verwendet der Export den geprüften HDR-Weg mit Neukodierung.
+
+### Build 42
+
+- Die Arbeitsposition bleibt bei Mehrfachauswahl und beim Wechsel der Vorschau erhalten. Der Dateibaum zeigt sie mit einem Strich am linken Rand.
+- Filterwechsel nutzen die Position in der vollständigen Baumreihenfolge. Aussortieren und Zurücklegen verwenden auch im Kontextmenü den gemeinsamen Befehlsweg.
+- Für das endgültige Löschen und Entfernen leerer Ordner ist „Abbrechen“ der Standard. Ordnertransfers ohne Konflikt laufen direkt.
+- Die praktische Abnahme umfasst die Auswahlregeln im echten Arbeitsjahr sowie die ausstehende Medienprüfung aus Build 40.
+
+### Build 41
+
+- Der gemeinsame Befehlsweg bestimmt das Ziel aus Dateibaum, Bildfokus oder ausdrücklichem Kontext- und Ablageziel. Vorhandene Prüfungen für verriegelte und unsichere Pfade gelten weiter.
+- Die Arbeitsposition orientiert sich an der sichtbaren Reihenfolge vor dem Vorgang. Dateibefehle behalten eine unbetroffene sichtbare Position. Muss die Auswahl weiterwandern, sucht FotoSort von dort nach unten und dann nach oben. Der Filter bleibt aktiv. Bei verschobenen Tagesordnern werden die Ziele markiert und die Vorschau folgt der weiterhin vorhandenen Arbeitsdatei.
+- Offene Abnahme aus Build 40: echte iPhone-HEIC beim Drehen und im Fotobuch-Export, iPhone-HDR-Video in Fotos und QuickTime. Der Bericht vom CoreMedia-Absturz in Build 39 zeigt einen Fehler in Apples Wiedergabe-Routing. Ein Wiederauftreten mit dem Arbeitsjahr ist weiterhin praktisch zu prüfen.
+
+### Build 40
+
+- Der Papierkorb verarbeitet bei gemischter Auswahl die ausdrücklich markierten Dateien. Ordnerzeilen beziehen ihre Inhalte dabei nicht in die Auswahl ein. Das endgültige Löschen setzt eine reine Dateiauswahl voraus.
+- HDR-Schnitte nutzen auch beim reinen Kürzen die geprüfte HEVC-Neukodierung mit 10 Bit. Die bildgenaue Wiedergabe in QuickTime für beliebige Schnittpunkte innerhalb einer Bildgruppe ist für Passthrough noch nicht belegt. HLG bzw. PQ und die BT.2020-Farbangaben bleiben erhalten. Die ursprünglichen Tonspuren werden ohne Neukodierung eingesetzt.
+- Praktische Abnahme mit einer Kopie eines iPhone-HDR-Videos in Fotos und QuickTime. Kürzen, beschneiden und drehen. Außerdem eine gemischte Papierkorbauswahl und die Zoomgesten im Viewer und in den Bearbeitungsfenstern prüfen.
+
 ## Build 38 – FotoSort 1.3.8
 
 - R dreht ein Standbild um 90° im Uhrzeigersinn. X spiegelt horizontal, Y vertikal. Die Vorschau zeigt die Änderung sofort. Taste, Werkzeugleiste und Menü verwenden dieselbe Einzeldatei-Regel.

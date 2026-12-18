@@ -106,136 +106,74 @@ extension Viewer {
         return kind == .day || kind == .theme || kind == .rejected || kind == .system
     }
 
-    func selectFolders(_ folders: [URL]) {
-        guard let root = treeRoots.first else { return }
-        var rows = IndexSet()
-        for folder in folders {
-            let year = isYearTarget(folder)
-            if !year { revealFolder(folder) }
-            if let node = year ? root : treeNode(for: folder, below: root) {
-                let row = tree.row(forItem: node)
-                if row >= 0 { rows.insert(row) }
-            }
-        }
+    func selectFolders(_ folders: [URL], keepingPosition: Bool = false) {
+        let selection = folders.map(WorkingPosition.Anchor.folder)
+        let rows = rowsForSelection(selection)
         guard !rows.isEmpty else { return }
         preserveTreeSelection = true
-        tree.selectRowIndexes(rows, byExtendingSelection: false)
+        if keepingPosition, valid {
+            selectTreeRows(selection, anchor: .file(paths[index]), preview: nil)
+        } else {
+            tree.selectRowIndexes(rows, byExtendingSelection: false)
+        }
         tree.window?.makeFirstResponder(tree)
+        lastWorkingAreaWasTree = true
         if let row = rows.first { tree.scrollRowToVisible(row) }
     }
 
     func writeWorkingFileClipboard(_ files: [URL], cut: Bool) {
         guard !files.isEmpty else { return }
         folderClipboard = nil
-        let board = NSPasteboard.general
+        let board = workingFilePasteboard
         board.clearContents()
         cutFilePasteboardChange = board.writeObjects(files.map { $0 as NSURL }) && cut ? board.changeCount : nil
     }
 
-    func pasteWorkingFiles(into folder: URL, move: Bool = false) {
-        let board = NSPasteboard.general
+    func pasteWorkingFiles(into folder: URL, move: Bool = false) -> Bool {
+        let board = workingFilePasteboard
         let cut = cutFilePasteboardChange == board.changeCount
         let files = (board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) ?? [])
             .compactMap { $0 as? URL }
-        if batchTransfer(files, folder, move || cut, false), cut {
+        let transferred = batchTransfer(files, folder, move || cut, false)
+        if transferred, cut {
             cutFilePasteboardChange = nil
             board.clearContents()
         }
+        return transferred
     }
 
-    func stepCurrentTree(_ keyCode: UInt16, repeatKey: Bool) -> Bool {
-        guard keyCode == 125 || keyCode == 126,
-              valid, tree.selectedRowIndexes.count <= 1 else { return false }
-        let currentRow = nodes[index].map { tree.row(forItem: $0) } ?? -1
-        guard currentRow < 0 || treeSelectedNodes().first?.index == index else { return false }
-        perform(keyCode == 125 ? "next" : "back", repeatKey: repeatKey)
-        return true
+    static func treeCommand(_ action: String) -> WorkingCommand? {
+        switch action {
+        case "x": return .clipboard(cut: true)
+        case "c": return .clipboard(cut: false)
+        case "v": return .paste(move: false)
+        case "rename": return .rename
+        default: return nil
+        }
     }
 
     func treeTransferCommand(_ action: String) {
-        guard !conversionInProgress else { return }
-        let nodes = treeSelectedNodes()
-        if action == "v", let clipboard = folderClipboard {
-            guard nodes.count == 1, let parent = nodes.first.flatMap(treeTargetFolder),
-                  clipboard.matches, acceptsFolderSelection(clipboard.folders, into: parent) else {
-                operationError(fsText("Wähle ein zulässiges Jahres- oder Zeitraumverzeichnis als Ziel.",
-                                      "Select an eligible year or date-range folder as destination."))
-                return
-            }
-            if acceptFolderMove(clipboard.folders, into: parent, copies: !clipboard.move), clipboard.move {
-                folderClipboard = nil
-            }
-            return
-        }
-        if ["x", "c"].contains(action), nodes.contains(where: { $0.index == nil }) {
-            guard let year = dayURL, !nodes.isEmpty, nodes.allSatisfy({ $0.kind == .day }) else {
-                operationError(fsText("Wähle ausschließlich Tagesverzeichnisse.", "Select day folders only."))
-                return
-            }
-            let folders = nodes.compactMap { folderDragURL($0) }.filter { isTransferableDay($0, in: year) }
-            guard folders.count == nodes.count else {
-                operationError(fsText("Mindestens ein Tagesverzeichnis ist verriegelt oder nicht verfügbar.",
-                                      "At least one day folder is locked or unavailable."))
-                return
-            }
-            folderClipboard = FolderClipboard(folders: folders, move: action == "x")
-            return
-        }
-        if action == "v", nodes.count == 1, let folder = nodes.first.flatMap(treeTargetFolder), isYearTarget(folder) {
-            pasteWorkingFiles(into: folder)
-            return
-        }
-        if action == "x" {
-            let files = selectedWorkingFiles()
-            if files.count == nodes.count { writeWorkingFileClipboard(files, cut: true) }
-        } else {
-            if action == "c" { folderClipboard = nil }
-            finderShortcut(action)
-        }
+        if let command = Self.treeCommand(action) { runWorkingCommand(command, treeFocused: true) }
     }
 
     @objc func saveFolderClipboard(_ sender: NSMenuItem) {
-        guard let folders = sender.representedObject as? [URL], let year = dayURL,
-              !folders.isEmpty, folders.allSatisfy({ isTransferableDay($0, in: year) && treeSafeFolder($0) }) else { return }
-        guard folders.allSatisfy({ !folderContainsLocks($0) }) else {
-            operationError(fsText("Mindestens ein Tagesverzeichnis ist verriegelt.", "At least one day folder is locked."))
-            return
+        if let folders = sender.representedObject as? [URL] {
+            runWorkingCommand(.clipboard(cut: sender.tag == 1), target: .folders(folders))
         }
-        folderClipboard = FolderClipboard(folders: folders, move: sender.tag == 1)
     }
 
     @objc func pasteFolderClipboard(_ sender: NSMenuItem) {
-        guard let clipboard = folderClipboard, let parent = sender.representedObject as? URL else { return }
-        guard clipboard.matches else { operationError(FolderMoveError.changed.localizedDescription); return }
-        if acceptFolderMove(clipboard.folders, into: parent, copies: !clipboard.move), clipboard.move {
-            folderClipboard = nil
-        }
+        if let parent = sender.representedObject as? URL { runWorkingCommand(.paste(move: false), target: .destination(parent)) }
     }
 
     @objc func removeEmptyPeriod(_ sender: NSMenuItem) {
-        guard let folder = sender.representedObject as? URL, let year = dayURL,
-              isCustomYearFolder(folder, in: year), treeSafeFolder(folder), !folderContainsLocks(folder) else { return }
-        let alert = NSAlert()
-        alert.messageText = fsText("Leeren Zeitraumordner entfernen?", "Remove empty date-range folder?")
-        alert.informativeText = folder.path
-        alert.addButton(withTitle: fsText("Entfernen", "Remove"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let fd = mediaLock()
-        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return }
-        defer { close(fd) }
-        guard treeSafeFolder(folder), rmdir(folder.path) == 0 else {
-            operationError(fsText("Der Ordner muss leer und sicher erreichbar sein.", "The folder must be empty and safely accessible."))
-            return
-        }
-        treeNeedsReload = true
-        syncTree()
+        if let folder = sender.representedObject as? URL { runWorkingCommand(.removeEmptyFolder, target: .destination(folder)) }
     }
 
     @objc func treeEditMenu(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         if key == "undo" || key == "redo" { perform(key) }
-        else { treeTransferCommand(key) }
+        else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }
 
     func installTreeEditMenu(in menu: NSMenu) {
@@ -250,18 +188,16 @@ extension Viewer {
             (fsText("Ausschneiden", "Cut"), "x", "x"),
             (fsText("Kopieren", "Copy"), "c", "c"),
             (fsText("Einsetzen", "Paste"), "v", "v"),
-            (fsText("Umbenennen …", "Rename …"), "rename", "")
+            (fsText("Umbenennen", "Rename"), "rename", "\r")
         ] {
             if action == "x" { edit.addItem(.separator()) }
             let item = edit.addItem(withTitle: label, action: #selector(treeEditMenu(_:)), keyEquivalent: equivalent)
             item.target = self
             item.representedObject = action
+            if action == "rename" { item.keyEquivalentModifierMask = [] }
         }
         edit.addItem(.separator())
-        let trash = edit.addItem(withTitle: fsText("In den Papierkorb legen", "Move to Trash"),
-                                 action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
-        trash.representedObject = "trash"
-        trash.target = self
+        addTrashMenuItems(to: edit)
         let create = edit.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
                                   action: #selector(createYearFolder(_:)), keyEquivalent: "")
         create.target = self
@@ -302,19 +238,68 @@ extension Viewer {
         createDayFolder(item)
     }
 
+    func requestFileRename(_ file: URL) {
+        guard !conversionInProgress, checkedMedia(file), let index = paths.firstIndex(of: file),
+              let expected = try? EditFileIdentity(file) else { return }
+        if treeDisplay == 0 { setTreeDisplay(1) }
+        selectIndex(index)
+        show()
+        revealFolder(file.deletingLastPathComponent(), expand: true)
+        guard let node = nodes[index] else { return }
+        let suffix = "." + file.pathExtension
+        openRenameEditor(for: node, value: file.deletingPathExtension().lastPathComponent, suffix: suffix) { [weak self] value in
+            guard let self, let index = self.paths.firstIndex(of: file) else { throw FolderMoveError.changed }
+            let name = try workingName(value, suffix: suffix)
+            let to = file.deletingLastPathComponent().appendingPathComponent(name + suffix)
+            guard to.path != file.path else { return }
+            try self.commitFileRename(index, to: to, expected: expected)
+            self.undo.append(.name(self.historyFile(index), file, to))
+            self.redo.removeAll()
+            self.selectIndex(index)
+            self.show()
+        }
+    }
+
     func requestFolderRename(_ folder: URL) {
         guard !conversionInProgress, let year = dayURL, let kind = folderKind(folder, year: year),
               [.day, .period, .theme].contains(kind), treeSafeFolder(folder),
-              let root = treeRoots.first, let node = treeNode(for: folder, below: root) else { return }
-        let row = tree.row(forItem: node)
-        guard row >= 0, let host = tree.window?.contentView else { return }
-        tree.scrollRowToVisible(row)
+              let identity = workFolderIdentity(folder) else { return }
+        if treeDisplay == 0 { setTreeDisplay(1) }
+        revealFolder(folder)
+        guard let root = treeRoots.first, let node = treeNode(for: folder, below: root) else { return }
         let day = kind == .day ? dateKey(folder.lastPathComponent, year: year.lastPathComponent) : nil
         let name = folder.lastPathComponent
         let description = day.map { name == $0 ? "" : String(name.dropFirst($0.count + 1)) } ?? name
+        let prefix = day.map { $0 + "-" } ?? ""
+        openRenameEditor(for: node, value: description, prefix: prefix) { [weak self] value in
+            guard let self else { throw FolderMoveError.changed }
+            let description = try workingName(value, prefix: prefix, acceptsEmpty: day != nil)
+            let name = day.map { description.isEmpty ? $0 : $0 + "-" + description } ?? description
+            guard name != folder.lastPathComponent else { return }
+            if day == nil {
+                guard isNamedYearFolder(name), validThemeName(name),
+                      !self.knownThemes.contains(where: {
+                          workNameKey($0) == workNameKey(name) && workNameKey($0) != workNameKey(folder.lastPathComponent)
+                      }) else { throw WorkingNameError.invalid }
+            }
+            let target = folder.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
+            let edit = FolderRenameEdit(old: folder, new: target, identity: identity)
+            try self.commitFolderRename(edit, reverse: false)
+            self.undo.append(.folderRename(edit))
+            self.redo.removeAll()
+            self.refreshButtons()
+        }
+    }
+
+    private func openRenameEditor(for node: TreeNode, value: String, prefix: String = "", suffix: String = "",
+                                  finish: @escaping (String) throws -> Void) {
+        let row = tree.row(forItem: node)
+        guard row >= 0, let host = tree.window?.contentView else { return }
+        host.subviews.compactMap { $0 as? FolderNameEditor }.forEach { $0.removeFromSuperview() }
+        tree.scrollRowToVisible(row)
         let editor = FolderNameEditor(frame: .zero)
         editor.identifier = NSUserInterfaceItemIdentifier("folder-inline-editor")
-        editor.stringValue = description
+        editor.stringValue = value
         editor.isEditable = true
         editor.isSelectable = true
         editor.isBezeled = true
@@ -322,51 +307,37 @@ extension Viewer {
         let rowView = tree.view(atColumn: 0, row: row, makeIfNecessary: false)
         let label = rowView?.subviews.compactMap { $0 as? NSTextField }.last
         let cell = label.map { $0.convert($0.bounds, to: tree) } ?? tree.frameOfCell(atColumn: 0, row: row)
-        let prefix = day.map { $0 + "-" }
         let font = label?.font ?? editor.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
         editor.font = font
-        let inset = prefix.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) + 4 } ?? 0
+        func textWidth(_ text: String) -> CGFloat {
+            text.isEmpty ? 0 : ceil((text as NSString).size(withAttributes: [.font: font]).width) + 7
+        }
         let rowFrame = tree.rect(ofRow: row)
         let textHeight = ceil(font.ascender - font.descender + font.leading)
         let height = max(rowFrame.height, ceil(editor.intrinsicContentSize.height), textHeight + 8)
         let visible = tree.visibleRect
-        let right = min(visible.maxX, rowFrame.maxX) - 4
-        let left = min(max(visible.minX + 4, cell.minX + inset), right - 1)
+        let leftEdge = max(visible.minX + 4, cell.minX)
+        let rightEdge = min(visible.maxX, rowFrame.maxX) - 4
+        let fixedWidth = min(textWidth(prefix) + textWidth(suffix), max(0, rightEdge - leftEdge - 55))
+        let left = min(leftEdge + (prefix.isEmpty ? 0 : fixedWidth), rightEdge - 1)
+        let right = max(left + 1, rightEdge - (suffix.isEmpty ? 0 : fixedWidth))
         let frame = NSRect(x: left, y: rowFrame.midY - height / 2, width: right - left, height: height)
         editor.frame = tree.convert(frame, to: host)
-        editor.finish = { [weak self] value in
-            guard let self, let value else { return }
-            self.applyFolderDescription(value, to: folder, kind: kind, day: day)
+        if fixedWidth > 0 {
+            let start = prefix.isEmpty ? right : leftEdge
+            let fixed = NSTextField(labelWithString: prefix.isEmpty ? suffix : prefix)
+            fixed.font = font
+            fixed.textColor = .secondaryLabelColor
+            fixed.drawsBackground = true
+            fixed.backgroundColor = .controlBackgroundColor
+            fixed.frame = tree.convert(NSRect(x: start, y: rowFrame.midY - textHeight / 2, width: fixedWidth, height: textHeight + 2), to: host)
+            editor.fixedLabel = fixed
+            host.addSubview(fixed, positioned: .above, relativeTo: nil)
         }
+        editor.finish = finish
         editor.returnFocus = tree
         host.addSubview(editor, positioned: .above, relativeTo: nil)
         if tree.window?.isKeyWindow == true { editor.selectText(nil) }
-    }
-
-    private func applyFolderDescription(_ value: String, to folder: URL, kind: FolderRowKind, day: String?) {
-        let description = value.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-        let name = day.map { description.isEmpty ? $0 : $0 + "-" + description } ?? description
-        if kind == .theme {
-            renameThemeFromTree(folder, to: name)
-            return
-        }
-        guard name != folder.lastPathComponent else { return }
-        let validDay = day.map { name == $0 || (name.hasPrefix($0 + "-") && validThemeName(String(name.dropFirst(6)))) } ?? false
-        let validPeriod = kind == .period && isNamedYearFolder(name) && validThemeName(name)
-            && !knownThemes.contains(where: { workNameKey($0) == workNameKey(name) })
-        guard (validDay || validPeriod), name.utf8.count <= 255,
-              !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
-            operationError(fsText("Ungültiger Ordnername oder geändertes Datum.", "Invalid folder name or changed date."))
-            return
-        }
-        let new = folder.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
-        guard let identity = workFolderIdentity(folder) else { return }
-        let edit = FolderRenameEdit(old: folder, new: new, identity: identity)
-        if renameFolder(edit, reverse: false) {
-            undo.append(.folderRename(edit))
-            redo.removeAll()
-            refreshButtons()
-        }
     }
 
     @objc func manageThemeFromTree(_ item: NSMenuItem) {
@@ -374,19 +345,23 @@ extension Viewer {
     }
 
     @objc func renameTreeFolder(_ item: NSMenuItem) {
-        if let folder = item.representedObject as? URL { requestFolderRename(folder) }
+        if let folder = item.representedObject as? URL { runWorkingCommand(.rename, target: .folders([folder])) }
     }
 
     func renameFolder(_ edit: FolderRenameEdit, reverse: Bool) -> Bool {
+        do { try commitFolderRename(edit, reverse: reverse); return true }
+        catch { operationError(error.localizedDescription); return false }
+    }
+
+    private func commitFolderRename(_ edit: FolderRenameEdit, reverse: Bool) throws {
         let from = reverse ? edit.new : edit.old
         let to = reverse ? edit.old : edit.new
         let fd = mediaLock()
-        guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return false }
+        guard fd >= 0 else { throw WorkingNameError.busy }
         defer { close(fd) }
-        guard treeSafeFolder(from), workFolderIdentity(from) == edit.identity,
-              !folderLocks.skips(from.appendingPathComponent("probe")) else {
-            operationError(FolderMoveError.changed.localizedDescription)
-            return false
+        guard let year = dayURL, treeSafeFolder(from), workFolderIdentity(from) == edit.identity,
+              let kind = folderKind(from, year: year), [.day, .period, .theme].contains(kind) else {
+            throw FolderMoveError.changed
         }
         let path = comparisonPath(from)
         let updated = paths.map { file in
@@ -396,36 +371,74 @@ extension Viewer {
         }
         let selected = updated.indices.contains(index) ? updated[index] : nil
         stopVideo()
-        guard renamex_np(from.path, to.path, UInt32(RENAME_EXCL)) == 0 else {
-            operationError(POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO).localizedDescription)
-            return false
+        try renameWorkingEntry(from, to: to)
+        do {
+            if yearProject != nil {
+                let state = try updateYearProject {
+                    rebaseWorkingProjectPaths(&$0, using: [(from, to)], year: year)
+                    if kind == .theme {
+                        $0.themes = Set($0.themes.filter { workNameKey($0) != workNameKey(from.lastPathComponent) })
+                        $0.themes.insert(to.lastPathComponent)
+                    }
+                }
+                folderLocks.loadPortableNames(state)
+            } else { folderLocks.rename(from, to: to) }
+        } catch {
+            do { try renameWorkingEntry(to, to: from) }
+            catch { throw WorkingNameError.recovery }
+            throw error
         }
-        folderLocks.rename(from, to: to)
+        if kind == .theme {
+            themeKeys = themeKeys.mapValues { workNameKey($0) == workNameKey(from.lastPathComponent) ? to.lastPathComponent : $0 }
+            themePrefs.set(themeKeys, forKey: "keys")
+            themePrefs.set(Array(locallyKnownThemes.union([to.lastPathComponent])), forKey: "known")
+            refreshHelp()
+        }
         refreshAfterFolderMove(paths: updated, selected: selected, reveal: to)
         selectFolders([to])
-        return true
     }
 
 }
 
 private final class FolderNameEditor: NSTextField, NSTextFieldDelegate {
-    var finish: ((String?) -> Void)?
+    var finish: ((String) throws -> Void)?
     weak var returnFocus: NSView?
+    var fixedLabel: NSTextField?
+    private var errorLabel: NSTextField?
 
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
         delegate = self
+        if superview == nil {
+            errorLabel?.removeFromSuperview()
+            fixedLabel?.removeFromSuperview()
+        }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
         guard command == #selector(NSResponder.insertNewline(_:)) ||
               command == #selector(NSResponder.cancelOperation(_:)) else { return false }
-        let value = command == #selector(NSResponder.insertNewline(_:)) ? textView.string : nil
-        let callback = finish
-        finish = nil
-        window?.makeFirstResponder(returnFocus)
-        removeFromSuperview()
-        callback?(value)
+        do {
+            if command == #selector(NSResponder.insertNewline(_:)) { try finish?(textView.string) }
+            finish = nil
+            window?.makeFirstResponder(returnFocus)
+            removeFromSuperview()
+        } catch {
+            wantsLayer = true
+            layer?.borderColor = NSColor.systemRed.cgColor
+            layer?.borderWidth = 2
+            errorLabel?.removeFromSuperview()
+            let message = NSTextField(wrappingLabelWithString: error.localizedDescription)
+            message.textColor = .systemRed
+            message.drawsBackground = true
+            message.backgroundColor = .controlBackgroundColor
+            let errorHeight = max(20, message.fittingSize.height + 5)
+            message.frame = NSRect(x: frame.minX, y: frame.minY - errorHeight,
+                                   width: max(frame.width, 190), height: errorHeight)
+            superview?.addSubview(message, positioned: .above, relativeTo: nil)
+            errorLabel = message
+            toolTip = error.localizedDescription
+        }
         return true
     }
 
@@ -442,11 +455,6 @@ extension Viewer {
         let item = NSMenuItem()
         item.representedObject = folders
         createYearFolder(item)
-    }
-
-    func selectVisibleMedia(_ sender: Any?) {
-        let rows = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
-        tree.selectRowIndexes(rows, byExtendingSelection: false)
     }
 
     func addPeriodDestinations(to menu: NSMenu, for folders: [URL]) {
@@ -488,20 +496,6 @@ extension Viewer {
 
     @objc private func moveFilesToThemeMenuDestination(_ item: NSMenuItem) {
         guard let (files, destination) = item.representedObject as? ([URL], URL) else { return }
-        moveSelectedFilesToTheme(files, destination)
-    }
-
-    private func renameThemeFromTree(_ folder: URL, to name: String) {
-        guard let year = dayURL, name != folder.lastPathComponent else { return }
-        let original = folder.lastPathComponent
-        var rows = themeKeys.map { key, value in
-            ThemeFolderRow(key: key, name: workNameKey(value) == workNameKey(original) ? name : value,
-                           original: value, create: false)
-        }
-        if !rows.contains(where: { $0.original.map(workNameKey) == workNameKey(original) }) {
-            rows.append(ThemeFolderRow(key: "", name: name, original: original, create: false))
-        }
-        do { try updateThemeFolders(rows, in: year) }
-        catch { operationError(error.localizedDescription) }
+        runWorkingCommand(.placeInTheme(destination), target: .files(files))
     }
 }

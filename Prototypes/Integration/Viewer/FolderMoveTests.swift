@@ -68,6 +68,10 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     let expected: URL?
     let changed: [URL]
     switch scenario {
+    case "filter-hidden-anchor":
+        start = second; expected = successor; changed = []
+    case "selection-rules", "empty-folder-confirmation":
+        start = first; expected = first; changed = []
     case "space-successor", "space-picture":
         start = first; expected = second; changed = [first]
     case "space-next-day":
@@ -80,22 +84,26 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         start = first; expected = nil; changed = [first]
     case "space-multiple":
         start = first; expected = successor; changed = [first, second]
+    case "space-sparse-with-anchor", "menu-reject-sparse", "toolbar-reject-sparse":
+        start = first; expected = second; changed = [first, successor]
+    case "space-sparse-without-anchor":
+        start = second; expected = second; changed = [first, successor]
     case "space-folder-undo":
         start = first; expected = nil; changed = [first, second]
     case "option-selection":
-        start = preview; expected = successor; changed = [first, second]
+        start = preview; expected = preview; changed = [first, second]
     case "option-single":
-        start = preview; expected = second; changed = [first]
+        start = preview; expected = preview; changed = [first]
     case "option-picture":
         start = first; expected = second; changed = [first]
     case "menu-theme-single":
-        start = preview; expected = second; changed = [first]
+        start = preview; expected = preview; changed = [first]
     case "menu-theme-multiple":
-        start = preview; expected = successor; changed = [first, second]
+        start = preview; expected = preview; changed = [first, second]
     case "option-return", "menu-return-single":
-        start = preview; expected = returnB; changed = [returnA]
+        start = preview; expected = preview; changed = [returnA]
     case "option-return-multiple", "menu-return-multiple":
-        start = path("Schule/D.png"); expected = preview; changed = [returnA, returnB]
+        start = path("Schule/D.png"); expected = start; changed = [returnA, returnB]
     default:
         throw NSError(domain: "TreeScenario", code: 1,
                       userInfo: [NSLocalizedDescriptionKey: "Unknown scenario: \(scenario)"])
@@ -183,7 +191,8 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     if scenario == "space-last" {
         try check(order.last == last, "Fixture must place the starting image last, got \(order.last?.path ?? "none")")
     }
-    if scenario == "space-multiple" || folderUndo || assigning || returning || pictureFocus && !filtered {
+    if ["space-multiple", "space-sparse-with-anchor", "space-sparse-without-anchor",
+        "menu-reject-sparse", "toolbar-reject-sparse"].contains(scenario) || folderUndo || assigning || returning || pictureFocus && !filtered {
         viewer.revealFolder(returning ? path("Familie") : day, expand: true)
         let selection = pictureFocus ? [second] : changed
         let rows = selection.map { tree.row(forItem: viewer.nodes[input.firstIndex(of: $0)!]) }
@@ -199,8 +208,97 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         try check(selected() == [start], "Fixture must start on the expected file")
     }
 
+    if scenario == "filter-hidden-anchor" {
+        for file in [preview, successor] {
+            try check(viewer.transition(viewer.paths.firstIndex(of: file)!, ReviewStatus.kept.rawValue),
+                      "Keep two photos on either side of the working position")
+        }
+        viewer.filter(ReviewFilter.kept.rawValue)
+        try check(viewer.window.representedURL.map(comparisonPath) == comparisonPath(successor),
+                  "The filter must continue below the hidden working position")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "selection-rules" {
+        func row(_ file: URL) -> Int { tree.row(forItem: viewer.nodes[viewer.paths.firstIndex(of: file)!]) }
+        try check(viewer.modifyTreeSelection(row(second), extending: false) &&
+                  selected() == [first, second] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == second, "Command adds a file and previews it while retaining the anchor")
+        try check(viewer.modifyTreeSelection(row(first), extending: false) &&
+                  selected() == [second] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == first, "Removing the anchor from the selection still previews it")
+        viewer.treeNeedsReload = true
+        viewer.syncTree()
+        try check(selected() == [second] && viewer.workingAnchor == .file(first), "Reload retains the exact selected row and anchor")
+        _ = try press(53, "\u{1b}")
+        _ = try press(125, "\u{f701}", .shift)
+        _ = try press(125, "\u{f701}", .shift)
+        try check(selected() == [first, second, successor] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Shift-arrow extends the range and previews its new end")
+        _ = try press(126, "\u{f700}", .shift)
+        try check(selected() == [first, second] && viewer.workingAnchor == .file(first), "Shift-arrow shrinks an existing range")
+        let folderRow = tree.row(forItem: viewer.treeNode(for: day, below: viewer.treeRoots[0]))
+        try check(viewer.modifyTreeSelection(folderRow, extending: false) && selected() == [first, second],
+                  "Command cannot add a day folder to a file selection")
+        let point = tree.convert(NSPoint(x: 120, y: tree.rect(ofRow: row(successor)).midY), to: nil)
+        let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                                       windowNumber: viewer.window.windowNumber, context: nil,
+                                       eventNumber: 1, clickCount: 1, pressure: 1)!
+        let context = viewer.treeContext(event)
+        try check(context?.items.contains(where: { $0.title == fsText("Aussortieren", "Reject") }) == true &&
+                  selected() == [successor] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Right-click selects the target and offers Reject while retaining the anchor")
+        viewer.selectVisibleMedia(nil)
+        try check(selected() == order && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Select All follows the filter and leaves anchor and preview in place")
+        _ = try press(53, "\u{1b}")
+        try check(selected() == [first] && viewer.window.representedURL == first, "Escape restores the working row and its preview")
+        _ = try press(125, "\u{f701}")
+        try check(selected() == [second] && viewer.workingAnchor == .file(second) &&
+                  viewer.window.representedURL == second && viewer.reviewStatus(first) == .kept,
+                  "Down reviews the departed file and moves selection, anchor and preview together")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "empty-folder-confirmation" {
+        let empty = path("08-22")
+        try fm.createDirectory(at: empty, withIntermediateDirectories: false)
+        var defaultTitle: String?
+        func attempt(_ response: NSApplication.ModalResponse) {
+            let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
+                guard let window = app.modalWindow else { return }
+                defaultTitle = window.defaultButtonCell?.title
+                app.stopModal(withCode: response)
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            defer { timer.invalidate() }
+            viewer.runWorkingCommand(.removeEmptyFolder, target: .destination(empty))
+        }
+        attempt(.alertFirstButtonReturn)
+        try check(defaultTitle == fsText("Abbrechen", "Cancel") && fm.fileExists(atPath: empty.path),
+                  "The default button must cancel and preserve an empty folder")
+        attempt(.alertSecondButtonReturn)
+        try check(!fm.fileExists(atPath: empty.path), "Only the explicit action removes the folder")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
     let warning: String?
-    if themeMenu || returnMenu {
+    if scenario == "menu-reject-sparse" {
+        let menu = NSMenu()
+        viewer.installReviewMenu(in: menu)
+        let item = menu.items.compactMap(\.submenu).flatMap(\.items).first { $0.representedObject as? String == "reject" }!
+        try check(viewer.validateMenuItem(item), "The Review menu must enable Reject for selected files")
+        warning = try runCommand {
+            try check(app.sendAction(item.action!, to: item.target, from: item), "The Review menu action must run")
+        }
+    } else if scenario == "toolbar-reject-sparse" {
+        let button = NSButton()
+        button.identifier = NSUserInterfaceItemIdentifier("switchState")
+        warning = try runCommand { viewer.clicked(button) }
+    } else if themeMenu || returnMenu {
         let point = tree.convert(NSPoint(x: 120, y: tree.rect(ofRow: tree.selectedRow).midY), to: nil)
         let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
                                        windowNumber: viewer.window.windowNumber, context: nil,
@@ -301,20 +399,7 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
 }
 
 func folderMoveSelfTest() throws {
-    let folder = URL(fileURLWithPath: "/sample/day", isDirectory: true)
-    func cursor(_ order: [Int], _ selection: Set<Int>, rejecting: Bool = true) -> ReviewCursor? {
-        reviewSuccessor(in: order, selected: selection, rejecting: rejecting,
-                        isRejected: { $0 == 9 }, folder: { _ in folder })
-    }
-    guard cursor([8, 2, 9, 3], [2]) == .file(3),
-          cursor([8, 2, 9, 3], [2], rejecting: false) == .file(9),
-          cursor([8, 2, 7, 9, 3], [2, 3]) == .file(8),
-          cursor([8, 2, 7, 3, 5], [2, 3]) == .file(5),
-          cursor([8, 9, 3], [3]) == .file(8),
-          cursor([9, 3], [3]) == .folder(folder),
-          cursor([8, 9], [3]) == nil else {
-        throw FolderMoveError.invalid("Review cursor must use the visible order and respect the selection bounds")
-    }
+    try workingPositionMatrix()
     let fm = FileManager.default
     let scratch = fm.temporaryDirectory.appendingPathComponent("FotoSort-folder-tests-" + UUID().uuidString).resolvingSymlinksInPath()
     let root = scratch.appendingPathComponent("2026", isDirectory: true)
@@ -426,17 +511,21 @@ func folderMoveSelfTest() throws {
     try fm.createDirectory(at: year, withIntermediateDirectories: false)
     try check(safeWorkYear(year, workspace, archive) && !safeWorkYear(calendar, workspace, archive), "only direct safe year")
     do {
-        _ = try makeYearFolder("Nur-im-projekt", in: year, themes: ["Nur-im-Projekt"])
-        throw FolderMoveError.changed
-    } catch FolderMoveError.invalid { }
+        _ = try makeYearFolder("Nur-im-projekt", in: year, themes: ["Nur-im-projekt"])
+        throw FolderMoveError.invalid("reserved theme name accepted")
+    } catch WorkingNameError.occupied { }
     let trip = try makeYearFolder("Sommerferien", in: year, themes: [])
     try check(workDirectories(year).contains(where: { comparisonPath($0) == comparisonPath(trip) }) &&
               (try? fm.contentsOfDirectory(atPath: trip.path).isEmpty) == true, "new empty folder directly in year")
-    for invalid in ["Sommerferien", "aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
+    do {
+        _ = try makeYearFolder("Sommerferien", in: year, themes: [])
+        throw FolderMoveError.invalid("existing date-range folder name accepted")
+    } catch WorkingNameError.occupied { }
+    for invalid in ["aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
         do {
             _ = try makeYearFolder(invalid, in: year, themes: [])
-            throw FolderMoveError.unsafe
-        } catch FolderMoveError.invalid { }
+            throw FolderMoveError.invalid("invalid folder name accepted: \(invalid)")
+        } catch WorkingNameError.invalid { }
     }
     try check(workDirectories(year).map(\.lastPathComponent) == ["Sommerferien"], "duplicate and invalid names leave tree unchanged")
     let day = trip.appendingPathComponent("07-04")
@@ -553,6 +642,8 @@ func treeOperationsSelfTest() throws {
     let period = try makeYearFolder("Sommerferien", in: year, themes: [])
     let empty = try makeYearFolder("Winterferien", in: year, themes: [])
     let viewer = Viewer([first, rejected, later, oldTheme])
+    viewer.workingFilePasteboard = NSPasteboard.withUniqueName()
+    defer { viewer.workingFilePasteboard.releaseGlobally() }
     let settings = UserDefaults.standard
     settings.set(["Zoom"], forKey: "sharedHidden")
     viewer.loadLayout()
@@ -658,10 +749,8 @@ func treeOperationsSelfTest() throws {
     try check(viewer.folderClipboard?.folders.count == 2 && fm.fileExists(atPath: first.path),
               "cut waits for paste")
     viewer.selectFolders([period])
-    answer([.alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
-    try check(viewer.folderClipboard?.matches == true && fm.fileExists(atPath: first.path), "cancel leaves both folders in place")
-    var moved = false
-    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v"); moved = viewer.folderClipboard == nil }
+    viewer.treeTransferCommand("v")
+    let moved = viewer.folderClipboard == nil
     try check(moved && !fm.fileExists(atPath: first.path), "paste moves both source days")
     try check(fm.fileExists(atPath: url("Sommerferien/07-02/aussortiert/Unscharf.jpg").path), "moved day keeps rejected media")
     try check(node(period)?.displayTitle == fsText("07-02-bis-07-06-Sommerferien", "07-02-until-07-06-Sommerferien"), "period name expands with its day range")
@@ -676,14 +765,14 @@ func treeOperationsSelfTest() throws {
     viewer.selectFolders([day, last])
     viewer.treeTransferCommand("c")
     viewer.selectFolders([period])
-    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v") }
+    viewer.treeTransferCommand("v")
     try check(fm.fileExists(atPath: first.path) && fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt.jpg").path), "copy keeps both days and originals")
 
     viewer.selectFolders([period])
-    answer([.alertFirstButtonReturn, .alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
+    answer([.alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
     try check(!fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
               fm.fileExists(atPath: later.path), "cancel at the conflict leaves all selected days unchanged")
-    answer([.alertFirstButtonReturn, .alertFirstButtonReturn], applyConflictToAll: true) {
+    answer([.alertFirstButtonReturn], applyConflictToAll: true) {
         viewer.treeTransferCommand("v")
     }
     try check(fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
@@ -717,6 +806,7 @@ func treeOperationsSelfTest() throws {
     try check(viewer.transition(index, 2) && fm.fileExists(atPath: url("07-02/aussortiert/Reise.jpg").path) &&
               viewer.transition(index, 1) && fm.fileExists(atPath: renamedFile.path), "reject and restore a media file")
     viewer.selectIndex(index)
+    viewer.lastWorkingAreaWasTree = false
     viewer.perform("toggleBookmark")
     try check(MediaReview.read(renamedFile).bookmarked, "bookmark toggles on the working file")
     viewer.history(true)
@@ -734,7 +824,15 @@ func treeOperationsSelfTest() throws {
         throw FolderMoveError.changed
     }
     viewer.selectIndex(keepIndex)
-    try check(viewer.valid, "select a visible, unreviewed working file before pressing K")
+    viewer.preserveTreeSelection = false
+    viewer.show()
+    if viewer.picture.superview == nil { viewer.window.contentView?.addSubview(viewer.picture) }
+    viewer.window.makeFirstResponder(viewer.picture)
+    viewer.lastWorkingAreaWasTree = false
+    let keepTarget = viewer.workingTarget(for: .markReviewed)
+    let targetPath: String? = if case .files(let files) = keepTarget, files.count == 1 { comparisonPath(files[0]) } else { nil }
+    try check(viewer.valid && targetPath == comparisonPath(renamedFile),
+              "select a visible, unreviewed working file before pressing K; valid \(viewer.valid), got \(String(describing: keepTarget)), expected \(renamedFile.path)")
     viewer.perform("markKept")
     try check(MediaReview.read(renamedFile).kept, "explicit keep acts on the selected working file")
     try viewer.flushProjectChanges()
@@ -844,6 +942,8 @@ func treeOperationsSelfTest() throws {
     viewer.undo.append(.state(viewer.historyFile(undoPosition), ReviewStatus.unreviewed.rawValue, ReviewStatus.kept.rawValue))
     answer([.alertSecondButtonReturn]) { viewer.batchTrash([removedBeforeUndo]) }
     viewer.history(true)
+    if !fm.fileExists(atPath: removedBeforeUndo.path) { throw FolderMoveError.changed }
+    viewer.history(true)
     try check(viewer.reviewStatus(undoCandidate) == .unreviewed, "undo after earlier row goes to trash resolves file identity")
 
     let displayedReview = try fixture("04-05/Vorschau.jpg", "displayed review")
@@ -861,16 +961,17 @@ func treeOperationsSelfTest() throws {
         viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
     }.filter { $0 >= 0 })
     try check(selectedRows.count == 2, "locate both selected review rows")
-    let visibleMedia = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
+    let visibleMedia = Set(viewer.visible.map { viewer.paths[$0] })
     tree.selectMediaRows = { [weak viewer] in viewer?.selectVisibleMedia(nil) }
     tree.selectAll(nil)
-    try check(tree.selectedRowIndexes == visibleMedia && selectedRows.isSubset(of: visibleMedia),
-              "select all includes visible media and excludes folder rows")
+    try check(Set(viewer.selectedWorkingFiles()) == visibleMedia &&
+              viewer.treeSelectedNodes().allSatisfy { $0.index != nil },
+              "select all includes every media file in the current filter and excludes folder rows")
     viewer.lastWorkingAreaWasTree = true
     try check(viewer.sidebar.layer?.borderWidth == 2 && viewer.picture.layer?.borderWidth == 0,
               "focus outline follows the active file tree")
 
-    let oneRow=IndexSet(integer:selectedRows.first!)
+    let oneRow = viewer.rowsForSelection([.file(selectedReview)])
     tree.selectRowIndexes(oneRow,byExtendingSelection:false)
     viewer.index=viewer.paths.firstIndex(of:displayedReview)!
     try check(viewer.editingAvailable("horizontal") && viewer.editingAvailable("horizon"),
@@ -988,18 +1089,24 @@ func treeOperationsSelfTest() throws {
     viewer.selectFolders([copyDay])
     viewer.writeWorkingFileClipboard([copyFrom], cut: false)
     viewer.treePaste(pasteIntoDay)
-    let selectedCopy = viewer.treeSelectedNodes().first?.index.map { viewer.paths[$0].path }
-    let browsedAfterCopy = viewer.stepCurrentTree(125, repeatKey: false)
-    regression(selectedCopy == url("01-08/Erstes.jpg").path && browsedAfterCopy && viewer.paths[viewer.index] == winterFirst &&
-               node(copyDay).map { !tree.isItemExpanded($0) } == true &&
-               node(winterFirst.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
-               "context paste copies a file and arrow navigation follows the next day")
+    let copied = url("01-08/Erstes.jpg")
+    regression(fm.fileExists(atPath: copied.path) && viewer.treeSelectedNodes().first?.folder.map(comparisonPath) == comparisonPath(copyDay) &&
+               viewer.window.representedURL.map(comparisonPath) == comparisonPath(copied),
+               "context paste copies a file and retains the destination folder as working position")
+    viewer.perform("next")
+    regression(viewer.window.representedURL.map(comparisonPath) == comparisonPath(winterFirst),
+               "following the copy, the next image belongs to the next day")
     viewer.selectFolders([copyDay])
     viewer.writeWorkingFileClipboard([cutFrom], cut: true)
     viewer.treePaste(pasteIntoDay)
-    let browsedAfterCut = viewer.stepCurrentTree(125, repeatKey: false)
-    regression(!fm.fileExists(atPath: cutFrom.path) && browsedAfterCut && viewer.paths[viewer.index] == winterFirst,
-               "context paste moves a cut file and arrow navigation follows the next day")
+    let cut = url("01-08/Zweites.jpg")
+    regression(!fm.fileExists(atPath: cutFrom.path) && fm.fileExists(atPath: cut.path) &&
+               viewer.window.representedURL.map(comparisonPath) == comparisonPath(copied),
+               "context paste moves a cut file and resumes from the original folder position")
+    viewer.perform("next")
+    regression(viewer.window.representedURL.map(comparisonPath) == comparisonPath(cut), "the moved file is next in the destination day")
+    viewer.perform("next")
+    regression(viewer.window.representedURL.map(comparisonPath) == comparisonPath(winterFirst), "browsing after the moved file reaches the next day")
 
     let emptyOnOpen = url("03-11")
     let emptyInPeriod = url("Winterferien/03-12")
@@ -1043,9 +1150,10 @@ func treeOperationsSelfTest() throws {
     tree.collapseItem(yearRow, collapseChildren: true)
     tree.selectRowIndexes(IndexSet(integer: tree.row(forItem: yearRow)), byExtendingSelection: false)
     let steppedFromClosedTree = viewer.stepCurrentTree(125, repeatKey: false)
-    regression(steppedFromClosedTree && viewer.paths[viewer.index] == winterSecond &&
-               node(winterSecond.deletingLastPathComponent()).map { tree.isItemExpanded($0) } == true,
-               "Down starts browsing from a collapsed tree with a folder row selected")
+    regression(steppedFromClosedTree && tree.isItemExpanded(yearRow) &&
+               viewer.treeSelectedNodes().count == 1 && viewer.treeSelectedNodes().first !== yearRow &&
+               viewer.treeSelectedNodes().first.flatMap(viewer.selectionID) == viewer.workingAnchor,
+               "Down opens a collapsed year and moves the working position to the first selectable row")
 
     viewer.index = viewer.visible.first!
     viewer.preserveTreeSelection = false
@@ -1296,7 +1404,7 @@ func treeOperationsSelfTest() throws {
     viewer.syncTree()
     tree.target = viewer
     tree.doubleAction = #selector(Viewer.treeDoubleClick(_:))
-    func renameInTree(_ folder: URL, _ text: String, doubleClick: Bool) throws {
+    func renameInTree(_ folder: URL, _ text: String, doubleClick: Bool, conflict: Bool = false) throws {
         viewer.selectFolders([folder])
         viewer.window.makeFirstResponder(tree)
         if doubleClick {
@@ -1323,13 +1431,18 @@ func treeOperationsSelfTest() throws {
         answer([.alertFirstButtonReturn]) {
             _ = field.delegate?.control?(field, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
         }
-        try check(field.superview == nil, "Return ends inline editing")
+        if conflict {
+            try check(field.superview != nil && field.toolTip == WorkingNameError.occupied.localizedDescription,
+                      "conflict keeps the name editor open with a localized reason")
+            _ = field.delegate?.control?(field, textView: editor, doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+        }
+        try check(field.superview == nil, "Return ends a successful edit and Escape closes a conflict")
     }
     try renameInTree(url("12-14"), "Ausflug", doubleClick: true)
     let renamedDayFile = url("12-14-Ausflug/Name.jpg")
     try check(viewer.paths.contains(renamedDayFile) && fm.fileExists(atPath: renamedDayFile.path) && !fm.fileExists(atPath: renameFile.path),
               "double click and Return rename the folder and preserve its date")
-    try renameInTree(url("12-14-Ausflug"), "Belegt", doubleClick: false)
+    try renameInTree(url("12-14-Ausflug"), "Belegt", doubleClick: false, conflict: true)
     try check((try? String(contentsOf: renamedDayFile, encoding: .utf8)) == "rename test" &&
               (try? String(contentsOf: conflictFile, encoding: .utf8)) == "conflict",
               "keyboard rename rejects a duplicate without replacing either file")
@@ -1466,4 +1579,77 @@ func treeOperationsSelfTest() throws {
     }
     try check(regressions.isEmpty, regressions.joined(separator: " / "))
     print("TREE OPERATIONS SELFTEST PASS")
+}
+
+func workingPositionMatrix() throws {
+    let root = URL(fileURLWithPath: "/fixture/2025", isDirectory: true)
+    let order = [
+        "Familie/Photo.png", "01-01/aussortiert/Photo.png", "01-01/A.png", "01-01/B.png", "01-01/C.png",
+        "Reise/01-02/Photo.png", "01-03/Photo.png", "01-04/Photo.png"
+    ].map { root.appendingPathComponent($0) }
+    let indices = Array(order.indices)
+    let masks: [(ReviewFilter, [Int])] = [
+        (.all, indices), (.kept, [0, 3, 5, 6]), (.rejected, [1]),
+        (.unreviewed, [2, 4, 7]), (.bookmarked, [0, 1, 4, 5, 7])
+    ]
+    let commands: [(WorkingCommand, Bool)] = [
+        (.review(.rejected), true), (.review(.kept), true), (.trash(permanent: false), true),
+        (.placeInTheme(root.appendingPathComponent("Schule")), true), (.returnToDay, true),
+        (.transfer(root, move: true, duplicate: false), true), (.clipboard(cut: false), false)
+    ]
+    let rejected = order[1]
+    var count = 0
+    for (filter, mask) in masks {
+        let visible = mask.map { order[$0] }
+        let available = Set(visible)
+        let anchors: [(WorkingPosition.Anchor, Int)] = visible.enumerated().map { (.file($0.element), $0.offset) }
+            + [(.folder(root.appendingPathComponent("01-01")), mask.count { $0 < 1 })]
+        for (anchor, index) in anchors {
+            let from = min(index, visible.count - 1)
+            let selections: [[URL]] = [
+                [visible[from]], Array(visible.dropFirst(from).prefix(3)),
+                Array(visible[max(0, from - 2)...from]), [visible[from], visible.last!],
+                visible.enumerated().filter { $0.offset != from && $0.offset.isMultiple(of: 2) }.map(\.element),
+                [visible.first!, visible.last!]
+            ]
+            for files in selections where !files.isEmpty {
+                for (command, advances) in commands {
+                    let affected = Set(files)
+                    let rejects = command == .review(.rejected)
+                    let post = available
+                    let candidates = visible.enumerated().filter { !affected.contains($0.element) && (!rejects || $0.element != rejected) }
+                    let expected: WorkingPosition.Anchor
+                    if case .file(let current) = anchor, !advances || !affected.contains(current) {
+                        expected = anchor
+                    } else if case .folder = anchor, !advances {
+                        expected = anchor
+                    } else {
+                        let after = candidates.first { offset, _ in
+                            if case .folder = anchor { return offset >= index }
+                            return offset > index
+                        }
+                        expected = (after ?? candidates.last).map { .file($0.element) } ?? {
+                            if case .file(let current) = anchor { return .folder(mediaDay(current)) }
+                            return anchor
+                        }()
+                    }
+                    let state = WorkingPosition(order: visible, anchor: anchor, folderOffset: index)
+                    let actual = state.successor(in: post, affected: affected, advances: advances) {
+                        !rejects || $0 != rejected
+                    }
+                    guard actual == expected else {
+                        throw FolderMoveError.invalid("Working position mismatch: \(filter) \(anchor) \(command) \(files)")
+                    }
+                    count += 1
+                }
+            }
+        }
+    }
+    let first = WorkingPosition(order: order, anchor: .file(order[0]), folderOffset: nil)
+    guard first.successor(in: [order[1]], affected: [order[0]], advances: true) == .file(order[1]),
+          first.successor(in: [], affected: Set(order), advances: true) == .folder(mediaDay(order[0])),
+          first.successor(in: [order[4]], affected: [], advances: false) == .file(order[4]) else {
+        throw FolderMoveError.invalid("Working position must recheck the active filter after a command")
+    }
+    print("WORKING POSITION PASS \(count + 3)")
 }

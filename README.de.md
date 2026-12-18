@@ -65,6 +65,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.3.9
+
+- Ein heller Strich zeigt die Arbeitsposition im Dateibaum. ⇧ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zur Arbeitsposition zurück.
+- ⌘⌫ legt Dateien in den Papierkorb, ⌘Z stellt sie wieder her. Dateien und Ordner lassen sich direkt im Dateibaum umbenennen.
+- Der Videoschnitt erhält HLG und PQ in 10-Bit-HEVC. Die Tonspuren werden ohne Neukodierung übernommen.
+
 ## Neu in 1.3.8
 
 - R dreht das Standbild im Uhrzeigersinn, X spiegelt es waagerecht und Y senkrecht. Die Vorschau folgt sofort. Rückgängig und Wiederholen stellen die jeweilige Ausrichtung wieder her.
