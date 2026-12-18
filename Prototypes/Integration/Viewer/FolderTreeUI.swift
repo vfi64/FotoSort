@@ -106,20 +106,16 @@ extension Viewer {
         return kind == .day || kind == .theme || kind == .rejected || kind == .system
     }
 
-    func selectFolders(_ folders: [URL]) {
-        guard let root = treeRoots.first else { return }
-        var rows = IndexSet()
-        for folder in folders {
-            let year = isYearTarget(folder)
-            if !year { revealFolder(folder) }
-            if let node = year ? root : treeNode(for: folder, below: root) {
-                let row = tree.row(forItem: node)
-                if row >= 0 { rows.insert(row) }
-            }
-        }
+    func selectFolders(_ folders: [URL], keepingPosition: Bool = false) {
+        let selection = folders.map(WorkingPosition.Anchor.folder)
+        let rows = rowsForSelection(selection)
         guard !rows.isEmpty else { return }
         preserveTreeSelection = true
-        tree.selectRowIndexes(rows, byExtendingSelection: false)
+        if keepingPosition, valid {
+            selectTreeRows(selection, anchor: .file(paths[index]), preview: nil)
+        } else {
+            tree.selectRowIndexes(rows, byExtendingSelection: false)
+        }
         tree.window?.makeFirstResponder(tree)
         lastWorkingAreaWasTree = true
         if let row = rows.first { tree.scrollRowToVisible(row) }
@@ -144,15 +140,6 @@ extension Viewer {
             board.clearContents()
         }
         return transferred
-    }
-
-    func stepCurrentTree(_ keyCode: UInt16, repeatKey: Bool) -> Bool {
-        guard keyCode == 125 || keyCode == 126,
-              valid, tree.selectedRowIndexes.count <= 1 else { return false }
-        let currentRow = nodes[index].map { tree.row(forItem: $0) } ?? -1
-        guard currentRow < 0 || treeSelectedNodes().first?.index == index else { return false }
-        perform(keyCode == 125 ? "next" : "back", repeatKey: repeatKey)
-        return true
     }
 
     static func treeCommand(_ action: String) -> WorkingCommand? {
@@ -468,11 +455,6 @@ extension Viewer {
         let item = NSMenuItem()
         item.representedObject = folders
         createYearFolder(item)
-    }
-
-    func selectVisibleMedia(_ sender: Any?) {
-        let rows = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
-        tree.selectRowIndexes(rows, byExtendingSelection: false)
     }
 
     func addPeriodDestinations(to menu: NSMenu, for folders: [URL]) {

@@ -68,6 +68,10 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     let expected: URL?
     let changed: [URL]
     switch scenario {
+    case "filter-hidden-anchor":
+        start = second; expected = successor; changed = []
+    case "selection-rules", "empty-folder-confirmation":
+        start = first; expected = first; changed = []
     case "space-successor", "space-picture":
         start = first; expected = second; changed = [first]
     case "space-next-day":
@@ -202,6 +206,83 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
                   "Fixture must retain the intended selection and preview")
     } else {
         try check(selected() == [start], "Fixture must start on the expected file")
+    }
+
+    if scenario == "filter-hidden-anchor" {
+        for file in [preview, successor] {
+            try check(viewer.transition(viewer.paths.firstIndex(of: file)!, ReviewStatus.kept.rawValue),
+                      "Keep two photos on either side of the working position")
+        }
+        viewer.filter(ReviewFilter.kept.rawValue)
+        try check(viewer.window.representedURL.map(comparisonPath) == comparisonPath(successor),
+                  "The filter must continue below the hidden working position")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "selection-rules" {
+        func row(_ file: URL) -> Int { tree.row(forItem: viewer.nodes[viewer.paths.firstIndex(of: file)!]) }
+        try check(viewer.modifyTreeSelection(row(second), extending: false) &&
+                  selected() == [first, second] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == second, "Command adds a file and previews it while retaining the anchor")
+        try check(viewer.modifyTreeSelection(row(first), extending: false) &&
+                  selected() == [second] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == first, "Removing the anchor from the selection still previews it")
+        viewer.treeNeedsReload = true
+        viewer.syncTree()
+        try check(selected() == [second] && viewer.workingAnchor == .file(first), "Reload retains the exact selected row and anchor")
+        _ = try press(53, "\u{1b}")
+        _ = try press(125, "\u{f701}", .shift)
+        _ = try press(125, "\u{f701}", .shift)
+        try check(selected() == [first, second, successor] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Shift-arrow extends the range and previews its new end")
+        _ = try press(126, "\u{f700}", .shift)
+        try check(selected() == [first, second] && viewer.workingAnchor == .file(first), "Shift-arrow shrinks an existing range")
+        let folderRow = tree.row(forItem: viewer.treeNode(for: day, below: viewer.treeRoots[0]))
+        try check(viewer.modifyTreeSelection(folderRow, extending: false) && selected() == [first, second],
+                  "Command cannot add a day folder to a file selection")
+        let point = tree.convert(NSPoint(x: 120, y: tree.rect(ofRow: row(successor)).midY), to: nil)
+        let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                                       windowNumber: viewer.window.windowNumber, context: nil,
+                                       eventNumber: 1, clickCount: 1, pressure: 1)!
+        let context = viewer.treeContext(event)
+        try check(context?.items.contains(where: { $0.title == fsText("Aussortieren", "Reject") }) == true &&
+                  selected() == [successor] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Right-click selects the target and offers Reject while retaining the anchor")
+        viewer.selectVisibleMedia(nil)
+        try check(selected() == order && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == successor, "Select All follows the filter and leaves anchor and preview in place")
+        _ = try press(53, "\u{1b}")
+        try check(selected() == [first] && viewer.window.representedURL == first, "Escape restores the working row and its preview")
+        _ = try press(125, "\u{f701}")
+        try check(selected() == [second] && viewer.workingAnchor == .file(second) &&
+                  viewer.window.representedURL == second && viewer.reviewStatus(first) == .kept,
+                  "Down reviews the departed file and moves selection, anchor and preview together")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "empty-folder-confirmation" {
+        let empty = path("08-22")
+        try fm.createDirectory(at: empty, withIntermediateDirectories: false)
+        var defaultTitle: String?
+        func attempt(_ response: NSApplication.ModalResponse) {
+            let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
+                guard let window = app.modalWindow else { return }
+                defaultTitle = window.defaultButtonCell?.title
+                app.stopModal(withCode: response)
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            defer { timer.invalidate() }
+            viewer.runWorkingCommand(.removeEmptyFolder, target: .destination(empty))
+        }
+        attempt(.alertFirstButtonReturn)
+        try check(defaultTitle == fsText("Abbrechen", "Cancel") && fm.fileExists(atPath: empty.path),
+                  "The default button must cancel and preserve an empty folder")
+        attempt(.alertSecondButtonReturn)
+        try check(!fm.fileExists(atPath: empty.path), "Only the explicit action removes the folder")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
     }
 
     let warning: String?
@@ -664,10 +745,8 @@ func treeOperationsSelfTest() throws {
     try check(viewer.folderClipboard?.folders.count == 2 && fm.fileExists(atPath: first.path),
               "cut waits for paste")
     viewer.selectFolders([period])
-    answer([.alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
-    try check(viewer.folderClipboard?.matches == true && fm.fileExists(atPath: first.path), "cancel leaves both folders in place")
-    var moved = false
-    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v"); moved = viewer.folderClipboard == nil }
+    viewer.treeTransferCommand("v")
+    let moved = viewer.folderClipboard == nil
     try check(moved && !fm.fileExists(atPath: first.path), "paste moves both source days")
     try check(fm.fileExists(atPath: url("Sommerferien/07-02/aussortiert/Unscharf.jpg").path), "moved day keeps rejected media")
     try check(node(period)?.displayTitle == fsText("07-02-bis-07-06-Sommerferien", "07-02-until-07-06-Sommerferien"), "period name expands with its day range")
@@ -682,14 +761,14 @@ func treeOperationsSelfTest() throws {
     viewer.selectFolders([day, last])
     viewer.treeTransferCommand("c")
     viewer.selectFolders([period])
-    answer([.alertFirstButtonReturn]) { viewer.treeTransferCommand("v") }
+    viewer.treeTransferCommand("v")
     try check(fm.fileExists(atPath: first.path) && fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt.jpg").path), "copy keeps both days and originals")
 
     viewer.selectFolders([period])
-    answer([.alertFirstButtonReturn, .alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
+    answer([.alertSecondButtonReturn]) { viewer.treeTransferCommand("v") }
     try check(!fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
               fm.fileExists(atPath: later.path), "cancel at the conflict leaves all selected days unchanged")
-    answer([.alertFirstButtonReturn, .alertFirstButtonReturn], applyConflictToAll: true) {
+    answer([.alertFirstButtonReturn], applyConflictToAll: true) {
         viewer.treeTransferCommand("v")
     }
     try check(fm.fileExists(atPath: url("Sommerferien/07-02/Fahrt_1.jpg").path) &&
@@ -878,16 +957,17 @@ func treeOperationsSelfTest() throws {
         viewer.paths.firstIndex(of: file).flatMap { viewer.nodes[$0] }.map { tree.row(forItem: $0) }
     }.filter { $0 >= 0 })
     try check(selectedRows.count == 2, "locate both selected review rows")
-    let visibleMedia = IndexSet((0..<tree.numberOfRows).filter { (tree.item(atRow: $0) as? TreeNode)?.index != nil })
+    let visibleMedia = Set(viewer.visible.map { viewer.paths[$0] })
     tree.selectMediaRows = { [weak viewer] in viewer?.selectVisibleMedia(nil) }
     tree.selectAll(nil)
-    try check(tree.selectedRowIndexes == visibleMedia && selectedRows.isSubset(of: visibleMedia),
-              "select all includes visible media and excludes folder rows")
+    try check(Set(viewer.selectedWorkingFiles()) == visibleMedia &&
+              viewer.treeSelectedNodes().allSatisfy { $0.index != nil },
+              "select all includes every media file in the current filter and excludes folder rows")
     viewer.lastWorkingAreaWasTree = true
     try check(viewer.sidebar.layer?.borderWidth == 2 && viewer.picture.layer?.borderWidth == 0,
               "focus outline follows the active file tree")
 
-    let oneRow=IndexSet(integer:selectedRows.first!)
+    let oneRow = viewer.rowsForSelection([.file(selectedReview)])
     tree.selectRowIndexes(oneRow,byExtendingSelection:false)
     viewer.index=viewer.paths.firstIndex(of:displayedReview)!
     try check(viewer.editingAvailable("horizontal") && viewer.editingAvailable("horizon"),

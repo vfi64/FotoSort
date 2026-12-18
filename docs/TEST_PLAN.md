@@ -1,5 +1,12 @@
 # Testplan
 
+## 1.3.9, Build 42
+
+- In „Alle“ und „Aktuell“ die Arbeitsposition mit ⇧+↑/↓, ⌘+Klick, Rechtsklick, ⌘A und Esc prüfen. Der helle Strich, die blaue Auswahl und die Vorschau folgen ihren jeweiligen Regeln. Nach dem Neuladen bleiben die konkret ausgewählten Zeilen erhalten.
+- Einen Filter einschalten, der die aktuelle Datei ausblendet und passende Dateien oberhalb und unterhalb stehen lässt. Die Vorschau springt zur nächsten passenden Datei unterhalb.
+- „Leeren Ordner entfernen …“ öffnen. Eingabe und Esc erhalten den Ordner. Ausschließlich „Entfernen“ löscht ihn. Ordnertransfers ohne Namenskonflikt zeigen keinen Bestätigungsdialog.
+- Das Viewer-Gesamtbild auf Deutsch und Englisch in der eingebauten Hilfe und auf der Website öffnen. Alle sechs Werkzeuggruppen stehen in einer Zeile. Die Arbeitsposition ist neben der blau ausgewählten Datei zu erkennen.
+
 ## 1.3.9, Build 41
 
 - Auswahl A und C mit Arbeitsposition A sowie mit Arbeitsposition B. Jeweils B als Vorschau und Auswahl nach dem Aussortieren prüfen. Beide Fälle springen in Build 40 über B hinweg.

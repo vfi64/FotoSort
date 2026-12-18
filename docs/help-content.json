@@ -1,7 +1,7 @@
 {
   "de": {
     "title": "FotoSort – Hilfe",
-    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 41), macOS ab {min_macos}.",
+    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 42), macOS ab {min_macos}.",
     "sections": [
       {
         "id": "purpose",
@@ -284,9 +284,11 @@
           "Z öffnet bei einem ausgewählten Video „Video kürzen und zuschneiden“. Q bleibt der Druckqualität von Bildern zugeordnet. Tastatur, Werkzeugleiste und Menü verwenden für Einzeldateibearbeitungen dasselbe Ziel.",
           "⌘+, ⌘− und ⌘0 vergrößern, verkleinern und passen das Bild ein. Im Viewer funktionieren auch +, − und 0. ⌥-Scrollen und die Zoomgeste auf dem Trackpad vergrößern oder verkleinern. Scrollen, ⌥-Ziehen und ⌥-Pfeile verschieben den Ausschnitt. Rechtsklick oder Ctrl-Klick öffnet das Kontextmenü.",
           "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger, E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
-          "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Bei „Sofort löschen …“ ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
+          "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
+          "Der helle Strich links im Dateibaum zeigt die Arbeitsposition. Blau markiert die Auswahl. Mit ⇧+Klick oder ⇧+↑/↓ wählen Sie einen Bereich, mit ⌘+Klick einzelne Zeilen. Dateien und Tagesordner werden getrennt ausgewählt. Esc kehrt zur Arbeitsposition zurück. ⌘A markiert alle Dateien des aktiven Filters, ohne die Vorschau zu wechseln.",
+          "Ein Rechtsklick auf eine unmarkierte Zeile zeigt sie in der Vorschau und wählt sie für das Kontextmenü aus. Die Arbeitsposition bleibt am hellen Strich erkennbar. „Aussortieren“ und „Zurücklegen“ stehen im Kontextmenü der Dateien.",
           "Wählen Sie im Dateibaum eine oder mehrere Dateien aus oder wechseln Sie in die Vorschau. Die Leertaste sortiert die markierten Dateien oder das angezeigte Bild aus. Bei bereits aussortierten Dateien legt sie diese zurück.",
-          "Dateibefehle richten sich nach dem Fokus. Im Dateibaum wirken sie auf die markierten Dateien, im Bildbereich auf das angezeigte Medium. Bleibt die bisherige Arbeitsposition sichtbar und ist sie vom Verschieben, Aussortieren oder Löschen nicht betroffen, bleibt die Vorschau dort. Sonst geht FotoSort von dieser Stelle zur nächsten passenden Datei darunter. Ist dort keine, wählt es die nächste passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien.",
+          "Dateibefehle richten sich nach dem Fokus. Im Dateibaum wirken sie auf die markierten Dateien, im Bildbereich auf das angezeigte Medium. Bleibt die bisherige Arbeitsposition sichtbar und ist sie vom Verschieben, Aussortieren oder Löschen nicht betroffen, bleibt die Vorschau dort. Sonst geht FotoSort von dieser Stelle zur nächsten passenden Datei darunter. Ist dort keine, wählt es die nächste passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien. Blendet ein Filter die aktuelle Datei aus, sucht FotoSort ab ihrer bisherigen Stelle im vollständigen Baum.",
           "Ist keine passende Datei übrig, bleibt der bisherige Ordner markiert. Ist er entfallen, markiert FotoSort seinen übergeordneten Ordner. Die Vorschau ist leer und der Filter bleibt aktiv.",
           "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderverzeichnis. ⌥⌫ legt markierte Dateien aus Sonderverzeichnissen in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei.",
           "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein.",
@@ -325,7 +327,7 @@
   },
   "en": {
     "title": "FotoSort – Help",
-    "intro": "From photo archive to photo book selection. Version {version} (Build 41), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
+    "intro": "From photo archive to photo book selection. Version {version} (Build 42), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
     "sections": [
       {
         "id": "purpose",
@@ -609,9 +611,11 @@
           "Z opens Trim and crop video for a selected video. Q retains the image print-quality check. Keyboard, toolbar and menu commands use the same target for single-file edits.",
           "Use ⌘+, ⌘− and ⌘0 to zoom in, zoom out and fit. The Viewer also supports +, − and 0. Option-scroll or pinch to zoom. Scroll, Option-drag or use Option-arrow keys to pan. Right-click or Control-click opens the context menu.",
           "? opens the current keyboard overview. O object removal, W smudge, E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
-          "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default for Delete Immediately. Arrow keys keep their normal function in text fields and sliders.",
+          "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",
+          "The light bar at the left of the file tree marks the working position. Blue rows are selected. Shift-click or Shift-Up/Down selects a range. Command-click toggles individual rows. Select files and day folders separately. Escape returns to the working position. ⌘A selects all files under the current filter and keeps the preview in place.",
+          "Right-click an unselected row to preview it and select it for the context menu. The light bar continues to show the working position. Reject and Restore are available in the file context menu.",
           "Select one or more files in the tree or switch to the preview. Press Space to reject the selected files or the displayed image. Press Space on rejected files to restore them.",
-          "File commands follow focus. The file tree uses the selected files, while the picture area uses the displayed media. If the current working position stays visible and the move, rejection or deletion leaves it intact, the preview stays there. Otherwise FotoSort looks for the next eligible file below that position, then the nearest eligible file above. Rejecting skips already rejected files.",
+          "File commands follow focus. The file tree uses the selected files, while the picture area uses the displayed media. If the current working position stays visible and the move, rejection or deletion leaves it intact, the preview stays there. Otherwise FotoSort looks for the next eligible file below that position, then the nearest eligible file above. Rejecting skips already rejected files. When a filter hides the current file, FotoSort continues from its position in the full tree.",
           "If no eligible file remains, the original day folder stays selected. The preview is blank and the current filter stays active.",
           "Option plus a letter moves selected files into the corresponding theme folder. Option plus Backspace returns selected files from theme folders to their day folders. When the preview is active, both shortcuts act on the displayed file.",
           "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Visible rejected files can be the next selection when moving or returning files.",

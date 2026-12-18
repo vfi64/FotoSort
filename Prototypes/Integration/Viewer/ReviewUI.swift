@@ -29,12 +29,30 @@ extension Viewer {
         .forFile(url, flags: reviewFlags(url))
     }
 
-    func keepBeforeBrowsing() -> Bool {
-        guard valid, reviewStatus(paths[index]) == .unreviewed else { return true }
-        guard !conversionInProgress, !folderLocks.skips(paths[index]) else { return false }
-        let selected = index
-        guard transition(selected, ReviewStatus.kept.rawValue) else { return false }
-        return true
+    func keepBeforeBrowsing(at position: Int? = nil) -> Bool {
+        let selected = position ?? index
+        guard navigation.position[selected] != nil, reviewStatus(paths[selected]) == .unreviewed else { return true }
+        guard !conversionInProgress, !folderLocks.skips(paths[selected]) else { return false }
+        return transition(selected, ReviewStatus.kept.rawValue)
+    }
+
+    func addReviewMenuItems(to menu: NSMenu, files: [URL]) {
+        guard !files.isEmpty else { return }
+        for state in [ReviewStatus.rejected, .kept] {
+            let rejecting = state == .rejected
+            guard files.contains(where: { (reviewStatus($0) == .rejected) != rejecting }) else { continue }
+            let item = menu.addItem(withTitle: rejecting ? fsText("Aussortieren", "Reject") : fsText("Zurücklegen", "Restore"),
+                                    action: #selector(contextReview(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = state.rawValue
+            item.representedObject = files
+            item.isEnabled = workingCommandBlock(.review(state), target: .files(files)) == nil
+        }
+    }
+
+    @objc private func contextReview(_ item: NSMenuItem) {
+        guard let files = item.representedObject as? [URL], let state = ReviewStatus(rawValue: item.tag) else { return }
+        runWorkingCommand(.review(state), target: .files(files))
     }
 
     func reviewFilterMenu() -> NSMenuItem {

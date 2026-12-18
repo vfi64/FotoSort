@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 42
+
+- Ein heller Strich zeigt die Arbeitsposition im Dateibaum unabhängig von der blauen Auswahl. Umschalt- und Befehlstaste erweitern die Auswahl. Escape kehrt zur Arbeitsposition zurück.
+- Blendet ein Filter die aktuelle Datei aus, sucht FotoSort von ihrer Position im vollständigen Baum weiter.
+- Aussortieren und Zurücklegen stehen im Datei-Kontextmenü. Konfliktfreie Ordnertransfers laufen direkt. Beim Entfernen leerer Ordner ist „Abbrechen“ vorausgewählt.
+- Das Viewer-Gesamtbild in Hilfe und Website zeigt die vollständige Iconleiste in einer Zeile.
+
 ## 1.3.9 – Build 41
 
 - Datei-, Ordner- und Sichtungsbefehle teilen sich Zielprüfung und Ausführung.

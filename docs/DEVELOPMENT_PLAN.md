@@ -13,6 +13,13 @@ Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthäl
 
 Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build 41 orientiert sich der gemeinsame Befehlsweg an der Arbeitsposition. Build 40 belässt U und V für HDR-Video auf dem abgenommenen Stand. Kann beim reinen Kürzen die Schnittgenauigkeit ohne Neukodierung nicht belegt werden, verwendet der Export den geprüften HDR-Weg mit Neukodierung.
 
+### Build 42
+
+- Die Arbeitsposition bleibt bei Mehrfachauswahl und beim Wechsel der Vorschau erhalten. Der Dateibaum zeigt sie mit einem Strich am linken Rand.
+- Filterwechsel nutzen die Position in der vollständigen Baumreihenfolge. Aussortieren und Zurücklegen verwenden auch im Kontextmenü den gemeinsamen Befehlsweg.
+- Für das endgültige Löschen und Entfernen leerer Ordner ist „Abbrechen“ der Standard. Ordnertransfers ohne Konflikt laufen direkt.
+- Die praktische Abnahme umfasst die Auswahlregeln im echten Arbeitsjahr sowie die ausstehende Medienprüfung aus Build 40.
+
 ### Build 41
 
 - Der gemeinsame Befehlsweg bestimmt das Ziel aus Dateibaum, Bildfokus oder ausdrücklichem Kontext- und Ablageziel. Vorhandene Prüfungen für verriegelte und unsichere Pfade gelten weiter.

@@ -2,9 +2,10 @@ import Foundation
 
 /// Capture the navigation order before a command changes paths or filter membership.
 struct WorkingPosition {
-    enum Anchor: Equatable {
+    enum Anchor: Hashable {
         case file(URL)
         case folder(URL)
+        case group(String)
     }
 
     let order: [URL]
@@ -27,6 +28,8 @@ struct WorkingPosition {
             if !advances { return start }
             split = min(folderOffset ?? 0, order.count)
             fallback = folder
+        case .group:
+            return start
         }
 
         func eligible(_ url: URL) -> Bool { !affected.contains(url) && available.contains(url) && canSelect(url) }
@@ -37,25 +40,32 @@ struct WorkingPosition {
 }
 
 extension Viewer {
-    func captureWorkingPosition() -> WorkingPosition {
-        let ordered = visible.map { paths[$0] }
-        let selected = treeSelectedNodes()
-        let folder = reviewCursorFolder ?? (selected.count == 1 && selected[0].index == nil
-            ? treeTargetFolder(selected[0]) : nil)
-        if let folder {
-            // Ordered tree nodes include descendants of collapsed folders.
+    func captureWorkingPosition(complete: Bool = false) -> WorkingPosition {
+        let anchor = workingAnchor
+        let hiddenFile: Bool
+        if case .file(let file) = anchor {
+            hiddenFile = paths.indices.contains(index) && paths[index] == file ? !valid
+                : !visible.contains(where: { paths[$0] == file })
+        } else {
+            hiddenFile = false
+        }
+        let ordering = complete || hiddenFile ? makeNavigation(mode: ReviewFilter.all.rawValue, allFormats: true) : navigation
+        let indices = complete || hiddenFile ? ordering.treeFiles : ordering.visible
+        let ordered = indices.map { paths[$0] }
+        let offset: Int?
+        if case .folder(let folder) = anchor {
             var seen = 0
-            let visibleIndices = Set(visible)
+            let included = Set(indices)
             func find(_ node: TreeNode) -> Bool {
                 if node.folder.map(comparisonPath) == comparisonPath(folder) { return true }
-                if let index = node.index, visibleIndices.contains(index) { seen += 1 }
+                if let index = node.index, included.contains(index) { seen += 1 }
                 return node.children.contains(where: find)
             }
-            let found = treeRoots.contains(where: find)
-            return WorkingPosition(order: ordered, anchor: .folder(folder), folderOffset: found ? seen : 0)
+            offset = ordering.root.children.contains(where: find) ? seen : nil
+        } else {
+            offset = nil
         }
-        let file = valid ? paths[index] : nil
-        return WorkingPosition(order: ordered, anchor: file.map(WorkingPosition.Anchor.file), folderOffset: nil)
+        return WorkingPosition(order: ordered, anchor: anchor, folderOffset: offset)
     }
 
     func applyWorkingPosition(_ before: WorkingPosition, affected: Set<URL>, advances: Bool,
@@ -74,6 +84,9 @@ extension Viewer {
             } else {
                 selectReviewCursor(.folder(folder))
             }
+        case .group(let group):
+            let id = WorkingPosition.Anchor.group(group)
+            selectTreeRows([id], anchor: id, preview: id, scroll: false)
         case nil:
             if !valid, let first = visible.first { selectReviewCursor(.file(first)) }
         }

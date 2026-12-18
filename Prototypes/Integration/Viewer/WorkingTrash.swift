@@ -129,19 +129,18 @@ extension Viewer {
     }
 
     private func confirmPermanentRemoval(_ files: [URL]) -> Bool {
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = files.count == 1
-            ? fsText("„\(files[0].lastPathComponent)“ endgültig löschen?", "Delete “\(files[0].lastPathComponent)” permanently?")
+        let question = files.count == 1
+            ? fsText("„\(relativeWorkingName(files[0]))“ endgültig löschen?", "Delete “\(relativeWorkingName(files[0]))” permanently?")
             : fsText("\(files.count) Dateien endgültig löschen?", "Delete \(files.count) files permanently?")
-        alert.informativeText = fsText("Dies kann nicht rückgängig gemacht werden. Ein erneuter Import holt gelöschte Inhalte nicht zurück.",
-                                       "This cannot be undone. Importing again will not bring back deleted content.")
-        let cancel = alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        cancel.keyEquivalent = "\r"
-        let remove = alert.addButton(withTitle: fsText("Endgültig löschen", "Delete Permanently"))
-        remove.hasDestructiveAction = true
-        remove.keyEquivalent = ""
-        alert.window.initialFirstResponder = cancel
+        var detail = fsText("Dies kann nicht rückgängig gemacht werden. Ein erneuter Import holt gelöschte Inhalte nicht zurück.",
+                            "This cannot be undone. Importing again will not bring back deleted content.")
+        if files.count > 1 {
+            detail += "\n\n" + files.prefix(5).map(relativeWorkingName).joined(separator: "\n")
+        }
+        let remaining = files.count - 5
+        if remaining > 0 { detail += "\n" + fsText("und \(remaining) weitere", "and \(remaining) more") }
+        let alert = destructiveWorkingAlert(question: question, detail: detail,
+                                            action: fsText("Endgültig löschen", "Delete Permanently"))
         return fsReadableAlert(alert) == .alertSecondButtonReturn
     }
 

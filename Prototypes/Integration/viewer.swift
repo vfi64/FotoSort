@@ -110,6 +110,7 @@ func mediaDay(_ u:URL)->URL { let p=u.deletingLastPathComponent(); return p.last
 final class TreeNode: NSObject {
     let title: String
     let index: Int?
+    let file: URL?
     let folder: URL?
     let group: String?
     let kind: FolderRowKind?
@@ -117,8 +118,8 @@ final class TreeNode: NSObject {
     var sortDate: String?
     var children = [TreeNode]()
     weak var parent: TreeNode?
-    init(_ title: String, _ index: Int? = nil, folder: URL? = nil, group: String? = nil, kind: FolderRowKind? = nil) {
-        self.title = title; self.index = index; self.folder = folder; self.group = group; self.kind = kind
+    init(_ title: String, _ index: Int? = nil, file: URL? = nil, folder: URL? = nil, group: String? = nil, kind: FolderRowKind? = nil) {
+        self.title = title; self.index = index; self.file = file; self.folder = folder; self.group = group; self.kind = kind
         displayTitle = title
     }
 }
@@ -141,11 +142,47 @@ final class FormatTooltipRow: NSView {
             return hints[tag] ?? ""
         }
     }
-    final class BlueRow:NSTableRowView {override func drawSelection(in dirtyRect:NSRect){if isSelected {NSColor(srgbRed:0.23,green:0.40,blue:0.66,alpha:1).setFill();NSBezierPath(rect:bounds).fill()}}}
+    final class BlueRow: NSTableRowView {
+    var isWorkingPosition = false {
+        didSet { if isWorkingPosition != oldValue { needsDisplay = true } }
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard isSelected else { return }
+        NSColor(srgbRed: 0.23, green: 0.40, blue: 0.66, alpha: 1).setFill()
+        NSBezierPath(rect: bounds).fill()
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard isWorkingPosition else { return }
+        (isSelected ? NSColor.white : .labelColor).setFill()
+        NSBezierPath(roundedRect: NSRect(x: 2, y: (bounds.height - 14) / 2, width: 3, height: 14),
+                     xRadius: 1.5, yRadius: 1.5).fill()
+    }
+}
 final class ContextOutline: NSOutlineView {
     var contextProvider: ((NSEvent)->NSMenu?)?
     override func menu(for event:NSEvent)->NSMenu? {contextProvider?(event)}
     var selectMediaRows: (() -> Void)?
+    var modifySelection: ((Int, NSEvent.ModifierFlags) -> Bool)?
+    var finishPlainClick: ((Int) -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        let row = self.row(at: convert(event.locationInWindow, from: nil))
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if row >= 0, modifiers == .command || modifiers == .shift,
+           modifySelection?(row, modifiers) == true {
+            window?.makeFirstResponder(self)
+            return
+        }
+        let item = row >= 0 ? item(atRow: row) as? TreeNode : nil
+        super.mouseDown(with: event)
+        if modifiers.isEmpty, event.clickCount == 1, let item {
+            let current = self.row(forItem: item)
+            if current >= 0, selectedRowIndexes.contains(current) { finishPlainClick?(current) }
+        }
+    }
 
     override func selectAll(_ sender: Any?) {
         if let selectMediaRows { selectMediaRows() }
@@ -208,6 +245,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var folderLocks = FolderLocks(root: nil) { didSet { invalidateNavigation() } }
     var folderClipboard: FolderClipboard?
     var preserveTreeSelection = false
+    var pinnedSelectionAnchor: WorkingPosition.Anchor?
+    var selectionExtent: WorkingPosition.Anchor?
     var workingFilePasteboard: NSPasteboard = .general
     var cutFilePasteboardChange: Int?
     var treePresentation = FileTreePresentation(
@@ -272,11 +311,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let rename = menu.addItem(withTitle: fsText("Umbenennen", "Rename"), action: #selector(treeRename(_:)), keyEquivalent: "")
         rename.target = self
         rename.representedObject = file
+        addReviewMenuItems(to: menu, files: [file])
         addTrashMenuItems(to: menu, files: [file])
         return menu
     }
     func treeContext(_ event:NSEvent)->NSMenu? {
         let row=tree.row(at:tree.convert(event.locationInWindow,from:nil));guard !conversionInProgress,row>=0,let node=tree.item(atRow:row) as? TreeNode,node.kind != .separator else{return nil}
+        if !tree.selectedRowIndexes.contains(row), let id = selectionID(node) {
+            selectTreeRows([id], anchor: workingAnchor ?? id, preview: id, scroll: false)
+        }
         let menu=NSMenu();menu.autoenablesItems=false
         if node.kind == .year, let year = dayURL {
             let create = menu.addItem(withTitle: fsText("Neues Zeitraumverzeichnis …", "New Date-Range Folder …"),
@@ -334,6 +377,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if let year = dayURL {
             let selectedMedia = chosenDays.compactMap { item in item.index.map { paths[$0] } }
+            if selectedMedia.count == chosenDays.count { addReviewMenuItems(to: menu, files: selectedMedia) }
             addThemeDestinations(to: menu, for: selectedMedia, count: chosenDays.count)
             if !selectedMedia.isEmpty, selectedMedia.count == chosenDays.count,
                selectedMedia.allSatisfy({ isThemeMedia($0, in: year) }) {
@@ -516,7 +560,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard let node = item as? TreeNode else { return false }
         return node.kind != .separator
     }
-    func outlineView(_ outlineView:NSOutlineView,rowViewForItem item:Any)->NSTableRowView? {BlueRow()}
+    func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+        let row = BlueRow()
+        if let node = item as? TreeNode, let anchor = workingAnchor {
+            row.isWorkingPosition = selectionID(node) == anchor
+        }
+        return row
+    }
     func outlineView(_ outlineView:NSOutlineView,viewFor tableColumn:NSTableColumn?,item:Any)->NSView? {
         guard let n=item as? TreeNode else{return nil}
         guard let i=n.index,paths.indices.contains(i) else { return folderRow(n) }
@@ -540,16 +590,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !syncing else { return }
-        if reviewCursorFolder != nil { index = -1 }
         if NSApp.keyWindow?.firstResponder === tree { lastWorkingAreaWasTree = true }
         let chosen = treeSelectedNodes()
-        preserveTreeSelection = chosen.count > 1 || chosen.contains { $0.index == nil }
-        refreshButtons()
-        guard chosen.count == 1, let node = chosen.first else { return }
-        let selection = node.index ?? node.folder.flatMap { folder in
-            visible.first { paths[$0].path.hasPrefix(folder.path + "/") }
+        if chosen.count == 1, let node = chosen.first, let id = selectionID(node) {
+            selectTreeRows([id], anchor: id, preview: id, scroll: false)
+        } else {
+            preserveTreeSelection = chosen.count > 1
+            refreshButtons()
+            refreshWorkingMarker()
         }
-        if let i = selection, navigation.position[i] != nil, i != index || !valid { selectIndex(i); show() }
     }
 
     @objc func treeDoubleClick(_ sender: NSOutlineView) {
@@ -601,6 +650,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 tree.scrollRowToVisible(tree.row(forItem: itemToReveal))
             }
             syncing = false
+            refreshWorkingMarker()
         }
         if treeNeedsReload {
             let active = treeFiles
@@ -612,7 +662,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 }
                 for child in node.children where child.index == nil { remember(child) }
             }
-            let previousFolders = preserveTreeSelection ? treeSelectedNodes().compactMap(treeTargetFolder) : []
+            let previousSelection = preserveTreeSelection ? treeSelectedNodes().compactMap(selectionID) : []
             if let oldYear = treeRoots.first {
                 remember(oldYear)
                 tree.deselectAll(nil); tree.collapseItem(oldYear, collapseChildren: true)
@@ -621,25 +671,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             nodes = navigation.nodes
             treeRoots = [year]
             treeNeedsReload = false
-            let rootPath = dayURL.map(comparisonPath)
             func restore(_ branch: TreeNode) {
                 if branch.folder.map({ opened.contains($0.path) }) == true || branch.group.map(openedGroups.contains) == true { tree.expandItem(branch) }
                 for child in branch.children where child.index == nil { restore(child) }
             }
             tree.reloadData(); tree.expandItem(year)
             if treeMode == 2 { restore(year) }
-            if !previousFolders.isEmpty {
-                var wanted = IndexSet()
-                for folder in previousFolders {
-                    let isYear = comparisonPath(folder) == rootPath
-                    if !isYear { revealFolder(folder) }
-                    if let item = isYear ? year : treeNode(for: folder, below: year) {
-                        let row = tree.row(forItem: item)
-                        if row >= 0 { wanted.insert(row) }
-                    }
-                }
+            if preserveTreeSelection {
+                if let anchor = pinnedSelectionAnchor { _ = rowsForSelection([anchor]) }
+                let wanted = rowsForSelection(previousSelection)
                 tree.selectRowIndexes(wanted, byExtendingSelection: false)
-                preserveTreeSelection = !wanted.isEmpty
+                preserveTreeSelection = !wanted.isEmpty || pinnedSelectionAnchor != nil
             }
             logSight("TREE refresh: \(active.count) Dateien, \(year.children.count) Bereiche")
         }
@@ -653,7 +695,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             itemToReveal = treeSelectedNodes().first
             return
         }
-        if preserveTreeSelection && !tree.selectedRowIndexes.isEmpty { return }
+        if preserveTreeSelection { return }
         guard valid,let n=nodes[index] else {tree.deselectAll(nil);return}
         if treeMode == 1, rejectedFolderToOpen == nil, !opened.isEmpty {
             let rejected = mediaDay(paths[index]).appendingPathComponent("aussortiert", isDirectory: true)
@@ -835,19 +877,28 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var captureTimeStarted = false
     var navigation: ViewerNavigation {
         if let navigationCache { return navigationCache }
-        let prepared = ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
-            formatFilter == 0 || targetReady(url) == (formatFilter == 1)
+        let prepared = makeNavigation(mode: mode, allFormats: false)
+        navigationCache = prepared
+        return prepared
+    }
+    func makeNavigation(mode: Int, allFormats: Bool) -> ViewerNavigation {
+        ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
+            allFormats || formatFilter == 0 || targetReady(url) == (formatFilter == 1)
         }, isLocked: folderLocks.skips, review: reviewFlags, themes: knownThemes, captureTimes: captureTimes,
            presentation: treePresentation, groups: dayGroups(), lockedFolder: folderLocks.isLocked,
            classify: folderKind, populate: populateTreeFolders)
-        navigationCache = prepared
-        return prepared
     }
     func invalidateNavigation() {
         treeNeedsReload = true
     }
     var treeFiles: [Int] { navigation.treeFiles }
-    @objc func chooseFormatFilter(_ sender:NSMenuItem) { formatFilter=sender.tag; for item in sender.menu?.items ?? [] {item.state=item.tag==formatFilter ? .on : .off};if !valid {index=visible.first ?? index};show() }
+    @objc func chooseFormatFilter(_ sender: NSMenuItem) {
+        let before = captureWorkingPosition(complete: true)
+        formatFilter = sender.tag
+        for item in sender.menu?.items ?? [] { item.state = item.tag == formatFilter ? .on : .off }
+        if !valid { applyWorkingPosition(before, affected: [], advances: true) }
+        show()
+    }
     var visible: [Int] { navigation.visible }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
 
@@ -922,6 +973,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
         }
         note(fsText("↑ oder ↓ einzeln markiert das verlassene Medium als gesichtet. Gedrückt halten blättert danach nur weiter.", "Press Up or Down once to mark the item you leave as reviewed. Holding the key only browses after the first step."))
+        note(fsText("Dateibaum: ⇧+↑/↓ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zum hellen Strich der Arbeitsposition zurück.",
+                    "File tree: Shift-Up/Down selects a range, Command-click toggles rows. Escape returns to the working position marked by the light bar."))
         heading(fsText("Ansicht und Suche", "View and search"))
         line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
         line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
@@ -1353,9 +1406,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func save() { UserDefaults.standard.set(mode,forKey:"filter"); UserDefaults.standard.set(separate,forKey:"separate"); UserDefaults.standard.set(hidden,forKey:"hidden") }
-    func filter(_ m:Int) { guard ReviewFilter(rawValue:m) != nil else{return}; mode=m; if !valid { index=visible.first ?? index }; save(); show() }
+    func filter(_ m: Int) {
+        guard ReviewFilter(rawValue: m) != nil else { return }
+        let before = captureWorkingPosition(complete: true)
+        mode = m
+        if !valid { applyWorkingPosition(before, affected: [], advances: true) }
+        save()
+        show()
+    }
     func selectReviewCursor(_ cursor: ReviewCursor) {
         preserveTreeSelection = false
+        pinnedSelectionAnchor = nil
+        selectionExtent = nil
         switch cursor {
         case .file(let next): index = next
         case .folder(var folder):
@@ -1850,7 +1912,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     let status = NSTextField(labelWithString: "")
     var reviewCursorFolder: URL?
     var viewerStatusNotice: String?
-    var index = 0 { didSet { reviewCursorFolder = nil; viewerStatusNotice = nil } }
+    var index = 0 {
+        didSet {
+            reviewCursorFolder = nil
+            pinnedSelectionAnchor = nil
+            selectionExtent = nil
+            viewerStatusNotice = nil
+        }
+    }
 
     func reportViewerStatus(_ message: String) {
         viewerStatusNotice = message
@@ -1942,7 +2011,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 self.tree.selectAll(nil)
                 return nil
             }
-            if f.isEmpty, self.stepCurrentTree(event.keyCode, repeatKey: event.isARepeat) { return nil }
+            if f.isEmpty, event.keyCode == 53, restoreWorkingSelection() { return nil }
+            if (f.isEmpty || f == .shift),
+               stepCurrentTree(event.keyCode, repeatKey: event.isARepeat, extending: f == .shift) { return nil }
             if (f.isEmpty || f == .shift) && (123...126).contains(event.keyCode) { return event }
             if (f == .command && ["x", "c", "v"].contains(k)) {
                 if !event.isARepeat { self.treeTransferCommand(k) }
@@ -2046,6 +2117,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         windowMenu.addItem(withTitle: fsText("Schließen", "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         tree.selectMediaRows = { [weak self] in self?.selectVisibleMedia(nil) }
+        tree.modifySelection = { [weak self] row, modifiers in self?.modifyTreeSelection(row, extending: modifiers == .shift) ?? false }
+        tree.finishPlainClick = { [weak self] row in
+            guard let self, let node = self.tree.item(atRow: row) as? TreeNode,
+                  let id = self.selectionID(node), self.workingAnchor != id else { return }
+            self.selectTreeRows([id], anchor: id, preview: id, scroll: false)
+        }
         NSApp.mainMenu = menu
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
@@ -2498,13 +2575,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func move(_ delta: Int, keepOnDeparture: Bool = false) {
         let v = visible
         guard !v.isEmpty else { return }
-        let next = v[max(0, min(v.count - 1, (navigation.position[index] ?? 0) + delta))]
-        if next != index {
-            if keepOnDeparture, !keepBeforeBrowsing() { return }
+        let start = workingAnchor.flatMap { anchor -> Int? in
+            guard case .file(let url) = anchor else { return nil }
+            if paths.indices.contains(index), paths[index] == url { return index }
+            return paths.firstIndex(of: url)
+        } ?? index
+        let next = v[max(0, min(v.count - 1, (navigation.position[start] ?? 0) + delta))]
+        if next != start {
+            if keepOnDeparture, !keepBeforeBrowsing(at: start) { return }
             index = next
             show()
-        }
-        else if treeDisplay != 0 { syncTree() }
+        } else if pinnedSelectionAnchor != nil {
+            index = next
+            show()
+        } else if treeDisplay != 0 { syncTree() }
     }
     func show(revealingRejection: URL? = nil) {
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0

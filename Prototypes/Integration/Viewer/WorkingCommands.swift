@@ -166,16 +166,35 @@ extension Viewer {
         return true
     }
 
+    func destructiveWorkingAlert(question: String, detail: String, action: String) -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = question
+        alert.informativeText = detail
+        let cancel = alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
+        cancel.keyEquivalent = "\r"
+        let remove = alert.addButton(withTitle: action)
+        remove.hasDestructiveAction = true
+        remove.keyEquivalent = ""
+        alert.window.initialFirstResponder = cancel
+        return alert
+    }
+
+    func relativeWorkingName(_ url: URL) -> String {
+        if let year = dayURL, url.path.hasPrefix(year.path + "/") { return String(url.path.dropFirst(year.path.count + 1)) }
+        return url.lastPathComponent
+    }
+
     private func promptRemoveEmptyFolder(_ folder: URL) {
         guard let year = dayURL else { return }
-        let alert = NSAlert()
-        alert.messageText = folderKind(folder, year: year) == .day
-            ? fsText("Leeren Tagesordner entfernen?", "Remove empty day folder?")
-            : fsText("Leeren Zeitraumordner entfernen?", "Remove empty date-range folder?")
-        alert.informativeText = folder.lastPathComponent
-        alert.addButton(withTitle: fsText("Entfernen", "Remove"))
-        alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
+        let name = relativeWorkingName(folder)
+        let question = folderKind(folder, year: year) == .day
+            ? fsText("Leeren Tagesordner „\(name)“ entfernen?", "Remove empty day folder “\(name)”?")
+            : fsText("Leeren Zeitraumordner „\(name)“ entfernen?", "Remove empty date-range folder “\(name)”?")
+        let alert = destructiveWorkingAlert(question: question,
+            detail: fsText("Das Entfernen kann nicht rückgängig gemacht werden.", "Removing this folder cannot be undone."),
+            action: fsText("Entfernen", "Remove"))
+        guard fsReadableAlert(alert) == .alertSecondButtonReturn else { return }
         let fd = mediaLock()
         guard fd >= 0 else { operationError(FolderMoveError.changed.localizedDescription); return }
         defer { close(fd) }

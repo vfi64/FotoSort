@@ -178,12 +178,6 @@ extension Viewer {
 
     func executeFolderMove(_ sources: [URL], into parent: URL, copies: Bool) -> Bool {
         guard let year = dayURL, acceptsFolderSelection(sources, into: parent) else { return false }
-        let preview = NSAlert()
-        preview.messageText = copies ? fsText("Ordner kopieren?", "Copy folders?") : fsText("Ordner verschieben?", "Move folders?")
-        preview.informativeText = sources.map(\.lastPathComponent).joined(separator: ", ") + "\n→ " + parent.path
-        preview.addButton(withTitle: fsText("Weiter", "Continue"))
-        preview.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-        guard fsReadableAlert(preview) == .alertFirstButtonReturn else { return false }
         var all: FolderConflictDecision?
         do {
             var moves = [FolderMove]()
@@ -194,11 +188,13 @@ extension Viewer {
             }, resolve: { incoming, existing in
                 if let all { return all }
                 let prompt = NSAlert()
-                prompt.messageText = fsText("Dateinamenskonflikt", "File name conflict")
-                prompt.informativeText = incoming.lastPathComponent + " · " + existing.deletingLastPathComponent().lastPathComponent
+                prompt.messageText = fsText("„\(existing.lastPathComponent)“ ist bereits vorhanden. Beide behalten?",
+                                            "“\(existing.lastPathComponent)” already exists. Keep both?")
+                prompt.informativeText = relativeWorkingName(incoming) + " → " + relativeWorkingName(existing)
                 prompt.addButton(withTitle: fsText("Beide behalten", "Keep both"))
                 prompt.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-                prompt.addButton(withTitle: fsText("Überschreiben", "Replace"))
+                let replace = prompt.addButton(withTitle: fsText("Überschreiben", "Replace"))
+                replace.hasDestructiveAction = true
                 let checkbox = NSButton(checkboxWithTitle: fsText("Für alle Namenskonflikte anwenden", "Apply to all file name conflicts"), target: nil, action: nil)
                 checkbox.sizeToFit()
                 prompt.accessoryView = checkbox
@@ -232,7 +228,7 @@ extension Viewer {
             undo.append(.folder(FolderMoveEdit(batch: batch, before: before, after: after, selectedBefore: selectedBefore, selectedAfter: selectedAfter)))
             redo.removeAll()
             refreshAfterFolderMove(paths: after, selected: selectedAfter, reveal: moves[0].destination)
-            selectFolders(moves.map(\.destination))
+            selectFolders(moves.map(\.destination), keepingPosition: true)
             return true
         } catch { operationError(error.localizedDescription); return false }
     }
@@ -308,7 +304,7 @@ extension Viewer {
             refreshAfterFolderMove(paths: reverse ? edit.before : edit.after,
                                    selected: reverse ? edit.selectedBefore : edit.selectedAfter,
                                    reveal: folders[0])
-            selectFolders(folders)
+            selectFolders(folders, keepingPosition: true)
             return true
         } catch { operationError(error.localizedDescription); return false }
     }

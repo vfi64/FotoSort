@@ -69,7 +69,7 @@ struct ViewerNavigation {
             let flags = review(path)
             guard filter.contains(path, flags: flags) else { continue }
             if isLocked(path) { locked.insert(i) }
-            let file = TreeNode(ReviewStatus.forFile(path, flags: flags).symbol + " " + path.lastPathComponent, i)
+            let file = TreeNode(ReviewStatus.forFile(path, flags: flags).symbol + " " + path.lastPathComponent, i, file: path)
             node(for: path.deletingLastPathComponent()).children.append(file)
         }
         populate(node)
