@@ -154,6 +154,7 @@ extension Viewer: NSMenuItemValidation {
                 }
                 return nodes.first.flatMap(treeTargetFolder).map(canPlaceMedia) ?? valid
             case "rename":
+                if !reviewUsesTreeSelection() { return valid }
                 return nodes.count == 1 && (nodes[0].index != nil || [.day, .period, .theme].contains(nodes[0].kind))
             default: return false
             }

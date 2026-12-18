@@ -85,11 +85,9 @@ extension Viewer {
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard fsReadableAlert(alert) == .alertFirstButtonReturn else { return }
-        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-        guard let date = dateKey(name, year: year.lastPathComponent),
-              validDayName(name), name == date || validThemeName(String(name.dropFirst(6))),
-              name.utf8.count <= 255 else {
-            operationError(fsText("Ungültiger Tagesordnername.", "Invalid day folder name."))
+        guard let name = try? workingName(field.stringValue), let date = dateKey(name, year: year.lastPathComponent),
+              validDayName(name), name == date || validThemeName(String(name.dropFirst(6))) else {
+            operationError(WorkingNameError.invalid.localizedDescription)
             return
         }
         let fd = mediaLock()
@@ -102,7 +100,7 @@ extension Viewer {
             || groupedDayLocations(in: year, themes: knownThemes)[date] != nil
         guard !existing.contains(where: { workNameKey($0.lastPathComponent) == workNameKey(name) }),
               name != date || !dateExists else {
-            operationError(fsText("Wähle eine eigene Beschreibung für diesen Tag.", "Choose a distinct description for this date."))
+            operationError(WorkingNameError.occupied.localizedDescription)
             return
         }
         let folder = parent.appendingPathComponent(name, isDirectory: true)

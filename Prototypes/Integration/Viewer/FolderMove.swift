@@ -13,17 +13,14 @@ func mayMoveBetweenWorkingAreas(_ from: URL, _ to: URL, year: URL) -> Bool {
 }
 
 func makeYearFolder(_ input: String, in year: URL, themes: Set<String>) throws -> URL {
-    let name = input.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-    guard isNamedYearFolder(name), validThemeName(name), name.utf8.count <= 255,
-          !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
-          !themes.contains(where: { workNameKey($0) == workNameKey(name) }) else {
-        throw FolderMoveError.invalid(fsText("Ungültiger oder reservierter Ordnername", "Invalid or reserved folder name"))
-    }
+    let name = try workingName(input)
+    guard isNamedYearFolder(name), validThemeName(name) else { throw WorkingNameError.invalid }
+    guard !themes.contains(where: { workNameKey($0) == workNameKey(name) }) else { throw WorkingNameError.occupied }
     let folder = year.appendingPathComponent(name, isDirectory: true)
     guard mkdir(folder.path, 0o755) == 0 else {
         let code = errno
         if code == EEXIST {
-            throw FolderMoveError.invalid(fsText("Diesen Namen gibt es in diesem Jahr bereits: ", "This name already exists in this year: ") + name)
+            throw WorkingNameError.occupied
         }
         throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
     }

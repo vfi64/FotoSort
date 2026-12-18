@@ -82,17 +82,20 @@ extension Viewer {
         }
     }
 
-    func updateThemeFolders(_ rows: [ThemeFolderRow], in year: URL, preferences: UserDefaults = themePrefs) throws {
+    func updateThemeFolders(_ proposed: [ThemeFolderRow], in year: URL, preferences: UserDefaults = themePrefs) throws {
+        let rows = try proposed.map { value -> ThemeFolderRow in
+            var row = value
+            if !row.remove { row.name = try workingName(row.name) }
+            return row
+        }
         let fm = FileManager.default
         var names = Set<String>()
         var shortcuts = [String: String]()
         for row in rows where !row.remove {
-            guard validThemeName(row.name), row.name.utf8.count <= 255,
-                  row.name == row.original || isNamedYearFolder(row.name),
-                  names.insert(workNameKey(row.name)).inserted,
-                  row.key.isEmpty || (validThemeKey(row.key) && shortcuts[row.key] == nil) else {
-                throw FolderMoveError.invalid(fsText("Ungültiger oder bereits verwendeter Name beziehungsweise Kürzel.",
-                                                     "Invalid or duplicate folder name or shortcut."))
+            guard validThemeName(row.name), row.name == row.original || isNamedYearFolder(row.name),
+                  row.key.isEmpty || validThemeKey(row.key) else { throw WorkingNameError.invalid }
+            guard names.insert(workNameKey(row.name)).inserted, row.key.isEmpty || shortcuts[row.key] == nil else {
+                throw WorkingNameError.occupied
             }
             if !row.key.isEmpty { shortcuts[row.key] = row.name }
         }
@@ -123,15 +126,15 @@ extension Viewer {
                         }
                         removals.append(folder)
                     } else if row.name != old {
-                        guard !occupied(target) else { throw FolderMoveError.changed }
+                        guard workingNameAvailable(from: folder, to: target) else { throw WorkingNameError.occupied }
                         renames.append((folder, target))
                     }
                 } else if !row.remove && row.create {
-                    guard !occupied(target) else { throw FolderMoveError.changed }
+                    guard !occupied(target) else { throw WorkingNameError.occupied }
                     creates.append(target)
                 }
             } else if !row.remove {
-                guard !occupied(target) else { throw FolderMoveError.changed }
+                guard !occupied(target) else { throw WorkingNameError.occupied }
                 creates.append(target)
             }
         }
@@ -148,16 +151,11 @@ extension Viewer {
             }
             return file
         }
-        func exclusiveRename(_ from: URL, _ to: URL) throws {
-            guard renamex_np(from.path, to.path, UInt32(RENAME_EXCL)) == 0 else {
-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-            }
-        }
         do {
-            for pair in renames { try exclusiveRename(pair.0, pair.1); completed.append(pair) }
+            for pair in renames { try renameWorkingEntry(pair.0, to: pair.1); completed.append(pair) }
             for folder in removals {
                 let temporary = year.appendingPathComponent(".fotosort-empty-theme-" + UUID().uuidString)
-                try exclusiveRename(folder, temporary)
+                try renameWorkingEntry(folder, to: temporary)
                 completed.append((folder, temporary))
                 guard try emptyTheme(temporary) else { throw FolderMoveError.changed }
                 staged.append(temporary)
@@ -169,16 +167,18 @@ extension Viewer {
             if yearProject != nil {
                 let mentioned = Set(rows.compactMap(\.original).map(workNameKey))
                 let present = rows.filter { !$0.remove && isWorkingDirectory(year.appendingPathComponent($0.name)) }.map(\.name)
-                try updateYearProject { state in
+                let project = try updateYearProject { state in
+                    rebaseWorkingProjectPaths(&state, using: renames, year: year)
                     state.themes = Set(state.themes.filter { !mentioned.contains(workNameKey($0)) })
                     state.themes.formUnion(present)
                 }
+                folderLocks.loadPortableNames(project)
             }
         } catch {
             var failed = false
             for folder in created.reversed() where rmdir(folder.path) != 0 { failed = true }
             for (from, to) in completed.reversed() {
-                do { try exclusiveRename(to, from) } catch { failed = true; logSight("ROLLBACK \(to.path)") }
+                do { try renameWorkingEntry(to, to: from) } catch { failed = true; logSight("ROLLBACK \(to.path)") }
             }
             if failed { throw FolderMoveError.invalid(fsText("Rücknahme unvollständig. Prüfe das Sichtungsprotokoll.",
                                                              "Rollback incomplete. Check the review log.")) }
@@ -188,14 +188,21 @@ extension Viewer {
             _ = rmdir(folder.appendingPathComponent("aussortiert").path)
             if rmdir(folder.path) != 0 { logSight("EMPTY THEME CLEANUP \(folder.path)") }
         }
-        for (old, new) in renames { folderLocks.rename(old, to: new) }
+        if yearProject == nil {
+            for (old, new) in renames { folderLocks.rename(old, to: new) }
+        }
         let known = locallyKnownThemes.union(rows.filter { !$0.remove }.map(\.name))
         preferences.set(Array(known), forKey: "known")
         preferences.set(shortcuts, forKey: "keys")
         themeKeys = shortcuts
         paths = mapped
-        undo.removeAll()
+        for (old, new) in renames {
+            if let identity = workFolderIdentity(new) {
+                undo.append(.folderRename(FolderRenameEdit(old: old, new: new, identity: identity)))
+            }
+        }
         redo.removeAll()
+        discardFileMetadata()
         generation += 1
         cache.removeAll()
         pending.removeAll()

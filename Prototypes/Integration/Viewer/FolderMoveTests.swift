@@ -1298,7 +1298,7 @@ func treeOperationsSelfTest() throws {
     viewer.syncTree()
     tree.target = viewer
     tree.doubleAction = #selector(Viewer.treeDoubleClick(_:))
-    func renameInTree(_ folder: URL, _ text: String, doubleClick: Bool) throws {
+    func renameInTree(_ folder: URL, _ text: String, doubleClick: Bool, conflict: Bool = false) throws {
         viewer.selectFolders([folder])
         viewer.window.makeFirstResponder(tree)
         if doubleClick {
@@ -1325,13 +1325,18 @@ func treeOperationsSelfTest() throws {
         answer([.alertFirstButtonReturn]) {
             _ = field.delegate?.control?(field, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
         }
-        try check(field.superview == nil, "Return ends inline editing")
+        if conflict {
+            try check(field.superview != nil && field.toolTip == WorkingNameError.occupied.localizedDescription,
+                      "conflict keeps the name editor open with a localized reason")
+            _ = field.delegate?.control?(field, textView: editor, doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+        }
+        try check(field.superview == nil, "Return ends a successful edit and Escape closes a conflict")
     }
     try renameInTree(url("12-14"), "Ausflug", doubleClick: true)
     let renamedDayFile = url("12-14-Ausflug/Name.jpg")
     try check(viewer.paths.contains(renamedDayFile) && fm.fileExists(atPath: renamedDayFile.path) && !fm.fileExists(atPath: renameFile.path),
               "double click and Return rename the folder and preserve its date")
-    try renameInTree(url("12-14-Ausflug"), "Belegt", doubleClick: false)
+    try renameInTree(url("12-14-Ausflug"), "Belegt", doubleClick: false, conflict: true)
     try check((try? String(contentsOf: renamedDayFile, encoding: .utf8)) == "rename test" &&
               (try? String(contentsOf: conflictFile, encoding: .utf8)) == "conflict",
               "keyboard rename rejects a duplicate without replacing either file")

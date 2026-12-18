@@ -270,6 +270,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         menu.autoenablesItems = false
         addMediaActions(menu, file)
         if !menu.items.isEmpty { menu.addItem(.separator()) }
+        let rename = menu.addItem(withTitle: fsText("Umbenennen", "Rename"), action: #selector(treeRename(_:)), keyEquivalent: "")
+        rename.target = self
+        rename.representedObject = file
         addTrashMenuItems(to: menu, files: [file])
         return menu
     }
@@ -385,7 +388,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 add(fsText("Leeren Zeitraumordner entfernen …", "Remove empty date-range folder …"), #selector(removeEmptyPeriod(_:)), folder)
             }
             if let folder = node.folder, [.day, .period, .theme].contains(node.kind) {
-                add(fsText("Umbenennen …", "Rename …"), #selector(renameTreeFolder(_:)), folder)
+                add(fsText("Umbenennen", "Rename"), #selector(renameTreeFolder(_:)), folder)
                 if node.kind == .theme { add(fsText("Löschen …", "Delete …"), #selector(manageThemeFromTree(_:)), folder) }
             }
             if let target = treeTargetFolder(node), let clip = folderClipboard, acceptsFolderSelection(clip.folders, into: target) {
@@ -547,7 +550,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard !conversionInProgress,let data=item.representedObject as? [String:Any],let u=data["url"] as? URL,let action=data["action"] as? String,checkedMedia(u),let i=paths.firstIndex(of:u) else{return}
         selectIndex(i);show();perform(action)
     }
-    @objc func treeRename(_ item:NSMenuItem){if treeSelect(item){renameSelected()}}
+    @objc func treeRename(_ item:NSMenuItem){if let url = item.representedObject as? URL { requestFileRename(url) }}
     @objc func treeTrash(_ item:NSMenuItem){if let url = item.representedObject as? URL { removeWorkingFiles([url]) }}
     @objc func treeDuplicate(_ item:NSMenuItem){if let u=item.representedObject as? URL {treeTransfer(u,u.deletingLastPathComponent(),false,true)}}
     @objc func treePaste(_ item:NSMenuItem) {
@@ -1517,25 +1520,44 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         save()
         show(revealingRejection: reveal)
     }
-    func renameFile(_ i:Int,_ dest:URL)->Bool {
-        guard paths.indices.contains(i) else{return false};let from=paths[i]
-        guard checkedMedia(from),
-              dest.deletingLastPathComponent().standardizedFileURL.path == from.deletingLastPathComponent().standardizedFileURL.path,
-              dest.pathExtension == from.pathExtension else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
-        let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
-        guard checkedMedia(from) else{return false};stopVideo()
-        guard renamex_np(from.path,dest.path,UInt32(RENAME_EXCL))==0 else{operationError("Umbenennen fehlgeschlagen; kein Überschreiben: \(errno)");return false}
-        paths[i]=dest;generation+=1;cache.removeAll();pending.removeAll();logSight("RENAME \(from.path) -> \(dest.path)");return true
+    func renameFile(_ i: Int, _ dest: URL) -> Bool {
+        do { try commitFileRename(i, to: dest); return true }
+        catch { operationError(error.localizedDescription); return false }
     }
-    func renameSelected(){
-        guard valid else{return};let i=index,from=paths[i];guard checkedMedia(from) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return}
-        let a=NSAlert();a.messageText=fsText("Datei umbenennen", "Rename file");a.informativeText=fsText("Die Dateiendung bleibt erhalten.", "The file extension is preserved.");a.addButton(withTitle:fsText("Umbenennen", "Rename"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"))
-        let field=NSTextField(string:from.deletingPathExtension().lastPathComponent);field.frame=NSRect(x:0,y:0,width:340,height:24);a.accessoryView=field;a.window.initialFirstResponder=field
-        guard fsReadableAlert(a) == .alertFirstButtonReturn else{return};let name=field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !name.isEmpty,!name.hasPrefix("."),!name.contains("/"),!name.contains(":"),!name.unicodeScalars.contains(where:{$0.value<32}) else{operationError(fsText("Ungültiger Dateiname", "Invalid filename"));return}
-        let dest=from.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(from.pathExtension);guard dest != from else{return}
-        if renameFile(i,dest){undo.append(.name(historyFile(i),from,dest));redo.removeAll();index=i;show()}
+
+    func commitFileRename(_ i: Int, to dest: URL, expected: EditFileIdentity? = nil) throws {
+        guard paths.indices.contains(i), let year = dayURL else { throw FolderMoveError.changed }
+        let from = paths[i]
+        guard checkedMedia(from), dest.deletingLastPathComponent().path == from.deletingLastPathComponent().path,
+              dest.pathExtension == from.pathExtension, !folderLocks.skips(from) else { throw FolderMoveError.unsafe }
+        let fd = mediaLock()
+        guard fd >= 0 else { throw WorkingNameError.busy }
+        defer { close(fd) }
+        let identity = try expected ?? EditFileIdentity(from)
+        guard checkedMedia(from), identity.matches(from) else { throw FolderMoveError.changed }
+        stopVideo()
+        try renameWorkingEntry(from, to: dest)
+        do {
+            if yearProject != nil {
+                try updateYearProject { rebaseWorkingProjectPaths(&$0, using: [(from, dest)], year: year) }
+            }
+        } catch {
+            do { try renameWorkingEntry(dest, to: from) }
+            catch { throw WorkingNameError.recovery }
+            throw error
+        }
+        paths[i] = dest
+        discardFileMetadata()
+        generation += 1
+        cache.removeAll()
+        pending.removeAll()
+        logSight("RENAME " + from.path + " -> " + dest.path)
     }
+
+    func renameSelected() {
+        if valid { requestFileRename(paths[index]) }
+    }
+
     func themeMove(_ i:Int,_ destination:URL,_ chooseName:Bool)->URL? {
         guard paths.indices.contains(i),let year=dayURL,safeYear(year) else{return nil}
         let from=paths[i].standardizedFileURL, requested=destination.standardizedFileURL
