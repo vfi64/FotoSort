@@ -38,16 +38,75 @@ struct PhotoRegion {
 struct PhotoRegionSource {
     let url: URL
     let identity: EditFileIdentity
+    let pixelSize: CGSize
 
     init?(_ url: URL, image: CGImageSource, identity: EditFileIdentity?) {
         guard imageRotationExtensions.contains(url.pathExtension.lowercased()),
-              CGImageSourceGetCount(image) == 1, let identity, identity.matches(url) else { return nil }
+              CGImageSourceGetCount(image) == 1, let identity, identity.matches(url),
+              let properties = CGImageSourceCopyPropertiesAtIndex(image, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int, width > 0,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int, height > 0 else { return nil }
+        let swapsAxes = PhotoOrientationState(url, source: image).displayedTag >= 5
+        self.pixelSize = CGSize(width: swapsAxes ? height : width, height: swapsAxes ? width : height)
         self.url = url
         self.identity = identity
     }
 }
 
-struct CroppedPhoto {
+enum PhotoImageEdit {
+    case crop(PhotoRegionSource, PhotoRegion)
+    case paste(PhotoPaste)
+
+    var source: PhotoRegionSource {
+        switch self {
+        case .crop(let source, _): return source
+        case .paste(let paste): return paste.source
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .crop: return "crop"
+        case .paste: return "paste"
+        }
+    }
+}
+
+enum PhotoCopyFormat: String {
+    case png, jpeg, heic
+
+    var title: String { rawValue.uppercased() }
+    var type: UTType {
+        switch self {
+        case .png: return .png
+        case .jpeg: return .jpeg
+        case .heic: return .heic
+        }
+    }
+
+    init(extension suffix: String) {
+        switch suffix.lowercased() {
+        case "jpg", "jpeg": self = .jpeg
+        case "heic", "heif": self = .heic
+        default: self = .png
+        }
+    }
+
+    static func choices(for source: URL) -> [Self] {
+        switch Self(extension: source.pathExtension) {
+        case .jpeg: return [.jpeg, .heic]
+        case .heic: return [.heic, .jpeg]
+        case .png: return [.png]
+        }
+    }
+
+    func fileExtension(for source: URL) -> String {
+        if self == .jpeg { return source.pathExtension.lowercased() == "jpeg" ? "jpeg" : "jpg" }
+        return rawValue
+    }
+}
+
+struct EditedPhoto {
     let image: CGImage
     private let properties: [CFString: Any]
     private let originalProfile: Data?
@@ -55,6 +114,11 @@ struct CroppedPhoto {
     private let source: PhotoRegionSource
 
     init(_ source: PhotoRegionSource, region: PhotoRegion) throws {
+        try self.init(.crop(source, region))
+    }
+
+    init(_ edit: PhotoImageEdit) throws {
+        let source = edit.source
         let url = source.url
         guard source.identity.matches(url), let input = CGImageSourceCreateWithURL(url as CFURL, nil),
               CGImageSourceGetCount(input) == 1,
@@ -63,29 +127,35 @@ struct CroppedPhoto {
             throw editOutputError("Das ausgewählte Bild wurde geändert oder konnte nicht gelesen werden.",
                                   "The selected photo changed or could not be read.")
         }
-        guard (properties[kCGImagePropertyPixelWidth] as? Int ?? original.width) == original.width,
-              (properties[kCGImagePropertyPixelHeight] as? Int ?? original.height) == original.height else {
-            throw editOutputError("Das Bild konnte nicht in Originalauflösung dekodiert werden.",
-                                  "The photo could not be decoded at its original resolution.")
-        }
         let tag = PhotoOrientationState(url, source: input).displayedTag
         let width = tag >= 5 ? original.height : original.width
         let height = tag >= 5 ? original.width : original.height
-        let area = region.pixels(width: width, height: height)
-        let result: CGImage?
-        if tag == 1 {
-            result = original.cropping(to: area)
-        } else {
-            let oriented = CIImage(cgImage: original).oriented(forExifOrientation: Int32(tag))
-            let crop = CGRect(x: oriented.extent.minX + area.minX, y: oriented.extent.maxY - area.maxY,
-                              width: area.width, height: area.height)
-            result = CIContext().createCGImage(oriented, from: crop,
-                                              format: original.bitsPerComponent > 8 ? .RGBA16 : .RGBA8,
-                                              colorSpace: photoRGBProfile(original))
+        guard source.pixelSize == CGSize(width: width, height: height) else {
+            throw editOutputError("Das Bild konnte nicht in Originalauflösung dekodiert werden.",
+                                  "The photo could not be decoded at its original resolution.")
         }
-        guard let result, result.width == Int(area.width), result.height == Int(area.height),
-              source.identity.matches(url) else {
-            throw editOutputError("Der Bildausschnitt konnte nicht gelesen werden.", "Could not read the selected region.")
+        let oriented = CIImage(cgImage: original).oriented(forExifOrientation: Int32(tag))
+        let result: CGImage?
+        switch edit {
+        case .crop(_, let region):
+            let area = region.pixels(width: width, height: height)
+            if tag == 1 {
+                result = original.cropping(to: area)
+            } else {
+                let bounds = CGRect(x: oriented.extent.minX + area.minX, y: oriented.extent.maxY - area.maxY,
+                                    width: area.width, height: area.height)
+                result = renderedPhoto(oriented, from: bounds, profileOf: original)
+            }
+        case .paste(let paste):
+            guard let composite = paste.render(over: oriented) else {
+                throw editOutputError("Verschiebe den eingefügten Ausschnitt ins Bild.",
+                                      "Move the pasted image into the photo.")
+            }
+            result = renderedPhoto(composite, from: oriented.extent, profileOf: original)
+        }
+        guard let result, source.identity.matches(url) else {
+            throw editOutputError("Der Bildausschnitt konnte nicht verarbeitet werden.",
+                                  "Could not render the image selection.")
         }
         properties[kCGImagePropertyOrientation] = 1
         properties[kCGImagePropertyPixelWidth] = result.width
@@ -106,24 +176,49 @@ struct CroppedPhoto {
         self.source = source
     }
 
-    func writePNG(to url: URL) throws {
-        let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
-        try encodePNG(destination, metadata: properties)
+    func writeCopy(to url: URL, format: PhotoCopyFormat) throws {
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, format.type.identifier as CFString, 1, nil)
+        var metadata = properties
+        if format != .png { metadata[kCGImageDestinationLossyCompressionQuality] = 0.95 }
+        try encode(destination, metadata: metadata)
+        guard let readback = CGImageSourceCreateWithURL(url as CFURL, nil),
+              CGImageSourceGetType(readback) as String? == format.type.identifier,
+              let written = CGImageSourceCopyPropertiesAtIndex(readback, 0, nil) as? [CFString: Any],
+              written[kCGImagePropertyPixelWidth] as? Int == image.width,
+              written[kCGImagePropertyPixelHeight] as? Int == image.height,
+              (written[kCGImagePropertyOrientation] as? Int ?? 1) == 1,
+              let decoded = CGImageSourceCreateImageAtIndex(readback, 0, nil),
+              samePhotoColorSpace(decoded.colorSpace, image.colorSpace),
+              captureTime(in: written) == captureTime(in: properties) else {
+            throw editOutputError("Format, Farbprofil oder Aufnahmezeit der Kopie konnten nicht geprüft werden.",
+                                  "Could not verify the copy's format, colour profile or capture time.")
+        }
+    }
+
+    private func captureTime(in properties: [CFString: Any]) -> [String?] {
+        let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
+        return [kCGImagePropertyExifDateTimeOriginal, kCGImagePropertyExifDateTimeDigitized,
+                kCGImagePropertyExifOffsetTimeOriginal, kCGImagePropertyExifSubsecTimeOrginal].map { exif[$0] as? String }
+    }
+
+    private func samePhotoColorSpace(_ a: CGColorSpace?, _ b: CGColorSpace?) -> Bool {
+        guard let a, let b, a.model == b.model else { return a == nil && b == nil }
+        if a == b { return true }
+        return a.copyICCData() as Data? == b.copyICCData() as Data? && a.copyICCData() != nil
     }
 
     func copy(to pasteboard: NSPasteboard) throws {
         let data = NSMutableData()
         let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
-        try encodePNG(destination, metadata: properties)
+        try encode(destination, metadata: properties)
         pasteboard.clearContents()
         guard pasteboard.setData(data as Data, forType: .png) else {
             throw editOutputError("Die Auswahl konnte nicht kopiert werden.", "Could not copy the selection.")
         }
     }
 
-    private func encodePNG(_ destination: CGImageDestination?, metadata: [CFString: Any]?) throws {
-        let failure = editOutputError("Der Bildausschnitt konnte nicht als PNG geschrieben werden.",
-                                      "Could not write the selected region as PNG.")
+    private func encode(_ destination: CGImageDestination?, metadata: [CFString: Any]?) throws {
+        let failure = editOutputError("Die Bildkopie konnte nicht geschrieben werden.", "Could not write the image copy.")
         guard let destination else { throw failure }
         CGImageDestinationAddImage(destination, image, metadata.map { $0 as CFDictionary })
         guard CGImageDestinationFinalize(destination) else { throw failure }
@@ -134,7 +229,7 @@ struct CroppedPhoto {
         let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
         // The minimal writer retains the image profile without synthesizing EXIF
         // or XMP. Any additional original chunks must still pass the check below.
-        guard (try? encodePNG(destination, metadata: nil)) != nil else { return false }
+        guard (try? encode(destination, metadata: nil)) != nil else { return false }
         return canReplace(with: url)
     }
 
@@ -255,7 +350,7 @@ extension Viewer {
     func copyPhotoRegion(to pasteboard: NSPasteboard = .general) {
         guard let (source, region) = currentPhotoRegion() else { return }
         do {
-            try CroppedPhoto(source, region: region).copy(to: pasteboard)
+            try EditedPhoto(source, region: region).copy(to: pasteboard)
             reportViewerStatus(fsText("Bildauswahl kopiert.", "Copied photo selection."))
         } catch { operationError(error.localizedDescription) }
     }
@@ -264,6 +359,6 @@ extension Viewer {
 
     @objc func cropPhotoRegionFromMenu(_ sender: NSMenuItem) {
         guard let selection = currentPhotoRegion() else { return }
-        editMedia("crop", region: selection)
+        editMedia("crop", photoEdit: .crop(selection.0, selection.1))
     }
 }

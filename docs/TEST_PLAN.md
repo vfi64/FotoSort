@@ -447,3 +447,10 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Pixelkoordinaten bei allen acht EXIF-Ausrichtungen sowie mit vorhandener FotoSort-Drehung und Spiegelung prüfen. Die PNG in der Zwischenablage muss die Originalpixel des Ausschnitts enthalten.
 - Abbrechen, Kopie und Ersetzen einer geprüften PNG auslösen. Herkunft, Sichtungsstatus und aktualisierte Projektsicherung prüfen. HEIC mit Zusatzdaten als Kopie speichern.
 - Ein gedrehtes iPhone-Foto gezoomt beschneiden und die gespeicherte Kopie in Vorschau öffnen. Außerdem einen kopierten Ausschnitt in eine andere App einfügen. Dateibaum-, Video- und Bearbeitungskürzel mit den vorhandenen Regressionstests prüfen.
+
+## 1.3.10 · Build 46
+
+- Einen Ausschnitt kopieren und mit ⌘V im gleichen, dann in einem anderen Foto einfügen. Zusätzlich ein Bild aus Vorschau verwenden. ⌘V in Textfeldern und im Dateibaum separat prüfen.
+- Den Ausschnitt frei verschieben, an Ecken und Kanten skalieren, mit Umschalt proportional skalieren und am runden Griff drehen. Ein Teil darf über den Bildrand ragen. In der gespeicherten Kopie endet er am Bildrand.
+- Esc, Abbrechen im Speicherdialog und den Bildwechsel mit Übernehmen, Verwerfen oder Abbrechen prüfen. Die gestrichelte Linie bei beiden Einstellungen für „Bewegung reduzieren“ prüfen.
+- Beim Beschneiden und Einfügen in ein gedrehtes iPhone-HEIC beide Formatoptionen in getrennten Durchgängen prüfen. Je Speichervorgang wird eine Datei erzeugt. Die Arbeitsdatei behält ihre Zusatzdaten. Aufnahmedatum, Farben und Ausrichtung in Vorschau prüfen.

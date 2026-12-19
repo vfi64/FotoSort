@@ -181,6 +181,8 @@ extension Viewer {
             }
         }
         if key == "c" && photoRegionHasFocus { copyPhotoRegion(); return }
+        if key == "v", NSApp.keyWindow?.firstResponder === picture, canPastePhoto,
+           PhotoClipboard.containsImage(.general) { beginPhotoPaste(); return }
         if key == "undo" || key == "redo" { perform(key) }
         else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }

@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.10 – Build 46 (Testbuild)
+
+- In der Bildvorschau fügt ⌘V ein Bild aus der Zwischenablage ein. Der Ausschnitt lässt sich verschieben, frei in der Größe ändern und drehen. Umschalt-Ziehen an einem Griff erhält die Proportionen. Eingabe öffnet den Speicherdialog.
+- Die schwarz-weiß gestrichelte Auswahl bewegt sich. Bei aktivierter Systemeinstellung „Bewegung reduzieren“ steht sie still.
+- Beim Beschneiden und Einfügen in JPEG- oder HEIC-Bilder lässt sich für die Kopie JPEG oder HEIC wählen. Pro Speichervorgang entsteht eine Datei. PNG und andere Quellformate ergeben eine PNG-Kopie.
+
 ## 1.3.10 – Build 45 (Testbuild)
 
 - In der Bildvorschau zieht die linke Maustaste eine Rechteckauswahl auf. Mit ⌘C oder „Auswahl kopieren“ gelangt sie in Originalauflösung in die Zwischenablage. „Auf Auswahl beschneiden“ öffnet den Speicherdialog.

@@ -103,18 +103,73 @@ final class PreviewView: NSView {
         didSet {
             if let previous = oldValue, previous.url == regionSource?.url, previous.identity.matches(previous.url) { return }
             clearPhotoRegion()
+            if photoPaste?.source.url != regionSource?.url { photoPaste = nil }
         }
     }
-    private(set) var region: PhotoRegion? { didSet { needsDisplay = true } }
+    private(set) var region: PhotoRegion? { didSet { updateSelectionAnimation() } }
+    var photoPaste: PhotoPaste? {
+        didSet {
+            if oldValue == nil, let photoPaste {
+                pasteImagePreview = NSImage(cgImage: photoPaste.image, size: photoPaste.imageSize)
+            } else if photoPaste == nil {
+                pasteImagePreview = nil
+                pasteDrag = nil
+            }
+            updateSelectionAnimation()
+        }
+    }
+    private(set) var pasteImagePreview: NSImage?
+    private var pasteDrag: (PhotoPlacement.Handle, CGPoint, PhotoPlacement)?
     private var regionStart: NSPoint?
     private var dragPans = false
+    private var selectionTimer: Timer?
+    private var dashPhase: CGFloat = 0
+
+    deinit { selectionTimer?.invalidate() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateSelectionAnimation()
+    }
+
+    private func updateSelectionAnimation() {
+        needsDisplay = true
+        guard window != nil, region != nil || photoPaste != nil else {
+            selectionTimer?.invalidate()
+            selectionTimer = nil
+            dashPhase = 0
+            return
+        }
+        guard selectionTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                guard self.dashPhase != 0 else { return }
+                self.dashPhase = 0
+            } else {
+                self.dashPhase = (self.dashPhase + 1).truncatingRemainder(dividingBy: 8)
+            }
+            self.needsDisplay = true
+        }
+        selectionTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func drawSelectionOutline(_ outline: NSBezierPath) {
+        NSColor.black.setStroke()
+        outline.lineWidth = 2
+        outline.stroke()
+        NSColor.white.setStroke()
+        outline.setLineDash([4, 4], count: 2, phase: dashPhase)
+        outline.stroke()
+    }
 
     func clearPhotoRegion() {
         regionStart = nil
         region = nil
     }
 
-    private var imageFrame: CGRect {
+    var imageFrame: CGRect {
         guard let image else { return .zero }
         let size = fittedMediaSize(image.size, in: bounds, zoom: zoom)
         return CGRect(x: bounds.midX - size.width / 2 + pan.x, y: bounds.midY - size.height / 2 + pan.y,
@@ -137,18 +192,31 @@ final class PreviewView: NSView {
         }
         guard !dragPans else { return }
         window?.makeFirstResponder(self)
-        clearPhotoRegion()
         let point = convert(event.locationInWindow, from: nil)
+        if let paste = photoPaste {
+            if let handle = pasteHandle(at: point, in: paste) {
+                let pixel = point.applying(imageToView(paste.source.pixelSize).inverted())
+                pasteDrag = (handle, pixel, paste.placement)
+            }
+            return
+        }
+        clearPhotoRegion()
         if imageFrame.contains(point) { regionStart = point }
     }
     override func mouseDragged(with event: NSEvent) {
         if dragPans || regionSource == nil {
             apply(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
+        } else if var paste = photoPaste, let (handle, start, placement) = pasteDrag {
+            let pixel = convert(event.locationInWindow, from: nil).applying(imageToView(paste.source.pixelSize).inverted())
+            paste.placement = placement.changing(handle, from: start, to: pixel,
+                                                proportional: event.modifierFlags.contains(.shift))
+            photoPaste = paste
         } else if let regionStart {
             region = PhotoRegion(from: regionStart, to: convert(event.locationInWindow, from: nil), in: imageFrame)
         }
     }
     override func mouseUp(with event: NSEvent) {
+        if pasteDrag != nil { mouseDragged(with: event); pasteDrag = nil }
         if let regionStart, region != nil {
             region = PhotoRegion(from: regionStart, to: convert(event.locationInWindow, from: nil), in: imageFrame)
         }
@@ -164,15 +232,8 @@ final class PreviewView: NSView {
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(rect: bounds).addClip()
         image.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1)
-        if let region {
-            let outline = NSBezierPath(rect: region.bounds(in: frame))
-            NSColor.black.setStroke()
-            outline.lineWidth = 3
-            outline.stroke()
-            NSColor.white.setStroke()
-            outline.lineWidth = 1
-            outline.stroke()
-        }
+        if let photoPaste { drawPhotoPaste(photoPaste) }
+        else if let region { drawSelectionOutline(NSBezierPath(rect: region.bounds(in: frame))) }
         NSGraphicsContext.restoreGraphicsState()
     }
     override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampPan(); needsDisplay = true }

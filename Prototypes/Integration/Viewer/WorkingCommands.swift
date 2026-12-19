@@ -123,6 +123,22 @@ extension Viewer {
                            treeFocused: Bool? = nil) -> Bool {
         let target = explicit ?? workingTarget(for: command, treeFocused: treeFocused)
         if let message = workingCommandBlock(command, target: target) { reportViewerStatus(message); return false }
+        if let paste = picture.photoPaste {
+            let affectsImage: Bool
+            switch (command, target) {
+            case (.trash, .files(let files)), (.review, .files(let files)),
+                 (.placeInTheme, .files(let files)), (.returnToDay, .files(let files)),
+                 (.transfer(_, true, _), .files(let files)), (.rename, .files(let files)):
+                affectsImage = files.contains(paste.source.url)
+            case (.rename, .folders(let folders)), (.transferFolders(_, false), .folders(let folders)):
+                affectsImage = folders.contains { paste.source.url.path.hasPrefix($0.path + "/") }
+            default:
+                affectsImage = false
+            }
+            if affectsImage, !resolvePhotoPasteBeforeLeaving({ [weak self] in
+                self?.runWorkingCommand(command, target: target, treeFocused: treeFocused)
+            }) { return false }
+        }
         let before = viewerPosition
         defer { recordPositionChange(from: before) }
         switch (command, target) {

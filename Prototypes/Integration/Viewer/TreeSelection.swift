@@ -123,6 +123,23 @@ extension Viewer {
     func selectTreeRows(_ ids: [WorkingPosition.Anchor], anchor: WorkingPosition.Anchor,
                         preview: WorkingPosition.Anchor?, extent: WorkingPosition.Anchor? = nil,
                         scroll: Bool = true) {
+        let next = preview.flatMap { target -> Int? in
+            switch target {
+            case .file(let file):
+                return visible.first { paths[$0] == file }
+            case .folder(let folder):
+                let prefix = folder.path + "/"
+                return visible.first { paths[$0].path.hasPrefix(prefix) }
+            case .group(let name):
+                let membership = dayGroups().membership
+                return visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
+            }
+        }
+        if let paste = picture.photoPaste, preview != nil, next.map({ paths[$0] }) != paste.source.url {
+            guard resolvePhotoPasteBeforeLeaving({ [weak self] in
+                self?.selectTreeRows(ids, anchor: anchor, preview: preview, extent: extent, scroll: scroll)
+            }) else { syncTree(); return }
+        }
         let wasSyncing = syncing
         syncing = true
         // Reveal both branches before computing row indices, which shift when a branch expands.
@@ -132,20 +149,7 @@ extension Viewer {
         syncing = wasSyncing
 
         preserveTreeSelection = ids != [anchor] || selectionKind(anchor) != .file || extent != nil
-        if let preview {
-            let next: Int?
-            switch preview {
-            case .file(let file):
-                next = visible.first { paths[$0] == file }
-            case .folder(let folder):
-                let prefix = folder.path + "/"
-                next = visible.first { paths[$0].path.hasPrefix(prefix) }
-            case .group(let name):
-                let membership = dayGroups().membership
-                next = visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
-            }
-            index = next ?? -1
-        }
+        if preview != nil { index = next ?? -1 }
         if preserveTreeSelection { pinnedSelectionAnchor = anchor }
         else { pinnedSelectionAnchor = nil }
         selectionExtent = extent
@@ -252,7 +256,8 @@ extension Viewer {
     }
 
     func navigateViewerHistory(back: Bool) {
-        guard !conversionInProgress else { return }
+        guard !conversionInProgress,
+              resolvePhotoPasteBeforeLeaving({ [weak self] in self?.navigateViewerHistory(back: back) }) else { return }
         let current = viewerPosition
         guard let entry = viewerPositionHistory.step(back: back, current: current, accepting: positionIsAvailable) else { return }
         restoringViewerPosition = true
