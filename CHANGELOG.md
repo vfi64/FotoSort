@@ -1,5 +1,14 @@
 # Änderungsverzeichnis
 
+## 1.3.10 – Build 46
+
+- **Bildauswahl:** Ein Rechteck in Originalauflösung kopieren oder das Bild darauf beschneiden. Die schwarz-weiß gestrichelte Markierung wandert und berücksichtigt die macOS-Einstellung „Bewegung reduzieren“.
+- **Einfügen:** Einen Ausschnitt aus der Zwischenablage im gleichen oder in einem anderen Foto platzieren, verschieben, frei oder proportional skalieren und drehen. Eingabe öffnet den Speicherdialog.
+- **Dateiformate:** Für Kopien von JPEG- oder HEIC-Zielbildern stehen JPEG und HEIC zur Wahl. Pro Speichervorgang entsteht eine Datei. Andere Zielbilder ergeben PNG. Eine Arbeits-PNG lässt sich bei nachgewiesenem Erhalt von Farbprofil, Farbtiefe und Metadaten direkt ersetzen.
+- **Dateibaum:** Die Vorschau folgt dem beweglichen Ende der ⇧-Auswahl auch beim Verkleinern. „Zurück“ und „Vorwärts“ wechseln zwischen besuchten Arbeitspositionen. Auf deutscher Tastatur funktionieren ⌘⌥5 und ⌘⌥6.
+- **Sonderverzeichnisse:** Alle freien Buchstaben von A bis Z lassen sich als ⌥-Kürzel zuweisen. Neue Verzeichnisse verwenden `SD-` auf der Platte und im Export. Ältere Arbeitsjahre lassen sich einzeln umstellen.
+- **Zeiträume:** Im Export steht das Datum vorn, etwa `02-03-bis-02-11-Test`. Zeitraum und Sonderverzeichnis können denselben Anzeigenamen haben.
+
 ## 1.3.9 – Build 42
 
 - Ein heller Strich zeigt die Arbeitsposition im Dateibaum unabhängig von der blauen Auswahl. Umschalt- und Befehlstaste erweitern die Auswahl. Escape kehrt zur Arbeitsposition zurück.

@@ -19,6 +19,16 @@ class HelpImageTests(unittest.TestCase):
             for word in words:
                 self.assertIn(word, pages[Path(f"docs/HELP_{lang}.html")].decode())
 
+    def test_help_and_website_use_the_packaged_version_and_build(self):
+        facts = generate_docs.build_facts(ROOT)
+        builder = (ROOT / generate_docs.BUILD).read_text()
+        build = re.search(r'^APP_BUILD = "([0-9]+)"$', builder, re.MULTILINE).group(1)
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        for page in pages.values():
+            label = f'{facts["APP_VERSION"]} (Build {build})'
+            self.assertTrue(label in page.decode(), f"Missing version label: {label}")
+
     def test_release_help_explains_retry_and_separates_bookmarks_from_status(self):
         pages = generate_docs.help_outputs(ROOT)
         german = pages[Path("docs/HELP_de.html")].decode()
@@ -37,13 +47,14 @@ class HelpImageTests(unittest.TestCase):
                             for page in pages.values()))
         self.assertEqual(icon.read_bytes(), (ROOT / "Prototypes/Integration/Logo.png").read_bytes())
 
-    def test_folder_display_uses_the_language_but_export_name_is_stable(self):
+    def test_folder_display_and_export_use_the_current_language(self):
         pages = generate_docs.help_outputs(ROOT)
         german = pages[Path("docs/HELP_de.html")].decode()
         english = pages[Path("docs/HELP_en.html")].decode()
         self.assertIn("07-02-bis-07-06-Sommerferien", german)
-        self.assertIn("07-02-until-07-06-Sommerferien", german)
+        self.assertIn("Bei deutscher Sprache verwenden Dateibaum und Export denselben Zeitraum", german)
         self.assertIn("07-02-until-07-06-Summer trip", english)
+        self.assertIn("The file tree and export use names like 07-02-until-07-06-Summer trip", english)
 
     def test_workspace_captures_use_the_compact_default_layout(self):
         for language in ("de", "en"):

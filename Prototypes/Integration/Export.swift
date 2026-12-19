@@ -56,11 +56,17 @@ enum PhotoExport {
                 var output = components[areaIndex]
                 if let resolved = periodNames[area.path] {
                     output = resolved
-                } else if yearFolderKind(area, in: year, themes: project.themes) == .period {
-                    let days = groupedDayFolders(area, in: year, themes: project.themes).compactMap {
-                        dateKey($0.lastPathComponent, year: year.lastPathComponent)
+                } else {
+                    switch yearFolderKind(area, in: year, themes: project.themes) {
+                    case .period:
+                        let days = groupedDayFolders(area, in: year, themes: project.themes).compactMap {
+                            dateKey($0.lastPathComponent, year: year.lastPathComponent)
+                        }
+                        output = periodTitle(area, days: days, connector: fsText("bis", "until"))
+                    case .theme:
+                        output = themeFolder(themeDisplayName(area.lastPathComponent), in: year).lastPathComponent
+                    case .day, .system: break
                     }
-                    output = periodTitle(area, days: days)
                     periodNames[area.path] = output
                 }
                 let folderKey = workNameKey((Array(components.prefix(areaIndex)) + [output]).joined(separator: "/"))
@@ -171,8 +177,28 @@ func exportSelfTest() throws {
     try data.write(to: first.appendingPathComponent("Reise.jpg"))
     let secondExport = b.appendingPathComponent("second")
     try fm.createDirectory(at: secondExport, withIntermediateDirectories: false)
+    let theme = root.appendingPathComponent("SD-Sommerreise")
+    let legacyTheme = root.appendingPathComponent("Familie")
+    let singleDay = root.appendingPathComponent("08-01-bis-08-03-Alt/08-02")
+    for folder in [theme, legacyTheme, singleDay] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+    try data.write(to: theme.appendingPathComponent("Thema.jpg"))
+    try data.write(to: legacyTheme.appendingPathComponent("Familie.jpg"))
+    try data.write(to: singleDay.appendingPathComponent("Tag.jpg"))
+    _ = try PhotoYearProject.update(in: root) { $0.themes.insert("Familie") }
     let range = try PhotoExport.plan(root: root, archive: archive, work: work, parent: secondExport, format: 1)
-    try require(range.entries.map(\.relative).contains("07-02-until-07-06-Sommerreise/07-02-Ausflug/Reise.jpg"),
+    let exportedPaths = Set(range.entries.map(\.relative))
+    let connector = fsText("bis", "until")
+    try require(exportedPaths.contains("07-02-\(connector)-07-06-Sommerreise/07-02-Ausflug/Reise.jpg"),
                 "dated export folder uses first and last day, including an empty day")
+    try require(exportedPaths.contains("SD-Sommerreise/Thema.jpg") && exportedPaths.contains("SD-Familie/Familie.jpg"),
+                "prefixed and legacy theme folders retain a distinct export name")
+    try require(exportedPaths.contains("08-02-Alt/08-02/Tag.jpg"), "single-day period replaces the old range prefix")
+    let conflict = root.appendingPathComponent("SD-Familie")
+    try fm.createDirectory(at: conflict, withIntermediateDirectories: true)
+    try data.write(to: conflict.appendingPathComponent("Anderes.jpg"))
+    refused = false
+    do { _ = try PhotoExport.plan(root: root, archive: archive, work: work, parent: secondExport, format: 1) }
+    catch { refused = error.localizedDescription.contains("SD-Familie") }
+    try require(refused, "reject a legacy/prefixed theme collision during export planning")
     print("EXPORT SELFTEST PASS: fifteen combinations, symlink, hidden, cancellation, copy, original, conflict, overlap")
 }

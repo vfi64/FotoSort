@@ -123,6 +123,8 @@ extension Viewer {
                   candidates.indices.contains(picker.indexOfSelectedItem) else { return }
             destination = candidates[picker.indexOfSelectedItem]
         }
+        let before = viewerPosition
+        defer { recordPositionChange(from: before) }
         if treeDisplay == 0 { toggleSidebar() }
         revealFolder(destination, select: true, expand: true)
         lastWorkingAreaWasTree = true

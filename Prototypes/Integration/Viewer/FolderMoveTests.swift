@@ -59,6 +59,9 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     let pictureFocus = ["space-picture", "space-filter-picture", "option-picture"].contains(scenario)
     let filtered = ["space-filter", "space-filter-picture", "space-folder-click"].contains(scenario)
     let folderUndo = scenario == "space-folder-undo"
+    let trash = scenario.hasPrefix("trash-")
+    let trashFiltered = scenario == "trash-filtered" || scenario == "trash-context"
+
     let returnA = returning ? try media("Familie/Kopie-A.png") : preview
     let returnB = returning ? try media("Familie/Kopie-B.png") : preview
     if returning {
@@ -70,7 +73,19 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     switch scenario {
     case "filter-hidden-anchor":
         start = second; expected = successor; changed = []
-    case "selection-rules", "empty-folder-confirmation":
+    case "trash-filtered":
+        start = second; expected = path("01-04/Y.png"); changed = [second, successor, path("01-04/X.png")]
+    case "trash-context":
+        start = second; expected = path("01-04/X.png"); changed = [second, successor]
+    case "trash-menu", "trash-kept":
+        start = second; expected = successor; changed = [second]
+    case "trash-outside":
+        start = second; expected = second; changed = [first, successor]
+    case "trash-last":
+        start = last; expected = path("Reise/01-06/X.png"); changed = [last]
+    case "trash-rejected":
+        start = restored; expected = nextRejected; changed = [restored]
+    case "selection-rules", "empty-folder-confirmation", "position-history", "theme-migration":
         start = first; expected = first; changed = []
     case "space-successor", "space-picture":
         start = first; expected = second; changed = [first]
@@ -126,8 +141,17 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         }
         viewer.mode = ReviewFilter.unreviewed.rawValue
     }
+    if trashFiltered {
+        viewer.mode = ReviewFilter.unreviewed.rawValue
+    }
+    if scenario == "trash-kept" {
+        for file in [preview, first, second, successor] {
+            try check(viewer.transition(input.firstIndex(of: file)!, ReviewStatus.kept.rawValue), "Mark the trash fixture as reviewed")
+        }
+        viewer.mode = ReviewFilter.kept.rawValue
+    }
     viewer.folderLocks.toggle(path("01-03"))
-    if scenario == "space-last" {
+    if scenario == "space-last" || scenario == "trash-last" {
         viewer.folderLocks.toggle(path("Datum_unbekannt"))
     }
     let originalStatuses = originals.map { viewer.reviewStatus($0) }
@@ -169,11 +193,11 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         return warning
     }
     func press(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = [],
-               typed: String? = nil) throws -> String? {
+               typed: String? = nil, repeated: Bool = false) throws -> String? {
         let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
                                      windowNumber: viewer.window.windowNumber, context: nil,
                                      characters: typed ?? characters, charactersIgnoringModifiers: characters,
-                                     isARepeat: false, keyCode: code)!
+                                     isARepeat: repeated, keyCode: code)!
         return try runCommand {
             try check(viewer.handleViewerKey(event, responder: viewer.window.firstResponder) == nil,
                       "Viewer must consume the synthetic key")
@@ -181,7 +205,7 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     }
     let order = viewer.visible.map { viewer.paths[$0] }
     try check(!order.contains(locked), "Fixture must skip the locked day")
-    if !filtered && !folderUndo {
+    if !filtered && !folderUndo && !trashFiltered {
         try check(order.firstIndex(of: preview)! < order.firstIndex(of: first)! &&
                   order.firstIndex(of: second) == order.firstIndex(of: first).map { $0 + 1 },
                   "Fixture must diverge from input order")
@@ -206,6 +230,126 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
                   "Fixture must retain the intended selection and preview")
     } else {
         try check(selected() == [start], "Fixture must start on the expected file")
+    }
+
+    if trash {
+        let anchor = WorkingPosition.Anchor.file(start)
+        viewer.selectTreeRows(changed.map(WorkingPosition.Anchor.file), anchor: anchor, preview: anchor)
+        let warning: String?
+        if scenario == "trash-kept" { viewer.invalidateNavigation() }
+        switch scenario {
+        case "trash-context", "trash-menu":
+            let menu = NSMenu()
+            viewer.addTrashMenuItems(to: menu, files: scenario == "trash-context" ? changed : nil)
+            let item = menu.items[0]
+            warning = try runCommand {
+                try check(app.sendAction(item.action!, to: item.target, from: item), "Trash menu item must run")
+            }
+        default:
+            warning = try press(51, "\u{8}", .command)
+        }
+        try check(warning == nil && changed.allSatisfy { !fm.fileExists(atPath: $0.path) }, "Move to Trash without an alert")
+        try check(viewer.window.representedURL == expected && selected() == expected.map { [$0] },
+                  "Preview and cursor must stay together at \(expected?.path ?? "no file"), got \(viewer.window.representedURL?.path ?? "no file")")
+        _ = try press(6, "z", .command)
+        let afterUndo = try inventory(viewer.paths)
+        try check(afterUndo == before, "Undo restores every original file")
+        _ = try press(6, "z", [.command, .shift])
+        try check(changed.allSatisfy { !fm.fileExists(atPath: $0.path) }, "Redo removes the same files")
+        _ = try press(6, "z", .command)
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "position-history" {
+        _ = try press(125, "\u{f701}")
+        _ = try press(125, "\u{f701}", repeated: true)
+        _ = try press(125, "\u{f701}", repeated: true)
+        let end = viewer.window.representedURL
+        let reviewed = viewer.reviewStatus(first)
+        let undoCount = viewer.undo.count
+        try check(end?.deletingLastPathComponent() != day && end != first, "Repeats browse beyond the starting day")
+        _ = try press(5, "5", [.command, .option], typed: "[")
+        try check(viewer.window.representedURL == first && selected() == [first],
+                  "One Back restores the start of repeated browsing")
+        viewer.window.contentView?.addSubview(viewer.picture)
+        try check(viewer.window.makeFirstResponder(viewer.picture), "Use preview focus for Forward")
+        _ = try press(30, "]", .command)
+        try check(viewer.window.representedURL == end && viewer.reviewStatus(first) == reviewed && viewer.undo.count == undoCount,
+                  "Forward restores the preview without editing or registering Undo")
+        _ = try press(33, "[", .command)
+        _ = try press(125, "\u{f701}")
+        _ = try press(30, "]", .command)
+        try check(viewer.window.representedURL == second, "New browsing clears Forward")
+        let writing = NSTextView()
+        let bracket = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                                       timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil,
+                                       characters: "[", charactersIgnoringModifiers: "[", isARepeat: false, keyCode: 33)!
+        try check(viewer.handleViewerKey(bracket, responder: writing) === bracket, "Text editing receives its own keystrokes")
+        viewer.perform("last")
+        guard let far = viewer.window.representedURL else { throw FolderMoveError.changed }
+        try fm.removeItem(at: second)
+        viewer.paths.removeAll { $0 == second }
+        viewer.selectTreeRows([.file(far)], anchor: .file(far), preview: .file(far))
+        _ = try press(33, "[", .command)
+        try check(viewer.window.representedURL == first, "Back skips a deleted entry and restores an older live position")
+        viewer.perform("last")
+        viewer.filter(ReviewFilter.unreviewed.rawValue)
+        _ = try press(33, "[", .command)
+        try check(viewer.window.representedURL == far, "Back skips reviewed entries under the unreviewed filter")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "theme-migration" {
+        try folder("SD-Schule")
+        viewer.folderLocks.toggle(path("Garten"))
+        let suite = "FotoSort.Migration." + UUID().uuidString
+        let preferences = UserDefaults(suiteName: suite)!
+        defer { preferences.removePersistentDomain(forName: suite) }
+        var dialogs = 0
+        var defaultButton: String?
+        func attempt(_ response: NSApplication.ModalResponse, opening: Bool) {
+            var captured: NSWindow?
+            let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
+                guard let window = app.modalWindow, window !== captured else { return }
+                if captured == nil { defaultButton = window.defaultButtonCell?.title }
+                dialogs += 1
+                let choice = captured == nil ? response : .alertFirstButtonReturn
+                captured = window
+                app.stopModal(withCode: choice)
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            defer { timer.invalidate() }
+            viewer.offerThemeMigration(onOpening: opening, preferences: preferences)
+        }
+        attempt(.alertFirstButtonReturn, opening: true)
+        try check(defaultButton == fsText("Später", "Later") && fm.fileExists(atPath: preview.path),
+                  "Later is the default and keeps legacy directories")
+        attempt(.alertFirstButtonReturn, opening: true)
+        try check(dialogs == 1, "An opening prompt appears once per year")
+        attempt(.alertSecondButtonReturn, opening: false)
+        let migrated = path("SD-Familie/Vorschau.png")
+        try check(fm.fileExists(atPath: migrated.path) && fm.fileExists(atPath: path("Schule/D.png").path)
+                    && fm.fileExists(atPath: path("SD-Schule").path) && fm.fileExists(atPath: path("Garten/D.png").path)
+                    && themeKeys["f"] == "Familie",
+                  "Confirmed migration preserves metadata and skips colliding and locked directories")
+        try check(viewer.yearProject?.themes.contains("SD-Familie") == true, "Persist physical theme names")
+        viewer.selectTreeRows([.file(first)], anchor: .file(first), preview: .file(first))
+        _ = try press(3, "f", .option)
+        let moved = path("SD-Familie/A.png")
+        try check(fm.fileExists(atPath: moved.path) && savedOrigin(moved) == "2025/01-02", "Option shortcut uses migrated directory")
+        viewer.selectTreeRows([.file(moved)], anchor: .file(moved), preview: .file(moved))
+        _ = try press(51, "\u{8}", .option)
+        try check(fm.fileExists(atPath: first.path), "Option-Delete returns a file to its original day")
+        viewer.history(true)
+        viewer.history(true)
+        viewer.history(true)
+        try check(fm.fileExists(atPath: preview.path) && viewer.yearProject?.themes.contains("Familie") == true
+                    && themeKeys["f"] == "Familie", "Undo restores the original folder name and shortcut")
+
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
     }
 
     if scenario == "filter-hidden-anchor" {
@@ -237,7 +381,8 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         try check(selected() == [first, second, successor] && viewer.workingAnchor == .file(first) &&
                   viewer.window.representedURL == successor, "Shift-arrow extends the range and previews its new end")
         _ = try press(126, "\u{f700}", .shift)
-        try check(selected() == [first, second] && viewer.workingAnchor == .file(first), "Shift-arrow shrinks an existing range")
+        try check(selected() == [first, second] && viewer.workingAnchor == .file(first) &&
+                  viewer.window.representedURL == second, "Shift-arrow shrinks the range and previews its new end")
         let folderRow = tree.row(forItem: viewer.treeNode(for: day, below: viewer.treeRoots[0]))
         try check(viewer.modifyTreeSelection(folderRow, extending: false) && selected() == [first, second],
                   "Command cannot add a day folder to a file selection")
@@ -258,6 +403,16 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         try check(selected() == [second] && viewer.workingAnchor == .file(second) &&
                   viewer.window.representedURL == second && viewer.reviewStatus(first) == .kept,
                   "Down reviews the departed file and moves selection, anchor and preview together")
+        _ = try press(126, "\u{f700}", .shift)
+        _ = try press(126, "\u{f700}", .shift)
+        try check(viewer.window.representedURL == nextRejected, "Shift-arrow extends upwards")
+        _ = try press(125, "\u{f701}", .shift)
+        try check(viewer.window.representedURL == first && selected() == [first, second], "Shrink an upward range")
+        _ = try press(125, "\u{f701}", .shift)
+        _ = try press(125, "\u{f701}", .shift)
+        try check(viewer.window.representedURL == successor && selected() == [second, successor]
+                    && viewer.workingAnchor == .file(second), "Grow the range past its anchor in the other direction")
+
         print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
         return
     }
@@ -521,7 +676,7 @@ func folderMoveSelfTest() throws {
         _ = try makeYearFolder("Sommerferien", in: year, themes: [])
         throw FolderMoveError.invalid("existing date-range folder name accepted")
     } catch WorkingNameError.occupied { }
-    for invalid in ["aussortiert", "07-04", "x/y", "x:y", ".versteckt"] {
+    for invalid in ["aussortiert", "07-04", "sd-Test", "x/y", "x:y", ".versteckt"] {
         do {
             _ = try makeYearFolder(invalid, in: year, themes: [])
             throw FolderMoveError.invalid("invalid folder name accepted: \(invalid)")
@@ -855,15 +1010,30 @@ func treeOperationsSelfTest() throws {
         throw FolderMoveError.unsafe
     } catch FolderMoveError.invalid { }
     try check(fm.fileExists(atPath: oldTheme.path), "refuse to delete a nonempty theme")
+    let physik = ThemeFolderRow(key: "p", name: "Physik", original: nil, create: true)
+    let umbau = ThemeFolderRow(key: "u", name: "Umbau", original: nil, create: true)
+    do {
+        try viewer.updateThemeFolders([physik, umbau], in: year, preferences: preferences)
+    } catch {
+        throw FolderMoveError.invalid("create Physik with ⌥P and Umbau with ⌥U: \(error.localizedDescription)")
+    }
+    try check(node(url("SD-Physik"))?.kind == .theme && node(url("SD-Umbau"))?.kind == .theme &&
+              preferences.dictionary(forKey: "keys") as? [String: String] == ["p": "Physik", "u": "Umbau"],
+              "create Physik and Umbau and save their Option shortcuts")
     let newTheme = ThemeFolderRow(key: "f", name: "Testthema", original: nil, create: true)
     try viewer.updateThemeFolders([newTheme], in: year, preferences: preferences)
-    try check(node(url("Testthema"))?.kind == .theme, "create a theme and display it while empty")
-    let renamedTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "Testthema", create: false)
+    try check(node(url("SD-Testthema"))?.kind == .theme, "create a theme and display it while empty")
+    let renamedTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "SD-Testthema", create: false)
     try viewer.updateThemeFolders([renamedTheme], in: year, preferences: preferences)
-    try check(node(url("NeuesThema"))?.kind == .theme && !fm.fileExists(atPath: url("Testthema").path), "rename from theme management")
-    let deleteTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "NeuesThema", create: false, remove: true)
+    try check(node(url("SD-NeuesThema"))?.kind == .theme && !fm.fileExists(atPath: url("SD-Testthema").path), "rename from theme management")
+    let deleteTheme = ThemeFolderRow(key: "f", name: "NeuesThema", original: "SD-NeuesThema", create: false, remove: true)
     try viewer.updateThemeFolders([deleteTheme], in: year, preferences: preferences)
-    try check(!fm.fileExists(atPath: url("NeuesThema").path), "delete an empty theme from management")
+    try check(!fm.fileExists(atPath: url("SD-NeuesThema").path), "delete an empty theme from management")
+    try viewer.updateThemeFolders([ThemeFolderRow(key: "p", name: "Sommerferien", original: nil, create: true)],
+                                  in: year, preferences: preferences)
+    try check(node(url("SD-Sommerferien"))?.displayTitle == "Sommerferien" && node(period)?.kind == .period,
+              "Theme and period with the same logical name coexist")
+
     try check(node(empty)?.kind == .period && fm.fileExists(atPath: oldTheme.path), "unrelated folders and media remain")
 
     let dated = try fixture("Familie/Erinnerung.jpg", "with origin")

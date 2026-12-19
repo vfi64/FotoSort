@@ -38,6 +38,8 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
 def run_review_cursor_scenarios(viewer: Path) -> str:
     cases = (
         "filter-hidden-anchor", "selection-rules", "empty-folder-confirmation",
+        "trash-filtered", "trash-context", "trash-menu", "trash-kept", "trash-outside", "trash-last", "trash-rejected",
+        "position-history", "theme-migration",
         "space-successor", "space-next-day", "space-last", "space-restore",
         "space-filter", "space-filter-picture", "space-multiple", "space-picture",
         "space-folder-undo", "space-folder-click", "space-sparse-with-anchor", "space-sparse-without-anchor",

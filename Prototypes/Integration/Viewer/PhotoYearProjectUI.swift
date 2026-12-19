@@ -40,9 +40,12 @@ extension Viewer {
             }
             let saved = defaults.dictionary(forKey: "folderLocks:" + year.standardizedFileURL.path)
             var initial = PhotoYearProject()
-            initial.themes = Set(workDirectories(year).map(\.lastPathComponent).filter { name in
-                locallyKnownThemes.contains(where: { workNameKey($0) == workNameKey(name) })
-            })
+            initial.themes = Set(workDirectories(year).filter { folder in
+                let name = folder.lastPathComponent
+                if hasThemeFolderPrefix(name) { return yearFolderKind(folder, in: year, themes: []) == .theme }
+                return !hasDayChildren(folder, in: year)
+                    && locallyKnownThemes.contains { workNameKey($0) == workNameKey(name) }
+            }.map(\.lastPathComponent))
             initial.locked = Set(saved?["locked"] as? [String] ?? []).filter(PhotoYearProject.relativePathIsSafe)
             initial.previousLocks = Set(saved?["previous"] as? [String] ?? []).filter(PhotoYearProject.relativePathIsSafe)
             initial.dayGroups = (defaults.dictionary(forKey: "treeDayGroups:" + year.path) as? [String: String] ?? [:])

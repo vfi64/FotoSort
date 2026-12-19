@@ -54,12 +54,14 @@ CONTENT = Path("docs/help-content.json")
 def build_facts(root):
     tree = ast.parse((root / BUILD).read_text(encoding="utf-8"))
     result = {}
-    for key in ("APP_VERSION", "MIN_MACOS"):
+    for key, pattern in (("APP_VERSION", r"[0-9]+(?:\.[0-9]+)+"),
+                         ("MIN_MACOS", r"[0-9]+(?:\.[0-9]+)+"),
+                         ("APP_BUILD", r"[0-9]+")):
         nodes = [n for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == key for t in n.targets)]
         if len(nodes) != 1:
             raise ValueError(f"Expected one {key}")
         value = ast.literal_eval(nodes[0].value)
-        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):
+        if not isinstance(value, str) or not re.fullmatch(pattern, value):
             raise ValueError(f"Invalid {key}")
         result[key] = value
     return result
@@ -77,7 +79,7 @@ TABLE_CSS = (
 def help_outputs(root):
     data = json.loads((root / CONTENT).read_text(encoding="utf-8"))
     facts = build_facts(root)
-    fields = {"version": facts["APP_VERSION"], "min_macos": facts["MIN_MACOS"]}
+    fields = {"version": facts["APP_VERSION"], "build": facts["APP_BUILD"], "min_macos": facts["MIN_MACOS"]}
     def keys(obj, required, optional=()):
         if not isinstance(obj, dict) or not set(required) <= set(obj) or set(obj) - set(required) - set(optional):
             raise ValueError(f"Invalid help keys; expected {required}, optional {optional}")

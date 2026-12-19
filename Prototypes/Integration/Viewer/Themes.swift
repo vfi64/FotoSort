@@ -15,6 +15,8 @@ var locallyKnownThemes:Set<String> { Set(Set(defaultThemes.values).union(themeKe
 func validThemeName(_ n:String)->Bool {
  !n.isEmpty && n.count<=100 && n==n.trimmingCharacters(in:.whitespacesAndNewlines) && !n.hasPrefix(".") && !n.contains("/") && !n.contains(":") && !n.unicodeScalars.contains(where:{$0.value<32}) && !["aussortiert","datum_unbekannt","andere-jahre"].contains(n.lowercased()) && n.range(of:"^[0-9]{2}-[0-9]{2}$",options:.regularExpression)==nil
 }
-func validThemeKey(_ k:String)->Bool { k.count==1 && "abcdefghijklmnopqrstuvwxyz".contains(k) && !"rulpimd".contains(k) }
+func validThemeKey(_ key: String) -> Bool {
+    key.count == 1 && "abcdefghijklmnopqrstuvwxyz".contains(key)
+}
 
 

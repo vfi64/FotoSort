@@ -55,7 +55,40 @@ func encodedEditImage(_ png: URL, replacing source: URL, to output: URL) throws 
           let decoded = CGImageSourceCreateImageAtIndex(check,0,nil), decoded.width == image.width, decoded.height == image.height else { throw editOutputError("Ausgabebild konnte nicht geprüft werden", "Cannot verify output image") }
 }
 
-func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil, note: String? = nil) -> EditDestination? {
+private final class PhotoCopyNameView: NSView {
+    let nameField: NSTextField
+    let picker: NSPopUpButton
+    let formats: [PhotoCopyFormat]
+    let source: URL
+
+    init(suggested: String, formats: [PhotoCopyFormat], source: URL) {
+        self.formats = formats
+        self.source = source
+        nameField = NSTextField(string: suggested)
+        picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 130, height: 28))
+        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 62))
+        nameField.frame = NSRect(x: 0, y: 34, width: 400, height: 28)
+        picker.addItems(withTitles: formats.map(\.title))
+        picker.toolTip = fsText("Dateiformat der Kopie", "File format of the copy")
+        picker.setAccessibilityLabel(picker.toolTip)
+        picker.target = self
+        picker.action = #selector(updateExtension)
+        addSubview(nameField)
+        addSubview(picker)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    var fileExtension: String { formats[picker.indexOfSelectedItem].fileExtension(for: source) }
+
+    @objc private func updateExtension() {
+        let stem = (nameField.stringValue as NSString).deletingPathExtension
+        nameField.stringValue = stem + "." + fileExtension
+    }
+}
+
+func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil, note: String? = nil,
+                           copyFormats: [PhotoCopyFormat] = []) -> EditDestination? {
     let dialog = NSAlert()
     dialog.messageText = fsText("Bearbeitung speichern", "Save edit")
     dialog.informativeText = fsText("Eine Kopie erhält die Arbeitsdatei. Beim Ersetzen wird nur diese Arbeitsdatei geändert.", "A copy keeps the working file. Replacing changes only this working file.")
@@ -79,14 +112,18 @@ func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, pre
     // Keep copies in the checked working folder. A name field avoids selecting an archive as the destination.
     let name = NSAlert(); name.messageText = fsText("Kopie erstellen", "Create copy")
     name.informativeText = fsText("Name im aktuellen Arbeitsordner", "Name in the current working folder")
-    let field = NSTextField(string: suggested); field.frame = NSRect(x:0,y:0,width:400,height:28); name.accessoryView = field
+    let formatView = copyFormats.count > 1 ? PhotoCopyNameView(suggested: suggested, formats: copyFormats, source: source) : nil
+    let field = formatView?.nameField ?? NSTextField(string: suggested)
+    if formatView == nil { field.frame = NSRect(x: 0, y: 0, width: 400, height: 28) }
+    name.accessoryView = formatView ?? field
     name.addButton(withTitle: fsText("Speichern", "Save")); name.addButton(withTitle: fsText("Abbrechen", "Cancel"))
     while fsReadableAlert(name) == .alertFirstButtonReturn {
         guard let text = try? workingName(field.stringValue) else {
             name.informativeText = WorkingNameError.invalid.localizedDescription
             continue
         }
-        guard (text as NSString).pathExtension.lowercased() == (suggested as NSString).pathExtension.lowercased() else {
+        let suffix = formatView?.fileExtension ?? (suggested as NSString).pathExtension.lowercased()
+        guard (text as NSString).pathExtension.lowercased() == suffix else {
             name.informativeText = fsText("Die Dateiendung bleibt erhalten.", "Keep the same file extension.")
             continue
         }

@@ -1,5 +1,41 @@
 import AppKit
 
+struct ViewerPosition: Equatable {
+    let anchor: WorkingPosition.Anchor
+    let preview: URL?
+}
+
+struct ViewerPositionHistory {
+    private var earlier = [ViewerPosition]()
+    private var later = [ViewerPosition]()
+    private let capacity = 50
+
+    func canStep(back: Bool, accepting: (ViewerPosition) -> Bool) -> Bool {
+        (back ? earlier : later).contains(where: accepting)
+    }
+
+    mutating func record(_ previous: ViewerPosition) {
+        later.removeAll()
+        if earlier.last != previous { earlier.append(previous) }
+        if earlier.count > capacity { earlier.removeFirst() }
+    }
+
+    mutating func step(back: Bool, current: ViewerPosition?, accepting: (ViewerPosition) -> Bool) -> ViewerPosition? {
+        var source = back ? earlier : later
+        defer {
+            if back { earlier = source } else { later = source }
+        }
+        while let entry = source.popLast() {
+            guard entry != current, accepting(entry) else { continue }
+            if let current {
+                if back { later.append(current) } else { earlier.append(current) }
+            }
+            return entry
+        }
+        return nil
+    }
+}
+
 extension Viewer {
     var workingAnchor: WorkingPosition.Anchor? {
         if let pinnedSelectionAnchor { return pinnedSelectionAnchor }
@@ -87,6 +123,23 @@ extension Viewer {
     func selectTreeRows(_ ids: [WorkingPosition.Anchor], anchor: WorkingPosition.Anchor,
                         preview: WorkingPosition.Anchor?, extent: WorkingPosition.Anchor? = nil,
                         scroll: Bool = true) {
+        let next = preview.flatMap { target -> Int? in
+            switch target {
+            case .file(let file):
+                return visible.first { paths[$0] == file }
+            case .folder(let folder):
+                let prefix = folder.path + "/"
+                return visible.first { paths[$0].path.hasPrefix(prefix) }
+            case .group(let name):
+                let membership = dayGroups().membership
+                return visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
+            }
+        }
+        if let paste = picture.photoPaste, preview != nil, next.map({ paths[$0] }) != paste.source.url {
+            guard resolvePhotoPasteBeforeLeaving({ [weak self] in
+                self?.selectTreeRows(ids, anchor: anchor, preview: preview, extent: extent, scroll: scroll)
+            }) else { syncTree(); return }
+        }
         let wasSyncing = syncing
         syncing = true
         // Reveal both branches before computing row indices, which shift when a branch expands.
@@ -96,20 +149,7 @@ extension Viewer {
         syncing = wasSyncing
 
         preserveTreeSelection = ids != [anchor] || selectionKind(anchor) != .file || extent != nil
-        if let preview {
-            let next: Int?
-            switch preview {
-            case .file(let file):
-                next = visible.first { paths[$0] == file }
-            case .folder(let folder):
-                let prefix = folder.path + "/"
-                next = visible.first { paths[$0].path.hasPrefix(prefix) }
-            case .group(let name):
-                let membership = dayGroups().membership
-                next = visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
-            }
-            index = next ?? -1
-        }
+        if preview != nil { index = next ?? -1 }
         if preserveTreeSelection { pinnedSelectionAnchor = anchor }
         else { pinnedSelectionAnchor = nil }
         selectionExtent = extent
@@ -145,8 +185,7 @@ extension Viewer {
             let order = selectionOrder(like: anchor)
             guard let start = order.firstIndex(of: anchor), let end = order.firstIndex(of: target) else { return }
             let range = Array(order[min(start, end)...max(start, end)])
-            let preview = range.contains(where: { !selectedIDs.contains($0) }) ? target : anchor
-            selectTreeRows(range, anchor: anchor, preview: preview, extent: target)
+            selectTreeRows(range, anchor: anchor, preview: target, extent: target)
         } else if selectedIDs.contains(target) {
             selectTreeRows(selected.filter { $0 != target }, anchor: anchor, preview: anchor)
         } else {
@@ -173,7 +212,9 @@ extension Viewer {
             var row = start + delta
             while (0..<tree.numberOfRows).contains(row) {
                 if let node = tree.item(atRow: row) as? TreeNode, let id = selectionID(node) {
+                    let before = repeatKey ? nil : viewerPosition
                     selectTreeRows([id], anchor: id, preview: id)
+                    recordPositionChange(from: before)
                     break
                 }
                 row += delta
@@ -185,5 +226,48 @@ extension Viewer {
     func selectVisibleMedia(_ sender: Any?) {
         guard let anchor = workingAnchor else { return }
         selectTreeRows(visible.map { .file(paths[$0]) }, anchor: anchor, preview: nil)
+    }
+}
+
+
+extension Viewer {
+    var viewerPosition: ViewerPosition? {
+        workingAnchor.map { ViewerPosition(anchor: $0, preview: valid ? paths[index] : nil) }
+    }
+
+    func recordPositionChange(from before: ViewerPosition?) {
+        guard !restoringViewerPosition, let before, before != viewerPosition else { return }
+        viewerPositionHistory.record(before)
+    }
+
+    func positionIsAvailable(_ entry: ViewerPosition) -> Bool {
+        func visibleFile(_ file: URL) -> Bool {
+            !folderLocks.skips(file) && visible.contains { paths[$0] == file } && checkedMedia(file)
+        }
+        if let preview = entry.preview, !visibleFile(preview) { return false }
+        switch entry.anchor {
+        case .file(let file): return file == entry.preview || visibleFile(file)
+        case .folder(let folder):
+            guard let year = dayURL else { return false }
+            return (isYearTarget(folder) ? safeYear(year) : treeSafeFolder(folder))
+                && !folderLocks.skips(folder.appendingPathComponent("probe"))
+        case .group(let name): return dayGroups().membership.values.contains(name)
+        }
+    }
+
+    func navigateViewerHistory(back: Bool) {
+        guard !conversionInProgress,
+              resolvePhotoPasteBeforeLeaving({ [weak self] in self?.navigateViewerHistory(back: back) }) else { return }
+        let current = viewerPosition
+        guard let entry = viewerPositionHistory.step(back: back, current: current, accepting: positionIsAvailable) else { return }
+        restoringViewerPosition = true
+        defer { restoringViewerPosition = false }
+        if let preview = entry.preview {
+            selectTreeRows([entry.anchor], anchor: entry.anchor, preview: .file(preview))
+        } else {
+            index = -1
+            selectTreeRows([entry.anchor], anchor: entry.anchor, preview: nil)
+            show()
+        }
     }
 }

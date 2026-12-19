@@ -4,6 +4,10 @@ import ImageIO
 
 func photoThumbnail(_ url: URL, maxSize: Int) -> CGImage? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+    return photoThumbnail(source, url: url, maxSize: maxSize)
+}
+
+func photoThumbnail(_ source: CGImageSource, url: URL, maxSize: Int) -> CGImage? {
     let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                    kCGImageSourceCreateThumbnailWithTransform: true,
                    kCGImageSourceShouldCacheImmediately: true,

@@ -24,6 +24,13 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.3.10 (Build 46)
+
+- Select a rectangle in a photo, then copy it at original resolution or crop to it. Paste from the clipboard into the same or another photo. Move, resize or rotate the pasted image before saving.
+- For a JPEG or HEIC destination photo, choose JPEG or HEIC for the copy. Other formats produce PNG. Each save creates one copy.
+- The preview follows the moving end of a Shift selection. Use Back and Forward in the View menu to revisit recent working positions.
+- New special folders use the `SD-` prefix on disk and in exports. Older folders can be migrated per year. Exports place the date range before period folder names so they sort chronologically in CEWE. Any free letter can serve as an Option shortcut for a special folder.
+
 ## New in 1.3.9
 
 - A light bar shows the working position in the file tree. Shift selects a range, Command-click toggles rows and Escape returns to the working position.

@@ -73,6 +73,7 @@ extension Viewer {
             reportViewerStatus(FolderMoveError.changed.localizedDescription)
             return
         }
+        let before = captureWorkingPosition()
         var removed = Set<URL>()
         var records = [WorkingTrashEdit]()
         var failures = 0
@@ -106,7 +107,7 @@ extension Viewer {
             }
         }
         if !removed.isEmpty {
-            finishRemoving(removed)
+            finishRemoving(removed, from: before)
             redo.removeAll()
             if let edit = trashHistoryEntry(records) { undo.append(edit); refreshButtons() }
         }
@@ -144,8 +145,7 @@ extension Viewer {
         return fsReadableAlert(alert) == .alertSecondButtonReturn
     }
 
-    private func finishRemoving(_ files: Set<URL>) {
-        let before = captureWorkingPosition()
+    private func finishRemoving(_ files: Set<URL>, from before: WorkingPosition) {
         paths.removeAll(where: files.contains)
         for file in files { removeEmptiedDay(for: file) }
         syncReviewBackups(adding: [], removing: files)
@@ -176,6 +176,8 @@ extension Viewer {
             return
         }
         defer { close(fd) }
+        let before = restoring ? nil : captureWorkingPosition()
+        var removed = Set<URL>()
         var applied = [WorkingTrashEdit]()
         let fm = FileManager.default
         stopVideo()
@@ -192,13 +194,12 @@ extension Viewer {
                     let parents = trashFolderEntries(for: from)
                     var result: NSURL?
                     try fm.trashItem(at: from, resultingItemURL: &result)
+                    removed.insert(from)
                     if let url = (result as URL?)?.resolvingSymlinksInPath(),
                        let identity = HistoryFile.identity(of: url) {
                         if identity != record.identity { rebindHistoryIdentity(record.identity, to: identity) }
                         applied.append(WorkingTrashEdit(source: from, trash: url, identity: identity, flags: record.flags,
                                                        position: position, originalParents: parents))
-                    } else {
-                        finishRemoving([from])
                     }
                 }
             } catch { logSight("TRASH ERROR " + error.localizedDescription) }
@@ -217,10 +218,8 @@ extension Viewer {
             }
         } else {
             redo.removeLast()
-            if let entry = trashHistoryEntry(applied) {
-                undo.append(entry)
-                finishRemoving(Set(applied.map(\.source)))
-            }
+            if let entry = trashHistoryEntry(applied) { undo.append(entry) }
+            if let before, !removed.isEmpty { finishRemoving(removed, from: before) }
         }
         refreshButtons()
         if applied.count != records.count {

@@ -12,16 +12,65 @@ struct ThemeFolderRow {
 extension Viewer {
     @objc func manageThemes() { openThemeFolders(focusing: nil) }
 
+    @objc func migrateThemeFolders() { offerThemeMigration(onOpening: false) }
+
+    func offerThemeMigration(onOpening: Bool, preferences: UserDefaults = .standard) {
+        guard !conversionInProgress, let year = dayURL, safeYear(year), yearProject != nil else { return }
+        let key = "themeMigrationOffered:" + comparisonPath(year)
+        if onOpening && preferences.bool(forKey: key) { return }
+        let folders = existingThemeFolders(in: year, themes: knownThemes)
+            .filter { !hasThemeFolderPrefix($0.lastPathComponent) }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        guard !folders.isEmpty else {
+            if !onOpening { reportViewerStatus(fsText("Alle Sonderverzeichnisse verwenden SD-.", "All theme folders use SD-.")) }
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = fsText("\(folders.count) Sonderverzeichnisse auf „SD-…“ umstellen?",
+                                   "Rename \(folders.count) theme folders to “SD-…”?")
+        alert.informativeText = folders.map(\.lastPathComponent).joined(separator: "\n")
+        let later = alert.addButton(withTitle: fsText("Später", "Later"))
+        later.keyEquivalent = "\r"
+        alert.window.initialFirstResponder = later
+        alert.addButton(withTitle: fsText("Umstellen", "Rename")).keyEquivalent = ""
+        preferences.set(true, forKey: key)
+        guard fsReadableAlert(alert) == .alertSecondButtonReturn else { return }
+        var skipped = [String]()
+        var renamed = 0
+        for folder in folders {
+            do {
+                let name = try workingName(folder.lastPathComponent, prefix: themeFolderPrefix)
+                guard let identity = workFolderIdentity(folder) else { throw FolderMoveError.changed }
+                let edit = FolderRenameEdit(old: folder, new: themeFolder(name, in: year), identity: identity)
+                try commitFolderRename(edit, reverse: false, migratingTheme: true)
+                undo.append(.folderRename(edit))
+                renamed += 1
+            } catch {
+                skipped.append(folder.lastPathComponent + " – " + error.localizedDescription)
+            }
+        }
+        if renamed > 0 { redo.removeAll(); refreshButtons() }
+        var message = fsText("\(renamed) Sonderverzeichnisse umgestellt.", "\(renamed) theme folders renamed.")
+        if !skipped.isEmpty { message += "\n\n" + skipped.joined(separator: "\n"); operationError(message) }
+        reportViewerStatus(message)
+    }
+
+
     func openThemeFolders(focusing name: String?) {
         guard !conversionInProgress, let year = dayURL, safeYear(year) else { return }
-        var rows = themeKeys.sorted { $0.key < $1.key }.map {
-            ThemeFolderRow(key: $0.key, name: $0.value, original: $0.value, create: false)
+        let folders = existingThemeFolders(in: year, themes: knownThemes)
+        let grouped = Dictionary(grouping: folders) { workNameKey(themeDisplayName($0.lastPathComponent)) }
+        var assigned = Set<URL>()
+        var rows = themeKeys.sorted { $0.key < $1.key }.map { shortcut in
+            let folder = grouped[workNameKey(shortcut.value)]?.first
+            if let folder { assigned.insert(folder) }
+            return ThemeFolderRow(key: shortcut.key, name: shortcut.value,
+                                  original: folder?.lastPathComponent, create: false)
         }
-        let configured = Set(rows.map { workNameKey($0.name) })
-        rows += workDirectories(year).filter {
-            yearFolderKind($0, in: year, themes: knownThemes) == .theme &&
-                !configured.contains(workNameKey($0.lastPathComponent))
-        }.map { ThemeFolderRow(key: "", name: $0.lastPathComponent, original: $0.lastPathComponent, create: false) }
+        rows += folders.filter { !assigned.contains($0) }.map {
+            ThemeFolderRow(key: "", name: themeDisplayName($0.lastPathComponent),
+                           original: $0.lastPathComponent, create: false)
+        }
 
         while true {
             let alert = NSAlert()
@@ -45,7 +94,7 @@ extension Viewer {
                 field.frame = NSRect(x: 55, y: y, width: 245, height: 24)
                 let create = NSButton(checkboxWithTitle: fsText("Hier anlegen", "Create here"), target: nil, action: nil)
                 create.frame = NSRect(x: 310, y: y, width: 120, height: 24)
-                create.isEnabled = row.original.map { !isWorkingDirectory(year.appendingPathComponent($0)) } ?? false
+                create.isEnabled = row.original == nil
                 create.state = row.create ? .on : .off
                 let remove = NSButton(checkboxWithTitle: fsText("Entfernen", "Remove"), target: nil, action: nil)
                 remove.frame = NSRect(x: 439, y: y, width: 115, height: 24)
@@ -88,11 +137,11 @@ extension Viewer {
             if !row.remove { row.name = try workingName(row.name) }
             return row
         }
-        let fm = FileManager.default
         var names = Set<String>()
         var shortcuts = [String: String]()
         for row in rows where !row.remove {
-            guard validThemeName(row.name), row.name == row.original || isNamedYearFolder(row.name),
+            let originalName = row.original.map(themeDisplayName)
+            guard validThemeName(row.name), (row.name == originalName || isNamedYearFolder(row.name)),
                   row.key.isEmpty || validThemeKey(row.key) else { throw WorkingNameError.invalid }
             guard names.insert(workNameKey(row.name)).inserted, row.key.isEmpty || shortcuts[row.key] == nil else {
                 throw WorkingNameError.occupied
@@ -110,13 +159,25 @@ extension Viewer {
             var info = stat()
             return lstat(url.path, &info) == 0
         }
+        var present = Set<String>()
+        let existing = existingThemeFolders(in: year, themes: knownThemes)
+        let edited = Set(rows.compactMap(\.original).map(workNameKey))
         for row in rows {
-            let target = year.appendingPathComponent(row.name, isDirectory: true)
+            if !row.remove, row.create || row.original.map(themeDisplayName) != row.name, row.original != nil || row.create {
+                guard !existing.contains(where: {
+                    !edited.contains(workNameKey($0.lastPathComponent))
+                        && workNameKey(themeDisplayName($0.lastPathComponent)) == workNameKey(row.name)
+                }) else { throw WorkingNameError.occupied }
+            }
             if let old = row.original {
+                let prefix = hasThemeFolderPrefix(old) ? themeFolderPrefix : ""
+                let target = year.appendingPathComponent(prefix + row.name, isDirectory: true)
                 let folder = year.appendingPathComponent(old, isDirectory: true)
                 if occupied(folder) {
-                    guard treeSafeFolder(folder) else { throw FolderMoveError.unsafe }
-                    if row.remove || row.name != old {
+                    guard treeSafeFolder(folder), existing.contains(where: { $0.path == folder.path }) else {
+                        throw FolderMoveError.unsafe
+                    }
+                    if row.remove || row.name != themeDisplayName(old) {
                         guard !folderContainsLocks(folder) else { throw FolderMoveError.changed }
                     }
                     if row.remove {
@@ -125,17 +186,23 @@ extension Viewer {
                                                                  "This theme folder is not empty: ") + old)
                         }
                         removals.append(folder)
-                    } else if row.name != old {
+                    } else if row.name != themeDisplayName(old) {
+                        _ = try workingName(row.name, prefix: prefix)
                         guard workingNameAvailable(from: folder, to: target) else { throw WorkingNameError.occupied }
                         renames.append((folder, target))
+                        present.insert(target.lastPathComponent)
+                    } else {
+                        present.insert(old)
                     }
-                } else if !row.remove && row.create {
-                    guard !occupied(target) else { throw WorkingNameError.occupied }
-                    creates.append(target)
+                } else if !row.remove {
+                    throw FolderMoveError.changed
                 }
-            } else if !row.remove {
+            } else if !row.remove && row.create {
+                _ = try workingName(row.name, prefix: themeFolderPrefix)
+                let target = themeFolder(row.name, in: year)
                 guard !occupied(target) else { throw WorkingNameError.occupied }
                 creates.append(target)
+                present.insert(target.lastPathComponent)
             }
         }
 
@@ -166,7 +233,6 @@ extension Viewer {
             }
             if yearProject != nil {
                 let mentioned = Set(rows.compactMap(\.original).map(workNameKey))
-                let present = rows.filter { !$0.remove && isWorkingDirectory(year.appendingPathComponent($0.name)) }.map(\.name)
                 let project = try updateYearProject { state in
                     rebaseWorkingProjectPaths(&state, using: renames, year: year)
                     state.themes = Set(state.themes.filter { !mentioned.contains(workNameKey($0)) })
