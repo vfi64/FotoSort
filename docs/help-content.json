@@ -1,7 +1,7 @@
 {
   "de": {
     "title": "FotoSort – Hilfe",
-    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 43), macOS ab {min_macos}.",
+    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build {build}), macOS ab {min_macos}.",
     "sections": [
       {
         "id": "purpose",
@@ -284,8 +284,8 @@
           "Z öffnet bei einem ausgewählten Video „Video kürzen und zuschneiden“. Q bleibt der Druckqualität von Bildern zugeordnet. Tastatur, Werkzeugleiste und Menü verwenden für Einzeldateibearbeitungen dasselbe Ziel.",
           "Ziehen Sie im Bild mit der linken Maustaste ein Rechteck auf. Ein Klick, Esc oder ein Bildwechsel hebt die Auswahl auf. Bei aktivem Bildbereich kopiert ⌘C das Rechteck in Originalauflösung. Per Rechtsklick oder ⌃-Klick stehen „Auswahl kopieren“ und „Auf Auswahl beschneiden“ zur Verfügung.",
           "Die schwarz-weiß gestrichelte Auswahllinie wandert. Mit der macOS-Einstellung „Bewegung reduzieren“ steht sie still.",
-          "⌘V oder „Bild einfügen“ setzt ein Bild aus der Zwischenablage auf das Foto. Ziehen im Ausschnitt verschiebt ihn. Ziehen an den quadratischen Griffen ändert die Größe. Halten Sie Umschalt für feste Proportionen. Der runde Griff dreht den Ausschnitt. Bei der Übernahme endet er am Bildrand. Eingabe öffnet den Speicherdialog und Esc verwirft den Ausschnitt. Beim Bildwechsel fragt FotoSort nach.",
-          "Für eine Kopie eines JPEG- oder HEIC-Zielbilds wählen Sie JPEG oder HEIC. Pro Speichervorgang entsteht eine Datei. PNG und andere Zielbilder ergeben PNG. „Arbeitsdatei ersetzen“ ist für PNG verfügbar, wenn Profil, Farbtiefe und Metadaten erhalten bleiben. HEIC-Zusatzdaten bleiben in der Arbeitsdatei.",
+          "⌘V oder „Bild einfügen“ setzt ein Bild aus der Zwischenablage auf das Foto. Der Ausschnitt liegt zunächst an der oberen linken Ecke der Auswahl, sonst in der Bildmitte. Ziehen im Ausschnitt verschiebt ihn. Ziehen an den quadratischen Griffen ändert die Größe. Halten Sie Umschalt für feste Proportionen. Der runde Griff dreht den Ausschnitt. Bei der Übernahme endet er am Bildrand. Eingabe öffnet den Speicherdialog und Esc verwirft den Ausschnitt. Beim Bildwechsel fragt FotoSort nach.",
+          "Für eine Kopie eines JPEG- oder HEIC-Zielbilds wählen Sie JPEG oder HEIC. Das Format des Zielbilds ist vorausgewählt. Pro Speichervorgang entsteht eine Datei. PNG und andere Zielbilder ergeben PNG. „Arbeitsdatei ersetzen“ ist für PNG verfügbar, wenn Profil, Farbtiefe und Metadaten erhalten bleiben. HEIC-Zusatzdaten bleiben in der Arbeitsdatei.",
           "⌘+, ⌘− und ⌘0 vergrößern, verkleinern und passen das Bild ein. Im Viewer funktionieren auch +, − und 0. ⌥-Scrollen und die Zoomgeste auf dem Trackpad vergrößern oder verkleinern. Scrollen, ⌥-Ziehen und ⌥-Pfeile verschieben den Ausschnitt. Rechtsklick oder Ctrl-Klick öffnet das Kontextmenü.",
           "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger, E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
           "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
@@ -298,7 +298,7 @@
           "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein.",
           "Drücken Sie ↑ oder ↓ einmal oder klicken Sie auf „Zurück“ oder „Weiter“. Beim Wechsel wird das verlassene ungesichtete Bild grün. Aussortierte bleiben rot. Halten Sie eine Pfeiltaste gedrückt, blättern die Wiederholungen ohne weitere Markierungen. Am Anfang und Ende bleibt die Auswahl stehen. ← und → wechseln außerhalb des Dateibaums den Tag, wenn kein Vergleich geöffnet ist. F1 zeigt alle, F2 gesichtete, F3 aussortierte, F4 ungesichtete.",
           "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
-          "Nach versehentlichem Weiterblättern kehren Sie unter „Ansicht → Zurück“ (⌘[) zur letzten Arbeitsposition zurück. „Vorwärts“ (⌘]) führt wieder in die andere Richtung. Halten Sie eine Pfeiltaste gedrückt, zählt der gesamte Lauf als ein Schritt. Fehlende, verriegelte und ausgefilterte Dateien werden übersprungen.",
+          "Nach versehentlichem Weiterblättern kehren Sie unter „Ansicht → Zurück“ (⌘[) zur letzten Arbeitsposition zurück. „Vorwärts“ (⌘]) führt wieder in die andere Richtung. Auf der deutschen Tastatur verwenden Sie ⌘⌥5 und ⌘⌥6. Halten Sie eine Pfeiltaste gedrückt, zählt der gesamte Lauf als ein Schritt. Fehlende, verriegelte und ausgefilterte Dateien werden übersprungen.",
           "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
           "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet.",
           "Klicken Sie ein Hilfebild an oder öffnen Sie es mit Enter. Esc oder das Schließkreuz beendet die Vergrößerung.",
@@ -332,7 +332,7 @@
   },
   "en": {
     "title": "FotoSort – Help",
-    "intro": "From photo archive to photo book selection. Version {version} (Build 43), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
+    "intro": "From photo archive to photo book selection. Version {version} (Build {build}), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
     "sections": [
       {
         "id": "purpose",
@@ -420,7 +420,7 @@
           "Theme folders appear above the separator. Empty date-range folders appear alphabetically just below it. The default order places day folders and populated date-range folders by date. A populated date range uses its earliest day.",
           "Click the day row to select the folder. Shift-click selects a range and Command-click adds individual rows. Drag selected days to a date-range folder in the same year. Hold Option while dragging to copy. The Edit menu offers Cut, Copy and Paste (Command-X, Command-C, Command-V).",
           "After a transfer, FotoSort expands the destination and selects the transferred days. Drop days on the year row to return them to the top level. Use the padlock to lock folders. Create, rename or remove empty theme folders in “Manage theme folders …”.",
-          "The file tree and export use names like 07-02-until-07-06-Summer vacation. Adding or removing days preserves the working folder name. Use the export folder as the starting point for CEWE.",
+          "The file tree and export use names like 07-02-until-07-06-Summer trip. Adding or removing days preserves the working folder name. Use the export folder as the starting point for CEWE.",
           "For a holiday spanning New Year, create a date-range folder in each year. Import and export also use relocated and renamed day folders.",
           "Same-named folders are merged. For file name conflicts, choose Keep Both, Replace or Cancel. You can apply your choice to all name conflicts in that operation. FotoSort checks dates, paths and locks first. Command-Z undoes the operation while affected files and folders still match the checked state.",
           "For a group displayed only in the file tree, use “Group days …”. The on-disk layout is preserved.",
@@ -616,8 +616,8 @@
           "Z opens Trim and crop video for a selected video. Q retains the image print-quality check. Keyboard, toolbar and menu commands use the same target for single-file edits.",
           "Drag with the left mouse button to select a rectangle in a still image. Click, press Escape or switch photos to clear it. With the photo area focused, ⌘C copies the rectangle at full resolution. Right-click or Control-click for Copy Selection or Crop to Selection.",
           "The black-and-white selection outline moves. Enabling Reduce Motion in macOS keeps it still.",
-          "Use ⌘V or Paste Image to place an image from the clipboard. Drag inside the pasted image to move it. Drag the square handles to resize it, holding Shift to preserve proportions. The round handle rotates it. Applying clips the pasted image to the photo. Press Return to open the save dialog or Escape to discard the paste. FotoSort prompts before switching photos.",
-          "For a copy of a JPEG or HEIC destination photo, choose JPEG or HEIC. Each save creates one file. Other destination formats produce PNG. Replace working file is available for PNG when the profile, bit depth and metadata are preserved. HEIC auxiliary data stays in the working file.",
+          "Use ⌘V or Paste Image to place an image from the clipboard. The pasted image starts at the top left of the selection or at the centre of the photo. Drag inside it to move it. Drag the square handles to resize it, holding Shift to preserve proportions. The round handle rotates it. Applying clips the pasted image to the photo. Press Return to open the save dialog or Escape to discard the paste. FotoSort prompts before switching photos.",
+          "For a copy of a JPEG or HEIC destination photo, choose JPEG or HEIC. The destination photo’s format is preselected. Each save creates one file. Other destination formats produce PNG. Replace working file is available for PNG when the profile, bit depth and metadata are preserved. HEIC auxiliary data stays in the working file.",
           "Use ⌘+, ⌘− and ⌘0 to zoom in, zoom out and fit. The Viewer also supports +, − and 0. Option-scroll or pinch to zoom. Scroll, Option-drag or use Option-arrow keys to pan. Right-click or Control-click opens the context menu.",
           "? opens the current keyboard overview. O object removal, W smudge, E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
           "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",
@@ -630,7 +630,7 @@
           "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Visible rejected files can be the next selection when moving or returning files.",
           "Press Up or Down once or click Previous or Next. When you move, the unreviewed item you leave turns green. Rejected items stay red. Holding a key browses without marking any further items. The selection stops at either end. Left and Right change the day outside the file tree when the comparison is closed. F1 shows all, F2 reviewed, F3 rejected, F4 unreviewed.",
           "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
-          "After browsing past a file, choose View → Back (⌘[) to return to the last working position and Forward (⌘]) to go the other way. Holding an arrow key counts as one step. The history skips missing, locked and filtered-out files.",
+          "After browsing past a file, choose View → Back (⌘[) to return to the last working position and Forward (⌘]) to go the other way. On a German keyboard, use ⌘⌥5 and ⌘⌥6. Holding an arrow key counts as one step. The history skips missing, locked and filtered-out files.",
           "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",
           "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes.",
           "Click a help image or press Enter to magnify it. Press Escape or click the close button to dismiss the enlarged image."

@@ -65,6 +65,13 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.3.10 (Build 46)
+
+- Ziehen Sie im Bild ein Rechteck auf, um den Ausschnitt in Originalauflösung zu kopieren oder das Bild zu beschneiden. Ein Ausschnitt aus der Zwischenablage lässt sich im selben oder einem anderen Bild verschieben, skalieren und drehen.
+- Bei JPEG- und HEIC-Zielbildern wählen Sie für die Kopie JPEG oder HEIC. Weitere Formate ergeben PNG. Pro Speichervorgang entsteht eine Kopie.
+- Die Vorschau folgt dem beweglichen Ende der Umschalt-Auswahl. „Zurück“ und „Vorwärts“ im Menü „Ansicht“ wechseln zwischen zuletzt besuchten Arbeitspositionen. Auf der deutschen Tastatur funktionieren ⌘⌥5 und ⌘⌥6.
+- Neue Sonderverzeichnisse erhalten auf der Platte und im Export `SD-`. Ältere Ordner lassen sich pro Jahr umstellen. Zeiträume stehen beim Export mit dem Datum vorn und erscheinen dadurch in CEWE chronologisch. Jeder freie Buchstabe von A bis Z kann als ⌥-Kürzel dienen.
+
 ## Neu in 1.3.9
 
 - Ein heller Strich zeigt die Arbeitsposition im Dateibaum. ⇧ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zur Arbeitsposition zurück.

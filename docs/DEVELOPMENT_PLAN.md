@@ -2,7 +2,7 @@
 
 ## FotoSort 1.3.10 – Builds 44 bis 46
 
-Ausgangspunkt ist Build 43. Die Builds entstehen auf demselben Zweig mit eigenen Tests und DMGs zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten Builds.
+Ausgangspunkt ist Build 43 mit der Korrektur für neue Sonderverzeichnisse. Build 46 ist der Stand für die Veröffentlichung. Die Paketprüfungen liefen mit synthetischen Testmedien. Die Freigabe für Merge und Veröffentlichung ist erteilt.
 
 - **Build 44:** Cursor nach dem Löschen, Vorschau am beweglichen Ende der Umschalt-Auswahl, Rück- und Vorwärtssprung. Sonderverzeichnisse erhalten physische `SD-`-Namen mit optionaler Umstellung pro Arbeitsjahr. Viewer, Import und Export berücksichtigen alte und neue Pfade. Zeitraumnamen erhalten im Export einen Datumspräfix.
 - **Abnahme Build 44, Volker, 19.12.2026:** bestanden. Cursor unter „Aktuell“, Umschalt-Auswahl, Rücksprung mit ⌘⌥5 und ⌘⌥6 auf deutscher Tastatur, gleichnamige Ordner, SD-Umstellung und Reihenfolge im CEWE-Export geprüft. Die Leerzeichen stammten aus dem selbst angelegten Zielordner.

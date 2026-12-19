@@ -1,27 +1,13 @@
 # Änderungsverzeichnis
 
-## 1.3.10 – Build 46 (Testbuild)
+## 1.3.10 – Build 46
 
-- In der Bildvorschau fügt ⌘V ein Bild aus der Zwischenablage ein. Der Ausschnitt lässt sich verschieben, frei in der Größe ändern und drehen. Umschalt-Ziehen an einem Griff erhält die Proportionen. Eingabe öffnet den Speicherdialog.
-- Die schwarz-weiß gestrichelte Auswahl bewegt sich. Bei aktivierter Systemeinstellung „Bewegung reduzieren“ steht sie still.
-- Beim Beschneiden und Einfügen in JPEG- oder HEIC-Bilder lässt sich für die Kopie JPEG oder HEIC wählen. Pro Speichervorgang entsteht eine Datei. PNG und andere Quellformate ergeben eine PNG-Kopie.
-
-## 1.3.10 – Build 45 (Testbuild)
-
-- In der Bildvorschau zieht die linke Maustaste eine Rechteckauswahl auf. Mit ⌘C oder „Auswahl kopieren“ gelangt sie in Originalauflösung in die Zwischenablage. „Auf Auswahl beschneiden“ öffnet den Speicherdialog.
-- Beschneiden speichert eine PNG-Kopie. Eine Arbeits-PNG lässt sich direkt ersetzen, wenn Farbprofil, Farbtiefe, Metadaten, Herkunft und Sichtungsstatus die Prüfung bestehen.
-- ⌥-Ziehen verschiebt das gezoomte Bild. Esc hebt die Bildauswahl auf.
-
-## 1.3.10 – Build 44 (Testbuild)
-
-- Der Cursor folgt beim Löschen der bisherigen Arbeitsposition. Die Vorschau folgt beim Erweitern und Verkleinern einer ⇧-Auswahl dem beweglichen Ende.
-- „Ansicht → Zurück“ (⌘[) und „Vorwärts“ (⌘]) wechseln zwischen besuchten Arbeitspositionen. Gedrückt gehaltene Pfeiltasten zählen als ein Schritt.
-- Neue Sonderverzeichnisse verwenden auf der Platte und im Export `SD-`. Für ältere Jahre lässt sich die Umstellung einzeln bestätigen. Ein Zeitraum und ein Sonderverzeichnis können denselben Anzeigenamen haben.
-- Deutschsprachige Exporte erhalten das gleiche `bis` wie der Dateibaum. Die Datumsangaben der Zeiträume stehen vorn.
-
-## 1.3.9 – Build 43 (Testbuild)
-
-- Alle freien Buchstaben von A bis Z können als ⌥-Kürzel für Sonderverzeichnisse verwendet werden. Damit lassen sich unter anderem „Physik“ mit ⌥P und „Umbau“ mit ⌥U anlegen.
+- **Bildauswahl:** Ein Rechteck in Originalauflösung kopieren oder das Bild darauf beschneiden. Die schwarz-weiß gestrichelte Markierung wandert und berücksichtigt die macOS-Einstellung „Bewegung reduzieren“.
+- **Einfügen:** Einen Ausschnitt aus der Zwischenablage im gleichen oder in einem anderen Foto platzieren, verschieben, frei oder proportional skalieren und drehen. Eingabe öffnet den Speicherdialog.
+- **Dateiformate:** Für Kopien von JPEG- oder HEIC-Zielbildern stehen JPEG und HEIC zur Wahl. Pro Speichervorgang entsteht eine Datei. Andere Zielbilder ergeben PNG. Eine Arbeits-PNG lässt sich bei nachgewiesenem Erhalt von Farbprofil, Farbtiefe und Metadaten direkt ersetzen.
+- **Dateibaum:** Die Vorschau folgt dem beweglichen Ende der ⇧-Auswahl auch beim Verkleinern. „Zurück“ und „Vorwärts“ wechseln zwischen besuchten Arbeitspositionen. Auf deutscher Tastatur funktionieren ⌘⌥5 und ⌘⌥6.
+- **Sonderverzeichnisse:** Alle freien Buchstaben von A bis Z lassen sich als ⌥-Kürzel zuweisen. Neue Verzeichnisse verwenden `SD-` auf der Platte und im Export. Ältere Arbeitsjahre lassen sich einzeln umstellen.
+- **Zeiträume:** Im Export steht das Datum vorn, etwa `02-03-bis-02-11-Test`. Zeitraum und Sonderverzeichnis können denselben Anzeigenamen haben.
 
 ## 1.3.9 – Build 42
 
