@@ -172,6 +172,15 @@ extension Viewer {
 
     @objc func treeEditMenu(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
+        if let editor = clipboardTextEditor {
+            switch key {
+            case "x": editor.cut(sender); return
+            case "c": editor.copy(sender); return
+            case "v": editor.paste(sender); return
+            default: break
+            }
+        }
+        if key == "c" && photoRegionHasFocus { copyPhotoRegion(); return }
         if key == "undo" || key == "redo" { perform(key) }
         else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }

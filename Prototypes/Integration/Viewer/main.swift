@@ -40,6 +40,10 @@ if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-edit
     do { try videoEditSelfTest(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3])); exit(0) }
     catch { fputs("VIDEO EDIT FAIL: \(error)\n",stderr);exit(1) }
 }
+if CommandLine.arguments == [CommandLine.arguments[0], "--photo-region-selftest"] {
+    do { try photoRegionSelfTest(); exit(0) }
+    catch { fputs("PHOTO REGION FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments == [CommandLine.arguments[0], "--edit-workflow-selftest"] {
     _ = NSApplication.shared
     do { try editWorkflowSelfTest(); exit(0) }

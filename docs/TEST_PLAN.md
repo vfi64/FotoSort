@@ -439,3 +439,11 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Mit gedrückter ↓ über einen Tageswechsel blättern und mit ⌘[ zum Ausgangspunkt zurückkehren. Mit ⌘] wieder vorwärts gehen. Einen Eintrag löschen oder ausfiltern und prüfen, dass der Rücksprung ihn überspringt. Beide Fokusbereiche und einen aktiven Texteditor prüfen.
 - Gleichnamigen Zeitraum und Sonderverzeichnis anlegen. Ein altes Jahr öffnen, „Später“ wählen und die Umstellung später über das FotoSort-Menü auslösen. Bei einem Konflikt nur den kollidierenden Ordner überspringen. ⌥-Kürzel, ⌥⌫ und ⌘Z an einer Testkopie prüfen.
 - Das Arbeitsjahr erneut importieren. Ausgeschiedene oder verschobene Inhalte dürfen nicht wieder erscheinen. Export auf Deutsch und Englisch prüfen. Ein eintägiger Zeitraum trägt nur ein Datum. Alte Datumsvorsilben erscheinen nur einmal. Im CEWE-Testexport die Reihenfolge der Ordner prüfen.
+
+
+## 1.3.10 · Build 45
+
+- Ein Bild im Viewer zoomen, mit ⌥-Ziehen verschieben und mit linker Maustaste ein Rechteck ziehen. Auswahl an Bildrändern begrenzen. Klick, Esc und Bildwechsel lösen die Auswahl. Bildfokus, Dateibaum und Texteingaben bei ⌘C getrennt prüfen.
+- Pixelkoordinaten bei allen acht EXIF-Ausrichtungen sowie mit vorhandener FotoSort-Drehung und Spiegelung prüfen. Die PNG in der Zwischenablage muss die Originalpixel des Ausschnitts enthalten.
+- Abbrechen, Kopie und Ersetzen einer geprüften PNG auslösen. Herkunft, Sichtungsstatus und aktualisierte Projektsicherung prüfen. HEIC mit Zusatzdaten als Kopie speichern.
+- Ein gedrehtes iPhone-Foto gezoomt beschneiden und die gespeicherte Kopie in Vorschau öffnen. Außerdem einen kopierten Ausschnitt in eine andere App einfügen. Dateibaum-, Video- und Bearbeitungskürzel mit den vorhandenen Regressionstests prüfen.

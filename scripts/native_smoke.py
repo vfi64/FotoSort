@@ -44,6 +44,7 @@ def main():
         print(builder.run(sys.executable, ROOT / "scripts/test_import_ledger.py", root / "importer", timeout=60))
         print(run_tree_operations(root / "viewer"))
         print(run_tree_operations(root / "viewer", "--photo-orientation-selftest"))
+        print(run_tree_operations(root / "viewer", "--photo-region-selftest"))
         print(run_build39_scenarios(root / "viewer"))
         print(run_review_cursor_scenarios(root / "viewer"))
         print("FOTOSORT NATIVE SMOKE PASS")

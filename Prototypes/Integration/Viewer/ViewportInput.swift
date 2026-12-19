@@ -59,3 +59,121 @@ func imageViewportKey(_ event: NSEvent, in window: NSWindow, apply: (ViewportCom
     apply(command)
     return true
 }
+
+final class PreviewView: NSView {
+    override var acceptsFirstResponder: Bool { true }
+    var image: NSImage? { didSet { needsDisplay = true } }
+    var zoom: CGFloat = 1 { didSet { clampPan(); needsDisplay = true } }
+    var pan = NSPoint.zero
+    var onViewportChange: (() -> Void)?
+    private var panLimit: NSPoint {
+        guard let im = image, im.size.width > 0, im.size.height > 0 else { return .zero }
+        let scale = min(bounds.width/im.size.width,bounds.height/im.size.height)*zoom
+        return NSPoint(x: max(0,(im.size.width*scale-bounds.width)/2), y: max(0,(im.size.height*scale-bounds.height)/2))
+    }
+    func clampPan() {
+        let limit = panLimit
+        pan.x = min(limit.x,max(-limit.x,pan.x)); pan.y = min(limit.y,max(-limit.y,pan.y))
+    }
+    var normalizedPan: NSPoint {
+        let limit = panLimit
+        return NSPoint(x: limit.x > 0 ? pan.x / limit.x : 0, y: limit.y > 0 ? pan.y / limit.y : 0)
+    }
+    func applyViewport(zoom: CGFloat, offset: NSPoint) {
+        self.zoom = zoom
+        let limit = panLimit
+        pan = NSPoint(x: offset.x * limit.x, y: offset.y * limit.y)
+        clampPan()
+        needsDisplay = true
+    }
+    func shift(_ x:CGFloat,_ y:CGFloat) { pan.x += x; pan.y += y; clampPan(); needsDisplay = true }
+    func actualSize() { guard let im=image else{return}; zoom=max(1,1/min(bounds.width/im.size.width,bounds.height/im.size.height)) }
+    func apply(_ command: ViewportCommand) {
+        var nextZoom = zoom
+        var nextPan = pan
+        command.apply(zoom: &nextZoom, offset: &nextPan, limit: 4)
+        zoom = nextZoom
+        pan = nextPan
+        clampPan()
+        needsDisplay = true
+        onViewportChange?()
+    }
+
+    var regionSource: PhotoRegionSource? {
+        didSet {
+            if let previous = oldValue, previous.url == regionSource?.url, previous.identity.matches(previous.url) { return }
+            clearPhotoRegion()
+        }
+    }
+    private(set) var region: PhotoRegion? { didSet { needsDisplay = true } }
+    private var regionStart: NSPoint?
+    private var dragPans = false
+
+    func clearPhotoRegion() {
+        regionStart = nil
+        region = nil
+    }
+
+    private var imageFrame: CGRect {
+        guard let image else { return .zero }
+        let size = fittedMediaSize(image.size, in: bounds, zoom: zoom)
+        return CGRect(x: bounds.midX - size.width / 2 + pan.x, y: bounds.midY - size.height / 2 + pan.y,
+                      width: size.width, height: size.height)
+    }
+
+    var contextProvider: (() -> NSMenu?)?
+    override func menu(for event: NSEvent) -> NSMenu? { contextProvider?() }
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control) {
+            if let menu = menu(for: event) { NSMenu.popUpContextMenu(menu, with: event, for: self) }
+            return
+        }
+        dragPans = regionSource == nil || event.modifierFlags.contains(.option)
+        if event.clickCount == 2 {
+            clearPhotoRegion()
+            if zoom > 1 { apply(.fit) }
+            else { actualSize(); onViewportChange?() }
+            return
+        }
+        guard !dragPans else { return }
+        window?.makeFirstResponder(self)
+        clearPhotoRegion()
+        let point = convert(event.locationInWindow, from: nil)
+        if imageFrame.contains(point) { regionStart = point }
+    }
+    override func mouseDragged(with event: NSEvent) {
+        if dragPans || regionSource == nil {
+            apply(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
+        } else if let regionStart {
+            region = PhotoRegion(from: regionStart, to: convert(event.locationInWindow, from: nil), in: imageFrame)
+        }
+    }
+    override func mouseUp(with event: NSEvent) {
+        if let regionStart, region != nil {
+            region = PhotoRegion(from: regionStart, to: convert(event.locationInWindow, from: nil), in: imageFrame)
+        }
+        regionStart = nil
+    }
+    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
+    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
+    override var isOpaque: Bool { true }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.windowBackgroundColor.setFill(); NSBezierPath(rect: bounds).fill()
+        guard let image, !imageFrame.isEmpty else { return }
+        let frame = imageFrame
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: bounds).addClip()
+        image.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1)
+        if let region {
+            let outline = NSBezierPath(rect: region.bounds(in: frame))
+            NSColor.black.setStroke()
+            outline.lineWidth = 3
+            outline.stroke()
+            NSColor.white.setStroke()
+            outline.lineWidth = 1
+            outline.stroke()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+    }
+    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampPan(); needsDisplay = true }
+}

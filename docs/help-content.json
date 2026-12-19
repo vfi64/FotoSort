@@ -282,6 +282,8 @@
         "title": "Tastatursteuerung",
         "paragraphs": [
           "Z öffnet bei einem ausgewählten Video „Video kürzen und zuschneiden“. Q bleibt der Druckqualität von Bildern zugeordnet. Tastatur, Werkzeugleiste und Menü verwenden für Einzeldateibearbeitungen dasselbe Ziel.",
+          "Ziehen Sie im Bild mit der linken Maustaste ein Rechteck auf. Ein Klick, Esc oder ein Bildwechsel hebt die Auswahl auf. Bei aktivem Bildbereich kopiert ⌘C das Rechteck in Originalauflösung. Per Rechtsklick oder ⌃-Klick stehen „Auswahl kopieren“ und „Auf Auswahl beschneiden“ zur Verfügung.",
+          "Beschneiden öffnet den Speicherdialog. Wählen Sie „Kopie erstellen …“ für eine PNG-Kopie. „Arbeitsdatei ersetzen“ ist bei einer PNG verfügbar, wenn Bildprofil, Farbtiefe und Metadaten beim Beschneiden erhalten bleiben. Bei HEIC bleiben die Zusatzdaten in der Arbeitsdatei erhalten.",
           "⌘+, ⌘− und ⌘0 vergrößern, verkleinern und passen das Bild ein. Im Viewer funktionieren auch +, − und 0. ⌥-Scrollen und die Zoomgeste auf dem Trackpad vergrößern oder verkleinern. Scrollen, ⌥-Ziehen und ⌥-Pfeile verschieben den Ausschnitt. Rechtsklick oder Ctrl-Klick öffnet das Kontextmenü.",
           "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger, E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
           "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
@@ -610,6 +612,8 @@
         "title": "Keyboard controls",
         "paragraphs": [
           "Z opens Trim and crop video for a selected video. Q retains the image print-quality check. Keyboard, toolbar and menu commands use the same target for single-file edits.",
+          "Drag with the left mouse button to select a rectangle in a still image. Click, press Escape or switch photos to clear it. With the photo area focused, ⌘C copies the rectangle at full resolution. Right-click or Control-click for Copy Selection or Crop to Selection.",
+          "Cropping opens the save dialog. Choose Create copy for a PNG copy. Replace working file is available for a PNG when cropping preserves its colour profile, bit depth and metadata. HEIC auxiliary data stays in the working file.",
           "Use ⌘+, ⌘− and ⌘0 to zoom in, zoom out and fit. The Viewer also supports +, − and 0. Option-scroll or pinch to zoom. Scroll, Option-drag or use Option-arrow keys to pan. Right-click or Control-click opens the context menu.",
           "? opens the current keyboard overview. O object removal, W smudge, E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
           "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",

@@ -67,6 +67,32 @@ func editWorkflowSelfTest() throws {
     let attributed=stage.appendingPathComponent("attributes.png");try Data(contentsOf:rendered).write(to:attributed)
     try preserveEditedAttributes(from:rendered,to:attributed)
     try check(MediaReview.read(attributed).kept && savedOrigin(attributed)=="07-14" && imageTurns(attributed)==0,"review and origin survive while rendered orientation is reset")
+    let selectionViewer = Viewer([rendered])
+    selectionViewer.mode = ReviewFilter.all.rawValue
+    selectionViewer.video.isHidden = true
+    let picture = selectionViewer.picture
+    picture.frame = NSRect(x: 0, y: 0, width: 240, height: 240)
+    selectionViewer.window.contentView?.addSubview(picture)
+    selectionViewer.request(0)
+    let deadline = Date().addingTimeInterval(5)
+    while picture.image == nil && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    }
+    try check(picture.image != nil, "Load a still image in the viewer")
+    func mouse(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: picture.convert(point, to: nil), modifierFlags: [],
+                           timestamp: 0, windowNumber: selectionViewer.window.windowNumber,
+                           context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+    }
+    picture.mouseDown(with: mouse(.leftMouseDown, NSPoint(x: 40, y: 70)))
+    picture.mouseDragged(with: mouse(.leftMouseDragged, NSPoint(x: 150, y: 140)))
+    picture.mouseUp(with: mouse(.leftMouseUp, NSPoint(x: 150, y: 140)))
+    let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                  windowNumber: selectionViewer.window.windowNumber, context: nil,
+                                  characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+                                  isARepeat: false, keyCode: 53)!
+    try check(selectionViewer.handleViewerKey(escape, responder: picture) == nil,
+              "Escape clears the rectangle created by dragging on a still image")
     print("EDIT WORKFLOW SELFTEST PASS")
 }
 

@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.10 – Build 45 (Testbuild)
+
+- In der Bildvorschau zieht die linke Maustaste eine Rechteckauswahl auf. Mit ⌘C oder „Auswahl kopieren“ gelangt sie in Originalauflösung in die Zwischenablage. „Auf Auswahl beschneiden“ öffnet den Speicherdialog.
+- Beschneiden speichert eine PNG-Kopie. Eine Arbeits-PNG lässt sich direkt ersetzen, wenn Farbprofil, Farbtiefe, Metadaten, Herkunft und Sichtungsstatus die Prüfung bestehen.
+- ⌥-Ziehen verschiebt das gezoomte Bild. Esc hebt die Bildauswahl auf.
+
 ## 1.3.10 – Build 44 (Testbuild)
 
 - Der Cursor folgt beim Löschen der bisherigen Arbeitsposition. Die Vorschau folgt beim Erweitern und Verkleinern einer ⇧-Auswahl dem beweglichen Ende.

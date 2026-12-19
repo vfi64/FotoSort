@@ -24,7 +24,13 @@ struct PhotoOrientationState: Equatable {
                   turns: imageTurns(url), mirror: imageMirror(url))
     }
 
+    var displayedTag: Int { transformedTag(adding: nil) }
+
     func applying(_ action: PhotoOrientationAction) -> Self {
+        Self(tag: transformedTag(adding: action))
+    }
+
+    private func transformedTag(adding action: PhotoOrientationAction?) -> Int {
         // Rows map the displayed EXIF orientation to its next value.
         let rotate = [6, 7, 8, 5, 2, 3, 4, 1]
         let horizontal = [2, 1, 4, 3, 6, 5, 8, 7]
@@ -37,8 +43,9 @@ struct PhotoOrientationState: Equatable {
         case .rotateRight: result = rotate[result - 1]
         case .horizontal: result = horizontal[result - 1]
         case .vertical: result = vertical[result - 1]
+        case nil: break
         }
-        return Self(tag: result)
+        return result
     }
 }
 

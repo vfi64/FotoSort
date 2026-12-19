@@ -152,6 +152,8 @@ extension Viewer: NSMenuItemValidation {
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):
             guard !conversionInProgress, let action = item.representedObject as? String else { return false }
+            if ["x", "c", "v"].contains(action), clipboardTextEditor != nil { return true }
+            if action == "c" && photoRegionHasFocus { return true }
             if action == "undo" { return !undo.isEmpty }
             if action == "redo" { return !redo.isEmpty }
             guard let command = Self.treeCommand(action) else { return false }

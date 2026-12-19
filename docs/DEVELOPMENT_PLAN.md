@@ -5,6 +5,8 @@
 Ausgangspunkt ist Build 43. Beide Builds entstehen auf demselben Zweig mit eigenen Tests und DMGs zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten Builds.
 
 - **Build 44:** Cursor nach dem Löschen, Vorschau am beweglichen Ende der Umschalt-Auswahl, Rück- und Vorwärtssprung. Sonderverzeichnisse erhalten physische `SD-`-Namen mit optionaler Umstellung pro Arbeitsjahr. Viewer, Import und Export berücksichtigen alte und neue Pfade. Zeitraumnamen erhalten im Export einen Datumspräfix.
+- **Abnahme Build 44, Volker, 19.12.2026:** bestanden. Cursor unter „Aktuell“, Umschalt-Auswahl, Rücksprung mit ⌘⌥5 und ⌘⌥6 auf deutscher Tastatur, gleichnamige Ordner, SD-Umstellung und Reihenfolge im CEWE-Export geprüft. Die Leerzeichen stammten aus dem selbst angelegten Zielordner.
+- **Offen aus Build 44:** Volkers ursprünglich beobachteter Cursorfall beim Löschen konnte bisher nicht reproduziert werden. Der Löschcursor bleibt außerhalb des Umfangs von Build 45.
 - **Build 45:** Rechteckauswahl für Einzelbilder, Kopieren in Originalauflösung und Beschneiden mit dem bestehenden Speicherdialog. Ersetzen nur für geprüfte Formate. Dateibaum, Videos und PDF behalten ihre Bedienung.
 
 ## FotoSort 1.3.9 – Builds 39 bis 42

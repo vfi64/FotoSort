@@ -8,71 +8,6 @@ import PDFKit
 import CoreImage
 import UniformTypeIdentifiers
 
-final class PreviewView: NSView {
-    override var acceptsFirstResponder: Bool { true }
-    var image: NSImage? { didSet { needsDisplay = true } }
-    var zoom: CGFloat = 1 { didSet { clampPan(); needsDisplay = true } }
-    var pan = NSPoint.zero
-    var onViewportChange: (() -> Void)?
-    private var panLimit: NSPoint {
-        guard let im = image, im.size.width > 0, im.size.height > 0 else { return .zero }
-        let scale = min(bounds.width/im.size.width,bounds.height/im.size.height)*zoom
-        return NSPoint(x: max(0,(im.size.width*scale-bounds.width)/2), y: max(0,(im.size.height*scale-bounds.height)/2))
-    }
-    func clampPan() {
-        let limit = panLimit
-        pan.x = min(limit.x,max(-limit.x,pan.x)); pan.y = min(limit.y,max(-limit.y,pan.y))
-    }
-    var normalizedPan: NSPoint {
-        let limit = panLimit
-        return NSPoint(x: limit.x > 0 ? pan.x / limit.x : 0, y: limit.y > 0 ? pan.y / limit.y : 0)
-    }
-    func applyViewport(zoom: CGFloat, offset: NSPoint) {
-        self.zoom = zoom
-        let limit = panLimit
-        pan = NSPoint(x: offset.x * limit.x, y: offset.y * limit.y)
-        clampPan()
-        needsDisplay = true
-    }
-    func shift(_ x:CGFloat,_ y:CGFloat) { pan.x += x; pan.y += y; clampPan(); needsDisplay = true }
-    func actualSize() { guard let im=image else{return}; zoom=max(1,1/min(bounds.width/im.size.width,bounds.height/im.size.height)) }
-    func apply(_ command: ViewportCommand) {
-        var nextZoom = zoom
-        var nextPan = pan
-        command.apply(zoom: &nextZoom, offset: &nextPan, limit: 4)
-        zoom = nextZoom
-        pan = nextPan
-        clampPan()
-        needsDisplay = true
-        onViewportChange?()
-    }
-
-    var contextProvider: (() -> NSMenu?)?
-    override func menu(for event: NSEvent) -> NSMenu? { contextProvider?() }
-    override func mouseDown(with event: NSEvent) {
-        guard event.clickCount == 2, !event.modifierFlags.contains(.control) else { return }
-        if zoom > 1 { apply(.fit) }
-        else { actualSize(); onViewportChange?() }
-    }
-    override func mouseDragged(with event: NSEvent) {
-        apply(.pan(CGPoint(x: event.deltaX, y: -event.deltaY)))
-    }
-    override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
-    override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
-    override var isOpaque: Bool { true }
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.setFill(); NSBezierPath(rect: bounds).fill()
-        guard let image = image, image.size.width > 0, image.size.height > 0 else { return }
-        let scale = min(bounds.width/image.size.width, bounds.height/image.size.height) * zoom
-        let w = image.size.width * scale, h = image.size.height * scale
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(rect: bounds).addClip()
-        image.draw(in: NSRect(x: (bounds.width-w)/2+pan.x, y: (bounds.height-h)/2+pan.y, width:w,height:h), from:.zero, operation:.sourceOver, fraction:1)
-        NSGraphicsContext.restoreGraphicsState()
-    }
-    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampPan(); needsDisplay = true }
-}
-
 final class ContextVideoView: AVPlayerView {
     var contextProvider: (() -> NSMenu?)?
     override func menu(for event:NSEvent)->NSMenu? { contextProvider?() ?? super.menu(for:event) }
@@ -305,11 +240,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 }
             }
     }
-    func pictureContext()->NSMenu? {
+    func pictureContext(includeRegion: Bool = false)->NSMenu? {
         guard !conversionInProgress,valid,paths.indices.contains(index),checkedMedia(paths[index]) else{return nil}
         let file = paths[index]
         let menu = NSMenu()
         menu.autoenablesItems = false
+        if includeRegion && photoRegionAvailable {
+            menu.addItem(withTitle: fsText("Auswahl kopieren", "Copy Selection"),
+                         action: #selector(copyPhotoRegionFromMenu(_:)), keyEquivalent: "").target = self
+            menu.addItem(withTitle: fsText("Auf Auswahl beschneiden", "Crop to Selection"),
+                         action: #selector(cropPhotoRegionFromMenu(_:)), keyEquivalent: "").target = self
+            menu.addItem(.separator())
+        }
         addMediaActions(menu, file)
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         let rename = menu.addItem(withTitle: fsText("Umbenennen", "Rename"), action: #selector(treeRename(_:)), keyEquivalent: "")
@@ -990,6 +932,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             ("F3 / ⌘3", fsText("Aussortierte", "Rejected")),
             ("F4 / ⌘4", fsText("Ungesichtete", "Unreviewed"))
         ] { line(key, title) }
+        heading(fsText("Bildauswahl", "Photo selection"))
+        line(fsText("Ziehen", "Drag"), fsText("Rechteck in einem Einzelbild aufziehen", "Select a rectangle in a still image"))
+        line("⌥ + " + fsText("Ziehen", "drag"), fsText("Bildausschnitt verschieben", "Pan the image"))
+        line("⌘C", fsText("Bildauswahl kopieren", "Copy the photo selection"))
+        line("Esc", fsText("Bildauswahl aufheben", "Clear the photo selection"))
+        line(fsText("Kontextmenü", "Context menu"), fsText("Auf Auswahl beschneiden", "Crop to selection"))
         heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("In den Papierkorb legen","Move to Trash"));line("⌥⌘⌫",fsText("Sofort löschen (mit Rückfrage)","Delete immediately (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
         heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
         heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
@@ -1153,7 +1101,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return nil}
         return picker.dateValue.timeIntervalSince1970
     }
-    func editMedia(_ requested:String? = nil) {
+    func editMedia(_ requested:String? = nil, region: (PhotoRegionSource, PhotoRegion)? = nil) {
         guard valid,!conversionInProgress else{return}
         let u=paths[index],ext=u.pathExtension.lowercased(),movie=videoRotationExtensions.contains(ext)
         guard movie || imageRotationExtensions.contains(ext),checkedMedia(u) else{return}
@@ -1162,7 +1110,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         video.player?.pause();playing=false
         let modes = movie ? ["videoEdit","frame"] : ["horizontal","vertical","rotateRight","date","quality","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge"]
         let mode:String
-        if let requested=requested {guard modes.contains(requested) else{return};mode=requested}
+        if let requested=requested {
+            guard modes.contains(requested) || (requested == "crop" && region?.0.url == u && !movie) else { return }
+            mode = requested
+        }
         else {
             let choose=NSAlert();choose.messageText=fsText("Medium bearbeiten","Edit media")
             let options = movie ? [fsText("Video kürzen und zuschneiden", "Trim and crop video"),fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("90° im Uhrzeigersinn", "90° clockwise"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Licht und Farbe","Light and color"),fsText("Bildfilter","Image filters"),fsText("Objekte entfernen","Remove objects"),fsText("Manuelle Retusche – Wischfinger","Manual retouching – Smudge")]
@@ -1171,7 +1122,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if mode=="videoEdit" { editVideo();return }
         if let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
-        guard let sourceIdentity = try? EditFileIdentity(u) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
+        guard let sourceIdentity = region?.0.identity ?? (try? EditFileIdentity(u)) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
         let correction=correctionMode ? chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen", coloring:mode=="color",filtering:mode=="filter",parent:window):nil
@@ -1184,33 +1135,54 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let editSeconds=seconds
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return}
         let fm=FileManager.default,parent=u.deletingLastPathComponent(),staging=parent.appendingPathComponent(".fotosort-edit-"+UUID().uuidString,isDirectory:true)
-        guard checkedMedia(u) else{close(fd);return}
+        guard checkedMedia(u), region == nil || (!folderLocks.skips(u) && sourceIdentity.matches(u)) else {
+            close(fd); return
+        }
         do{try fm.createDirectory(at:staging,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])}catch{close(fd);operationError(error.localizedDescription);return}
         let tmp=staging.appendingPathComponent(u.deletingPathExtension().lastPathComponent+"-"+mode+".png")
+        let replacement = staging.appendingPathComponent("replacement." + u.pathExtension)
         conversionInProgress=true
         let wait=NSAlert();wait.messageText=fsText("Vorschau wird erstellt …", "Preparing preview …");wait.addButton(withTitle:fsText("Bitte warten", "Please wait")).isEnabled=false;wait.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
-            let failure:String?;do{try editCopy(u,tmp,mode,editSeconds,correction,retouch);failure=nil}catch{failure=error.localizedDescription}
+            let result: Result<Bool, Error> = Result {
+                if let (source, selection) = region {
+                    let crop = try CroppedPhoto(source, region: selection)
+                    try crop.writePNG(to: tmp)
+                    return crop.prepareReplacementPNG(at: replacement)
+                }
+                try editCopy(u, tmp, mode, editSeconds, correction, retouch)
+                return mode != "frame" && editableImageTypes[ext] != nil
+            }
             DispatchQueue.main.async {
                 self.window.endSheet(wait.window)
                 defer{try? fm.removeItem(at:staging);close(fd);self.conversionInProgress=false;self.show()}
-                if let failure=failure{self.operationError(failure);return}
+                let canReplace: Bool
+                switch result {
+                case .success(let allowed): canReplace = allowed
+                case .failure(let error): self.operationError(error.localizedDescription); return
+                }
                 guard let image=NSImage(contentsOf:tmp) else{return}
                 let view=NSImageView(frame:NSRect(x:0,y:0,width:440,height:300));view.image=image;view.imageScaling = .scaleProportionallyUpOrDown
-                guard let destination = chooseEditDestination(source:u,suggested:tmp.lastPathComponent,
-                    canReplace:mode != "frame" && editableImageTypes[u.pathExtension.lowercased()] != nil,preview:view), self.checkedMedia(u) else{return}
+                let note = region != nil && !canReplace
+                    ? fsText("Für diesen Ausschnitt steht die PNG-Kopie zur Verfügung.", "This selection can be saved as a PNG copy.")
+                    : nil
+                guard let destination = chooseEditDestination(source: u, suggested: tmp.lastPathComponent,
+                    canReplace: canReplace, preview: view, note: note), self.checkedMedia(u),
+                    region == nil || !self.folderLocks.skips(u) else { return }
                 let dest=destination.url
                 do {
                     var output=tmp
                     if destination.replacesSource {
-                        output=staging.appendingPathComponent("replacement."+u.pathExtension)
-                        try encodedEditImage(tmp,replacing:u,to:output)
+                        output = replacement
+                        if region == nil { try encodedEditImage(tmp, replacing: u, to: output) }
                     }
                     guard sourceIdentity.matches(u) else {throw editOutputError("Quelldatei geändert", "Source file changed")}
-                    try preserveEditedAttributes(from:u,to:output)
+                    if region != nil { try self.preserveCropAttributes(from: u, to: output) }
+                    else { try preserveEditedAttributes(from:u,to:output) }
                     if let _=destination.existing {guard self.checkedMedia(dest) else{throw editOutputError("Unsicheres Ziel", "Unsafe destination")}}
                     try commitEditOutput(output,source:u,identity:sourceIdentity,destination:destination)
                     self.logSight("EDIT SAVED "+dest.path)
+                    if region != nil { self.syncReviewBackups(adding: [dest]); self.picture.clearPhotoRegion() }
                 } catch {self.operationError(error.localizedDescription);return}
                 if let existingIndex = self.paths.firstIndex(of: dest) {
                     self.discardFileMetadata(for: dest)
@@ -1944,7 +1916,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         viewerStatusNotice = message
         status.stringValue = message
     }
-    var cache: [Int: CGImage] = [:]
+    struct PreviewFrame {
+        let image: CGImage
+        var regionSource: PhotoRegionSource? = nil
+    }
+    var cache = [Int: PreviewFrame]()
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
     var monitor: Any?
@@ -2024,6 +2000,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let bracket = event.characters ?? k
         if (f == .command || f == [.command, .option]), bracket == "[" || bracket == "]" {
             perform(bracket == "[" ? "positionBack" : "positionForward", repeatKey: event.isARepeat)
+            return nil
+        }
+        if responder === picture, f.isEmpty, event.keyCode == 53, picture.region != nil {
+            picture.clearPhotoRegion()
+            return nil
+        }
+        if responder === picture, f == .command, k == "c", photoRegionAvailable {
+            if !event.isARepeat { copyPhotoRegion() }
             return nil
         }
         if let command = ViewportCommand(event, allowPan: !treeFocused) {
@@ -2213,7 +2197,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         toolScroll.translatesAutoresizingMaskIntoConstraints=false; toolScroll.hasHorizontalScroller=true; toolScroll.hasVerticalScroller=true; toolScroll.autohidesScrollers=true
         toolScroll.documentView=toolDocument
         dock.translatesAutoresizingMaskIntoConstraints=false; root.addSubview(dock); dockHeight=dock.heightAnchor.constraint(equalToConstant:132); dockHeight?.isActive=true
-        picture.contextProvider={[weak self] in self?.pictureContext()}
+        picture.contextProvider={[weak self] in self?.pictureContext(includeRegion: true)}
         picture.setContentHuggingPriority(.defaultLow, for:.horizontal)
         picture.setContentHuggingPriority(.defaultLow, for:.vertical)
         status.lineBreakMode = .byTruncatingTail
@@ -2634,6 +2618,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         updateComparisonButtons()
         updateMetadata()
         refreshButtons()
+        if !valid || picture.regionSource?.url != paths[index] { picture.regionSource = nil }
         if !valid { picture.image=nil; stopVideo(); video.isHidden=true; picture.isHidden=false; window.title="FotoSort"; window.representedURL=nil; pathField.stringValue=""; pathField.toolTip=nil; status.stringValue=fsText("Keine passenden Medien", "No matching media"); return }
         window.title = "FotoSort – " + paths[index].lastPathComponent
         window.representedURL = paths[index]
@@ -2646,13 +2631,15 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         stopVideo()
         video.isHidden=true; picture.isHidden=false
         if paths[index].pathExtension.lowercased()=="pdf" {if !showPDF(paths[index]) {label(fsText("PDF nicht lesbar", "PDF unreadable"))};return}
-        if isVideo && autoplay { if let im=cache[index] {display(im,"RAM-Cache")} else {request(index)};startVideo(); return }
-        if let im=cache[index] { display(im,"RAM-Cache") } else { label(fsText("Lädt …", "Loading …")); request(index) }
+        if isVideo && autoplay { if let frame=cache[index] {display(frame.image,"RAM-Cache", regionSource: frame.regionSource)} else {request(index)};startVideo(); return }
+        if let source = cache[index]?.regionSource, !source.identity.matches(source.url) { cache[index] = nil }
+        if let frame = cache[index] { display(frame.image, "RAM-Cache", regionSource: frame.regionSource) } else { label(fsText("Lädt …", "Loading …")); request(index) }
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
     func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
-    func display(_ im:CGImage,_ text:String) {
+    func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil) {
         guard valid, video.isHidden else { return }
+        picture.regionSource = regionSource
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)
     }
     func request(_ i:Int) {
@@ -2660,26 +2647,35 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         pending.insert(i); let url=paths[i]; let size=quality; let gen=generation
         queue.async { [weak self] in
             let start=DispatchTime.now().uptimeNanoseconds
-            let im:CGImage? = autoreleasepool {
+            let frame: PreviewFrame? = autoreleasepool {
                 if ["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains(url.pathExtension.lowercased()) {
                     let g=AVAssetImageGenerator(asset:AVURLAsset(url:url)); g.appliesPreferredTrackTransform=true
                     g.maximumSize=CGSize(width:size,height:size)
                     let done=DispatchSemaphore(value:0)
                     var result:CGImage?
                     Task { result = try? await g.image(at:.zero).image; done.signal() }
-                    done.wait(); return (result ?? ffmpegFrame(url,maxSize:size)).flatMap{turnedImage($0,imageTurns(url))}
+                    done.wait(); return (result ?? ffmpegFrame(url,maxSize:size)).flatMap{turnedImage($0,imageTurns(url))}.map { PreviewFrame(image: $0) }
                 }
                 if url.pathExtension.lowercased()=="pdf" {
                     guard let doc=PDFDocument(url:url), !doc.isLocked, let page=doc.page(at:0) else{return nil}
-                    let thumb=page.thumbnail(of:NSSize(width:size,height:size),for:.mediaBox);var rect=CGRect(origin:.zero,size:thumb.size);return thumb.cgImage(forProposedRect:&rect,context:nil,hints:nil).flatMap{turnedImage($0,imageTurns(url))}
+                    let thumb=page.thumbnail(of:NSSize(width:size,height:size),for:.mediaBox);var rect=CGRect(origin:.zero,size:thumb.size);return thumb.cgImage(forProposedRect:&rect,context:nil,hints:nil).flatMap{turnedImage($0,imageTurns(url))}.map { PreviewFrame(image: $0) }
                 }
-                return photoThumbnail(url, maxSize: size)
+                let identity = try? EditFileIdentity(url)
+                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                      let image = photoThumbnail(source, url: url, maxSize: size) else { return nil }
+                return PreviewFrame(image: image, regionSource: PhotoRegionSource(url, image: source, identity: identity))
             }
             let ms=Double(DispatchTime.now().uptimeNanoseconds-start)/1e6
             DispatchQueue.main.async { [weak self] in
                 guard let self=self, self.generation==gen else { return }; self.pending.remove(i)
                 guard self.valid, let pos=self.navigation.position[i], let current=self.navigation.position[self.index], abs(pos-current)<=2 else { return }
-                if let im=im { self.cache[i]=im; if i==self.index && self.paths[i].pathExtension.lowercased() != "pdf" { self.display(im,String(format:fsText("Dekodierung %.1f ms","Decoding %.1f ms"),ms)) } }
+                if let frame {
+                    self.cache[i] = frame
+                    if i == self.index && self.paths[i].pathExtension.lowercased() != "pdf" {
+                        self.display(frame.image, String(format: fsText("Dekodierung %.1f ms", "Decoding %.1f ms"), ms),
+                                     regionSource: frame.regionSource)
+                    }
+                }
                 else if i==self.index { self.label(self.isVideo ? fsText("Videovorschau nicht verfügbar – T für Wiedergabe", "Video preview unavailable – T to play") : fsText("Vorschau nicht verfügbar", "Preview unavailable")) }
             }
         }
