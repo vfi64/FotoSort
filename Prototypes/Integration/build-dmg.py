@@ -1,6 +1,6 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.9"
+APP_VERSION = "1.3.10"
 APP_BUILD = "43"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]

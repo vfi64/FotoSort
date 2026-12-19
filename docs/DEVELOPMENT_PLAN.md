@@ -1,5 +1,12 @@
 # Entwicklungsplan
 
+## FotoSort 1.3.10 – Builds 44 und 45
+
+Ausgangspunkt ist Build 43. Beide Builds entstehen auf demselben Zweig mit eigenen Tests und DMGs zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten Builds.
+
+- **Build 44:** Cursor nach dem Löschen, Vorschau am beweglichen Ende der Umschalt-Auswahl, Rück- und Vorwärtssprung. Sonderverzeichnisse erhalten physische `SD-`-Namen mit optionaler Umstellung pro Arbeitsjahr. Viewer, Import und Export berücksichtigen alte und neue Pfade. Zeitraumnamen erhalten im Export einen Datumspräfix.
+- **Build 45:** Rechteckauswahl für Einzelbilder, Kopieren in Originalauflösung und Beschneiden mit dem bestehenden Speicherdialog. Ersetzen nur für geprüfte Formate. Dateibaum, Videos und PDF behalten ihre Bedienung.
+
 ## FotoSort 1.3.9 – Builds 39 bis 42
 
 Ausgangspunkt ist 1.3.8, Build 38. Das [Bedienkonzept](BEDIENKONZEPT.md) enthält die fachlichen Entscheidungen. Alle Builds entstehen auf einem Entwicklungszweig. Zu jedem Build gehören reproduzierende Tests auf dem vorherigen Stand, ein grüner Kit-Check, ein vollständiger Paketlauf mit synthetischen Testmedien und ein DMG zur Abnahme. Merge und Veröffentlichung folgen nach der Freigabe des letzten abgenommenen Builds.
