@@ -123,6 +123,8 @@ extension Viewer {
                            treeFocused: Bool? = nil) -> Bool {
         let target = explicit ?? workingTarget(for: command, treeFocused: treeFocused)
         if let message = workingCommandBlock(command, target: target) { reportViewerStatus(message); return false }
+        let before = viewerPosition
+        defer { recordPositionChange(from: before) }
         switch (command, target) {
         case (.trash(let permanent), .files(let files)):
             removeWorkingFiles(files, permanently: permanent)

@@ -269,18 +269,25 @@ extension Viewer {
         guard let root = treeRoots.first, let node = treeNode(for: folder, below: root) else { return }
         let day = kind == .day ? dateKey(folder.lastPathComponent, year: year.lastPathComponent) : nil
         let name = folder.lastPathComponent
-        let description = day.map { name == $0 ? "" : String(name.dropFirst($0.count + 1)) } ?? name
-        let prefix = day.map { $0 + "-" } ?? ""
+        let description = day.map { name == $0 ? "" : String(name.dropFirst($0.count + 1)) }
+            ?? (kind == .theme ? themeDisplayName(name) : name)
+        let prefix = day.map { $0 + "-" } ?? (kind == .theme && hasThemeFolderPrefix(name) ? themeFolderPrefix : "")
         openRenameEditor(for: node, value: description, prefix: prefix) { [weak self] value in
             guard let self else { throw FolderMoveError.changed }
             let description = try workingName(value, prefix: prefix, acceptsEmpty: day != nil)
-            let name = day.map { description.isEmpty ? $0 : $0 + "-" + description } ?? description
+            let name = day.map { description.isEmpty ? $0 : $0 + "-" + description } ?? (prefix + description)
             guard name != folder.lastPathComponent else { return }
             if day == nil {
-                guard isNamedYearFolder(name), validThemeName(name),
-                      !self.knownThemes.contains(where: {
-                          workNameKey($0) == workNameKey(name) && workNameKey($0) != workNameKey(folder.lastPathComponent)
-                      }) else { throw WorkingNameError.invalid }
+                guard isNamedYearFolder(description), validThemeName(description) else { throw WorkingNameError.invalid }
+                if kind == .theme {
+                    guard !existingThemeFolders(in: year, themes: self.knownThemes).contains(where: {
+                        comparisonPath($0) != comparisonPath(folder)
+                            && workNameKey(themeDisplayName($0.lastPathComponent)) == workNameKey(description)
+                    }) else { throw WorkingNameError.occupied }
+                } else {
+                    guard !self.knownThemes.contains(where: { workNameKey($0) == workNameKey(name) })
+                    else { throw WorkingNameError.occupied }
+                }
             }
             let target = folder.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
             let edit = FolderRenameEdit(old: folder, new: target, identity: identity)
@@ -341,7 +348,7 @@ extension Viewer {
     }
 
     @objc func manageThemeFromTree(_ item: NSMenuItem) {
-        if let folder = item.representedObject as? URL { openThemeFolders(focusing: folder.lastPathComponent) }
+        if let folder = item.representedObject as? URL { openThemeFolders(focusing: themeDisplayName(folder.lastPathComponent)) }
     }
 
     @objc func renameTreeFolder(_ item: NSMenuItem) {
@@ -353,7 +360,7 @@ extension Viewer {
         catch { operationError(error.localizedDescription); return false }
     }
 
-    private func commitFolderRename(_ edit: FolderRenameEdit, reverse: Bool) throws {
+    func commitFolderRename(_ edit: FolderRenameEdit, reverse: Bool, migratingTheme: Bool = false) throws {
         let from = reverse ? edit.new : edit.old
         let to = reverse ? edit.old : edit.new
         let fd = mediaLock()
@@ -362,6 +369,11 @@ extension Viewer {
         guard let year = dayURL, treeSafeFolder(from), workFolderIdentity(from) == edit.identity,
               let kind = folderKind(from, year: year), [.day, .period, .theme].contains(kind) else {
             throw FolderMoveError.changed
+        }
+        if migratingTheme {
+            guard kind == .theme, !folderContainsLocks(from), !folderContainsLocks(to) else {
+                throw WorkingNameError.busy
+            }
         }
         let path = comparisonPath(from)
         let updated = paths.map { file in
@@ -389,10 +401,14 @@ extension Viewer {
             throw error
         }
         if kind == .theme {
-            themeKeys = themeKeys.mapValues { workNameKey($0) == workNameKey(from.lastPathComponent) ? to.lastPathComponent : $0 }
-            themePrefs.set(themeKeys, forKey: "keys")
-            themePrefs.set(Array(locallyKnownThemes.union([to.lastPathComponent])), forKey: "known")
-            refreshHelp()
+            let oldName = themeDisplayName(from.lastPathComponent)
+            let newName = themeDisplayName(to.lastPathComponent)
+            if oldName != newName {
+                themeKeys = themeKeys.mapValues { workNameKey($0) == workNameKey(oldName) ? newName : $0 }
+                themePrefs.set(themeKeys, forKey: "keys")
+                themePrefs.set(Array(locallyKnownThemes.union([newName])), forKey: "known")
+                refreshHelp()
+            }
         }
         refreshAfterFolderMove(paths: updated, selected: selected, reveal: to)
         selectFolders([to])
@@ -481,10 +497,13 @@ extension Viewer {
               files.allSatisfy({ checkedMedia($0) && !folderLocks.skips($0) && !isThemeMedia($0, in: year) }) else { return }
         let title = fsText("In Sonderverzeichnis legen", "Move to Theme Folder")
         let submenu = NSMenu(title: title)
-        for folder in workDirectories(year) where yearFolderKind(folder, in: year, themes: knownThemes) == .theme && canPlaceMedia(in: folder) {
-            let name = folder.lastPathComponent
-            let key = themeKeys.first { workNameKey($0.value) == workNameKey(name) }?.key
-            let label = key.map { name + "  ⌥" + $0.uppercased() } ?? name
+        let folders = existingThemeFolders(in: year, themes: knownThemes)
+        let names = Dictionary(grouping: folders) { workNameKey(themeDisplayName($0.lastPathComponent)) }
+        for folder in folders where canPlaceMedia(in: folder) {
+            let name = themeDisplayName(folder.lastPathComponent)
+            let ambiguous = names[workNameKey(name)]?.count != 1
+            let key = ambiguous ? nil : themeKeys.first { workNameKey($0.value) == workNameKey(name) }?.key
+            let label = ambiguous ? folder.lastPathComponent : (key.map { name + "  ⌥" + $0.uppercased() } ?? name)
             let item = submenu.addItem(withTitle: label, action: #selector(moveFilesToThemeMenuDestination(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = (files, folder)

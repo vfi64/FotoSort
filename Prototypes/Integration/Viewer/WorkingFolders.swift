@@ -36,8 +36,30 @@ func workNameKey(_ name: String) -> String {
     name.precomposedStringWithCanonicalMapping.lowercased()
 }
 
+let themeFolderPrefix = "SD-"
+
+func hasThemeFolderPrefix(_ name: String) -> Bool {
+    name.prefix(themeFolderPrefix.count).uppercased() == themeFolderPrefix
+}
+
+func themeDisplayName(_ physicalName: String) -> String {
+    hasThemeFolderPrefix(physicalName) ? String(physicalName.dropFirst(themeFolderPrefix.count)) : physicalName
+}
+
+func themeFolder(_ name: String, in year: URL) -> URL {
+    year.appendingPathComponent(themeFolderPrefix + name, isDirectory: true)
+}
+
+func existingThemeFolders(in year: URL, themes: Set<String>) -> [URL] {
+    workDirectories(year).filter { yearFolderKind($0, in: year, themes: themes) == .theme }
+}
+
+func hasDayChildren(_ folder: URL, in year: URL) -> Bool {
+    workDirectories(folder).contains { dateKey($0.lastPathComponent, year: year.lastPathComponent) != nil }
+}
+
 func isNamedYearFolder(_ name: String) -> Bool {
-    !name.isEmpty && !name.hasPrefix(".") && name.lowercased() != "aussortiert" && !isSystemYearFolder(name) &&
+    !name.isEmpty && !name.hasPrefix(".") && !hasThemeFolderPrefix(name) && name.lowercased() != "aussortiert" && !isSystemYearFolder(name) &&
         name.range(of: "^[0-9]{2}-[0-9]{2}($|-)", options: .regularExpression) == nil
 }
 
@@ -64,6 +86,8 @@ func yearFolderKind(_ folder: URL, in year: URL, themes: Set<String>) -> YearFol
     let name = folder.lastPathComponent
     if isSystemYearFolder(name) { return .system }
     if themes.contains(where: { workNameKey($0) == workNameKey(name) }) { return .theme }
+    if hasThemeFolderPrefix(name), !themeDisplayName(name).isEmpty,
+       !hasDayChildren(folder, in: year) { return .theme }
     guard dateKey(name, year: year.lastPathComponent) != nil else { return .period }
     if name.range(of: legacyPeriodPrefix, options: .regularExpression) != nil { return .period }
     if name.count > 5 {

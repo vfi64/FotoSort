@@ -121,6 +121,10 @@ extension Viewer: NSMenuItemValidation {
         case #selector(runViewerMenuCommand(_:)):
             switch item.representedObject as? String {
             case "full", "help": return true
+            case "positionBack", "positionForward":
+                return canUseTrashCommands && viewerPositionHistory.canStep(
+                    back: item.representedObject as? String == "positionBack",
+                    accepting: { $0 != self.viewerPosition && self.positionIsAvailable($0) })
             case "trash", "markKept", "reject", "restore":
                 let command: WorkingCommand
                 switch item.representedObject as? String {

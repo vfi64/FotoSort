@@ -167,8 +167,12 @@ final class ContextOutline: NSOutlineView {
     var selectMediaRows: (() -> Void)?
     var modifySelection: ((Int, NSEvent.ModifierFlags) -> Bool)?
     var finishPlainClick: ((Int) -> Void)?
+    var captureClickPosition: (() -> ViewerPosition?)?
+    var recordClickPosition: ((ViewerPosition?) -> Void)?
 
     override func mouseDown(with event: NSEvent) {
+        let position = captureClickPosition?()
+        defer { recordClickPosition?(position) }
         let row = self.row(at: convert(event.locationInWindow, from: nil))
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         if row >= 0, modifiers == .command || modifiers == .shift,
@@ -724,7 +728,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             itemToReveal = n
         }
-        scheduleLastMedia(paths[index])
+        if !restoringViewerPosition { scheduleLastMedia(paths[index]) }
     }
 
     var paths: [URL] {
@@ -976,6 +980,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         note(fsText("Dateibaum: ⇧+↑/↓ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zum hellen Strich der Arbeitsposition zurück.",
                     "File tree: Shift-Up/Down selects a range, Command-click toggles rows. Escape returns to the working position marked by the light bar."))
         heading(fsText("Ansicht und Suche", "View and search"))
+        line("⌘[", fsText("Zurück zur vorherigen Arbeitsposition", "Back to previous working position"))
+        line("⌘]", fsText("Vorwärts zur nächsten Arbeitsposition", "Forward to next working position"))
         line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
         line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
         for (key, title) in [
@@ -1477,8 +1483,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func assignTheme(_ key: String) {
         guard !conversionInProgress, let name = themeKeys[key], validThemeName(name), let year = dayURL else { return }
-        let folder = year.appendingPathComponent(name, isDirectory: true)
-        guard isWorkingDirectory(folder) else {
+        let matches = existingThemeFolders(in: year, themes: knownThemes).filter {
+            workNameKey(themeDisplayName($0.lastPathComponent)) == workNameKey(name)
+        }
+        guard matches.count <= 1 else {
+            operationError(fsText("Mehrere Sonderverzeichnisse heißen „\(name)“.", "Several theme folders are named “\(name)”."))
+            return
+        }
+        guard let folder = matches.first else {
             operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderverzeichnisse verwalten …“ an.",
                                   "Create the theme folder in “Manage theme folders …” first."))
             openThemeFolders(focusing: name)
@@ -1661,13 +1673,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let action = c.hasPrefix("theme:") ? "assign-theme" : c
             appendManualDiagnostic("command=" + action)
         }
-        if ["first", "last", "next", "back", "back10", "forward10"].contains(c) { preserveTreeSelection = false }
+        let navigating = ["first", "last", "next", "back", "back10", "forward10"].contains(c)
+        let before = navigating && !repeatKey ? viewerPosition : nil
+        if navigating { preserveTreeSelection = false }
+        defer { recordPositionChange(from: before) }
         if Self.singleMediaEditingCommands.contains(c) {
             guard !repeatKey, prepareEditingTarget(c) else { return }
         }
         switch c {
         case "first": move(-paths.count); case "last": move(paths.count); case "back10": moveDay(-1); case "forward10": moveDay(1)
         case "back", "next": move(c == "next" ? 1 : -1, keepOnDeparture: !repeatKey)
+        case "positionBack", "positionForward":
+            if !repeatKey { navigateViewerHistory(back: c == "positionBack") }
         case "backTheme": if !repeatKey {backTheme()}
         case "manageThemes": if !repeatKey {manageThemes()}
         case let key where key.hasPrefix("theme:"): if !repeatKey {assignTheme(String(key.dropFirst(6)))}
@@ -1910,6 +1927,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; positions.removeAll(); showCaptions=false; updateGroups() }
 
     let status = NSTextField(labelWithString: "")
+    var viewerPositionHistory = ViewerPositionHistory()
+    var restoringViewerPosition = false
     var reviewCursorFolder: URL?
     var viewerStatusNotice: String?
     var index = 0 {
@@ -2001,6 +2020,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if let comparison = photoComparison, comparison.isKeyWindow {
             return comparison.handleViewportKey(event) ? nil : event
+        }
+        let bracket = event.characters ?? k
+        if (f == .command || f == [.command, .option]), bracket == "[" || bracket == "]" {
+            perform(bracket == "[" ? "positionBack" : "positionForward", repeatKey: event.isARepeat)
+            return nil
         }
         if let command = ViewportCommand(event, allowPan: !treeFocused) {
             picture.apply(command)
@@ -2116,6 +2140,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         windowItem.submenu = windowMenu
         windowMenu.addItem(withTitle: fsText("Schließen", "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        tree.captureClickPosition = { [weak self] in self?.viewerPosition }
+        tree.recordClickPosition = { [weak self] in self?.recordPositionChange(from: $0) }
         tree.selectMediaRows = { [weak self] in self?.selectVisibleMedia(nil) }
         tree.modifySelection = { [weak self] row, modifiers in self?.modifyTreeSelection(row, extending: modifiers == .shift) ?? false }
         tree.finishPlainClick = { [weak self] row in
@@ -2125,6 +2151,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         NSApp.mainMenu = menu
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
+        appMenu.addItem(withTitle: fsText("Sonderverzeichnisse auf SD- umstellen …", "Rename theme folders to SD- …"),
+                        action: #selector(migrateThemeFolders), keyEquivalent: "").target = self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
         NSApp.windowsMenu = windowMenu
         for (title,key,action) in [(fsText("Werkzeugleiste", "Toolbar"),"",#selector(toggleTools)),(fsText("Leiste integrieren/separieren", "Dock/undock toolbar"),"",#selector(detachTools))] { let item=viewMenu.addItem(withTitle:title,action:action,keyEquivalent:key); item.target=self }
@@ -2134,6 +2162,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
         groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; loadLayout(); autoplay=defaults.object(forKey:"autoplay") as? Bool ?? UserDefaults(suiteName:"local.fotosort.integration.no-migration")?.object(forKey:"autoplay") as? Bool ?? true
         panel.delegate=self; window.delegate=self; window.collectionBehavior.insert(.fullScreenPrimary)
+        for (title, key, command) in [(fsText("Zurück", "Back"), "[", "positionBack"),
+                                      (fsText("Vorwärts", "Forward"), "]", "positionForward")] {
+            let item = viewMenu.addItem(withTitle: title, action: #selector(runViewerMenuCommand(_:)), keyEquivalent: key)
+            item.representedObject = command
+            item.target = self
+        }
+        viewMenu.addItem(.separator())
         viewMenu.addItem(reviewFilterMenu())
         let search = viewMenu.addItem(withTitle: fsText("Tagesordner suchen …", "Find Day Folder …"),
                                       action: #selector(searchDay), keyEquivalent: "f")
@@ -2261,6 +2296,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         prepareCaptureTimes()
         if let yearProjectError {
             operationError(fsText("Projektstand konnte nicht geöffnet werden. ", "Could not open the project state. ") + yearProjectError)
+        } else if fsSnapshotDirectory() == nil {
+            offerThemeMigration(onOpening: true)
         }
         if fsSnapshotDirectory() != nil {
             self.autoplay=false

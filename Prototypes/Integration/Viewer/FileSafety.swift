@@ -26,7 +26,7 @@ func comparisonPath(_ u:URL)->String {
 func themeFile(_ u:URL,_ year:URL,themes: Set<String> = locallyKnownThemes)->Bool {
  let direct=u.deletingLastPathComponent()
  let parent=direct.lastPathComponent=="aussortiert" ? direct.deletingLastPathComponent() : direct
- return comparisonPath(parent.deletingLastPathComponent()) == comparisonPath(year) && themes.contains { workNameKey($0) == workNameKey(parent.lastPathComponent) }
+ return comparisonPath(parent.deletingLastPathComponent()) == comparisonPath(year) && yearFolderKind(parent, in: year, themes: themes) == .theme
 }
 
 func themeCandidate(_ u:URL,_ folder:URL,_ n:Int)->URL {

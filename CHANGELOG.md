@@ -1,5 +1,12 @@
 # Änderungsverzeichnis
 
+## 1.3.10 – Build 44 (Testbuild)
+
+- Der Cursor folgt beim Löschen der bisherigen Arbeitsposition. Die Vorschau folgt beim Erweitern und Verkleinern einer ⇧-Auswahl dem beweglichen Ende.
+- „Ansicht → Zurück“ (⌘[) und „Vorwärts“ (⌘]) wechseln zwischen besuchten Arbeitspositionen. Gedrückt gehaltene Pfeiltasten zählen als ein Schritt.
+- Neue Sonderverzeichnisse verwenden auf der Platte und im Export `SD-`. Für ältere Jahre lässt sich die Umstellung einzeln bestätigen. Ein Zeitraum und ein Sonderverzeichnis können denselben Anzeigenamen haben.
+- Deutschsprachige Exporte erhalten das gleiche `bis` wie der Dateibaum. Die Datumsangaben der Zeiträume stehen vorn.
+
 ## 1.3.9 – Build 43 (Testbuild)
 
 - Alle freien Buchstaben von A bis Z können als ⌥-Kürzel für Sonderverzeichnisse verwendet werden. Damit lassen sich unter anderem „Physik“ mit ⌥P und „Umbau“ mit ⌥U anlegen.

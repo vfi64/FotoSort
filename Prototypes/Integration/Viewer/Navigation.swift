@@ -54,6 +54,7 @@ struct ViewerNavigation {
                 }
             } else { kind = nil }
             let branch = TreeNode(folder.lastPathComponent, folder: folder, kind: kind)
+            if kind == .theme { branch.displayTitle = themeDisplayName(folder.lastPathComponent) }
             if let year, kind == .day { branch.sortDate = dateKey(branch.title, year: year.lastPathComponent) }
             folders[path] = branch
             let owner = top ? root : node(for: parent)
@@ -79,7 +80,7 @@ struct ViewerNavigation {
         func lockedRow(_ node: TreeNode) -> Bool { node.folder.map(lockedFolder) ?? false }
         func arrange(_ entries: [TreeNode]) -> [TreeNode] {
             style.arranged(entries, name: { node in
-                node.index.map { paths[$0].lastPathComponent } ?? node.title
+                node.index.map { paths[$0].lastPathComponent } ?? (node.kind == .theme ? node.displayTitle : node.title)
             }, isLocked: lockedRow)
         }
         func siblingOrder(_ left: TreeNode, _ right: TreeNode) -> Bool {

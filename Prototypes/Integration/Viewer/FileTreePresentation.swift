@@ -101,7 +101,6 @@ extension Viewer {
                 }
             } else {
                 let kind = folderKind(folder, year: root)
-                if kind == .theme { _ = node(folder) }
                 if kind == .day && validDayName(name) {
                     _ = node(folder)
                     addSubfolders(folder)

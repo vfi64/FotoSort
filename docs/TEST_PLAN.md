@@ -430,3 +430,12 @@ größeren gültigen Kandidaten und den erhaltenen Bildausschnitt beim Rückfall
 ## 1.3.1 · Abnahmekriterien
 
 Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre, Wiederherstellung nach Neustart, keine Vermischung von Fotojahren. GUI: Schlossaktion mit Maus und fokussierter Leertaste, korrekte Navigation nach Verriegelung, sichtbare rote Einträge im ungesperrten Beispiel. Updates: Appcast-Signatur, DMG-Signatur und Verhalten bei manipulierten Downloads prüfen. Deinstallation ausschließlich an synthetischen Kopien prüfen, einschließlich laufender Prozesse, Einstellungserhalt und Fremdidentität. Beide Hilfen und beide Webseiten prüfen Bilder lokal, Einpassung und Esc.
+
+
+## 1.3.10 · Build 44
+
+- Dateioperationen unter „Alle“ und „Aktuell“ prüfen. Im Filter „Ungesichtete“ einen Block über einen Tageswechsel löschen. Einzeldatei, letzte Datei des Jahres, Dateien in `aussortiert` und Mehrfachauswahl mit Arbeitsposition außerhalb der Auswahl prüfen. Tastatur, Kontextmenü und Hauptmenü nutzen. Vorschau, Arbeitsposition und ⌘Z nach jedem Vorgang prüfen.
+- ⇧+↑/↓ von beiden Seiten prüfen. Erweitern, bis zur Ausgangszeile verkleinern und in Gegenrichtung weitergehen. Vorschau und bewegliches Ende müssen zusammenbleiben.
+- Mit gedrückter ↓ über einen Tageswechsel blättern und mit ⌘[ zum Ausgangspunkt zurückkehren. Mit ⌘] wieder vorwärts gehen. Einen Eintrag löschen oder ausfiltern und prüfen, dass der Rücksprung ihn überspringt. Beide Fokusbereiche und einen aktiven Texteditor prüfen.
+- Gleichnamigen Zeitraum und Sonderverzeichnis anlegen. Ein altes Jahr öffnen, „Später“ wählen und die Umstellung später über das FotoSort-Menü auslösen. Bei einem Konflikt nur den kollidierenden Ordner überspringen. ⌥-Kürzel, ⌥⌫ und ⌘Z an einer Testkopie prüfen.
+- Das Arbeitsjahr erneut importieren. Ausgeschiedene oder verschobene Inhalte dürfen nicht wieder erscheinen. Export auf Deutsch und Englisch prüfen. Ein eintägiger Zeitraum trägt nur ein Datum. Alte Datumsvorsilben erscheinen nur einmal. Im CEWE-Testexport die Reihenfolge der Ordner prüfen.
