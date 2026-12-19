@@ -855,6 +855,16 @@ func treeOperationsSelfTest() throws {
         throw FolderMoveError.unsafe
     } catch FolderMoveError.invalid { }
     try check(fm.fileExists(atPath: oldTheme.path), "refuse to delete a nonempty theme")
+    let physik = ThemeFolderRow(key: "p", name: "Physik", original: nil, create: true)
+    let umbau = ThemeFolderRow(key: "u", name: "Umbau", original: nil, create: true)
+    do {
+        try viewer.updateThemeFolders([physik, umbau], in: year, preferences: preferences)
+    } catch {
+        throw FolderMoveError.invalid("create Physik with ⌥P and Umbau with ⌥U: \(error.localizedDescription)")
+    }
+    try check(node(url("Physik"))?.kind == .theme && node(url("Umbau"))?.kind == .theme &&
+              preferences.dictionary(forKey: "keys") as? [String: String] == ["p": "Physik", "u": "Umbau"],
+              "create Physik and Umbau and save their Option shortcuts")
     let newTheme = ThemeFolderRow(key: "f", name: "Testthema", original: nil, create: true)
     try viewer.updateThemeFolders([newTheme], in: year, preferences: preferences)
     try check(node(url("Testthema"))?.kind == .theme, "create a theme and display it while empty")

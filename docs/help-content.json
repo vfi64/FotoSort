@@ -1,7 +1,7 @@
 {
   "de": {
     "title": "FotoSort – Hilfe",
-    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 42), macOS ab {min_macos}.",
+    "intro": "Vom Fotoarchiv zur Fotobuch-Auswahl. Version {version} (Build 43), macOS ab {min_macos}.",
     "sections": [
       {
         "id": "purpose",
@@ -76,7 +76,7 @@
         "paragraphs": [
           "Ein Zeitraumprojekt hat einen eigenen Projektordner. Die Jahresordner liegen gleichrangig darin; unter jedem Jahr liegen die Tagesordner im Format MM-TT. Der Import übernimmt die Tage im Zeitraum. Quelldateien bleiben unverändert.",
           "Originale in der Quelle bleiben unverändert. Im Modus „Kalenderjahr“ werden Medien anderer Jahre unter Andere-Jahre im gewählten Fotojahr abgelegt. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort.",
-          "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Ordnen Sie einer Taste einen Verzeichnisnamen zu, ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr. Prüfen Sie die Auswahl vor dem Übernehmen."
+          "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Sie können jedem Sonderverzeichnis einen freien Buchstaben von A bis Z als ⌥-Kürzel zuweisen. Ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr. Prüfen Sie die Auswahl vor dem Übernehmen."
         ]
       },
       {
@@ -327,7 +327,7 @@
   },
   "en": {
     "title": "FotoSort – Help",
-    "intro": "From photo archive to photo book selection. Version {version} (Build 42), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
+    "intro": "From photo archive to photo book selection. Version {version} (Build 43), macOS {min_macos} or later. Select the interface language in Settings. Restart FotoSort after changing it.",
     "sections": [
       {
         "id": "purpose",
@@ -403,7 +403,7 @@
         "paragraphs": [
           "Each date-range project has its own folder. Year folders are siblings inside it, with MM-DD day folders inside each year. The import includes days in the selected range. Source files remain untouched.",
           "Source originals remain unchanged. In Calendar year mode, media from other years go into Andere-Jahre within the selected photo year. Review unknown or uncertain dates and maintain independent backups.",
-          "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign a key to a folder name, add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year. Review the selection before applying."
+          "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign an unused letter from A to Z as an Option shortcut. Add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year. Review the selection before applying."
         ]
       },
       {

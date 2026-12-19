@@ -1,5 +1,9 @@
 # Änderungsverzeichnis
 
+## 1.3.9 – Build 43 (Testbuild)
+
+- Alle freien Buchstaben von A bis Z können als ⌥-Kürzel für Sonderverzeichnisse verwendet werden. Damit lassen sich unter anderem „Physik“ mit ⌥P und „Umbau“ mit ⌥U anlegen.
+
 ## 1.3.9 – Build 42
 
 - Ein heller Strich zeigt die Arbeitsposition im Dateibaum unabhängig von der blauen Auswahl. Umschalt- und Befehlstaste erweitern die Auswahl. Escape kehrt zur Arbeitsposition zurück.
