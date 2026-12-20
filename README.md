@@ -24,6 +24,17 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.3.12 (Build 51)
+
+- R rotates photos, videos and the displayed PDF page 90° counterclockwise. Shift-R rotates clockwise. Undo and redo retain the direction of each rotation.
+- The help uses command tables generated from the current shortcuts. Release checks verify the version and contents of both About screenshots.
+
+## New in 1.3.11 (Build 50)
+
+- Place and edit multiple pasted selections in one photo. Use the Paint Bucket or Select Subject, undo individual edits and save them together.
+- Save a JPEG or HEIC still even at the end of a short MOV. Create a day folder with ⇧⌘N or duplicate one with ⌘D.
+- Find the bilingual command reference in Help and on the website, with a printable A4 PDF.
+
 ## New in 1.3.10 (Build 46)
 
 - Select a rectangle in a photo, then copy it at original resolution or crop to it. Paste from the clipboard into the same or another photo. Move, resize or rotate the pasted image before saving.

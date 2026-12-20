@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## 1.3.12 – Build 51
+
+- R dreht Fotos, Videos und die aktuelle PDF-Seite um 90° gegen den Uhrzeigersinn, ⇧R im Uhrzeigersinn. Rückgängig und Wiederholen berücksichtigen beide Drehrichtungen.
+- „Über FotoSort“ ist in beiden Hilfen neu aufgenommen. Der Build und die Release-Vorprüfung gleichen Versionsangabe und Prüfsumme der Bilder mit dem Freigabestand ab. Die aus den Kürzeln erzeugten Tabellen ersetzen die frühere Abbildung der Tastaturhilfe.
+
 ## 1.3.11 – Build 50
 
 - Einen eingefügten Ausschnitt mit Eingabe oder einem Linksklick daneben absetzen. Pfeiltasten verschieben ihn um einen Bildpixel, mit ⇧ um zehn. ⌘S speichert die Bildsitzung.

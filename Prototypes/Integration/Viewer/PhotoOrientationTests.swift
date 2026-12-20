@@ -1,9 +1,10 @@
 import AppKit
 import CoreVideo
 import ImageIO
+import PDFKit
 import UniformTypeIdentifiers
 
-func photoOrientationSelfTest() throws {
+func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     func check(_ passes: Bool, _ message: String) throws {
         guard passes else { throw editOutputError(message, message) }
     }
@@ -42,12 +43,18 @@ func photoOrientationSelfTest() throws {
     let heic = try make("D.heic", .heic)
     let gif = try make("E.gif", .gif)
     let depthHEIC = try make("F.heic", .heic, withDepth: true)
+    let pdf = folder.appendingPathComponent("G.pdf")
+    let document = PDFDocument()
+    document.insert(PDFPage(image: NSImage(cgImage: bitmap.makeImage()!, size: .zero))!, at: 0)
+    try check(document.write(to: pdf), "create synthetic PDF page")
+    let video = videoFixture.map { folder.appendingPathComponent($0.lastPathComponent) }
+    if let videoFixture, let video { try FileManager.default.copyItem(at: videoFixture, to: video) }
     let archive = URL(fileURLWithPath: source, isDirectory: true).appendingPathComponent(jpeg.lastPathComponent)
     try FileManager.default.copyItem(at: jpeg, to: archive)
     let original = try Data(contentsOf: archive)
     try storeOrigin(jpeg, "2025/01-02")
 
-    let viewer = Viewer([jpeg, png, tiff, heic, gif, depthHEIC])
+    let viewer = Viewer([jpeg, png, tiff, heic, gif, depthHEIC, pdf] + (video.map { [$0] } ?? []))
     viewer.window.contentView?.addSubview(viewer.picture)
     viewer.index = 0
     viewer.lastWorkingAreaWasTree = false
@@ -121,6 +128,18 @@ func photoOrientationSelfTest() throws {
     let datesBefore = try FileManager.default.attributesOfItem(atPath: jpeg.path)
     let profileBefore = CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)?.colorSpace?.copyICCData() as Data?
     try press(15, "r")
+    try expect(jpeg, 8, preview: true)
+    try press(6, "z", .command)
+    try expect(jpeg, 1, preview: true)
+    try press(6, "z", [.command, .shift])
+    try expect(jpeg, 8, preview: true)
+    try press(15, "R", .shift)
+    try expect(jpeg, 1, preview: true)
+    try press(6, "z", .command)
+    try expect(jpeg, 8)
+    try press(6, "z", .command)
+    try expect(jpeg, 1)
+    try press(15, "R", .shift)
     try expect(jpeg, 6, preview: true)
     try press(7, "x")
     try expect(jpeg, 5, preview: true)
@@ -167,6 +186,10 @@ func photoOrientationSelfTest() throws {
     for (i, file) in [png, tiff, heic].enumerated() {
         viewer.selectIndex(i + 1)
         try press(15, "r")
+        try expect(file, 8)
+        try press(15, "R", .shift)
+        try expect(file, 1)
+        try press(15, "R", .shift)
         try expect(file, 6)
         try press(7, "x")
         try expect(file, 5)
@@ -191,7 +214,7 @@ func photoOrientationSelfTest() throws {
     tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
     viewer.lastWorkingAreaWasTree = true
     try check(viewer.window.makeFirstResponder(tree), "activate file-tree focus")
-    try press(15, "r")
+    try press(15, "R", .shift)
     try expect(png, 1)
     let menu = NSMenu()
     viewer.installTreeEditMenu(in: menu)
@@ -214,6 +237,14 @@ func photoOrientationSelfTest() throws {
     let gifBytes = try Data(contentsOf: gif)
     try press(7, "x")
     try press(15, "r")
+    try check(imageTurns(gif) == 3, "R rotates a preview-only GIF counterclockwise")
+    try press(6, "z", .command)
+    try check(imageTurns(gif) == 0, "Undo reverses counterclockwise preview rotation")
+    try press(6, "z", [.command, .shift])
+    try check(imageTurns(gif) == 3, "Redo restores counterclockwise preview rotation")
+    try press(15, "R", .shift)
+    try check(imageTurns(gif) == 0, "Shift-R and R cancel a preview-only rotation")
+    try press(15, "R", .shift)
     try check(try Data(contentsOf: gif) == gifBytes && imageTurns(gif) == 1 && imageMirror(gif) == 1,
               "unsupported GIF keeps its file bytes while preview orientation changes")
     let expected = photoThumbnail(gif, maxSize: 64)!
@@ -227,13 +258,40 @@ func photoOrientationSelfTest() throws {
     try check(depthBefore != nil, "synthetic HEIC contains disparity data")
     let depthBytes = try Data(contentsOf: depthHEIC)
     viewer.selectIndex(5)
-    try press(15, "r")
+    try press(15, "R", .shift)
     try check(disparity(depthHEIC) == depthBefore, "rotating HEIC retains disparity data")
     if imageTurns(depthHEIC) == 1 {
         try check(try Data(contentsOf: depthHEIC) == depthBytes && viewer.viewerStatusNotice != nil,
                   "preserve HEIC container and explain preview-only fallback")
     } else {
         try expect(depthHEIC, 6, preview: true)
+    }
+    viewer.selectIndex(6)
+    viewer.show()
+    let pdfBytes = try Data(contentsOf: pdf)
+    try press(15, "r")
+    try check(pdfPageTurns(pdf, 0) == 3, "R rotates the selected PDF page counterclockwise")
+    try press(6, "z", .command)
+    try check(pdfPageTurns(pdf, 0) == 0, "Undo restores the unrotated PDF page")
+    try press(6, "z", [.command, .shift])
+    try press(15, "R", .shift)
+    try check(pdfPageTurns(pdf, 0) == 0 && (try Data(contentsOf: pdf)) == pdfBytes,
+              "Shift-R cancels the redone PDF rotation while retaining file bytes")
+    if let video {
+        viewer.selectIndex(7)
+        viewer.show()
+        let videoBytes = try Data(contentsOf: video)
+        try press(15, "r")
+        try check(imageTurns(video) == 3, "R rotates MOV playback counterclockwise")
+        try press(6, "z", .command)
+        try check(imageTurns(video) == 0, "Undo restores original MOV playback orientation")
+        try press(6, "z", [.command, .shift])
+        try check(imageTurns(video) == 3, "Redo restores counterclockwise MOV playback")
+        try press(15, "R", .shift)
+        try check(imageTurns(video) == 0 && (try Data(contentsOf: video)) == videoBytes,
+                  "Shift-R cancels the MOV rotation while retaining file bytes")
+        viewer.stopVideo()
+        print("VIDEO ORIENTATION PASS")
     }
     print("PHOTO_ORIENTATION_PASS")
 }

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from help_images import jpeg_dimensions, versioned_help_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = {
@@ -17,7 +18,6 @@ ASSETS = {
     "tools": "toolbar",
     "tree": "tree",
     "metadata": "metadata",
-    "keyboard": "help",
     "themes": "themes",
     "color": "color",
     "horizon": "horizon",
@@ -104,31 +104,53 @@ def capture_about(app, output, workspace, language):
     raw = workspace / "about-capture"
     raw.mkdir()
     environment = dict(os.environ, FOTOSORT_SNAPSHOT_DIR=str(raw), FOTOSORT_SNAPSHOT_LANGUAGE=language)
-    run(contents / "MacOS" / info["CFBundleExecutable"], "--documentation-snapshots", env=environment, timeout=30)
+    run(contents / "MacOS" / info["CFBundleExecutable"], "--documentation-snapshots",
+        "--documentation-about-only", env=environment, timeout=30)
+    if not (raw / "about.png").is_file():
+        raise ValueError(f"Native About capture missing for {language}")
+    candidate = raw / f"about-{language}.jpg"
     run("/usr/bin/sips", "-s", "format", "jpeg", "-s", "formatOptions", "90",
-        raw / "about.png", "--out", output / f"about-{language}.jpg")
+        raw / "about.png", "--out", candidate)
+    jpeg_dimensions(candidate.read_bytes())
+    shutil.copyfile(candidate, output / candidate.name)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--about-only", action="store_true", help="Capture only the two versioned About images")
     args = parser.parse_args()
-    args.output.mkdir()
+    args.output = args.output.resolve()
+    args.output.mkdir(exist_ok=args.about_only)
     with tempfile.TemporaryDirectory(prefix="FotoSort-docs-") as directory:
         workspace = Path(directory).resolve()
-        mounted = workspace / "mounted"
-        mounted.mkdir()
-        run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mounted, args.image.resolve())
-        try:
+        mounted = None
+        if args.about_only and args.image.suffix == ".app":
+            app = args.image.resolve()
+        else:
+            mounted = workspace / "mounted"
+            mounted.mkdir()
+            run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mounted, args.image.resolve())
             app = mounted / "FotoSort.app"
+        try:
+            info = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
             viewer = app / "Contents" / "Resources" / "viewer"
+            about_output = workspace / "versioned-about"
+            about_output.mkdir()
             for language in ("de", "en"):
                 language_workspace = workspace / language
-                capture(viewer, args.output, language_workspace, language)
-                capture_about(app, args.output, language_workspace, language)
+                language_workspace.mkdir()
+                if not args.about_only:
+                    capture(viewer, args.output, language_workspace, language)
+                capture_about(app, about_output, language_workspace, language)
+            manifest = versioned_help_manifest(about_output, info["CFBundleShortVersionString"], info["CFBundleVersion"])
+            for name in manifest:
+                shutil.copyfile(about_output / name, args.output / name)
+            (args.output / "versioned.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         finally:
-            run("/usr/bin/hdiutil", "detach", mounted)
+            if mounted is not None:
+                run("/usr/bin/hdiutil", "detach", mounted)
     print("BILINGUAL WORKSPACE CAPTURE PASS")
 
 

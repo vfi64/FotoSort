@@ -1,6 +1,7 @@
 """Verify proportional screenshot fitting in the generated offline help and website."""
 from pathlib import Path
 import json
+import shutil
 import tempfile
 import re
 import unittest
@@ -31,6 +32,29 @@ class HelpImageTests(unittest.TestCase):
         for page in pages.values():
             label = f'{facts["APP_VERSION"]} (Build {build})'
             self.assertTrue(label in page.decode(), f"Missing version label: {label}")
+
+    def test_release_docs_require_current_about_images_and_both_readmes(self):
+        facts = generate_docs.build_facts(ROOT)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            assets = root / "docs/help-assets"
+            assets.mkdir(parents=True)
+            for name in ("about-de.jpg", "about-en.jpg", "versioned.json"):
+                shutil.copyfile(ROOT / "docs/help-assets" / name, assets / name)
+            for name in ("README.md", "README.de.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            generate_docs.validate_release_docs(root, facts)
+            with self.assertRaisesRegex(ValueError, "About screenshots do not match"):
+                generate_docs.validate_release_docs(root, {**facts, "APP_BUILD": "0"})
+            picture = assets / "about-en.jpg"
+            original = picture.read_bytes()
+            picture.write_bytes(original + b"unexpected edit")
+            with self.assertRaisesRegex(ValueError, "About screenshots do not match"):
+                generate_docs.validate_release_docs(root, facts)
+            picture.write_bytes(original)
+            (root / "README.de.md").write_text("Missing current version.", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, r"README\.de\.md must mention"):
+                generate_docs.validate_release_docs(root, facts)
 
     def test_command_reference_is_linked_in_both_languages(self):
         help_pages = generate_docs.help_outputs(ROOT)

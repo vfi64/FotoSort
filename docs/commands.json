@@ -421,21 +421,22 @@
     {
       "id": "rotate",
       "group": "EDIT",
-      "keys_de": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
-      "keys_en": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
-      "de": "<u>R</u>echts drehen um 90° · waagerecht / senkrecht spiegeln",
-      "en": "Turn 90° clockwise · flip horizontally / vertically",
+      "keys_de": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">⇧R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
+      "keys_en": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">⇧R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
+      "de": "90° links/rechts · spiegeln ↔/↕",
+      "en": "90° counterclockwise/clockwise · flip ↔/↕",
       "category": "edit",
       "binding": [
         "plain:r",
+        "plain-shift:r",
         "plain:x",
         "plain:y"
       ],
       "caps": [
         {
           "key": "R",
-          "de": "Drehen 90°",
-          "en": "Rotate 90°"
+          "de": "90° links",
+          "en": "90° left"
         },
         {
           "key": "X",
@@ -450,7 +451,8 @@
       ],
       "handlers": {
         "x": "horizontal",
-        "y": "vertical"
+        "y": "vertical",
+        "plain-shift:r": "rotateClockwise"
       }
     },
     {

@@ -7,7 +7,7 @@ import ast
 import hashlib
 from pathlib import Path
 import sys
-from help_images import jpeg_dimensions
+from help_images import jpeg_dimensions, versioned_help_manifest
 from command_reference import STEMS, data as command_data, outputs as command_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +67,17 @@ def build_facts(root):
             raise ValueError(f"Invalid {key}")
         result[key] = value
     return result
+
+
+def validate_release_docs(root, facts):
+    version, build = facts["APP_VERSION"], facts["APP_BUILD"]
+    assets = root / "docs/help-assets"
+    expected = versioned_help_manifest(assets, version, build)
+    if json.loads((assets / "versioned.json").read_text(encoding="utf-8")) != expected:
+        raise ValueError(f"About screenshots do not match {version} ({build}); recapture from the current app")
+    for name in ("README.md", "README.de.md"):
+        if f"{version} (Build {build})" not in (root / name).read_text(encoding="utf-8"):
+            raise ValueError(f"{name} must mention {version} (Build {build})")
 
 HELP_CSS = '*{box-sizing:border-box} :root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--ink:#17243a;--muted:#52647a;--line:#dce4ef;--accent:#245bd7} @media(prefers-color-scheme:dark){:root{--bg:#101622;--card:#1b2433;--ink:#eef3ff;--muted:#b4c2d8;--line:#34435b;--accent:#8db6ff}} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif} a{color:var(--accent)} header{background:linear-gradient(125deg,#142c64,#2857ba 65%,#6346c7);color:white;padding:2rem max(1.5rem,calc((100vw - 1200px)/2));} .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:-.03em;font-size:1.35rem}.languages{display:flex;gap:.5rem}.languages a{color:white;text-decoration:none;border:1px solid #ffffff80;border-radius:999px;padding:.35rem .8rem}.languages a[aria-current]{background:white;color:#183d85} h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12;margin:2rem 0 .6rem} header p{max-width:65ch;color:#e5edff}.layout{max-width:1240px;margin:2rem auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:2rem;padding:0 1.5rem} aside{position:sticky;top:1rem;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem} aside ul{list-style:none;padding:0;margin:0} aside a{display:block;padding:.55rem .65rem;text-decoration:none;border-radius:8px} aside a:hover,aside a:focus-visible{background:var(--bg)} section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,3vw,2rem);margin-bottom:1.2rem;scroll-margin-top:1rem} h2{margin:0 0 .8rem;font-size:1.55rem;letter-spacing:-.025em} figure{margin:1.4rem 0 0} figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)} figcaption{font-size:.88rem;color:var(--muted);margin-top:.6rem} footer{text-align:center;color:var(--muted);padding:1.5rem} @media(max-width:760px){.layout{grid-template-columns:1fr;gap:1rem} aside{position:static}} @media print{aside,.languages{display:none}.layout{display:block}section{break-inside:avoid}header{background:none;color:black}header p{color:black}}\n aside{max-height:calc(100vh - 2rem);overflow:auto;scrollbar-width:thin} .navgroup h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1rem .65rem .25rem} aside a{font-size:.94rem;line-height:1.35;padding:.65rem} .chapterlinks{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)} .chapterlinks a{flex:1 1 12rem;padding:.7rem 1rem;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600} .chapterlinks small{display:block;color:var(--muted);font-weight:400} .chapterlinks a:hover,.backtop:hover{background:var(--bg)} .backtop{display:inline-block;margin-top:.7rem;padding:.5rem .7rem} section:target{outline:2px solid var(--accent);outline-offset:3px} a:focus-visible{outline:3px solid var(--accent);outline-offset:3px} .skip{position:absolute;left:1rem;top:-10rem;background:var(--card);padding:1rem;z-index:5} .skip:focus{top:1rem} @media(max-width:760px){aside{max-height:none;overflow:visible}.navgroup ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}} @media print{.chapterlinks,.backtop,.skip{display:none}section:target{outline:none}}'
 
@@ -333,11 +344,13 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     try:
+        facts = build_facts(ROOT)
+        validate_release_docs(ROOT, facts)
         help_pages = help_outputs(ROOT)
         tab_icon = ROOT / "Prototypes/Integration/Logo.png"
         outputs = {TARGET: render(ROOT), Path("docs/help-assets/fotosort-icon.png"): tab_icon.read_bytes(),
                    **help_pages, **website_outputs(ROOT, help_pages),
-                   **command_outputs(ROOT, build_facts(ROOT)["APP_VERSION"])}
+                   **command_outputs(ROOT, facts["APP_VERSION"])}
         stale = []
         for path, expected in outputs.items():
             target = ROOT / path

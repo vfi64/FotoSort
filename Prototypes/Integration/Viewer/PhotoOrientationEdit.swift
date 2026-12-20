@@ -3,7 +3,7 @@ import Darwin
 import ImageIO
 
 enum PhotoOrientationAction: String {
-    case rotateRight, horizontal, vertical
+    case rotateLeft, rotateRight, horizontal, vertical
 }
 
 struct PhotoOrientationState: Equatable {
@@ -40,6 +40,8 @@ struct PhotoOrientationState: Equatable {
         if mirror & 2 != 0 { result = vertical[result - 1] }
         for _ in 0..<turns { result = rotate[result - 1] }
         switch action {
+        case .rotateLeft:
+            for _ in 0..<3 { result = rotate[result - 1] }
         case .rotateRight: result = rotate[result - 1]
         case .horizontal: result = horizontal[result - 1]
         case .vertical: result = vertical[result - 1]
@@ -89,9 +91,10 @@ extension Viewer {
                 let previewOnly = fsText("Nur in FotoSort gedreht oder gespiegelt.", "Rotated or flipped only in FotoSort.")
                 notice = previewOnly + (canConvert ? fsText(" Für das Fotobuch mit U umwandeln.", " Press U to convert for your photo book.") : "")
                 switch action {
-                case .rotateRight:
-                    guard rotateMedia(index, true) else { return }
-                    undo.append(.rotation(file))
+                case .rotateLeft, .rotateRight:
+                    let clockwise = action == .rotateRight
+                    guard rotateMedia(index, clockwise) else { return }
+                    undo.append(.rotation(file, clockwise))
                 case .horizontal, .vertical:
                     let horizontal = action == .horizontal
                     guard mirrorMedia(index, horizontal) else { return }

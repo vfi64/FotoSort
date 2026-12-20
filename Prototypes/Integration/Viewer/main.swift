@@ -61,8 +61,9 @@ if CommandLine.arguments == [CommandLine.arguments[0], "--edit-workflow-selftest
     do { try editWorkflowSelfTest(); exit(0) }
     catch { fputs("EDIT WORKFLOW FAIL: \(error)\n", stderr); exit(1) }
 }
-if CommandLine.arguments == [CommandLine.arguments[0], "--photo-orientation-selftest"] {
-    do { try photoOrientationSelfTest(); exit(0) }
+if (2...3).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--photo-orientation-selftest" {
+    let video = CommandLine.arguments.dropFirst(2).first.map { URL(fileURLWithPath: $0) }
+    do { try photoOrientationSelfTest(videoFixture: video); exit(0) }
     catch { print(error.localizedDescription); exit(1) }
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--build39-selftest" {

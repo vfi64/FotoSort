@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.11"
-APP_BUILD = "50"
+APP_VERSION = "1.3.12"
+APP_BUILD = "51"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))

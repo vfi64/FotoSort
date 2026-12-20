@@ -305,7 +305,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let visibleHeight = NSScreen.main.map { window.contentRect(forFrameRect: $0.visibleFrame).height } ?? 888
   let startupHeight = min(880, max(window.contentMinSize.height, visibleHeight - 8))
   window.setContentSize(NSSize(width: 1140, height: startupHeight))
-  v.layoutSubtreeIfNeeded();NSLog("FotoSort layout: window=%@ scroll=%@ document=%@ actions=%@",NSStringFromRect(window.frame),NSStringFromRect(scroll.frame),NSStringFromRect(document.frame),NSStringFromRect(actions.frame));NSLog("FotoSort grid: source=%@ target=%@ inventory=%@ analysis=%@",NSStringFromRect(sourceCard.frame),NSStringFromRect(targetCard.frame),NSStringFromRect(inventoryCard.frame),NSStringFromRect(analysisCard.frame));window.delegate=self;window.center();window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);if CommandLine.arguments.contains("--layout-smoke-test") { v.layoutSubtreeIfNeeded(); guard hoverHints.count == 4 else { exit(2) }; for (field,tip) in hoverHints { let r=hintRect(field); let center=field.convert(NSPoint(x:r.midX,y:r.midY),to:nil); NSLog("HINT geometry %@ %@",tip.components(separatedBy:"\n").first ?? "",NSStringFromRect(field.convert(r,to:nil))); guard !r.isEmpty, hintAt(center)?.0 === field else { NSLog("HINT hit test failed"); exit(3) }; let outside=field.convert(NSPoint(x:r.maxX+1,y:r.midY),to:nil); guard hintAt(outside)?.0 !== field else { exit(4) } }; NSLog("FOTOSORT_LAYOUT_READY"); exit(0) };if fsSnapshotDirectory() != nil {DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { _ = fsSnapshot(self.window,"control");self.showSettings();if let w=self.settingsWindow {_ = fsSnapshot(w,"settings");w.orderOut(nil)};self.showAbout();if let w=NSApp.keyWindow,w !== self.window {_ = fsSnapshot(w,"about")};exit(0) };return};startHoverHints();if src != nil {survey()}
+  v.layoutSubtreeIfNeeded();NSLog("FotoSort layout: window=%@ scroll=%@ document=%@ actions=%@",NSStringFromRect(window.frame),NSStringFromRect(scroll.frame),NSStringFromRect(document.frame),NSStringFromRect(actions.frame));NSLog("FotoSort grid: source=%@ target=%@ inventory=%@ analysis=%@",NSStringFromRect(sourceCard.frame),NSStringFromRect(targetCard.frame),NSStringFromRect(inventoryCard.frame),NSStringFromRect(analysisCard.frame));window.delegate=self;window.center();window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);if CommandLine.arguments.contains("--layout-smoke-test") { v.layoutSubtreeIfNeeded(); guard hoverHints.count == 4 else { exit(2) }; for (field,tip) in hoverHints { let r=hintRect(field); let center=field.convert(NSPoint(x:r.midX,y:r.midY),to:nil); NSLog("HINT geometry %@ %@",tip.components(separatedBy:"\n").first ?? "",NSStringFromRect(field.convert(r,to:nil))); guard !r.isEmpty, hintAt(center)?.0 === field else { NSLog("HINT hit test failed"); exit(3) }; let outside=field.convert(NSPoint(x:r.maxX+1,y:r.midY),to:nil); guard hintAt(outside)?.0 !== field else { exit(4) } }; NSLog("FOTOSORT_LAYOUT_READY"); exit(0) };if fsSnapshotDirectory() != nil {DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { self.captureDocumentation() };return};startHoverHints();if src != nil {survey()}
  }
  func applicationWillTerminate(_ notification: Notification) { maintenance.launchPreparedUninstaller() }
  func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool { false }
@@ -406,6 +406,24 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var options:[NSApplication.AboutPanelOptionKey:Any]=[.applicationName:"FotoSort",.credits:credits]
   if let u=Bundle.main.url(forResource:"Logo",withExtension:"png"),let logo=NSImage(contentsOf:u){options[.applicationIcon]=logo}
   NSApp.orderFrontStandardAboutPanel(options:options)
+ }
+ private func captureDocumentation() {
+  if !CommandLine.arguments.contains("--documentation-about-only") {
+   _ = fsSnapshot(window, "control")
+   showSettings()
+   if let settingsWindow {
+    _ = fsSnapshot(settingsWindow, "settings")
+    settingsWindow.orderOut(nil)
+   }
+  }
+  let existing = Set(NSApp.windows.map(\.windowNumber))
+  showAbout()
+  guard let about = NSApp.windows.first(where: { !existing.contains($0.windowNumber) }),
+        fsSnapshot(about, "about") else {
+   fputs("FOTOSORT_ABOUT_CAPTURE_FAIL\n", stderr)
+   exit(1)
+  }
+  exit(0)
  }
  @objc func changeLanguage(_ sender:NSPopUpButton){
   let modes=["system","de","en"];guard modes.indices.contains(sender.indexOfSelectedItem) else{return}

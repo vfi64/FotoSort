@@ -62,6 +62,18 @@ die Aufnahme zeigt echte native Korrektur und Beschnitt, keine automatische Erke
    in den Release-Kandidaten aufnehmen. Normale Builds prüfen HTML und verwenden
    die vorhandenen PDFs.
 
+## Versionsbilder aktualisieren
+
+Nach einer Änderung von App-Version oder Build die beiden Info-Dialoge mit
+`scripts/capture_workspace.py --about-only` aus dem nativen App-Bundle oder
+DMG des neuen Stands erfassen. Der Aufruf erhält das Paket und
+`docs/help-assets` als Argumente. Er schreibt neben den JPEGs automatisch
+Version, Build und SHA-256 nach `versioned.json`. Für die Aufnahme vor dem
+Paketlauf genügt das native Steuerprogramm im Bundle mit den neuen Versionsdaten.
+Der Dokumentationscheck prüft die Bilder samt Prüfsummen und den Versionshinweis
+in beiden README-Dateien. Der Paketlauf und die Release-Vorprüfung führen
+diesen Check aus.
+
 ## Native Releaseveröffentlichung
 
 FotoSort verwendet `scripts/release.py` für die App-Veröffentlichung: sauberer
