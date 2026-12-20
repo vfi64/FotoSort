@@ -50,6 +50,7 @@ def render(root):
 import html
 import json
 CONTENT = Path("docs/help-content.json")
+FORMAL_GERMAN_ADDRESS = re.compile(r"\b(?:Sie|Ihnen|Ihr(?:e|en|em|er|es)?)\b")
 
 
 def build_facts(root):
@@ -89,16 +90,23 @@ def help_outputs(root):
         'kbd.edit{background:#0f766e;color:white}kbd.nav{background:#334155;color:white}'
         'kbd.view{background:#1d4ed8;color:white}kbd.video{background:#c2410c;color:white}'
         'article{scroll-margin-top:1rem;margin-block:1.55rem}article h3{margin-bottom:.35rem}'
-        '.chapter-intro{font-size:1.05rem}details{margin:.65rem 0}details summary{cursor:pointer;font-weight:600}'
+        '.chapter-intro{font-size:1.05rem}.reference-group caption{font-size:1.12rem}'
+        '.reference-group .chord{display:inline-flex;white-space:nowrap;gap:.12em}'
+        '.reference-group .reference-EDIT kbd{background:#0f766e;color:white}'
         'aside ul ul{padding-left:.6rem}aside ul ul a{padding:.32rem .55rem;font-size:.81rem}'
         '@media(max-width:760px){.navgroup ul ul{display:block}}'
     )
     def keys(obj, required, optional=()):
         if not isinstance(obj, dict) or not set(required) <= set(obj) or set(obj) - set(required) - set(optional):
             raise ValueError(f"Invalid help keys; expected {required}, optional {optional}")
+    def check_address(value):
+        if lang == "de" and (match := FORMAL_GERMAN_ADDRESS.search(value)):
+            raise ValueError(f"Use informal German address in the help, found formal German address {match[0]!r}: {value}")
+
     def text(value):
         if not isinstance(value, str) or not value.strip():
             raise ValueError("Empty or invalid help text")
+        check_address(value)
         for _, name, spec, conv in string.Formatter().parse(value):
             if name is not None and (name not in fields or spec or conv):
                 raise ValueError(f"Unknown or invalid placeholder: {name}")
@@ -157,14 +165,19 @@ def help_outputs(root):
     def list_html(tag, values):
         return f"<{tag}>" + "".join(f"<li>{value}</li>" for value in texts(values)) + f"</{tag}>"
 
-    def reference_tables(lang):
+    def reference_tables():
         blocks = []
         for group in commands["groups"]:
             rows = []
             for entry in commands["commands"]:
                 if entry["group"] == group["id"]:
-                    rows.append(f'<tr><th scope="row">{entry[f"keys_{lang}"]}</th><td>{entry[lang]}</td></tr>')
-            blocks.append(f'<details><summary>{text(group[lang])}</summary><table>{"".join(rows)}</table></details>')
+                    ident = html.escape(entry["id"], quote=True)
+                    description = entry[lang]
+                    check_address(description)
+                    rows.append(f'<tr id="command-{ident}"><th scope="row">{entry[f"keys_{lang}"]}</th><td>{description}</td></tr>')
+            group_id = html.escape(group["id"], quote=True)
+            blocks.append(f'<div class="reference-group"><table class="reference-{group_id}">'
+                          f'<caption>{text(group[lang])}</caption><tbody>{"".join(rows)}</tbody></table></div>')
         return "".join(blocks)
 
     keys(data, ("de", "en"))
@@ -220,10 +233,14 @@ def help_outputs(root):
                 body += f'<article id="{sub["id"]}"><h3>{sub_title}</h3><p class="sub-intro">{text(sub["intro"])}</p>'
                 if "tables" in sub: body += format_tables(sub["tables"])
                 if "steps" in sub: body += list_html("ol", sub["steps"])
-                if "image" in sub: body += image_html(sub["image"], lang, used, captions)
+                if "image" in sub:
+                    images = sub["image"]
+                    if isinstance(images, list) and len(images) > 2:
+                        raise ValueError(f"Help subsection must have at most two screenshots: {sub['id']}")
+                    body += image_html(images, lang, used, captions)
                 if "notes" in sub: body += "".join(f"<p>{value}</p>" for value in texts(sub["notes"]))
                 body += "</article>"
-            if sid == "keyboard": body += reference_tables(lang)
+            if sid == "keyboard": body += reference_tables()
             sections.append(f'<section id="{sid}"><h2>{title}</h2>{body}</section>')
         assets = {path.name[:-7] for path in (root / "docs/help-assets").glob(f"*-{lang}.jpg")}
         if "captions" in d and (used != assets or used != set(captions)):

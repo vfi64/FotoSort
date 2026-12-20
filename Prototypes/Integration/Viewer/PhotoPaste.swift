@@ -235,8 +235,8 @@ extension Viewer {
             picture.clearPhotoRegion()
             picture.photoPaste = PhotoPaste(source: source, image: image, anchor: anchor)
             window.makeFirstResponder(picture)
-            reportPhotoAction(fsText("Ziehen zum Platzieren · Griffe für Größe und Drehung · ⏎ Übernehmen · Esc Verwerfen",
-                                      "Drag to place · Handles resize and rotate · Return to apply · Esc to discard"))
+            reportPhotoAction(fsText("Ziehen zum Platzieren · Griffe für Größe und Drehung · ⏎ oder daneben klicken zum Absetzen · Esc Verwerfen",
+                                      "Drag to move · Handles resize and rotate · Return or click outside to place · Esc to discard"))
         } catch { operationError(error.localizedDescription) }
     }
 

@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.11 – Build 49 (Testbuild)
+## 1.3.11 – Build 50
+
+- Einen eingefügten Ausschnitt mit Eingabe oder einem Linksklick daneben absetzen. Pfeiltasten verschieben ihn um einen Bildpixel, mit ⇧ um zehn. ⌘S speichert die Bildsitzung.
+- Die deutsche Hilfe spricht dich durchgängig mit „du“ an. Jedes Korrekturwerkzeug hat eine eigene Anleitung mit passenden Bildern. Die Befehlsgruppen sind direkt in der Tastaturhilfe sichtbar.
+
+### Build 49
 
 - Mehrere Ausschnitte im selben Bild platzieren, ausschneiden, beschneiden und zusammen sichern. Die Sitzung hat eine eigene Rückgängig-Folge. Der Farbeimer füllt Flächen oder macht sie transparent. Die Motivauswahl arbeitet lokal.
 - Eine Pfeiltaste löst auch die Mehrfachauswahl von Zeitraum- und Sonderordnern auf. Die Website bietet die A4-Befehlsübersicht im Kopfbereich an.

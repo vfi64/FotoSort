@@ -488,3 +488,13 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Hilfebildzuordnung und Übersetzungsstruktur durch Generator und Tests prüfen.
   A4-Beilage in beiden Sprachen kontrollieren. Für die Abnahme ein freigestelltes
   Foto als PNG in CEWE einsetzen und die Transparenz prüfen.
+
+## 1.3.11 · Build 50
+
+- Einen Ausschnitt mit Pfeiltasten um einen Bildpixel und mit ⇧ um zehn
+  Bildpixel verschieben. Ein Klick in den Ausschnitt lässt ihn beweglich.
+  Linksklick daneben und Eingabe setzen ihn in der Bildsitzung ab. Die
+  Arbeitsdatei bleibt bis ⌘S unverändert. ⌥-Ziehen verschiebt die Ansicht.
+- Im Abschnitt „Tastatursteuerung“ beider Hilfen steht jeder Katalogbefehl
+  genau einmal in einer direkt sichtbaren Tabelle. Die Hilfeprüfung weist
+  formale deutsche Anrede und mehr als zwei Bilder pro Unterabschnitt zurück.

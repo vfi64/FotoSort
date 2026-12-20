@@ -776,15 +776,19 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
       "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
-      "de": "Ziehen, skalieren und drehen. Pfeiltasten verschieben um einen Pixel.",
-      "en": "Paste, drag, resize and rotate. Arrows move by one pixel.",
+      "de": "Ziehen, skalieren, drehen. Pfeile 1 px, ⇧+Pfeil 10 px.",
+      "en": "Drag, resize, rotate. Arrows 1 px, Shift-arrow 10 px.",
       "category": "neutral",
       "binding": [
         "focus-photo:cmd:v",
         "focus-photo:up",
         "focus-photo:down",
         "focus-photo:left",
-        "focus-photo:right"
+        "focus-photo:right",
+        "focus-photo:shift:up",
+        "focus-photo:shift:down",
+        "focus-photo:shift:left",
+        "focus-photo:shift:right"
       ]
     },
     {
@@ -792,12 +796,13 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
       "keys_en": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
-      "de": "Einfügen absetzen oder Ebene verwerfen",
-      "en": "Place paste · discard the floating layer or clear the selection",
+      "de": "Absetzen auch per Linksklick daneben · Esc verwirft.",
+      "en": "Place with Return or click outside · Esc discards.",
       "category": "neutral",
       "binding": [
         "focus-photo:return",
-        "focus-photo:escape"
+        "focus-photo:escape",
+        "mouse:left-click-outside-paste"
       ]
     },
     {

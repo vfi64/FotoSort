@@ -2020,6 +2020,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     init(_ paths: [URL]) {
         self.paths = paths
         super.init()
+        picture.onPhotoPasteOutsideClick = { [weak self] in _ = self?.applyPhotoPaste() }
         openYearProject()
         if let project = yearProject {
             folderLocks = FolderLocks(root: dayURL, portable: project) { [weak self] locked, previous in

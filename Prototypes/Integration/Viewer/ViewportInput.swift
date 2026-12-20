@@ -110,6 +110,7 @@ final class PreviewView: NSView {
     private(set) var photoMask: PhotoMask? { didSet { updateSelectionAnimation() } }
     private var maskOutline: NSBezierPath?
     var onPhotoToolClick: ((CGPoint, Bool) -> Bool)?
+    var onPhotoPasteOutsideClick: (() -> Void)?
     var drawPhotoTransparency = false { didSet { needsDisplay = true } }
 
     func setPhotoMask(_ mask: PhotoMask?) {
@@ -203,6 +204,16 @@ final class PreviewView: NSView {
             return
         }
         dragPans = regionSource == nil || option
+        if let paste = photoPaste, !dragPans {
+            window?.makeFirstResponder(self)
+            if let handle = pasteHandle(at: point, in: paste) {
+                let pixel = point.applying(imageToView(paste.source.pixelSize).inverted())
+                pasteDrag = (handle, pixel, paste.placement)
+            } else {
+                onPhotoPasteOutsideClick?()
+            }
+            return
+        }
         if event.clickCount == 2 {
             clearPhotoRegion()
             if zoom > 1 { apply(.fit) }
@@ -211,13 +222,6 @@ final class PreviewView: NSView {
         }
         guard !dragPans else { return }
         window?.makeFirstResponder(self)
-        if let paste = photoPaste {
-            if let handle = pasteHandle(at: point, in: paste) {
-                let pixel = point.applying(imageToView(paste.source.pixelSize).inverted())
-                pasteDrag = (handle, pixel, paste.placement)
-            }
-            return
-        }
         clearPhotoRegion()
         if imageFrame.contains(point) { regionStart = point }
     }

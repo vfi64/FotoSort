@@ -275,11 +275,21 @@ func photoRegionSelfTest() throws {
         throw editOutputError("An oversized paste must keep the rotation handle reachable",
                               "An oversized paste must keep the rotation handle reachable")
     }
-    let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-                                  windowNumber: viewer.window.windowNumber, context: nil,
-                                  characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
-                                  isARepeat: false, keyCode: 53)!
-    try expect(viewer.handleViewerKey(escape, responder: view) == nil && view.photoPaste == nil,
+    func press(_ code: UInt16, _ characters: String, flags: NSEvent.ModifierFlags = []) -> Bool {
+        let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                     windowNumber: viewer.window.windowNumber, context: nil,
+                                     characters: characters, charactersIgnoringModifiers: characters,
+                                     isARepeat: false, keyCode: code)!
+        return viewer.handleViewerKey(event, responder: view) == nil
+    }
+    let center = view.photoPaste!.placement.center
+    try expect(press(123, "\u{f702}") && view.photoPaste?.placement.center.x == center.x - 1,
+               "Left nudges the floating image one image pixel")
+    try expect(press(124, "\u{f703}", flags: .shift) && view.photoPaste?.placement.center.x == center.x + 9,
+               "Shift-Right nudges the floating image ten image pixels")
+    try expect(press(125, "\u{f701}", flags: .shift) && view.photoPaste?.placement.center.y == center.y - 10,
+               "Shift-Down nudges the floating image ten image pixels")
+    try expect(press(53, "\u{1b}") && view.photoPaste == nil,
                "Escape clears the floating image through the normal key handler")
     viewer.selectIndex(viewer.paths.firstIndex(of: copy)!)
     viewer.show()
@@ -288,9 +298,32 @@ func photoRegionSelfTest() throws {
     try save([.alertFirstButtonReturn]) { viewer.selectTreeRows([.file(file)], anchor: .file(file), preview: .file(file)) }
     try expect(view.photoPaste?.source.url == copy && viewer.paths[viewer.index] == copy,
                "Cancelling a photo switch keeps the same target and placement")
-    view.photoPaste?.placement.center.x += 1
-    try expect(viewer.applyPhotoPaste() && view.photoPaste == nil && viewer.photoSession?.hasChanges == true,
-               "Placing the paste starts a session without the save dialog")
+    view.photoPaste?.placement.size = CGSize(width: 0.75, height: 0.75)
+    let clickedPaste = view.photoPaste!
+    let inside = clickedPaste.placement.center.applying(view.imageToView(clickedPaste.source.pixelSize))
+    let outside = CGPoint(x: view.imageFrame.minX + view.imageFrame.width * 0.1,
+                          y: view.imageFrame.minY + view.imageFrame.height * 0.1)
+    try expect(view.pasteHandle(at: outside, in: clickedPaste) == nil, "Fixture click is outside the paste and its handles")
+    func click(_ point: CGPoint, flags: NSEvent.ModifierFlags = []) {
+        func event(_ type: NSEvent.EventType) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: flags,
+                               timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil,
+                               eventNumber: 1, clickCount: 1, pressure: 1)!
+        }
+        view.mouseDown(with: event(.leftMouseDown))
+        view.mouseUp(with: event(.leftMouseUp))
+    }
+    click(inside)
+    try expect(view.photoPaste != nil && viewer.photoSession == nil,
+               "Clicking the floating image leaves it available for placement")
+    click(outside, flags: .option)
+    try expect(view.photoPaste != nil && viewer.photoSession == nil,
+               "Option-click outside keeps the layer floating for panning")
+    let beforePlacement = try Data(contentsOf: copy)
+    click(outside)
+    try expect(try view.photoPaste == nil && viewer.photoSession?.hasChanges == true &&
+               Data(contentsOf: copy) == beforePlacement,
+               "Clicking outside places the layer without saving the working file")
     try save([.alertSecondButtonReturn])
     try expect(viewer.photoSession?.source.url == copy, "Cancelling save keeps the placed image")
     try save([.alertFirstButtonReturn, .alertFirstButtonReturn])
@@ -306,7 +339,8 @@ func photoRegionSelfTest() throws {
     try expect(awaitCondition { view.image != nil && view.regionSource?.url == jpeg }, "Load a JPEG target")
     let jpegBytes = try Data(contentsOf: jpeg)
     viewer.beginPhotoPaste(from: pasteboard)
-    try expect(viewer.applyPhotoPaste(), "Place an image in a JPEG")
+    try expect(press(36, "\r") && view.photoPaste == nil && viewer.photoSession?.hasChanges == true,
+               "Return places the floating image inside the session")
     try save([.alertFirstButtonReturn, .alertFirstButtonReturn], format: .heic)
     let chosenCopy = day.appendingPathComponent("Format-edit.heic")
     let otherFormat = day.appendingPathComponent("Format-edit.jpg")

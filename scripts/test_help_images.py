@@ -220,7 +220,20 @@ class HelpImageTests(unittest.TestCase):
                     count += len(names)
             self.assertEqual(html.count('<figure class='), count)
 
-    def test_help_validates_duplicate_images_long_sections_and_translated_ids(self):
+    def test_keyboard_tables_show_each_command_once(self):
+        pages = generate_docs.help_outputs(ROOT)
+        pages.update(generate_docs.website_outputs(ROOT, pages))
+        catalog = command_reference.data(ROOT)
+        expected = [entry["id"] for group in catalog["groups"]
+                    for entry in catalog["commands"] if entry["group"] == group["id"]]
+        for path, content in pages.items():
+            with self.subTest(page=str(path)):
+                section = content.decode().split('<section id="keyboard">', 1)[1].split("</section>", 1)[0]
+                self.assertNotIn("<details", section)
+                self.assertIn("<kbd", section)
+                self.assertEqual(re.findall(r'<tr id="command-([^"]+)">', section), expected)
+
+    def test_help_validates_language_structure_and_screenshot_limits(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "docs").mkdir()
@@ -232,7 +245,9 @@ class HelpImageTests(unittest.TestCase):
             for break_kind, message in (("duplicate", "duplicate screenshot"),
                                        ("oversized", "needs subsections"),
                                        ("translation", "Inconsistent section IDs"),
-                                       ("missing_intro", "Invalid help keys")):
+                                       ("missing_intro", "Invalid help keys"),
+                                       ("too_many_images", "at most two screenshots"),
+                                       ("formal", "formal German address")):
                 with self.subTest(break_kind=break_kind):
                     catalog = json.loads(original)
                     sections = {section["id"]: section for section in catalog["en"]["sections"]}
@@ -243,8 +258,12 @@ class HelpImageTests(unittest.TestCase):
                         sections["installation"]["paragraphs"] *= 3
                     elif break_kind == "translation":
                         subjects[0]["id"] = "english-only-id"
-                    else:
+                    elif break_kind == "missing_intro":
                         del subjects[0]["intro"]
+                    elif break_kind == "too_many_images":
+                        subjects[0]["image"] = ["first", "second", "third"]
+                    else:
+                        catalog["de"]["intro"] = "Sichten Sie Ihre Fotos."
                     content.write_text(json.dumps(catalog))
                     with self.assertRaisesRegex(ValueError, message):
                         generate_docs.help_outputs(root)

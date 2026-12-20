@@ -331,13 +331,14 @@ extension Viewer {
                 confirm.addButton(withTitle: fsText("Verwerfen", "Discard"))
                 if fsReadableAlert(confirm) == .alertSecondButtonReturn { discardPhotoSession() }
             } else { return false }
-        case ([], _, 123...126):
+        case (_, _, 123...126) where flags.isEmpty || flags == .shift:
             guard var paste = picture.photoPaste else { return false }
             let offsets: [UInt16: CGPoint] = [123: CGPoint(x: -1, y: 0), 124: CGPoint(x: 1, y: 0),
                                               125: CGPoint(x: 0, y: -1), 126: CGPoint(x: 0, y: 1)]
             if let move = offsets[event.keyCode] {
-                paste.placement.center.x += move.x
-                paste.placement.center.y += move.y
+                let step: CGFloat = flags == .shift ? 10 : 1
+                paste.placement.center.x += step * move.x
+                paste.placement.center.y += step * move.y
                 picture.photoPaste = paste
             }
         default: return false
