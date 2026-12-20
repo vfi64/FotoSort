@@ -1,5 +1,7 @@
 """Verify proportional screenshot fitting in the generated offline help and website."""
 from pathlib import Path
+import json
+import tempfile
 import re
 import unittest
 import generate_docs
@@ -171,11 +173,12 @@ class HelpImageTests(unittest.TestCase):
                                ("completed import in its journal", "delete, move, rotate or edit",
                                 "new, already present and previously imported")):
                     self.assertIn(phrase, imports)
+                organizer = page.split('<section id="organize">', 1)[1].split("</section>", 1)[0]
                 for phrase in (("passenden Datei darunter", "passende Datei darüber", "Filter bleibt aktiv",
                                 "überspringt es bereits aussortierte Dateien", "dieselbe Cursorregel") if german else
                                ("next eligible file below", "eligible file above", "current filter stays active",
                                 "skips already rejected files", "follow the same cursor rules")):
-                    self.assertIn(phrase, shortcuts)
+                    self.assertIn(phrase, shortcuts + organizer)
 
     def test_import_examples_cover_the_three_project_types(self):
         pages = generate_docs.help_outputs(ROOT)
@@ -199,12 +202,59 @@ class HelpImageTests(unittest.TestCase):
                     for folder in folders:
                         self.assertIn(folder, row)
 
+    def test_every_help_image_follows_the_introduction_to_its_subject(self):
+        help_pages = generate_docs.help_outputs(ROOT)
+        catalog = json.loads((ROOT / "docs/help-content.json").read_text())
+        for lang, page in catalog.items():
+            html = help_pages[Path(f"docs/HELP_{lang}.html")].decode()
+            count = 0
+            for section in page["sections"]:
+                for subject in section.get("subsections", []):
+                    if "image" not in subject:
+                        continue
+                    rendered = html.split(f'<article id="{subject["id"]}">', 1)[1].split("</article>", 1)[0]
+                    self.assertLess(rendered.index('class="sub-intro"'), rendered.index("<figure "))
+                    names = subject["image"] if isinstance(subject["image"], list) else [subject["image"]]
+                    for name in names:
+                        self.assertIn(f'src="help-assets/{name}-{lang}.jpg"', rendered)
+                    count += len(names)
+            self.assertEqual(html.count('<figure class='), count)
+
+    def test_help_validates_duplicate_images_long_sections_and_translated_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "docs").mkdir()
+            (root / "Prototypes").symlink_to(ROOT / "Prototypes", target_is_directory=True)
+            for name in ("help-assets", "commands.json"):
+                (root / "docs" / name).symlink_to(ROOT / "docs" / name)
+            content = root / "docs/help-content.json"
+            original = (ROOT / "docs/help-content.json").read_text()
+            for break_kind, message in (("duplicate", "duplicate screenshot"),
+                                       ("oversized", "needs subsections"),
+                                       ("translation", "Inconsistent section IDs"),
+                                       ("missing_intro", "Invalid help keys")):
+                with self.subTest(break_kind=break_kind):
+                    catalog = json.loads(original)
+                    sections = {section["id"]: section for section in catalog["en"]["sections"]}
+                    subjects = sections["viewer"]["subsections"]
+                    if break_kind == "duplicate":
+                        subjects[0]["image"] = subjects[1]["image"]
+                    elif break_kind == "oversized":
+                        sections["installation"]["paragraphs"] *= 3
+                    elif break_kind == "translation":
+                        subjects[0]["id"] = "english-only-id"
+                    else:
+                        del subjects[0]["intro"]
+                    content.write_text(json.dumps(catalog))
+                    with self.assertRaisesRegex(ValueError, message):
+                        generate_docs.help_outputs(root)
+
     def test_viewer_formats_have_separate_tables(self):
         pages = generate_docs.help_outputs(ROOT)
         pages.update(generate_docs.website_outputs(ROOT, pages))
         for path, content in pages.items():
             with self.subTest(page=str(path)):
-                section = content.decode().split('<section id="viewer">', 1)[1].split('</section>', 1)[0]
+                section = content.decode().split('<article id="review-videos-pdf">', 1)[1].split('</article>', 1)[0]
                 tables = re.findall(r'<table>(.*?)</table>', section, re.DOTALL)
                 self.assertEqual(len(tables), 3)
                 for table in tables:

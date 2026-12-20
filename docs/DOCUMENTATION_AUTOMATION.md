@@ -14,7 +14,19 @@ Vor work check und work finish: Generator ausführen und --check prüfen. genera
 App-Integration: HTML-Hilfe passend zur Programmsprache im Standardbrowser offline öffnen; Sprachwechsel per Link. Englisch ist die initiale Programmsprache. Unter „Hilfe“ öffnen Steuerprogramm und Viewer die Befehlsübersicht und die mitgelieferte A4-PDF-Fassung. Der Builder kopiert Übersichten, Hilfen und FFmpeg-Lizenztexte vor dem Signieren in das App-Bundle. Vollständiger Build und grundlegende GUI-Abnahme erfolgt; fehlende Ressource und Translocation separat nachweisen. Hilfe-Kapitel: installation, import, storage, viewer, settings, troubleshooting, about.
 
 
+Abschnitte in `help-content.json` dürfen eine Einleitung und Unterabschnitte
+mit Tabellen, nummerierten Schritten, Bildern und ergänzenden Hinweisen
+enthalten. Die Bilddateien sind ihrem Unterabschnitt zugeordnet. Die Prüfung
+verlangt identische Abschnitts-IDs in DE und EN, eine Einleitung pro
+Unterabschnitt und genau eine Verwendung je Bildschirmaufnahme und Sprache.
+Die Hilfeseiten übernehmen die Tastentabellen aus der Befehlsdatei.
+
 Die Hilfe und die Webseiten referenzieren dieselben JPEG-Dateien aus `docs/help-assets/`. Das DMG und das temporäre Viewer-Bundle enthalten den Satz für die Offline-Hilfe. Screenshots werden im Dunkelmodus aus synthetischen Beispielen aufgenommen. Dateibaumbilder zeigen offene und verriegelte Ordner sowie sichtbare aussortierte Dateien.
+
+Für Änderungen an der Bildsitzung kann `scripts/capture_photo_session.py`
+mit einem nativen Viewer-Binary und einem Ausgabeordner die vier neuen
+Ansichten auf Deutsch und Englisch aufnehmen. Er verwendet ein synthetisches
+Porträt in einer isolierten Arbeitskopie.
 
 Das Viewer-Gesamtbild für Hilfe und Website zeigt die vollständige Iconleiste in genau einer Zeile. Die Aufnahme erweitert dafür das Fenster auf die Breite der Werkzeuggruppen. Sie bricht ab, wenn eine Gruppe teilweise aus dem sichtbaren Bereich ragt oder auf eine zweite Zeile rutscht. Beide Sprachfassungen vor dem Paketbau kontrollieren.
 

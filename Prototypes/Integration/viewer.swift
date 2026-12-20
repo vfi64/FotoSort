@@ -2437,6 +2437,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         } else if fsSnapshotDirectory() == nil {
             offerThemeMigration(onOpening: true)
         }
+        if fsSnapshotDirectory() != nil, CommandLine.arguments.contains("--photo-session-snapshots") {
+            DispatchQueue.main.async {
+                do { try self.capturePhotoSessionDocumentation() }
+                catch { fputs(error.localizedDescription + "\n", stderr); exit(1) }
+            }
+            return
+        }
         if fsSnapshotDirectory() != nil {
             self.autoplay=false
             if let still=self.paths.firstIndex(where: {$0.pathExtension.lowercased()=="jpg"}) {self.index=still;self.show()}

@@ -1,6 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.3.11 – Build 48 (Testbuild)
+## 1.3.11 – Build 49 (Testbuild)
+
+- Mehrere Ausschnitte im selben Bild platzieren, ausschneiden, beschneiden und zusammen sichern. Die Sitzung hat eine eigene Rückgängig-Folge. Der Farbeimer füllt Flächen oder macht sie transparent. Die Motivauswahl arbeitet lokal.
+- Eine Pfeiltaste löst auch die Mehrfachauswahl von Zeitraum- und Sonderordnern auf. Die Website bietet die A4-Befehlsübersicht im Kopfbereich an.
+- Die zweisprachige Hilfe beginnt die Sichtung mit einer Übung an fünf Fotos. Gezielte Abbildungen stehen direkt bei der jeweiligen Anleitung.
+
+### Build 48
 
 - Die zweisprachige Befehlsübersicht ist im Menü „Hilfe“, in der Online-Hilfe und auf der Website verfügbar. Das A4-Blatt verwendet dieselben Tastenfarben in der Tastaturgrafik und in den Erklärungen.
 - Ein Build prüft, ob die Befehlsdatei zu den Tastenbelegungen im Viewer passt und die erzeugten HTML-Seiten aktuell sind.

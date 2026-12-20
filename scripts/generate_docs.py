@@ -8,7 +8,7 @@ import hashlib
 from pathlib import Path
 import sys
 from help_images import jpeg_dimensions
-from command_reference import STEMS, outputs as command_outputs
+from command_reference import STEMS, data as command_data, outputs as command_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = Path("docs/GENERATED_PROJECT_FACTS.md")
@@ -81,6 +81,18 @@ def help_outputs(root):
     data = json.loads((root / CONTENT).read_text(encoding="utf-8"))
     facts = build_facts(root)
     fields = {"version": facts["APP_VERSION"], "build": facts["APP_BUILD"], "min_macos": facts["MIN_MACOS"]}
+    commands = command_data(root)
+    caps = {cap["key"]: command["category"] for command in commands["commands"] for cap in command.get("caps", [])}
+    caps.update({key: "nav" for key in ("↑", "↓", "←", "→", "Space", "Leertaste")})
+    keyboard_style = (
+        'kbd{display:inline-block;padding:0 .35em;border:1px solid var(--line);border-radius:.3em;font:600 .92em system-ui;white-space:nowrap}'
+        'kbd.edit{background:#0f766e;color:white}kbd.nav{background:#334155;color:white}'
+        'kbd.view{background:#1d4ed8;color:white}kbd.video{background:#c2410c;color:white}'
+        'article{scroll-margin-top:1rem;margin-block:1.55rem}article h3{margin-bottom:.35rem}'
+        '.chapter-intro{font-size:1.05rem}details{margin:.65rem 0}details summary{cursor:pointer;font-weight:600}'
+        'aside ul ul{padding-left:.6rem}aside ul ul a{padding:.32rem .55rem;font-size:.81rem}'
+        '@media(max-width:760px){.navgroup ul ul{display:block}}'
+    )
     def keys(obj, required, optional=()):
         if not isinstance(obj, dict) or not set(required) <= set(obj) or set(obj) - set(required) - set(optional):
             raise ValueError(f"Invalid help keys; expected {required}, optional {optional}")
@@ -90,7 +102,17 @@ def help_outputs(root):
         for _, name, spec, conv in string.Formatter().parse(value):
             if name is not None and (name not in fields or spec or conv):
                 raise ValueError(f"Unknown or invalid placeholder: {name}")
-        return html.escape(value.format_map(fields))
+        escaped = html.escape(value.format_map(fields))
+
+        def keycap(match):
+            label = match.group(1)
+            key = label.lstrip("⌘⌥⇧⌃") or label
+            category = caps.get(key, "neutral")
+            if label.startswith("⌘") and key in ("C", "X", "V", "S", "Z"):
+                category = "neutral"
+            return f'<kbd class="{category}">{label}</kbd>'
+
+        return re.sub(r"\[\[([^\[\]]+)\]\]", keycap, escaped)
     def texts(values):
         if not isinstance(values, list) or not values:
             raise ValueError("Expected nonempty help text list")
@@ -115,23 +137,64 @@ def help_outputs(root):
             rendered.append(f'<table><caption>{text(table["caption"])}</caption><thead><tr>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table>')
         return "".join(rendered)
 
+    def image_html(value, lang, used, captions):
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value, list) or not value:
+            raise ValueError("Expected screenshot asset names")
+        figures = []
+        for asset in value:
+            if not isinstance(asset, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", asset) or asset in used:
+                raise ValueError(f"Invalid or duplicate screenshot: {asset}")
+            used.add(asset)
+            caption = text(captions[asset])
+            filename = f"{asset}-{lang}.jpg"
+            image = (root / "docs/help-assets" / filename).read_bytes()
+            width, height = jpeg_dimensions(image)
+            figures.append(f'<figure class="shot-{asset}" style="--shot-width:{width/2:g}px"><img width="{width}" height="{height}" src="help-assets/{filename}" alt="{caption}" loading="lazy" tabindex="0" draggable="false"><figcaption>{caption}</figcaption></figure>')
+        return "".join(figures)
+
+    def list_html(tag, values):
+        return f"<{tag}>" + "".join(f"<li>{value}</li>" for value in texts(values)) + f"</{tag}>"
+
+    def reference_tables(lang):
+        blocks = []
+        for group in commands["groups"]:
+            rows = []
+            for entry in commands["commands"]:
+                if entry["group"] == group["id"]:
+                    rows.append(f'<tr><th scope="row">{entry[f"keys_{lang}"]}</th><td>{entry[lang]}</td></tr>')
+            blocks.append(f'<details><summary>{text(group[lang])}</summary><table>{"".join(rows)}</table></details>')
+        return "".join(blocks)
+
     keys(data, ("de", "en"))
     outputs, ids = {}, []
     for lang in ("de", "en"):
         d = data[lang]
-        keys(d, ("title", "intro", "sections"))
+        keys(d, ("title", "intro", "sections"), ("captions",))
         if not isinstance(d["sections"], list) or not d["sections"]:
             raise ValueError("Expected help sections")
-        current, nav, sections = [], [], []
+        current, sections, subsection_titles = [], [], {}
+        used = set()
+        captions = d.get("captions", {})
+        def check_id(value):
+            if not isinstance(value, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", value) or value in current:
+                raise ValueError(f"Invalid or duplicate help ID: {value}")
+            current.append(value)
+
         for s in d["sections"]:
-            keys(s, ("id", "title", "paragraphs"), ("items", "tables", "tree"))
+            keys(s, ("id", "title"), ("intro", "paragraphs", "items", "tables", "tree", "image", "subsections"))
             sid = s["id"]
-            if not isinstance(sid, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", sid) or sid in current:
-                raise ValueError("Invalid or duplicate section ID")
-            current.append(sid)
+            check_id(sid)
             title = text(s["title"])
-            nav.append(f'<li><a href="#{sid}">{title}</a></li>')
-            body = "".join(f"<p>{v}</p>" for v in texts(s["paragraphs"]))
+            subsections = s.get("subsections", [])
+            paragraphs = s.get("paragraphs", [])
+            if len(paragraphs) > 8 and not subsections:
+                raise ValueError(f"Long help section needs subsections: {sid}")
+            if not paragraphs and "intro" not in s:
+                raise ValueError(f"Missing section introduction: {sid}")
+            body = f'<p class="chapter-intro">{text(s["intro"])}</p>' if "intro" in s else ""
+            if paragraphs: body += "".join(f"<p>{value}</p>" for value in texts(paragraphs))
             if sid == "keyboard":
                 label = "Befehlsübersicht" if lang == "de" else "Command reference"
                 print_label = "A4-PDF" if lang == "de" else "A4 PDF"
@@ -139,38 +202,51 @@ def help_outputs(root):
                 link = f'<p><strong><a href="{stem}.html">{label}</a></strong>'
                 if (root / "docs" / f"{stem}.pdf").is_file():
                     link += f' · <a href="{stem}.pdf">{print_label}</a>'
-                body = link + "</p>" + body
-            if "items" in s:
-                body += "<ul>" + "".join(f"<li>{v}</li>" for v in texts(s["items"])) + "</ul>"
+                body += link + "</p>"
+            if "items" in s: body += list_html("ul", s["items"])
             if "tree" in s:
                 example = "\n".join(texts(s["tree"]))
                 body += f'<pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>{example}</code></pre>'
-            if "tables" in s:
-                body += format_tables(s["tables"])
-            assets = {'import': ['controller'], 'viewer': ['viewer', 'tools', 'tree', 'metadata', 'video-preview', 'video-tree', 'video-metadata'], 'settings': ['settings'], 'keyboard': ['keyboard'], 'storage': ['themes'], 'edit-copies': ['video-editor', 'edit-save', 'retouch', 'smudge', 'redeye', 'perspective', 'horizon', 'sharpen', 'color', 'curve-red', 'curve-green', 'curve-blue', 'filter', 'date', 'quality'], 'about': ['about']}.get(sid, [])
-            for asset in assets:
-                    captions = {'de': {'tools': 'Werkzeugleiste', 'metadata': 'Metadaten und EXIF', 'keyboard': 'Dynamische Tastaturübersicht', 'themes': 'Sonderverzeichnisse (Beispiel, anonymisiert)', 'settings': 'Einstellungen', 'controller': 'Steuerprogramm: Import vorbereiten', 'viewer': 'Viewer-Gesamtansicht mit Bild, Dateibaum, Metadaten, Tastaturhilfe und Symbolleiste', 'tree': 'Beispiel mit Sonderverzeichnissen, Zeiträumen und einzelnen Tagen', 'retouch': 'Objektretusche: Auswahl und lokal berechnete Ergebnisvorschau', 'smudge': 'Wischfinger: In der Vorschau rechts ist die Felskante unten links verwischt', 'redeye': 'Rote-Augen-Korrektur', 'perspective': 'Perspektivkorrektur', 'horizon': 'Manuelle Horizontkorrektur mit Winkel und Hilfslinienraster', 'sharpen': 'Bildschärfung', 'color': 'Licht und Farbe mit Automatik, Tiefen, Mitteltönen und Lichtern', 'curve-red': 'Rotkanal', 'curve-green': 'Grünkanal', 'curve-blue': 'Blaukanal', 'filter': 'Bildfilter', 'date': 'Aufnahmedatum', 'quality': 'Druckqualität', 'about': 'Über FotoSort'}, 'en': {'tools': 'Toolbar', 'metadata': 'Metadata and EXIF', 'keyboard': 'Dynamic keyboard overview', 'themes': 'Theme folders (example, anonymized)', 'settings': 'Settings', 'controller': 'Controller: preparing an import', 'viewer': 'Viewer overview with image, file tree, metadata, keyboard help and toolbar', 'tree': 'Example with theme folders, date ranges and individual capture days', 'retouch': 'Object removal: selection and locally generated result preview', 'smudge': 'Smudge: the lower-left rock edge is blended in the preview on the right', 'redeye': 'Red-eye correction', 'perspective': 'Perspective correction', 'horizon': 'Manual horizon correction with rotation and alignment grid', 'sharpen': 'Sharpening', 'color': 'Light and color with auto enhancement, shadows, midtones and highlights', 'curve-red': 'Red channel', 'curve-green': 'Green channel', 'curve-blue': 'Blue channel', 'filter': 'Image filters', 'date': 'Capture date', 'quality': 'Print quality', 'about': 'About FotoSort'}}
-                    captions['de'].update({'video-editor':'Video kürzen und zuschneiden mit einem synthetischen Küstenclip', 'edit-save':'Gemeinsame Speicherauswahl', 'video-preview': 'Videovorschau mit Standbild aus einem synthetischen Küstenclip', 'video-tree': 'Video im Beispieldateibaum', 'video-metadata': 'Metadaten des Beispielvideos'})
-                    captions['en'].update({'video-editor':'Trim and crop a synthetic coastal clip', 'edit-save':'Shared save options', 'video-preview': 'Video preview with a frame from a synthetic coastal clip', 'video-tree': 'Video in the example file tree', 'video-metadata': 'Example video metadata'})
-                    caption = captions[lang][asset]
-                    filename = asset + "-" + lang + ".jpg"
-                    image = (root / "docs/help-assets" / filename).read_bytes()
-                    if not image.startswith(b"\xff\xd8"):
-                        raise ValueError("Invalid screenshot: " + asset)
-                    width, height = jpeg_dimensions(image)
-                    body += f'<figure class="shot-{asset}" style="--shot-width:{width/2:g}px"><img width="{width}" height="{height}" src="help-assets/{filename}" alt="{caption}" loading="lazy" tabindex="0" draggable="false"><figcaption>{caption}</figcaption></figure>'
+            if "tables" in s: body += format_tables(s["tables"])
+            if "image" in s: body += image_html(s["image"], lang, used, captions)
+            subsection_titles[sid] = []
+            if not isinstance(subsections, list):
+                raise ValueError(f"Expected subsections: {sid}")
+            for sub in subsections:
+                keys(sub, ("id", "title", "intro"), ("tables", "steps", "image", "notes"))
+                check_id(sub["id"])
+                sub_title = text(sub["title"])
+                subsection_titles[sid].append((sub["id"], sub_title))
+                body += f'<article id="{sub["id"]}"><h3>{sub_title}</h3><p class="sub-intro">{text(sub["intro"])}</p>'
+                if "tables" in sub: body += format_tables(sub["tables"])
+                if "steps" in sub: body += list_html("ol", sub["steps"])
+                if "image" in sub: body += image_html(sub["image"], lang, used, captions)
+                if "notes" in sub: body += "".join(f"<p>{value}</p>" for value in texts(sub["notes"]))
+                body += "</article>"
+            if sid == "keyboard": body += reference_tables(lang)
             sections.append(f'<section id="{sid}"><h2>{title}</h2>{body}</section>')
+        assets = {path.name[:-7] for path in (root / "docs/help-assets").glob(f"*-{lang}.jpg")}
+        if "captions" in d and (used != assets or used != set(captions)):
+            raise ValueError(f"Screenshot inventory differs in {lang}: unused {sorted(assets - used)}, missing {sorted(used - assets)}")
         ids.append(current)
         other = "en" if lang == "de" else "de"
         label = "English" if lang == "de" else "Deutsch"
         languages = "".join(f'<a href="HELP_{code}.html" lang="{code}"' + (' aria-current="page"' if code == lang else '') + f'>{flag} {name}</a>' for code, flag, name in (("de", "🇩🇪", "Deutsch"), ("en", "🇬🇧", "English")))
         toc = "Inhalt" if lang == "de" else "Contents"
-        groups = (("Einstieg", "Getting started", ("purpose", "installation")), ("Arbeiten mit FotoSort", "Working with FotoSort", ("import", "storage", "viewer", "folder-types", "edit-copies", "keyboard")), ("Service", "Support", ("settings", "troubleshooting", "about")))
+        groups = (("Einstieg", "Getting started", ("purpose", "installation")), ("Arbeiten mit FotoSort", "Working with FotoSort", ("import", "viewer", "organize", "folder-types", "storage", "edit-copies", "keyboard")), ("Service", "Support", ("settings", "troubleshooting", "about")))
         titles = {s["id"]: text(s["title"]) for s in d["sections"]}
         order = [s["id"] for s in d["sections"]]
+        if "organize" not in titles:
+            groups = tuple((de, en, tuple(section for section in ids if section != "organize")) for de, en, ids in groups)
         if set(order) != {sid for _, _, ids in groups for sid in ids}:
             raise ValueError("Navigation groups do not match help sections")
-        grouped = "".join(f'<div class="navgroup"><h3>{de if lang == "de" else en}</h3><ul>' + "".join(f'<li><a href="#{sid}">{titles[sid]}</a></li>' for sid in ids) + '</ul></div>' for de, en, ids in groups)
+        def toc_entry(sid):
+            children = subsection_titles[sid]
+            nested = "".join(f'<li><a href="#{child}">{label}</a></li>' for child, label in children)
+            return f'<li><a href="#{sid}">{titles[sid]}</a>' + (f"<ul>{nested}</ul>" if nested else "") + "</li>"
+
+        grouped = "".join(f'<div class="navgroup"><h3>{de if lang == "de" else en}</h3><ul>'
+                          + "".join(toc_entry(sid) for sid in ids) + '</ul></div>' for de, en, ids in groups)
         top_label = "Zum Anfang" if lang == "de" else "Back to top"
         skip_label = "Zum Inhalt" if lang == "de" else "Skip to content"
         prev_label = "Zurück" if lang == "de" else "Previous"
@@ -185,7 +261,7 @@ def help_outputs(root):
         import base64
         logo_data = base64.b64encode((root / "Prototypes/Integration/Logo.png").read_bytes()).decode("ascii")
         repo_label = "GitHub-Repository" if lang == "de" else "GitHub repository"
-        page = f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{text(d["title"])}</title><link rel="icon" type="image/png" href="help-assets/fotosort-icon.png"><link rel="apple-touch-icon" href="help-assets/fotosort-icon.png"><style>{HELP_CSS}{TABLE_CSS}figure img{{cursor:zoom-in;touch-action:manipulation;user-select:none}}figure img:focus-visible{{outline:3px solid var(--accent)}}main{{min-width:0}} figure{{min-width:0;max-width:100%}} figure img{{width:var(--shot-width);max-width:100%;height:auto}}.holdzoom{{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:3rem 1rem 1rem;box-sizing:border-box}}.holdzoom img{{width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;user-select:none}}.holdzoom button{{position:absolute;top:.5rem;right:.75rem;min-width:44px;min-height:44px;font-size:2rem;cursor:pointer;background:white;color:black;border-radius:8px}}</style></head><body><!-- Generated; do not edit. --><a class="skip" href="#content">{skip_label}</a><header id="top"><div class="top"><span class="brand" style="display:inline-flex;align-items:center;gap:.65rem"><img src="data:image/png;base64,{logo_data}" alt="" style="width:44px;height:44px;object-fit:contain">FotoSort</span><nav class="languages" aria-label="Language">{languages}</nav></div><h1>{text(d["title"])}</h1><p>{text(d["intro"])}</p></header><div class="layout"><aside><nav aria-label="{toc}"><strong>{toc}</strong>{grouped}<a class="backtop" href="#top">↑ {top_label}</a></nav></aside><main id="content" tabindex="-1">{"".join(sections)}<a class="backtop" href="#top">↑ {top_label}</a></main></div><footer>FotoSort · {fields["version"]} · <a href="https://github.com/vfi64/FotoSort">{repo_label}</a></footer>{"<script>(()=>{let overlay=null,previous=null,overflow='';function close(){if(!overlay)return;overlay.remove();overlay=null;document.body.style.overflow=overflow;previous.focus();}function show(img){if(overlay)return;previous=img;overflow=document.body.style.overflow;overlay=document.createElement('div');overlay.className='holdzoom';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',img.alt||'FotoSort');let copy=img.cloneNode();copy.removeAttribute('tabindex');let button=document.createElement('button');button.type='button';button.textContent='×';button.setAttribute('aria-label',document.documentElement.lang==='de'?'Schließen':'Close');button.addEventListener('click',close);overlay.append(copy,button);document.body.append(overlay);document.body.style.overflow='hidden';button.focus();}document.querySelectorAll('figure img').forEach(img=>{img.setAttribute('role','button');img.addEventListener('click',()=>show(img));img.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();show(img);}});});document.addEventListener('keydown',e=>{if(!overlay)return;if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();overlay.querySelector('button').focus();}});})();</script>"}</body></html>\n'
+        page = f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{text(d["title"])}</title><link rel="icon" type="image/png" href="help-assets/fotosort-icon.png"><link rel="apple-touch-icon" href="help-assets/fotosort-icon.png"><style>{HELP_CSS}{TABLE_CSS}{keyboard_style}figure img{{cursor:zoom-in;touch-action:manipulation;user-select:none}}figure img:focus-visible{{outline:3px solid var(--accent)}}main{{min-width:0}} figure{{min-width:0;max-width:100%}} figure img{{width:var(--shot-width);max-width:100%;height:auto}}.holdzoom{{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:3rem 1rem 1rem;box-sizing:border-box}}.holdzoom img{{width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;user-select:none}}.holdzoom button{{position:absolute;top:.5rem;right:.75rem;min-width:44px;min-height:44px;font-size:2rem;cursor:pointer;background:white;color:black;border-radius:8px}}</style></head><body><!-- Generated; do not edit. --><a class="skip" href="#content">{skip_label}</a><header id="top"><div class="top"><span class="brand" style="display:inline-flex;align-items:center;gap:.65rem"><img src="data:image/png;base64,{logo_data}" alt="" style="width:44px;height:44px;object-fit:contain">FotoSort</span><nav class="languages" aria-label="Language">{languages}</nav></div><h1>{text(d["title"])}</h1><p>{text(d["intro"])}</p></header><div class="layout"><aside><nav aria-label="{toc}"><strong>{toc}</strong>{grouped}<a class="backtop" href="#top">↑ {top_label}</a></nav></aside><main id="content" tabindex="-1">{"".join(sections)}<a class="backtop" href="#top">↑ {top_label}</a></main></div><footer>FotoSort · {fields["version"]} · <a href="https://github.com/vfi64/FotoSort">{repo_label}</a></footer>{"<script>(()=>{let overlay=null,previous=null,overflow='';function close(){if(!overlay)return;overlay.remove();overlay=null;document.body.style.overflow=overflow;previous.focus();}function show(img){if(overlay)return;previous=img;overflow=document.body.style.overflow;overlay=document.createElement('div');overlay.className='holdzoom';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',img.alt||'FotoSort');let copy=img.cloneNode();copy.removeAttribute('tabindex');let button=document.createElement('button');button.type='button';button.textContent='×';button.setAttribute('aria-label',document.documentElement.lang==='de'?'Schließen':'Close');button.addEventListener('click',close);overlay.append(copy,button);document.body.append(overlay);document.body.style.overflow='hidden';button.focus();}document.querySelectorAll('figure img').forEach(img=>{img.setAttribute('role','button');img.addEventListener('click',()=>show(img));img.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();show(img);}});});document.addEventListener('keydown',e=>{if(!overlay)return;if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();overlay.querySelector('button').focus();}});})();</script>"}</body></html>\n'
         outputs[Path(f"docs/HELP_{lang}.html")] = page.encode("utf-8")
     if ids[0] != ids[1]:
         raise ValueError("Inconsistent section IDs")
@@ -221,7 +297,7 @@ def website_outputs(root, help_pages):
 .release-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;max-width:36rem}
 .release-actions .release-button{display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;height:100%;min-height:3rem;padding:.65rem .85rem;border:2px solid white;border-radius:10px;font-weight:700;color:white;text-decoration:none}
 .release-actions .release-primary{background:white;color:#183d85}
-.release-actions small{display:block;text-align:center;padding-top:.25rem}
+.release-actions small{display:block;text-align:center;padding-top:.25rem}.release-actions small a{color:white;text-underline-offset:.2em}
 .release-actions>div{display:grid;grid-template-rows:minmax(3rem,1fr) 1.5rem}
 @media(max-width:600px){.release-actions{grid-template-columns:1fr;max-width:none}.release-actions>div{grid-template-rows:auto}}
 </style>""", 1)

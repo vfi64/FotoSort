@@ -163,5 +163,10 @@ func navigationSelfTest() throws {
     right.applyViewport(zoom: left.zoom, offset: left.normalizedPan)
     try check(right.zoom == 2 && abs(right.normalizedPan.x - offset.x) < 0.001 &&
               abs(right.normalizedPan.y - offset.y) < 0.001, "V19", "comparison viewports synchronize across aspect ratios")
+    let aliased = ViewerNavigation(paths: [first, alias.appendingPathComponent("02-06/z.jpg")],
+                                   year: alias, mode: 0, includes: { _ in true }, isLocked: { _ in false },
+                                   populate: { node in _ = node(day); _ = node(alias.appendingPathComponent("02-06")) })
+    try check(aliased.root.children.map(\.title) == ["02-06"] && aliased.visible.count == 2 &&
+              aliased.nodes[0]?.parent === aliased.nodes[1]?.parent, "V20", "aliased paths share the day branch below the year")
     print("NAVIGATION VIEWER PASS \(count)")
 }

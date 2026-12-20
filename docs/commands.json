@@ -766,7 +766,7 @@
       "group": "REGION",
       "keys_de": "Kopie erstellen …",
       "keys_en": "Create copy…",
-      "de": "PNG und HEIC erhalten Transparenz. JPEG füllt sie weiß. Sonst stehen JPEG/HEIC bzw. PNG zur Wahl.",
+      "de": "PNG und HEIC erhalten Transparenz. JPEG füllt weiße Pixel ein.",
       "en": "PNG and HEIC keep transparency. JPEG fills it with white. Other edits offer JPEG/HEIC or PNG.",
       "category": "neutral",
       "binding": []
@@ -776,7 +776,7 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
       "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
-      "de": "Einfügen, ziehen, skalieren und drehen. Pfeile verschieben um einen Pixel.",
+      "de": "Ziehen, skalieren und drehen. Pfeiltasten verschieben um einen Pixel.",
       "en": "Paste, drag, resize and rotate. Arrows move by one pixel.",
       "category": "neutral",
       "binding": [
@@ -792,7 +792,7 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
       "keys_en": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
-      "de": "Einfügen absetzen · schwebende Ebene oder Auswahl verwerfen",
+      "de": "Einfügen absetzen oder Ebene verwerfen",
       "en": "Place paste · discard the floating layer or clear the selection",
       "category": "neutral",
       "binding": [
@@ -876,8 +876,8 @@
       "category": "edit",
       "keys_de": "<kbd class=\"edit\">K</kbd>",
       "keys_en": "<kbd class=\"edit\">K</kbd>",
-      "de": "Motiv auswählen. Hintergrund: K → ⇧⌘I → ⌫.",
-      "en": "Select Subject. For the background: K → ⇧⌘I → ⌫.",
+      "de": "Motiv auswählen. Freistellen <kbd class=\"edit\">K</kbd> → <span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span> → <kbd>⌫</kbd>",
+      "en": "Select Subject. Isolate with <kbd class=\"edit\">K</kbd> → <span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span> → <kbd>⌫</kbd>",
       "binding": [
         "plain:k",
         "menu:k"

@@ -469,3 +469,22 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
   Tastenfarben, vollständige Rückwege und übereinstimmende Kürzel prüfen.
 - Die native Befehlsprüfung mit den Belegungstabellen und Menüaktionen ausführen.
   Zur Negativprüfung ein Viewer-Kürzel lokal ändern und die Abweichung prüfen.
+
+
+## 1.3.11 · Build 49
+
+- Je zwei Zeiträume und Sonderordner in „Alle“ und „Aktuell“ mit ⌘-Klick
+  auswählen. ↑ oder ↓ bewegt die Arbeitsposition und lässt eine Zeile markiert.
+  Der Navigationstest prüft auch einen Arbeitsjahrpfad mit Alias.
+- Im Bild zwei Ausschnitte absetzen, zweimal rückgängig machen und wiederholen.
+  Ausschneiden schreibt die ausgewählten Pixel in die Zwischenablage und macht
+  die Stelle transparent. Abbrechen im Speicherdialog behält die Bildsitzung.
+- Farbeimer auf synthetischem Verlauf bei Toleranz 0 und 30 mit und ohne
+  Nachbarschaft sowie geglätteten Kanten prüfen. Motivauswahl am synthetischen
+  Porträt ausführen, Auswahl umkehren und Hintergrund transparent machen.
+- Kopien in PNG und HEIC auf Alpha prüfen. JPEG muss weiß füllen. Arbeitsdatei
+  und Originalarchiv vor dem Sichern unverändert lassen. Dateibaumkürzel und
+  Rückfrage beim Bildwechsel prüfen.
+- Hilfebildzuordnung und Übersetzungsstruktur durch Generator und Tests prüfen.
+  A4-Beilage in beiden Sprachen kontrollieren. Für die Abnahme ein freigestelltes
+  Foto als PNG in CEWE einsetzen und die Transparenz prüfen.

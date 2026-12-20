@@ -25,7 +25,8 @@
         "paragraphs": [
           "Öffnen Sie das DMG und ziehen Sie FotoSort nach Applications. Apple Silicon und macOS {min_macos} oder neuer sind erforderlich. Die App ist ad-hoc-signiert und nicht notarisiert. Prüfen Sie die Herkunft vor einer Freigabe in Datenschutz & Sicherheit.",
           "Updates: Wählen Sie im Menü „FotoSort“ den Eintrag „Nach Updates suchen …“. Im Viewer öffnet derselbe Eintrag die Prüfung im Steuerprogramm. Wenn eine neuere veröffentlichte Version vorliegt, fragt FotoSort vor Download und Installation nach. Schließen Sie laufende Arbeiten vor dem Neustart ab.",
-          "Deinstallation: Wählen Sie im Steuerprogramm „FotoSort deinstallieren …“. Beenden Sie FotoSort und bestätigen Sie anschließend im Deinstaller „In den Papierkorb“. Fotos, Arbeitsordner und Protokolle bleiben erhalten. Einstellungen können Sie optional zurücksetzen. Der Deinstaller im DMG ist ebenfalls verfügbar."
+          "Deinstallation: Wählen Sie im Steuerprogramm „FotoSort deinstallieren …“. Beenden Sie FotoSort und bestätigen Sie anschließend im Deinstaller „In den Papierkorb“. Fotos, Arbeitsordner und Protokolle bleiben erhalten. Einstellungen können Sie optional zurücksetzen.",
+          "Der Deinstaller im DMG ist ebenfalls verfügbar."
         ]
       },
       {
@@ -33,7 +34,8 @@
         "title": "Import vorbereiten",
         "paragraphs": [
           "Wählen Sie unter QUELLE „Ändern …“. Unter ZIEL wählen Sie „Kalenderjahr“ oder „Zeitraum“. Die drei Beispiele zeigen, welche Auswahl zum jeweiligen Fotoprojekt passt.",
-          "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Dateiformat und Auswahl sind unabhängige Filter. Als Auswahl stehen alle Dateien, gesichtete, aussortierte, ungesichtete und Dateien außerhalb von aussortiert für das Fotobuch zur Verfügung. Die Vorschau zeigt die Anzahl. FotoSort prüft Kopien per SHA-256 und unterstützt Abbruch. Schließen Sie vorher den Viewer. Der Export übernimmt die vorhandenen Formate und erstellt einen neuen Zielordner.",
+          "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Dateiformat und Auswahl sind unabhängige Filter. Als Auswahl stehen alle Dateien, gesichtete, aussortierte, ungesichtete und Dateien außerhalb von aussortiert für das Fotobuch zur Verfügung. Die Vorschau zeigt die Anzahl.",
+          "FotoSort prüft Kopien per SHA-256 und unterstützt Abbruch. Schließen Sie vorher den Viewer. Der Export übernimmt die vorhandenen Formate und erstellt einen neuen Zielordner.",
           "Beim wiederholten Import überspringt FotoSort Inhalte, die im Arbeitsprojekt vorhanden oder als abgeschlossen im Importjournal erfasst sind. Das gilt auch nach Löschen, Verschieben, Drehen oder Bearbeiten. Der Bericht zählt getrennt: neu, bereits vorhanden und früher importiert."
         ],
         "items": [
@@ -68,112 +70,291 @@
               ]
             ]
           }
-        ]
-      },
-      {
-        "id": "storage",
-        "title": "Ablage und Sicherheit",
-        "paragraphs": [
-          "Ein Zeitraumprojekt hat einen eigenen Projektordner. Die Jahresordner liegen gleichrangig darin; unter jedem Jahr liegen die Tagesordner im Format MM-TT. Der Import übernimmt die Tage im Zeitraum. Quelldateien bleiben unverändert.",
-          "Originale in der Quelle bleiben unverändert. Im Modus „Kalenderjahr“ werden Medien anderer Jahre unter Andere-Jahre im gewählten Fotojahr abgelegt. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort.",
-          "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Sie können jedem Sonderverzeichnis einen freien Buchstaben von A bis Z als ⌥-Kürzel zuweisen. Ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr. Neue Sonderverzeichnisse erhalten auf der Platte und beim Export die Vorsilbe SD-, etwa SD-Familie. In FotoSort sehen Sie weiter Familie. Beim ersten Öffnen eines Arbeitsjahres mit alten Sonderverzeichnissen können Sie diese umstellen oder „Später“ wählen. „Sonderverzeichnisse auf SD- umstellen …“ steht auch im FotoSort-Menü."
+        ],
+        "subsections": [
+          {
+            "id": "controller-image",
+            "title": "Das Steuerfenster",
+            "intro": "Hier wählst du Quellordner, Ziel und Jahr für den Import.",
+            "image": "controller"
+          }
         ]
       },
       {
         "id": "viewer",
         "title": "Sichtung",
-        "paragraphs": [
-          "Wählen Sie im Viewer „Bearbeiten → Neues Zeitraumverzeichnis …“. Derselbe Eintrag steht im Kontextmenü der Jahreszeile, das Sie per Rechtsklick oder Ctrl-Klick öffnen. Der Dialog zeigt das Zieljahr. Bei einem umbenannten Tagesverzeichnis bleibt das Datum vorn stehen, etwa 05-29-Himmelfahrt. ⇧⌘N legt einen Tag im Jahr oder Zeitraum der Arbeitsposition an. ⌘D dupliziert den ausgewählten Tagesordner und wählt einen freien Kopienamen.",
-          "Ein Kalenderblatt steht für einen Aufnahmetag. Der Kalender mit Uhr steht für einen Zeitraum, das Etikett für ein Sonderverzeichnis. Der Kreis mit Minus kennzeichnet „aussortiert“, das Ablagesymbol einen Systemordner. Die Schlösser zeigen den Sperrstatus der jeweiligen Ordner.",
-          "Über der Trennlinie stehen Sonderverzeichnisse. Gleich darunter erscheinen leere Zeitraumverzeichnisse alphabetisch. Die Standardreihenfolge ordnet Tagesordner und gefüllte Zeitraumverzeichnisse nach Datum ein. Für einen gefüllten Zeitraum zählt sein frühester Tag.",
-          "Klicken Sie auf die Tageszeile, um den Ordner zu markieren. Mit Umschalt-Klick wählen Sie einen Bereich und mit ⌘-Klick einzelne Zeilen. Ziehen Sie die markierten Tage in ein Zeitraumverzeichnis desselben Jahres. Halten Sie beim Ziehen die Wahltaste zum Kopieren. Das Menü „Bearbeiten“ bietet Ausschneiden, Kopieren und Einsetzen (⌘X, ⌘C, ⌘V).",
-          "Nach dem Verschieben oder Kopieren klappt FotoSort das Ziel auf und markiert die eingefügten Tage. Ein Zug auf die Jahreszeile bringt Tagesordner auf die Jahresebene zurück. Mit den Schloss-Symbolen verriegeln Sie Ordner. Sonderverzeichnisse werden über „Sonderverzeichnisse verwalten …“ angelegt, umbenannt oder leer gelöscht.",
-          "Bei deutscher Sprache verwenden Dateibaum und Export denselben Zeitraum, zum Beispiel 07-02-bis-07-06-Sommerferien. Der Name im Arbeitsordner bleibt beim Hinzufügen und Entfernen von Tagen bestehen. Verwenden Sie den Exportordner als Ausgangspunkt für CEWE.",
-          "Legen Sie für Weihnachtsferien über den Jahreswechsel in beiden Jahren je ein Zeitraumverzeichnis an. Import und Export berücksichtigen verschobene und beschriftete Tage.",
-          "Gleichnamige Ordner werden zusammengeführt. Bei Dateinamenskonflikten können Sie beide Dateien behalten, überschreiben oder den Vorgang abbrechen. Die Auswahl lässt sich auf alle Namenskonflikte desselben Vorgangs anwenden. FotoSort prüft Datumszuordnung, Pfade und Sperren vorab. ⌘Z macht den Vorgang rückgängig, solange die betroffenen Dateien und Ordner noch zum geprüften Zustand passen.",
-          "Mit „Tage gruppieren …“ können Sie Tage auch unter einem gemeinsamen Namen im Dateibaum anzeigen. Diese Ansicht behält die Ablage auf dem Datenträger bei.",
-          "Wählen Sie Quelle, Ziel und Sichtungsjahr und öffnen Sie „Viewer starten“. Nutzen Sie die sichtbaren Bedienelemente für Sichtung, Filter, Vorschau und Navigation. Prüfen Sie die Auswahl vor einer Dateiaktion. Im Viewer zeigt ? die aktuelle Tastaturübersicht.",
-          "Die Werkzeugleiste gruppiert Navigation, Dateioperationen, Bildbearbeitung, Anzeigen, Zoom sowie Fenster und Hilfe. Blenden Sie die Gruppe „Vorschauqualität“ bei Bedarf über „Werkzeuge anpassen“ ein oder verwenden Sie die Tasten 1, 2 und 3. Ziehen Sie Gruppen am Griff vor oder hinter andere Gruppen; die Reihenfolge wird gespeichert. Gruppen lassen sich über das Anpassungsmenü ausblenden. Mit I wechseln Sie die Anordnung der Werkzeuge.",
-          "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung. Im Dateibaum zeigt der weiße Punkt ungesichtete, der grüne gesichtete und der rote aussortierte Medien. Haken und Kreuz beziehen sich auf das gewünschte Zielformat.",
-          "Ansicht → Sichtungsstatus filtern und Ansicht → Zielformat filtern lassen sich kombinieren. Die Filter für Sichtungsstatus sind auch über F1–F4 erreichbar.",
-          "Im Dateibaum wählen Sie mehrere Dateien mit Command- oder Shift-Klick. Prüfen Sie die Auswahl und das Ziel vor Sammeloperationen. Leere Tagesordner können über das Kontextmenü verwaltet werden.",
-          "Fertige Ordner verriegeln: Klicken Sie auf das offene Schloss neben dem Ordnernamen oder wählen Sie im Kontextmenü „Ordner verriegeln“. Ein geschlossenes Schloss markiert den Ordner. Beim Verriegeln bleibt seine Zeile sichtbar. FotoSort schaltet dafür bei Bedarf „Verriegelte Ordner ausblenden“ aus. Beim Blättern überspringt FotoSort seine Medien. Klicken Sie erneut, um den Ordner zu entriegeln. Ein fokussiertes Schloss lässt sich mit der Leertaste bedienen.",
-          "„Ansicht → Alle Ordner entriegeln“ hebt alle Sperren im aktuellen Fotojahr auf. „Vorherige Sperren wiederherstellen“ verriegelt genau die davor gesperrten Ordner wieder. FotoSort merkt sich den Sperrstand auch nach einem Neustart. Die Ordnersperre wirkt nur in der Sichtung.",
-          "Die Standardreihenfolge sortiert Medien nur innerhalb ihres jeweiligen Ordners nach zuverlässig gespeicherter Aufnahmezeit. Bei gleichem Zeitpunkt und innerhalb der Gruppe ohne Zeitpunkt entscheidet der Name. Dateien ohne Aufnahmezeit stehen nach datierten Dateien. Beim Blättern folgt die blaue Auswahl dem vollständig aufgeklappten Baum und bleibt im Fenster sichtbar. Vom ersten Tag gelangen Sie mit ↑ zu den Dateien in Andere-Jahre und danach in die Sonderverzeichnisse. Ein Zeitraum bleibt zusammen, auch wenn ein einzelner Tag dazwischenliegt. Filter und Sperren gelten in beiden Richtungen. Unter „Ansicht → Dateibaum sortieren“ können Sie die Namenssortierung des Baums und die Sperrgruppierung wählen.",
-          "Das Filtersymbol unter „Anzeigen“ blendet verriegelte Ordner aus. Ein weiterer Klick zeigt sie wieder. Die Sperren bleiben dabei erhalten. Wenn das Verriegeln den Filter ausschaltet, erscheint kurz „Ordnerfilter aus“.",
-          "Wählen Sie zwei Fotos im Dateibaum und öffnen Sie „Zwei Fotos vergleichen …“ im Kontextmenü oder unter „Ansicht“. Zoom und Bildausschnitt laufen synchron. Mit dem Regler oder per Zoomgeste vergrößern Sie beide Fotos. Ziehen bewegt beide Ausschnitte. Mit „← Zurück“, „Weiter →“ oder den Pfeiltasten ← und → blättern Sie bei offenem Vergleich durch benachbarte Fotos außerhalb von „aussortiert“. Der Dateibaum markiert das linke Foto. Sortieren Sie dieses Foto im Dateibaum aus, rückt das rechte nach links und das nächste zulässige Foto erscheint rechts. Entfernen Sie den Haken bei „Am Ordnerende stoppen“, um über Ordnergrenzen hinweg zu blättern.",
-          "FotoSort hält den Ordnerstatus und die letzte Position im Arbeitsjahr fest. Beim ersten Öffnen eines bisherigen Arbeitsjahrs verwendet es die noch verfügbaren lokalen Einstellungen als Ausgangspunkt. Anfang und Ende eines Zeitraumprojekts bleiben in dessen Projektordner gespeichert. Kopieren Sie das gesamte Arbeitsjahr einschließlich der Verwaltungsdatei und Dateimetadaten.",
-          "FotoSort schreibt den Status „Gesichtet“ sofort als Dateiattribut an das Arbeitsmedium. Für die Fotobuch-Auswahl zählt der Ablageort außerhalb von aussortiert. Die zusätzliche Sicherung in .fotosort-project.json wird nach einer kurzen Pause geschrieben. Bei fortlaufender Sichtung startet spätestens nach fünf Sekunden ein Sicherungsversuch.",
-          "Schließen Sie den Viewer vor dem Export. Beim Schließen sichert FotoSort sofort. Bei einem Schreibfehler können Sie abbrechen und es später erneut versuchen oder ausdrücklich ohne Projektsicherung schließen. Die am Medium gespeicherten Entscheidungen bleiben dabei erhalten.",
-          "Nach einem Schreibfehler wiederholt FotoSort die Sicherung nach zwei Sekunden. Bei weiteren Fehlern wächst der Warteabstand bis auf 60 Sekunden. Wenn Sie ohne Projektsicherung schließen, kann neben der Sicherung auch die letzte Position verloren gehen. Die Dateiattribute gelten weiterhin für die Arbeitsdateien.",
-          "Im Kontextmenü legt „Zeitraum aus Auswahl anlegen …“ einen Ordner an und verschiebt die markierten Tage hinein. Geben Sie die Beschreibung ein. Datumsspanne, Kalendersymbol und Schloss erscheinen im Dateibaum. „Neues Tagesverzeichnis …“ steht für Jahres- und Zeitraumordner zur Verfügung. Am selben Tag brauchen weitere Ordner einen eigenen Namenszusatz. Benennen Sie Dateien und Ordner direkt in der Zeile um. Öffnen Sie das Feld per Doppelklick, Eingabetaste oder über „Umbenennen“. Die Eingabetaste übernimmt, Esc bricht ab. Dateiendung und Tagesdatum bleiben erhalten. Bei einem ungültigen oder belegten Namen bleibt das Feld geöffnet. Mit ⌘⌫ legen Sie markierte Dateien ohne Rückfrage in den Papierkorb. Eine zusätzlich markierte Ordnerzeile bewirkt keine Auswahl ihres Inhalts. ⌘Z stellt sie wieder her. ⌥⌘⌫ löscht endgültig nach einer Bestätigung. Die Leertaste wendet Aussortieren oder Zurücklegen auf die markierten Medien an. Für Dateien in Sonderverzeichnissen verwenden Sie „In Tagesverzeichnis zurücklegen“ oder die Wahltaste mit Rücktaste.",
-          "⌘F öffnet die Datumssuche. F und ⌃⌘F schalten Vollbild. ⌘1 bis ⌘4 oder F1 bis F4 wählen Alle, Gesichtete, Aussortierte und Ungesichtete. Die Fotobuch-Auswahl umfasst geeignete Dateien außerhalb von aussortiert. Die Exportvorschau zeigt an, wie viele davon ungesichtet sind."
-        ],
-        "items": [
-          "Dateibaum und Tooltips: Weißer Punkt = ungesichtet, grüner Punkt = gesichtet, roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name.",
-          "GPS und Karte: Foto mit GPS-Daten auswählen, Metadaten öffnen (M), Übersicht oder Alle wählen. Unter Standort stehen die Koordinaten. Der Link „In Google Maps öffnen“ öffnet den Standardbrowser. Erst beim Klick werden die Koordinaten an Google übertragen. Ohne gültige GPS-Daten erscheint kein Kartenlink.",
-          "PDF: Mit der Seitenleiste blättern; R oder ↷ dreht nur die aktuelle Seite, ↶ dreht links. Undo/Redo unterstützt Seitendrehungen. U exportiert einzelne oder alle Seiten als PNG/JPEG mit 150/300/600 dpi, unter Berücksichtigung der Drehungen. Die PDF-Dateidaten bleiben unverändert.",
-          "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und Kopie oder Ersetzen wählen. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; Hilfslinienraster und Beschnitt bei gleichem Seitenverhältnis helfen bei der Kontrolle.",
-          "Der Haken beim Zielformat bewertet die Dateiendung. Die tatsächliche CEWE-Kompatibilität hängt bei Videos auch vom Codec ab."
-        ],
-        "tables": [
+        "intro": "In der Sichtung gehst du Bild für Bild vor. Der Dateibaum zeigt dir, wo du arbeitest.",
+        "subsections": [
           {
-            "caption": "Zielformate für das Fotobuch",
-            "columns": [
-              "Medienart",
-              "Dateiformate"
-            ],
-            "rows": [
-              [
-                "Bild",
-                "JPEG (JPG, JPEG), PNG, HEIC"
-              ],
-              [
-                "Video",
-                "MP4"
-              ]
+            "id": "first-five",
+            "title": "Erste Schritte mit fünf Fotos",
+            "intro": "Probiere die wichtigsten Schritte in einem Arbeitsordner mit fünf Testfotos aus.",
+            "steps": [
+              "Wähle Quelle, Ziel und Jahr. Öffne „Viewer starten“ und klicke das erste Foto an.",
+              "Drücke [[↓]] einmal. FotoSort zeigt das zweite Foto. Ein zuvor ungesichtetes erstes Foto wird grün.",
+              "Drücke [[Leertaste]], um das zweite Foto auszusortieren. Mit [[⌘Z]] legst du es zurück.",
+              "Blättere bis zum fünften Foto. Wähle „Ansicht → Zurück“, um zur letzten Arbeitsposition zu springen."
             ]
           },
           {
-            "caption": "Bearbeitbare Bilddateien",
-            "columns": [
-              "Dateiformate",
-              "Bearbeitung und Ausgabe"
+            "id": "viewer-window",
+            "title": "Das Viewer-Fenster",
+            "intro": "Der Viewer vereint Vorschau, Dateibaum, Metadaten und Werkzeuge.",
+            "notes": [
+              "Die Werkzeugleiste gruppiert Navigation, Dateioperationen, Bildbearbeitung, Anzeigen, Zoom sowie Fenster und Hilfe. Blenden Sie die Gruppe „Vorschauqualität“ bei Bedarf über „Werkzeuge anpassen“ ein oder verwenden Sie die Tasten 1, 2 und 3. Ziehen Sie Gruppen am Griff vor oder hinter andere Gruppen; die Reihenfolge wird gespeichert. Gruppen lassen sich über das Anpassungsmenü ausblenden.",
+              "Mit I wechseln Sie die Anordnung der Werkzeuge.",
+              "Mit [[⌘+]], [[⌘−]] und [[⌘0]] zoomst du oder passt das Bild ein. ⌥-Scrollen und die Zoomgeste verändern die Vergrößerung. Scrollen oder ⌥-Ziehen verschiebt den Ausschnitt.",
+              "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet."
             ],
-            "rows": [
-              [
-                "JPG, JPEG, PNG",
-                "Sichtung und Bildkorrekturen. Bildkorrekturen erzeugen in der Regel eine separate PNG-Kopie."
-              ],
-              [
-                "HEIC, HEIF",
-                "Sichtung und Bearbeitung. Format umwandeln (U) erzeugt JPEG."
-              ],
-              [
-                "BMP, GIF, TIF/TIFF, WebP, PSD",
-                "Format umwandeln (U) erzeugt PNG. WebP und PSD wurden mit Referenzdateien geprüft."
-              ],
-              [
-                "Kamera-RAW",
-                "Format umwandeln (U) erzeugt JPEG. Geprüfte Referenzen: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Die Unterstützung hängt von Kamera und macOS ab."
-              ]
+            "image": [
+              "viewer",
+              "tools"
+            ],
+            "tables": [
+              {
+                "caption": "Bereiche des Viewers",
+                "columns": [
+                  "Bereich",
+                  "Aufgabe"
+                ],
+                "rows": [
+                  [
+                    "Dateibaum",
+                    "Ordner öffnen und Dateien auswählen"
+                  ],
+                  [
+                    "Bildbereich",
+                    "Medien prüfen und das angezeigte Bild bearbeiten"
+                  ],
+                  [
+                    "Metadaten",
+                    "Aufnahmezeit, Dateieigenschaften und technische Daten prüfen"
+                  ],
+                  [
+                    "Werkzeugleiste",
+                    "Navigation, Filter und Bearbeitung bedienen"
+                  ]
+                ]
+              }
             ]
           },
           {
-            "caption": "Bearbeitbare Videodateien",
-            "columns": [
-              "Dateiformate",
-              "Bearbeitung und Ausgabe"
+            "id": "tree-symbols",
+            "title": "Symbole im Dateibaum",
+            "intro": "An Symbolen und Statusfarben erkennst du Ordnerarten und den Zustand der Medien.",
+            "notes": [
+              "Über der Trennlinie stehen Sonderverzeichnisse. Gleich darunter erscheinen leere Zeitraumverzeichnisse alphabetisch. Die Standardreihenfolge ordnet Tagesordner und gefüllte Zeitraumverzeichnisse nach Datum ein. Für einen gefüllten Zeitraum zählt sein frühester Tag.",
+              "Dateibaum und Tooltips: Weißer Punkt = ungesichtet, grüner Punkt = gesichtet, roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name."
             ],
-            "rows": [
-              [
-                "MP4",
-                "Vorschau, Ausrichtung und Standbild. Für einen rotierten Export berechnet FotoSort eine neue MP4-Datei."
-              ],
-              [
-                "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
-                "Konvertierung nach MP4. Bei Bedarf verwendet die Vorschau eine temporäre MP4-Datei. Wiedergabe und Konvertierung hängen vom Codec ab."
-              ]
+            "image": "tree",
+            "tables": [
+              {
+                "caption": "Zeichen und Bedeutung",
+                "columns": [
+                  "Zeichen",
+                  "Bedeutung"
+                ],
+                "rows": [
+                  [
+                    "Weißer, grüner, roter Punkt",
+                    "Ungesichtet, gesichtet, aussortiert"
+                  ],
+                  [
+                    "Haken oder Kreuz",
+                    "Zielformat vorhanden oder Umwandlung erforderlich"
+                  ],
+                  [
+                    "Kalender / Kalender mit Uhr",
+                    "Tagesordner / Zeitraumverzeichnis"
+                  ],
+                  [
+                    "Etikett / Ablage / Kreis mit Minus",
+                    "Sonderverzeichnis / Systemordner / aussortiert"
+                  ],
+                  [
+                    "Offenes oder geschlossenes Schloss",
+                    "Ordner freigegeben oder verriegelt"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "browse-select",
+            "title": "Blättern und markieren",
+            "intro": "Der helle Strich links zeigt die Arbeitsposition. Blau markiert die Auswahl. Die vollständigen Pfeilregeln stehen unter „Tastatursteuerung“ bei „Arbeitsposition und Auswahl“.",
+            "notes": [
+              "Die Standardreihenfolge sortiert Medien nur innerhalb ihres jeweiligen Ordners nach zuverlässig gespeicherter Aufnahmezeit. Bei gleichem Zeitpunkt und innerhalb der Gruppe ohne Zeitpunkt entscheidet der Name. Dateien ohne Aufnahmezeit stehen nach datierten Dateien. Beim Blättern folgt die blaue Auswahl dem vollständig aufgeklappten Baum und bleibt im Fenster sichtbar.",
+              "Vom ersten Tag gelangen Sie mit ↑ zu den Dateien in Andere-Jahre und danach in die Sonderverzeichnisse. Ein Zeitraum bleibt zusammen, auch wenn ein einzelner Tag dazwischenliegt. Filter und Sperren gelten in beiden Richtungen. Unter „Ansicht → Dateibaum sortieren“ können Sie die Namenssortierung des Baums und die Sperrgruppierung wählen.",
+              "Nach versehentlichem Weiterblättern kehren Sie unter „Ansicht → Zurück“ (⌘[) zur letzten Arbeitsposition zurück. „Vorwärts“ (⌘]) führt wieder in die andere Richtung. Auf der deutschen Tastatur verwenden Sie ⌘⌥5 und ⌘⌥6. Halten Sie eine Pfeiltaste gedrückt, zählt der gesamte Lauf als ein Schritt.",
+              "Fehlende, verriegelte und ausgefilterte Dateien werden übersprungen."
+            ]
+          },
+          {
+            "id": "filter-compare",
+            "title": "Filtern und vergleichen",
+            "intro": "Filter zeigen passende Medien. Im Vergleich beurteilst du zwei Bilder im gleichen Ausschnitt.",
+            "notes": [
+              "Ansicht → Sichtungsstatus filtern und Ansicht → Zielformat filtern lassen sich kombinieren. Die Filter für Sichtungsstatus sind auch über F1–F4 erreichbar.",
+              "Wählen Sie zwei Fotos im Dateibaum und öffnen Sie „Zwei Fotos vergleichen …“ im Kontextmenü oder unter „Ansicht“. Zoom und Bildausschnitt laufen synchron. Mit dem Regler oder per Zoomgeste vergrößern Sie beide Fotos. Ziehen bewegt beide Ausschnitte.",
+              "Mit „← Zurück“, „Weiter →“ oder den Pfeiltasten ← und → blättern Sie bei offenem Vergleich durch benachbarte Fotos außerhalb von „aussortiert“. Der Dateibaum markiert das linke Foto. Sortieren Sie dieses Foto im Dateibaum aus, rückt das rechte nach links und das nächste zulässige Foto erscheint rechts. Entfernen Sie den Haken bei „Am Ordnerende stoppen“, um über Ordnergrenzen hinweg zu blättern.",
+              "⌘F öffnet die Datumssuche. F und ⌃⌘F schalten Vollbild. ⌘1 bis ⌘4 oder F1 bis F4 wählen Alle, Gesichtete, Aussortierte und Ungesichtete. Die Fotobuch-Auswahl umfasst geeignete Dateien außerhalb von aussortiert. Die Exportvorschau zeigt an, wie viele davon ungesichtet sind."
+            ]
+          },
+          {
+            "id": "lock-folders",
+            "title": "Ordner verriegeln",
+            "intro": "Verriegle fertig gesichtete Ordner, wenn sie bei der nächsten Runde übersprungen werden sollen.",
+            "notes": [
+              "Fertige Ordner verriegeln: Klicken Sie auf das offene Schloss neben dem Ordnernamen oder wählen Sie im Kontextmenü „Ordner verriegeln“. Ein geschlossenes Schloss markiert den Ordner. Beim Verriegeln bleibt seine Zeile sichtbar. FotoSort schaltet dafür bei Bedarf „Verriegelte Ordner ausblenden“ aus.",
+              "Beim Blättern überspringt FotoSort seine Medien. Klicken Sie erneut, um den Ordner zu entriegeln. Ein fokussiertes Schloss lässt sich mit der Leertaste bedienen.",
+              "„Ansicht → Alle Ordner entriegeln“ hebt alle Sperren im aktuellen Fotojahr auf. „Vorherige Sperren wiederherstellen“ verriegelt genau die davor gesperrten Ordner wieder. FotoSort merkt sich den Sperrstand auch nach einem Neustart. Die Ordnersperre wirkt nur in der Sichtung.",
+              "Das Filtersymbol unter „Anzeigen“ blendet verriegelte Ordner aus. Ein weiterer Klick zeigt sie wieder. Die Sperren bleiben dabei erhalten. Wenn das Verriegeln den Filter ausschaltet, erscheint kurz „Ordnerfilter aus“."
+            ]
+          },
+          {
+            "id": "review-videos-pdf",
+            "title": "Videos und PDF",
+            "intro": "Der Viewer spielt Videos ab und zeigt PDF-Seiten. Für Schnitt und Standbild gibt es eigene Werkzeuge.",
+            "steps": [
+              "Wähle das Medium im Dateibaum.",
+              "Steuere die Wiedergabe mit [[T]] oder den Videotasten. Bei PDF wechselst du über die Seitenleiste der Vorschau."
+            ],
+            "image": [
+              "video-preview",
+              "video-tree",
+              "video-metadata"
+            ],
+            "tables": [
+              {
+                "caption": "Zielformate für das Fotobuch",
+                "columns": [
+                  "Medienart",
+                  "Dateiformate"
+                ],
+                "rows": [
+                  [
+                    "Bild",
+                    "JPEG (JPG, JPEG), PNG, HEIC"
+                  ],
+                  [
+                    "Video",
+                    "MP4"
+                  ]
+                ]
+              },
+              {
+                "caption": "Bearbeitbare Bilddateien",
+                "columns": [
+                  "Dateiformate",
+                  "Bearbeitung und Ausgabe"
+                ],
+                "rows": [
+                  [
+                    "JPG, JPEG, PNG",
+                    "Sichtung und Bildkorrekturen. Bildkorrekturen erzeugen in der Regel eine separate PNG-Kopie."
+                  ],
+                  [
+                    "HEIC, HEIF",
+                    "Sichtung und Bearbeitung. Format umwandeln (U) erzeugt JPEG."
+                  ],
+                  [
+                    "BMP, GIF, TIF/TIFF, WebP, PSD",
+                    "Format umwandeln (U) erzeugt PNG. WebP und PSD wurden mit Referenzdateien geprüft."
+                  ],
+                  [
+                    "Kamera-RAW",
+                    "Format umwandeln (U) erzeugt JPEG. Geprüfte Referenzen: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Die Unterstützung hängt von Kamera und macOS ab."
+                  ]
+                ]
+              },
+              {
+                "caption": "Bearbeitbare Videodateien",
+                "columns": [
+                  "Dateiformate",
+                  "Bearbeitung und Ausgabe"
+                ],
+                "rows": [
+                  [
+                    "MP4",
+                    "Vorschau, Ausrichtung und Standbild. Für einen rotierten Export berechnet FotoSort eine neue MP4-Datei."
+                  ],
+                  [
+                    "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
+                    "Konvertierung nach MP4. Bei Bedarf verwendet die Vorschau eine temporäre MP4-Datei. Wiedergabe und Konvertierung hängen vom Codec ab."
+                  ]
+                ]
+              }
+            ],
+            "notes": [
+              "PDF: Mit der Seitenleiste blättern; R oder ↷ dreht nur die aktuelle Seite, ↶ dreht links. Undo/Redo unterstützt Seitendrehungen. U exportiert einzelne oder alle Seiten als PNG/JPEG mit 150/300/600 dpi, unter Berücksichtigung der Drehungen. Die PDF-Dateidaten bleiben unverändert.",
+              "Der Haken beim Zielformat bewertet die Dateiendung. Die tatsächliche CEWE-Kompatibilität hängt bei Videos auch vom Codec ab."
+            ]
+          },
+          {
+            "id": "review-metadata",
+            "title": "Metadaten und Karte",
+            "intro": "Öffne die Metadaten, um Datum, Kamera und Standort zu prüfen.",
+            "notes": [
+              "Metadaten zeigen Dateiformat, Auflösung, Aufnahmezeit, Kamera, Objektiv, Belichtung und Bildparameter, soweit vorhanden. Mit M wechseln Sie die Darstellung. Im Dateibaum zeigt der weiße Punkt ungesichtete, der grüne gesichtete und der rote aussortierte Medien. Haken und Kreuz beziehen sich auf das gewünschte Zielformat.",
+              "GPS und Karte: Foto mit GPS-Daten auswählen, Metadaten öffnen (M), Übersicht oder Alle wählen. Unter Standort stehen die Koordinaten. Der Link „In Google Maps öffnen“ öffnet den Standardbrowser. Erst beim Klick werden die Koordinaten an Google übertragen.",
+              "Ohne gültige GPS-Daten erscheint kein Kartenlink."
+            ],
+            "image": "metadata"
+          }
+        ]
+      },
+      {
+        "id": "organize",
+        "title": "Ordnen",
+        "intro": "Ordne Fotos nach Aufnahmetag, Zeitspanne und Thema. Die Ordnerstruktur bestimmt auch den Export.",
+        "subsections": [
+          {
+            "id": "organize-days",
+            "title": "Tagesordner anlegen oder duplizieren",
+            "intro": "Ein Tagesordner gehört zum Jahr oder zu einem Zeitraum. Das Datum steht vorn.",
+            "steps": [
+              "Wähle eine Arbeitsposition im Zieljahr oder Zeitraum.",
+              "Drücke [[⇧⌘N]], um einen Tagesordner anzulegen.",
+              "Markiere für eine Kopie genau einen Tagesordner und drücke [[⌘D]]."
+            ]
+          },
+          {
+            "id": "organize-periods",
+            "title": "Zeiträume bilden",
+            "intro": "Fasse mehrere Tage als Ereignis zusammen. Im Export steht die Datumsspanne vor der Bezeichnung.",
+            "notes": [
+              "Wählen Sie im Viewer „Bearbeiten → Neues Zeitraumverzeichnis …“. Derselbe Eintrag steht im Kontextmenü der Jahreszeile, das Sie per Rechtsklick oder Ctrl-Klick öffnen. Der Dialog zeigt das Zieljahr. Bei einem umbenannten Tagesverzeichnis bleibt das Datum vorn stehen, etwa 05-29-Himmelfahrt. ⇧⌘N legt einen Tag im Jahr oder Zeitraum der Arbeitsposition an. ⌘D dupliziert den ausgewählten Tagesordner und wählt einen freien Kopienamen.",
+              "Bei deutscher Sprache verwenden Dateibaum und Export denselben Zeitraum, zum Beispiel 07-02-bis-07-06-Sommerferien. Der Name im Arbeitsordner bleibt beim Hinzufügen und Entfernen von Tagen bestehen. Verwenden Sie den Exportordner als Ausgangspunkt für CEWE.",
+              "Legen Sie für Weihnachtsferien über den Jahreswechsel in beiden Jahren je ein Zeitraumverzeichnis an. Import und Export berücksichtigen verschobene und beschriftete Tage.",
+              "Mit „Tage gruppieren …“ können Sie Tage auch unter einem gemeinsamen Namen im Dateibaum anzeigen. Diese Ansicht behält die Ablage auf dem Datenträger bei.",
+              "Im Kontextmenü legt „Zeitraum aus Auswahl anlegen …“ einen Ordner an und verschiebt die markierten Tage hinein. Geben Sie die Beschreibung ein. Datumsspanne, Kalendersymbol und Schloss erscheinen im Dateibaum. „Neues Tagesverzeichnis …“ steht für Jahres- und Zeitraumordner zur Verfügung.",
+              "Am selben Tag brauchen weitere Ordner einen eigenen Namenszusatz. Benennen Sie Dateien und Ordner direkt in der Zeile um. Öffnen Sie das Feld per Doppelklick, Eingabetaste oder über „Umbenennen“. Die Eingabetaste übernimmt, Esc bricht ab.",
+              "Dateiendung und Tagesdatum bleiben erhalten. Bei einem ungültigen oder belegten Namen bleibt das Feld geöffnet. Mit ⌘⌫ legen Sie markierte Dateien ohne Rückfrage in den Papierkorb. Eine zusätzlich markierte Ordnerzeile bewirkt keine Auswahl ihres Inhalts. ⌘Z stellt sie wieder her. ⌥⌘⌫ löscht endgültig nach einer Bestätigung.",
+              "Die Leertaste wendet Aussortieren oder Zurücklegen auf die markierten Medien an. Für Dateien in Sonderverzeichnissen verwenden Sie „In Tagesverzeichnis zurücklegen“ oder die Wahltaste mit Rücktaste."
+            ]
+          },
+          {
+            "id": "organize-themes",
+            "title": "Sonderverzeichnisse",
+            "intro": "Sammle Motive unabhängig vom Datum in einem Sonderverzeichnis.",
+            "notes": [
+              "Im FotoSort-Menü des Viewers öffnen Sie „Sonderverzeichnisse verwalten …“. Sie können jedem Sonderverzeichnis einen freien Buchstaben von A bis Z als ⌥-Kürzel zuweisen. Ergänzen Sie Zeilen oder markieren Sie Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr.",
+              "Neue Sonderverzeichnisse erhalten auf der Platte und beim Export die Vorsilbe SD-, etwa SD-Familie. In FotoSort sehen Sie weiter Familie. Beim ersten Öffnen eines Arbeitsjahres mit alten Sonderverzeichnissen können Sie diese umstellen oder „Später“ wählen. „Sonderverzeichnisse auf SD- umstellen …“ steht auch im FotoSort-Menü.",
+              "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderverzeichnis. ⌥⌫ legt markierte Dateien aus Sonderverzeichnissen in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei."
+            ],
+            "image": "themes"
+          },
+          {
+            "id": "organize-transfers",
+            "title": "Verschieben, kopieren und Konflikte lösen",
+            "intro": "Mit Dateifokus lassen sich markierte Dateien oder passende Ordner übertragen. Prüfe vor dem Vorgang die Auswahl und das Ziel.",
+            "notes": [
+              "Klicken Sie auf die Tageszeile, um den Ordner zu markieren. Mit Umschalt-Klick wählen Sie einen Bereich und mit ⌘-Klick einzelne Zeilen. Ziehen Sie die markierten Tage in ein Zeitraumverzeichnis desselben Jahres. Halten Sie beim Ziehen die Wahltaste zum Kopieren.",
+              "Das Menü „Bearbeiten“ bietet Ausschneiden, Kopieren und Einsetzen (⌘X, ⌘C, ⌘V).",
+              "Nach dem Verschieben oder Kopieren klappt FotoSort das Ziel auf und markiert die eingefügten Tage. Ein Zug auf die Jahreszeile bringt Tagesordner auf die Jahresebene zurück. Mit den Schloss-Symbolen verriegeln Sie Ordner. Sonderverzeichnisse werden über „Sonderverzeichnisse verwalten …“ angelegt, umbenannt oder leer gelöscht.",
+              "Gleichnamige Ordner werden zusammengeführt. Bei Dateinamenskonflikten können Sie beide Dateien behalten, überschreiben oder den Vorgang abbrechen. Die Auswahl lässt sich auf alle Namenskonflikte desselben Vorgangs anwenden. FotoSort prüft Datumszuordnung, Pfade und Sperren vorab. ⌘Z macht den Vorgang rückgängig, solange die betroffenen Dateien und Ordner noch zum geprüften Zustand passen.",
+              "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein."
             ]
           }
         ]
@@ -181,16 +362,6 @@
       {
         "id": "folder-types",
         "title": "Verzeichnisse im Beispielprojekt",
-        "paragraphs": [
-          "Das Schema zeigt die Reihenfolge im Dateibaum des Viewers. Sonderverzeichnisse wie Familie und Natur stehen über der Trennlinie. Darunter folgen leere Zeitraumverzeichnisse, Andere-Jahre und die chronologisch sortierten Tages- und Zeitraumordner. Datum_unbekannt steht am Ende. Beim Export in deutscher Sprache lautet der Name des Sommerferienordners 07-02-bis-07-06-Sommerferien.",
-          "Für Weihnachtsferien über den Jahreswechsel legen Sie den Zeitraumordner in beiden Jahresverzeichnissen an. Jeder Teil enthält die Tage seines Jahres.",
-          "Ziehen Sie eine oder mehrere Arbeitsdateien auf die Jahreszeile oder wählen Sie im Menü „Bearbeiten“ „Kopieren“ oder „Ausschneiden“ und am Jahresordner „Einsetzen“. Beim Ziehen mit gedrückter Wahltaste wird kopiert. FotoSort verwendet pro Datei den passenden Tagesordner. Es bevorzugt einen passenden Ordner direkt im Jahr, nutzt sonst einen eindeutigen Tag in einem Zeitraum und legt bei Bedarf den Tag direkt im Jahr an.",
-          "Medien aus anderen Aufnahmejahren kommen nach Andere-Jahre, Medien ohne ermittelbares Datum nach Datum_unbekannt. Bei einer Namenskollision bleibt die gesamte Auswahl unverändert. In einem Projekt mit festem Datumsbereich müssen Aufnahmetage des geöffneten Jahres im Projektzeitraum liegen.",
-          "Beim Öffnen des Viewers entfernt FotoSort bereits leere Tagesordner im geöffneten Arbeitsjahr. Verriegelte und in FotoSort manuell angelegte Tagesordner bleiben erhalten, auch wenn sie wieder leer werden. Die Finder-Datei .DS_Store darf dabei als einziger Dateiinhalt vorliegen. Andere versteckte Dateien schützen den Ordner vor der Bereinigung. Sobald ein Tagesordner durch Verschieben oder den Papierkorb leer wird, räumt FotoSort ihn auf, sofern er weder verriegelt noch manuell angelegt ist. Leere Zeitraumverzeichnisse bleiben verfügbar. Sie können einen leeren Zeitraumordner im Kontextmenü entfernen. Beim Blättern mit den Pfeiltasten im Modus „Aktuell“ klappt der Viewer den verlassenen Tagesordner zu und den nächsten auf. Pfeil hoch und Pfeil runter funktionieren auch bei vollständig eingeklapptem Dateibaum.",
-          "Markieren Sie Tagesordner. ⌃⌘N legt einen Zeitraum aus der Auswahl an. „Zu Zeitraum hinzufügen“ im Kontextmenü verschiebt die Auswahl in einen vorhandenen Zeitraum.",
-          "↩ oder Doppelklick bearbeitet den Ordnernamen in der Zeile. Bei Tagesordnern bleibt das Datum fest. ↩ übernimmt, Esc bricht ab.",
-          "„In Sonderverzeichnis legen“ zeigt Ziele für markierte Dateien und ihre verfügbaren Wahltasten-Kürzel. Ein Rahmen zeigt den aktiven Arbeitsbereich. ⌘A markiert sichtbare Dateizeilen. ⌘W schließt das Fenster, ⌘M minimiert es und ⌘H blendet FotoSort aus."
-        ],
         "tree": [
           "Fotoprojekt/",
           "└── 2025/",
@@ -252,57 +423,340 @@
               ]
             ]
           }
+        ],
+        "intro": "Das Beispiel zeigt, wie FotoSort Tage, Zeiträume und Sonderverzeichnisse in einem Arbeitsjahr ablegt.",
+        "subsections": [
+          {
+            "id": "folder-types-details",
+            "title": "Ablage im Beispiel lesen",
+            "intro": "Vergleiche die aufgeführten Verzeichnisarten mit deinem Arbeitsjahr.",
+            "notes": [
+              "Das Schema zeigt die Reihenfolge im Dateibaum des Viewers. Sonderverzeichnisse wie Familie und Natur stehen über der Trennlinie. Darunter folgen leere Zeitraumverzeichnisse, Andere-Jahre und die chronologisch sortierten Tages- und Zeitraumordner. Datum_unbekannt steht am Ende.",
+              "Beim Export in deutscher Sprache lautet der Name des Sommerferienordners 07-02-bis-07-06-Sommerferien.",
+              "Für Weihnachtsferien über den Jahreswechsel legen Sie den Zeitraumordner in beiden Jahresverzeichnissen an. Jeder Teil enthält die Tage seines Jahres.",
+              "Ziehen Sie eine oder mehrere Arbeitsdateien auf die Jahreszeile oder wählen Sie im Menü „Bearbeiten“ „Kopieren“ oder „Ausschneiden“ und am Jahresordner „Einsetzen“. Beim Ziehen mit gedrückter Wahltaste wird kopiert. FotoSort verwendet pro Datei den passenden Tagesordner. Es bevorzugt einen passenden Ordner direkt im Jahr, nutzt sonst einen eindeutigen Tag in einem Zeitraum und legt bei Bedarf den Tag direkt im Jahr an.",
+              "Medien aus anderen Aufnahmejahren kommen nach Andere-Jahre, Medien ohne ermittelbares Datum nach Datum_unbekannt. Bei einer Namenskollision bleibt die gesamte Auswahl unverändert. In einem Projekt mit festem Datumsbereich müssen Aufnahmetage des geöffneten Jahres im Projektzeitraum liegen.",
+              "Beim Öffnen des Viewers entfernt FotoSort bereits leere Tagesordner im geöffneten Arbeitsjahr. Verriegelte und in FotoSort manuell angelegte Tagesordner bleiben erhalten, auch wenn sie wieder leer werden. Die Finder-Datei .DS_Store darf dabei als einziger Dateiinhalt vorliegen. Andere versteckte Dateien schützen den Ordner vor der Bereinigung.",
+              "Sobald ein Tagesordner durch Verschieben oder den Papierkorb leer wird, räumt FotoSort ihn auf, sofern er weder verriegelt noch manuell angelegt ist. Leere Zeitraumverzeichnisse bleiben verfügbar. Sie können einen leeren Zeitraumordner im Kontextmenü entfernen. Beim Blättern mit den Pfeiltasten im Modus „Aktuell“ klappt der Viewer den verlassenen Tagesordner zu und den nächsten auf.",
+              "Pfeil hoch und Pfeil runter funktionieren auch bei vollständig eingeklapptem Dateibaum.",
+              "Markieren Sie Tagesordner. ⌃⌘N legt einen Zeitraum aus der Auswahl an. „Zu Zeitraum hinzufügen“ im Kontextmenü verschiebt die Auswahl in einen vorhandenen Zeitraum.",
+              "↩ oder Doppelklick bearbeitet den Ordnernamen in der Zeile. Bei Tagesordnern bleibt das Datum fest. ↩ übernimmt, Esc bricht ab.",
+              "„In Sonderverzeichnis legen“ zeigt Ziele für markierte Dateien und ihre verfügbaren Wahltasten-Kürzel. Ein Rahmen zeigt den aktiven Arbeitsbereich. ⌘A markiert sichtbare Dateizeilen. ⌘W schließt das Fenster, ⌘M minimiert es und ⌘H blendet FotoSort aus."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "storage",
+        "title": "Ablage und Sicherheit",
+        "intro": "FotoSort hält Originalarchiv, Arbeitsjahr und Export auseinander. Sichte und bearbeite Medien im Arbeitsjahr.",
+        "subsections": [
+          {
+            "id": "storage-folders",
+            "title": "Projekt und Originale",
+            "intro": "Ein eigenes Arbeitsjahr hält die Medien für die Sichtung zusammen.",
+            "notes": [
+              "Ein Zeitraumprojekt hat einen eigenen Projektordner. Die Jahresordner liegen gleichrangig darin; unter jedem Jahr liegen die Tagesordner im Format MM-TT. Der Import übernimmt die Tage im Zeitraum. Quelldateien bleiben unverändert.",
+              "Originale in der Quelle bleiben unverändert. Im Modus „Kalenderjahr“ werden Medien anderer Jahre unter Andere-Jahre im gewählten Fotojahr abgelegt. Prüfen Sie unbekannte oder unsichere Datumsangaben und sichern Sie Ihre Daten unabhängig von FotoSort."
+            ]
+          },
+          {
+            "id": "storage-backup",
+            "title": "Sichtungsstand sichern",
+            "intro": "Die Projektsicherung hält Sichtungsstand, Sperren und Arbeitsposition fest.",
+            "notes": [
+              "FotoSort hält den Ordnerstatus und die letzte Position im Arbeitsjahr fest. Beim ersten Öffnen eines bisherigen Arbeitsjahrs verwendet es die noch verfügbaren lokalen Einstellungen als Ausgangspunkt. Anfang und Ende eines Zeitraumprojekts bleiben in dessen Projektordner gespeichert. Kopieren Sie das gesamte Arbeitsjahr einschließlich der Verwaltungsdatei und Dateimetadaten.",
+              "FotoSort schreibt den Status „Gesichtet“ sofort als Dateiattribut an das Arbeitsmedium. Für die Fotobuch-Auswahl zählt der Ablageort außerhalb von aussortiert. Die zusätzliche Sicherung in .fotosort-project.json wird nach einer kurzen Pause geschrieben. Bei fortlaufender Sichtung startet spätestens nach fünf Sekunden ein Sicherungsversuch.",
+              "Schließen Sie den Viewer vor dem Export. Beim Schließen sichert FotoSort sofort. Bei einem Schreibfehler können Sie abbrechen und es später erneut versuchen oder ausdrücklich ohne Projektsicherung schließen. Die am Medium gespeicherten Entscheidungen bleiben dabei erhalten.",
+              "Nach einem Schreibfehler wiederholt FotoSort die Sicherung nach zwei Sekunden. Bei weiteren Fehlern wächst der Warteabstand bis auf 60 Sekunden. Wenn Sie ohne Projektsicherung schließen, kann neben der Sicherung auch die letzte Position verloren gehen. Die Dateiattribute gelten weiterhin für die Arbeitsdateien."
+            ]
+          }
         ]
       },
       {
         "id": "edit-copies",
         "title": "Medien bearbeiten",
-        "paragraphs": [
-          "Bearbeitungstasten funktionieren im Bildbereich und im Dateibaum. Im Bildbereich gilt das angezeigte Medium. Im Dateibaum muss genau eine Datei markiert sein. Sie wird vor der Bearbeitung angezeigt. Bei mehreren Dateien oder einem Ordner sind Einzeldateibearbeitungen deaktiviert. Funktionen gelten nur für passende Formate. Während einer Texteingabe bleiben die Buchstaben Textzeichen.",
-          "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp.",
-          "R dreht das Arbeitsbild um 90° im Uhrzeigersinn, X spiegelt es waagerecht und Y senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann. Die Statuszeile weist darauf hin. ⌘Z macht die Änderung rückgängig.",
-          "Die übrigen Bildbearbeitungen enden mit „Kopie erstellen …“, „Abbrechen“ oder „Arbeitsdatei ersetzen“. Kopien werden als PNG im aktuellen Arbeitsordner gespeichert. Sie wählen den Namen. Bei einem vorhandenen Namen können Sie abbrechen oder die vorhandene Kopie überschreiben. „Arbeitsdatei ersetzen“ fragt gesondert nach und erhält bei PNG, JPEG, TIFF und HEIC das Dateiformat. RAW und weitere Eingabeformate werden ausschließlich als Kopie gespeichert. Das Originalarchiv bleibt erhalten. Ersetzen kann im Viewer nicht rückgängig gemacht werden. Die HDR-Zusammenführung mehrerer Belichtungen behält ihre eigene Auswahl für HDR- und Fotobuch-Ausgaben.",
-          "HDR: Markiere im Dateibaum zwei bis fünf Fotos derselben Belichtungsreihe. Klicke in der Werkzeuggruppe „Bildbearbeitung“ auf das HDR-Symbol mit den gestapelten Quadraten oder wähle im Kontextmenü „Zu HDR zusammenführen …“. Das Symbol ist bei zwei bis fünf ausgewählten Fotos verfügbar. FotoSort richtet die Fotos lokal aus und prüft Belichtungsdaten und Motivabweichungen. Vergleiche die mittlere Belichtung mit der Druckvorschau. Speichere ein 10-Bit-HEIF für HDR und bei Bedarf eine separate sRGB-JPEG-Kopie fürs Fotobuch.",
-          "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. Wenn kein großflächiger Vorschlag gefunden wird, bleibt das ganze Bild sichtbar. Setzen Sie dann die vier Ecken manuell. S öffnet die Schärfung, C „Licht und Farbe“, B die Bildfilter. Schwarz-Weiß, Sepia und die übrigen Filter werden als neue PNG-Kopie gespeichert; auch bereits bearbeitete PNGs können erneut gefiltert werden. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
-          "Unter „Licht und Farbe“ zeigt „Automatisch optimieren“ einen Vorschlag für die Belichtung und Zeichnung in hellen und dunklen Bereichen. Mit „Stärke der Automatik“ dosieren Sie die Wirkung. „Weißabgleich mitoptimieren“ ist verfügbar, wenn FotoSort ausreichend neutrale Bildpartien findet. Klicken Sie zum Vergleich auf „Automatik ausschalten“.",
-          "Die drei Regler „Tiefen“, „Mitteltöne“ und „Lichter“ hellen ihren jeweiligen Helligkeitsbereich auf oder dunkeln ihn ab. Die Mitte bei 0 ist neutral. Histogramm, Warnfarben und Gradationskurven bleiben zur Kontrolle verfügbar. „Übernehmen“ öffnet die Speicherauswahl. PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds.",
-          "H öffnet die manuelle Horizontkorrektur. Klicken Sie zwei Punkte auf der Horizontlinie an oder stellen Sie den Winkel per Regler, Eingabefeld oder Tasten in Schritten von 0,1° ein. Das Raster hilft beim Ausrichten. Die Vorschau zeigt den Beschnitt.",
-          "O oder „Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
-          "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zur gemeinsamen Speicherauswahl in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau. Abbrechen verwirft den Auftrag.",
-          "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel. Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis.",
-          "Am Bildrand verwendet die Retusche den örtlichen Hintergrund in unverändertem Maßstab: gespiegelte Bildpixel mit entsprechend fortgesetzter Auswahlmaske. Die schwarze Umgebung des Anzeigefensters wird nicht als Bildinhalt verwendet. Schwierige Muster weiterhin sorgfältig prüfen.",
-          "W oder „Manuelle Retusche – Wischfinger“ in der Bildbearbeitung oder im Kontextmenü öffnet Original und Arbeitsvorschau nebeneinander. Nach einer Objektentfernung zuerst deren PNG-Kopie auswählen. Mit gedrückter linker Maustaste in einem der beiden Bilder vorhandene Farben über kleine Rückstände ziehen. Das Original links bleibt unverändert; die Wirkung sehen Sie rechts. Nur mit ⌥-Ziehen wird der Ausschnitt verschoben; Pinselgröße und Stärke einstellen. Rückgängig, Wiederholen und Zurücksetzen helfen bei der Nacharbeit. „Vorschau erstellen“ berechnet die volle Auflösung. Erst danach mit „Übernehmen …“ eine separate PNG-Kopie speichern. Abbrechen verändert keine Datei.",
-          "Videos kürzen und zuschneiden öffnen Sie mit Z, in der Bildbearbeitungsleiste oder im Kontextmenü des Videos. Das eigene Fenster zeigt eine Vorschau und eine Zeitleiste mit Vorschaubildern. Ziehen Sie die Regler für Anfang und Ende, geben Sie Sekundenwerte ein oder verwenden Sie „Hier beginnen“ und „Hier enden“ an der aktuellen Abspielposition. Die kleinen Pfeile sowie ← und → schalten einzelne Bilder weiter. Die Leertaste startet und pausiert ausschließlich in diesem Fenster die Wiedergabe.",
-          "Ziehen Sie im Bild ein Rechteck für den Ausschnitt. Die Ecken ändern seine Größe, Ziehen im Inneren verschiebt ihn. Alternativ wählen Sie 16:9, 4:3, 1:1 oder 9:16. „Ganzer Bildausschnitt“ setzt den Beschnitt zurück. Mit „Ergebnisvorschau“ prüfen Sie die zugeschnittene Fassung. „Speichern …“ bietet die gemeinsame Auswahl für Abbrechen, Kopie und Ersetzen. Während des Exports erscheinen Fortschritt und Abbruchmöglichkeit. SDR aus M4V wird als MP4 ausgegeben. HDR verwendet MP4 für MP4-Quellen und sonst MOV. Der Ausschnitt wird neu kodiert.",
-          "HLG- und PQ-Videos werden als HEVC mit 10 Bit und BT.2020 gespeichert. Das gilt auch für iPhone-Videos mit HLG als Dolby-Vision-Basis. Beim Export werden die ursprünglichen Dolby-Vision-Zusatzdaten nicht übernommen. Die Tonspuren werden ohne Neukodierung übernommen."
+        "intro": "Bearbeite ein einzelnes Medium im Bildbereich oder öffne ein passendes Werkzeug. Die Tabelle zeigt, welches Ergebnis du erwarten kannst.",
+        "subsections": [
+          {
+            "id": "edit-orient",
+            "title": "Drehen und Spiegeln",
+            "intro": "Korrigiere zuerst die Bildausrichtung.",
+            "notes": [
+              "R dreht das Arbeitsbild um 90° im Uhrzeigersinn, X spiegelt es waagerecht und Y senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann.",
+              "Die Statuszeile weist darauf hin. ⌘Z macht die Änderung rückgängig."
+            ]
+          },
+          {
+            "id": "edit-corrections",
+            "title": "Korrekturen",
+            "intro": "Nutze Korrekturen für Perspektive, Horizont, Schärfe, Farbe und rote Augen.",
+            "notes": [
+              "P startet die Perspektivkorrektur. Die geführte Auswahl setzt vier Ecken nacheinander; die Punkte können anschließend manuell angepasst werden. Wenn kein großflächiger Vorschlag gefunden wird, bleibt das ganze Bild sichtbar. Setzen Sie dann die vier Ecken manuell.",
+              "S öffnet die Schärfung, C „Licht und Farbe“, B die Bildfilter. Schwarz-Weiß, Sepia und die übrigen Filter werden als neue PNG-Kopie gespeichert; auch bereits bearbeitete PNGs können erneut gefiltert werden. A öffnet das Aufnahmedatum, Q die Druckqualitätsprüfung. Prüfen Sie die Vorschau vor dem Speichern.",
+              "Unter „Licht und Farbe“ zeigt „Automatisch optimieren“ einen Vorschlag für die Belichtung und Zeichnung in hellen und dunklen Bereichen. Mit „Stärke der Automatik“ dosieren Sie die Wirkung. „Weißabgleich mitoptimieren“ ist verfügbar, wenn FotoSort ausreichend neutrale Bildpartien findet. Klicken Sie zum Vergleich auf „Automatik ausschalten“.",
+              "Die drei Regler „Tiefen“, „Mitteltöne“ und „Lichter“ hellen ihren jeweiligen Helligkeitsbereich auf oder dunkeln ihn ab. Die Mitte bei 0 ist neutral. Histogramm, Warnfarben und Gradationskurven bleiben zur Kontrolle verfügbar. „Übernehmen“ öffnet die Speicherauswahl.",
+              "PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds.",
+              "H öffnet die manuelle Horizontkorrektur. Klicken Sie zwei Punkte auf der Horizontlinie an oder stellen Sie den Winkel per Regler, Eingabefeld oder Tasten in Schritten von 0,1° ein. Das Raster hilft beim Ausrichten. Die Vorschau zeigt den Beschnitt.",
+              "Bearbeiten: Rote Augen, Perspektive oder Horizont wählen. Im größenveränderbaren Korrekturfenster Pupillen anklicken bzw. vier Ecken ziehen, Zoom und Geometrieregler nutzen, Vorschau prüfen und Kopie oder Ersetzen wählen. Horizont: zwei Punkte wählen oder Drehwinkel direkt eingeben (Komma oder Punkt), mit Pfeil hoch/runter oder den kleinen Tasten in 0,1°-Schritten ändern; Hilfslinienraster und Beschnitt bei gleichem Seitenverhältnis helfen bei der Kontrolle."
+            ],
+            "image": [
+              "perspective",
+              "horizon",
+              "sharpen",
+              "color",
+              "curve-red",
+              "curve-green",
+              "curve-blue",
+              "filter",
+              "redeye"
+            ]
+          },
+          {
+            "id": "edit-retouch",
+            "title": "Retusche",
+            "intro": "Entferne störende Objekte oder gleiche kleine Übergänge von Hand an.",
+            "notes": [
+              "O oder „Objekte entfernen“ in der Bildbearbeitung oder im Kontextmenü öffnet Original/Auswahl und Ergebnis nebeneinander. Klicken Sie ein Objekt an oder übermalen Sie es mit dem Pinsel. Weitere Objekte und zugehörige Schatten können ergänzt werden; Radierer, Rückgängig und Wiederholen korrigieren die Auswahl.",
+              "Mit „Vorschau erstellen“ wird der Hintergrund lokal ergänzt. Prüfen Sie Kanten, Muster und Schatten; Zoom und Option-Ziehen verschieben beide Ansichten gemeinsam. „Übernehmen …“ führt zur gemeinsamen Speicherauswahl in voller Auflösung. Änderungen der Auswahl erfordern eine neue Vorschau.",
+              "Abbrechen verwirft den Auftrag.",
+              "Die Bilder bleiben auf diesem Mac. Das Retuschemodell ist im vollständigen App-Paket enthalten. Für die zusätzliche präzise Objektauswahl kann „Präzise Objekterkennung bereitstellen“ einmalig Apple-Modellassets laden. Alternativ verwenden Sie den Pinsel.",
+              "Regelmäßige Fugen, Schrift oder große verdeckte Flächen können sichtbar abweichen; speichern Sie nur ein geprüftes Ergebnis.",
+              "Am Bildrand verwendet die Retusche den örtlichen Hintergrund in unverändertem Maßstab: gespiegelte Bildpixel mit entsprechend fortgesetzter Auswahlmaske. Die schwarze Umgebung des Anzeigefensters wird nicht als Bildinhalt verwendet. Schwierige Muster weiterhin sorgfältig prüfen.",
+              "W oder „Manuelle Retusche – Wischfinger“ in der Bildbearbeitung oder im Kontextmenü öffnet Original und Arbeitsvorschau nebeneinander. Nach einer Objektentfernung zuerst deren PNG-Kopie auswählen. Mit gedrückter linker Maustaste in einem der beiden Bilder vorhandene Farben über kleine Rückstände ziehen. Das Original links bleibt unverändert; die Wirkung sehen Sie rechts.",
+              "Nur mit ⌥-Ziehen wird der Ausschnitt verschoben; Pinselgröße und Stärke einstellen. Rückgängig, Wiederholen und Zurücksetzen helfen bei der Nacharbeit. „Vorschau erstellen“ berechnet die volle Auflösung. Erst danach mit „Übernehmen …“ eine separate PNG-Kopie speichern.",
+              "Abbrechen verändert keine Datei."
+            ],
+            "image": [
+              "retouch",
+              "smudge"
+            ]
+          },
+          {
+            "id": "edit-in-picture",
+            "title": "Im Bild bearbeiten",
+            "intro": "Mehrere Änderungen bleiben in einer Bildsitzung zusammen. Solange du nicht sicherst, bleibt die Arbeitsdatei unverändert.",
+            "steps": [
+              "Ziehe im Bild ein Rechteck. Die schwarz-weiße Linie zeigt die Auswahl. „Bewegung reduzieren“ in macOS hält die Linie an.",
+              "Drücke [[⌘C]] zum Kopieren, [[⌘X]] zum Ausschneiden oder [[⌫]] für transparente Pixel. Das Schachbrett zeigt die Transparenz.",
+              "Drücke [[⌘V]]. Ziehe den Ausschnitt oder verschiebe ihn mit den Pfeiltasten. Die eckigen Griffe ändern die Größe, der runde Griff dreht und [[⇧]] hält die Proportionen.",
+              "Setze den Ausschnitt mit [[↩]] ab. Füge bei Bedarf weitere Ausschnitte ein. [[⌘Z]] und [[⇧⌘Z]] wechseln zwischen den Bearbeitungsschritten.",
+              "Sichere alle Änderungen mit [[⌘S]]. Beim Wechsel fragt FotoSort, ob du sichern, verwerfen oder abbrechen möchtest."
+            ],
+            "image": [
+              "photo-selection",
+              "photo-paste"
+            ],
+            "notes": [
+              "FotoSort hält höchstens 30 Schritte oder 1 GB an rückgängig machbaren Bildbereichen. Wenn ältere Schritte entfallen, erscheint ein Hinweis. Mit Esc hebst du zuerst eine Auswahl auf oder verwirfst eine schwebende Ebene. Ohne Auswahl oder Ebene fragt FotoSort vor dem Verwerfen der Bildsitzung nach."
+            ]
+          },
+          {
+            "id": "edit-fill",
+            "title": "Flächen füllen",
+            "intro": "Der Farbeimer eignet sich für gleichmäßige Flächen, etwa in Grafiken oder Scans.",
+            "steps": [
+              "Drücke [[G]]. Wähle Farbe oder Transparent, stelle die Toleranz ein und entscheide, ob nur benachbarte Pixel zählen. „Kanten glätten“ mildert Übergänge.",
+              "Klicke zum Füllen. Halte [[⌥]] beim Klick, um die Fläche nur auszuwählen."
+            ],
+            "image": "photo-fill"
+          },
+          {
+            "id": "edit-subject",
+            "title": "Motiv freistellen",
+            "intro": "FotoSort sucht das Motiv lokal mit Apple Vision. Bei mehreren Motiven kannst du das gewünschte anklicken.",
+            "steps": [
+              "Drücke [[K]], um das Hauptmotiv auszuwählen.",
+              "Drücke [[⇧⌘I]], um zum Hintergrund zu wechseln. Mit [[⌫]] wird er transparent.",
+              "Sichere mit [[⌘S]] und wähle PNG oder HEIC, wenn die Transparenz erhalten bleiben soll."
+            ],
+            "image": "photo-subject"
+          },
+          {
+            "id": "edit-hdr",
+            "title": "HDR",
+            "intro": "Führe eine Belichtungsreihe zu einem HDR-Bild zusammen.",
+            "notes": [
+              "HDR: Markiere im Dateibaum zwei bis fünf Fotos derselben Belichtungsreihe. Klicke in der Werkzeuggruppe „Bildbearbeitung“ auf das HDR-Symbol mit den gestapelten Quadraten oder wähle im Kontextmenü „Zu HDR zusammenführen …“. Das Symbol ist bei zwei bis fünf ausgewählten Fotos verfügbar. FotoSort richtet die Fotos lokal aus und prüft Belichtungsdaten und Motivabweichungen.",
+              "Vergleiche die mittlere Belichtung mit der Druckvorschau. Speichere ein 10-Bit-HEIF für HDR und bei Bedarf eine separate sRGB-JPEG-Kopie fürs Fotobuch."
+            ]
+          },
+          {
+            "id": "edit-video",
+            "title": "Video und Standbild",
+            "intro": "Kürze einen Clip, ändere seinen Ausschnitt oder sichere ein Einzelbild.",
+            "notes": [
+              "Videos kürzen und zuschneiden öffnen Sie mit Z, in der Bildbearbeitungsleiste oder im Kontextmenü des Videos. Das eigene Fenster zeigt eine Vorschau und eine Zeitleiste mit Vorschaubildern. Ziehen Sie die Regler für Anfang und Ende, geben Sie Sekundenwerte ein oder verwenden Sie „Hier beginnen“ und „Hier enden“ an der aktuellen Abspielposition. Die kleinen Pfeile sowie ← und → schalten einzelne Bilder weiter.",
+              "Die Leertaste startet und pausiert ausschließlich in diesem Fenster die Wiedergabe.",
+              "Ziehen Sie im Bild ein Rechteck für den Ausschnitt. Die Ecken ändern seine Größe, Ziehen im Inneren verschiebt ihn. Alternativ wählen Sie 16:9, 4:3, 1:1 oder 9:16. „Ganzer Bildausschnitt“ setzt den Beschnitt zurück.",
+              "Mit „Ergebnisvorschau“ prüfen Sie die zugeschnittene Fassung. „Speichern …“ bietet die gemeinsame Auswahl für Abbrechen, Kopie und Ersetzen. Während des Exports erscheinen Fortschritt und Abbruchmöglichkeit. SDR aus M4V wird als MP4 ausgegeben.",
+              "HDR verwendet MP4 für MP4-Quellen und sonst MOV. Der Ausschnitt wird neu kodiert.",
+              "HLG- und PQ-Videos werden als HEVC mit 10 Bit und BT.2020 gespeichert. Das gilt auch für iPhone-Videos mit HLG als Dolby-Vision-Basis. Beim Export werden die ursprünglichen Dolby-Vision-Zusatzdaten nicht übernommen. Die Tonspuren werden ohne Neukodierung übernommen.",
+              "Z öffnet bei einem ausgewählten Video „Video kürzen und zuschneiden“. Q bleibt der Druckqualität von Bildern zugeordnet. Tastatur, Werkzeugleiste und Menü verwenden für Einzeldateibearbeitungen dasselbe Ziel. V speichert ein Standbild als JPEG oder HEIC, auch am Videoende."
+            ],
+            "image": "video-editor"
+          },
+          {
+            "id": "edit-save",
+            "title": "Speichern: Kopie oder Ersetzen",
+            "intro": "Wähle eine Kopie, um deine bisherige Arbeitsdatei zu behalten. Ersetzen verändert diese Datei erst nach Bestätigung.",
+            "notes": [
+              "Das Originalarchiv bleibt erhalten. Das bestätigte Ersetzen kann FotoSort nicht rückgängig machen."
+            ],
+            "image": "edit-save",
+            "tables": [
+              {
+                "caption": "Speicherformat und Schutz der Arbeitsdatei",
+                "columns": [
+                  "Bearbeitung",
+                  "Kopie",
+                  "Arbeitsdatei ersetzen"
+                ],
+                "rows": [
+                  [
+                    "Bildsitzung mit Transparenz",
+                    "PNG, HEIC oder JPEG mit weißem Hintergrund",
+                    "Nur bei nachgewiesen geeignetem gleichen Format. JPEG mit neuer Transparenz bleibt als Kopie."
+                  ],
+                  [
+                    "Bildsitzung ohne Transparenz",
+                    "Bei JPEG und HEIC wählst du eines dieser Formate, sonst PNG.",
+                    "Bei geeignetem gleichen Format und bestätigtem Erhalt der Metadaten"
+                  ],
+                  [
+                    "Separate Korrekturen und Retusche",
+                    "PNG",
+                    "Wenn das vorhandene Format von FotoSort unterstützt wird"
+                  ],
+                  [
+                    "Standbild aus Video",
+                    "JPEG oder HEIC",
+                    "Das Video bleibt erhalten."
+                  ],
+                  [
+                    "Videoschnitt",
+                    "MP4, bei HDR HEVC mit 10 Bit",
+                    "Der Schnitt wird als Kopie gespeichert."
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "edit-other",
+            "title": "Aufnahmedatum und Druckqualität",
+            "intro": "Prüfe Datum und Auflösung, bevor du das Bild in ein Fotobuch übernimmst.",
+            "notes": [
+              "Bearbeitungstasten funktionieren im Bildbereich und im Dateibaum. Im Bildbereich gilt das angezeigte Medium. Im Dateibaum muss genau eine Datei markiert sein. Sie wird vor der Bearbeitung angezeigt.",
+              "Bei mehreren Dateien oder einem Ordner sind Einzeldateibearbeitungen deaktiviert. Funktionen gelten nur für passende Formate. Während einer Texteingabe bleiben die Buchstaben Textzeichen.",
+              "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp."
+            ],
+            "image": [
+              "date",
+              "quality"
+            ]
+          }
+        ],
+        "tables": [
+          {
+            "caption": "Werkzeuge und Ausgabe",
+            "columns": [
+              "Taste",
+              "Werkzeug",
+              "Ergebnis",
+              "Speicherformat"
+            ],
+            "rows": [
+              [
+                "[[R]] [[X]] [[Y]]",
+                "Drehen und Spiegeln",
+                "Ausrichtung des Fotos",
+                "Je nach Format direkt in der Datei oder als FotoSort-Ausrichtung"
+              ],
+              [
+                "[[P]] [[H]] [[S]] [[C]] [[B]] [[E]]",
+                "Korrekturen",
+                "Geometrie, Schärfe, Licht und Farbe, Effekte, Augen",
+                "PNG-Kopie oder geprüftes Ersetzen"
+              ],
+              [
+                "[[O]] [[W]]",
+                "Retusche",
+                "Objekte entfernen oder Pixel verstreichen",
+                "PNG-Kopie oder geprüftes Ersetzen"
+              ],
+              [
+                "[[G]] [[K]] [[⌘S]]",
+                "Im Bild bearbeiten",
+                "Auswahl, Montage, Füllung und Transparenz",
+                "PNG, JPEG oder HEIC nach der Formatregel unten"
+              ],
+              [
+                "[[Z]] [[V]] [[T]]",
+                "Video",
+                "Schneiden, Standbild, Abspielen",
+                "MP4 für Schnitt, JPEG/HEIC für Standbild"
+              ]
+            ]
+          }
         ]
       },
       {
         "id": "keyboard",
         "title": "Tastatursteuerung",
-        "paragraphs": [
-          "Z öffnet bei einem ausgewählten Video „Video kürzen und zuschneiden“. Q bleibt der Druckqualität von Bildern zugeordnet. Tastatur, Werkzeugleiste und Menü verwenden für Einzeldateibearbeitungen dasselbe Ziel. V speichert ein Standbild als JPEG oder HEIC, auch am Videoende.",
-          "Ziehen Sie im Bild mit der linken Maustaste ein Rechteck auf. Ein Klick, Esc oder ein Bildwechsel hebt die Auswahl auf. Bei aktivem Bildbereich kopiert ⌘C das Rechteck in Originalauflösung. Per Rechtsklick oder ⌃-Klick stehen „Auswahl kopieren“ und „Auf Auswahl beschneiden“ zur Verfügung.",
-          "Die schwarz-weiß gestrichelte Auswahllinie wandert. Mit der macOS-Einstellung „Bewegung reduzieren“ steht sie still.",
-          "⌘V oder „Bild einfügen“ setzt ein Bild aus der Zwischenablage auf das Foto. Der Ausschnitt liegt zunächst an der oberen linken Ecke der Auswahl, sonst in der Bildmitte. Ziehen im Ausschnitt verschiebt ihn. Ziehen an den quadratischen Griffen ändert die Größe. Halten Sie Umschalt für feste Proportionen. Der runde Griff dreht den Ausschnitt. Bei der Übernahme endet er am Bildrand. Eingabe öffnet den Speicherdialog und Esc verwirft den Ausschnitt. Beim Bildwechsel fragt FotoSort nach.",
-          "Für eine Kopie eines JPEG- oder HEIC-Zielbilds wählen Sie JPEG oder HEIC. Das Format des Zielbilds ist vorausgewählt. Pro Speichervorgang entsteht eine Datei. PNG und andere Zielbilder ergeben PNG. „Arbeitsdatei ersetzen“ ist für PNG verfügbar, wenn Profil, Farbtiefe und Metadaten erhalten bleiben. HEIC-Zusatzdaten bleiben in der Arbeitsdatei.",
-          "⌘+, ⌘− und ⌘0 vergrößern, verkleinern und passen das Bild ein. Im Viewer funktionieren auch +, − und 0. ⌥-Scrollen und die Zoomgeste auf dem Trackpad vergrößern oder verkleinern. Scrollen, ⌥-Ziehen und ⌥-Pfeile verschieben den Ausschnitt. Rechtsklick oder Ctrl-Klick öffnet das Kontextmenü.",
-          "? öffnet die aktuelle Tastaturübersicht. O Objektentfernung, W Wischfinger, E rote Augen, P Perspektive, H Horizont, S Schärfen, C Licht und Farbe, A Aufnahmedatum, Q Druckqualität, V Videostandbild, X/Y Spiegeln, R Drehen, F Vollbild, T Videowiedergabe.",
-          "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten. Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
-          "Der helle Strich links im Dateibaum zeigt die Arbeitsposition. Blau markiert die Auswahl. Mit ⇧+Klick oder ⇧+↑/↓ wählen Sie einen Bereich, mit ⌘+Klick einzelne Zeilen. Beim Vergrößern und Verkleinern mit ⇧+↑/↓ folgt die Vorschau dem beweglichen Ende. ↑ oder ↓ ohne Zusatztaste hebt die Mehrfachauswahl auf und geht von der Arbeitsposition einen Schritt weiter. Dateien und Tagesordner werden getrennt ausgewählt. Esc kehrt zur Arbeitsposition zurück. ⌘A markiert alle Dateien des aktiven Filters, ohne die Vorschau zu wechseln.",
-          "Ein Rechtsklick auf eine unmarkierte Zeile zeigt sie in der Vorschau und wählt sie für das Kontextmenü aus. Die Arbeitsposition bleibt am hellen Strich erkennbar. „Aussortieren“ und „Zurücklegen“ stehen im Kontextmenü der Dateien.",
-          "Wählen Sie im Dateibaum eine oder mehrere Dateien aus oder wechseln Sie in die Vorschau. Die Leertaste sortiert die markierten Dateien oder das angezeigte Bild aus. Bei bereits aussortierten Dateien legt sie diese zurück.",
-          "Dateibefehle richten sich nach dem Fokus. Im Dateibaum wirken sie auf die markierten Dateien, im Bildbereich auf das angezeigte Medium. Bleibt die bisherige Arbeitsposition sichtbar und ist sie vom Verschieben, Aussortieren oder Löschen nicht betroffen, bleibt die Vorschau dort. Sonst geht FotoSort von dieser Stelle zur nächsten passenden Datei darunter. Ist dort keine, wählt es die nächste passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien. Blendet ein Filter die aktuelle Datei aus, sucht FotoSort ab ihrer bisherigen Stelle im vollständigen Baum.",
-          "Ist keine passende Datei übrig, bleibt der bisherige Ordner markiert. Ist er entfallen, markiert FotoSort seinen übergeordneten Ordner. Die Vorschau ist leer und der Filter bleibt aktiv.",
-          "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderverzeichnis. ⌥⌫ legt markierte Dateien aus Sonderverzeichnissen in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei.",
-          "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein.",
-          "Drücken Sie ↑ oder ↓ einmal oder klicken Sie auf „Zurück“ oder „Weiter“. Beim Wechsel wird das verlassene ungesichtete Bild grün. Aussortierte bleiben rot. Halten Sie eine Pfeiltaste gedrückt, blättern die Wiederholungen ohne weitere Markierungen. Am Anfang und Ende bleibt die Auswahl stehen. ← und → wechseln außerhalb des Dateibaums den Tag, wenn kein Vergleich geöffnet ist. F1 zeigt alle, F2 gesichtete, F3 aussortierte, F4 ungesichtete.",
-          "Das Kontextmenü bietet zum Dateityp passende Bearbeitungsfunktionen. Screenshots können noch die frühere Belegung zeigen.",
-          "Nach versehentlichem Weiterblättern kehren Sie unter „Ansicht → Zurück“ (⌘[) zur letzten Arbeitsposition zurück. „Vorwärts“ (⌘]) führt wieder in die andere Richtung. Auf der deutschen Tastatur verwenden Sie ⌘⌥5 und ⌘⌥6. Halten Sie eine Pfeiltaste gedrückt, zählt der gesamte Lauf als ein Schritt. Fehlende, verriegelte und ausgefilterte Dateien werden übersprungen.",
-          "D schaltet den Dateibaum, M die Metadaten, I die Werkzeugleiste und ? die Tastaturhilfe zwischen den verfügbaren Darstellungen um. Das Bildfenster nutzt danach den verfügbaren Bildschirmplatz erneut; der Bildzoom bleibt erhalten.",
-          "Im Vollbild behält das Bildfenster seine volle Bildschirmgröße. Sichtbare Zusatzfenster belegen dafür reservierte Randflächen. Nach dem Verlassen des Vollbilds wird die maximale nutzbare Fenstergröße entsprechend den aktuellen Anzeigen erneut berechnet.",
-          "Klicken Sie ein Hilfebild an oder öffnen Sie es mit Enter. Esc oder das Schließkreuz beendet die Vergrößerung.",
-          "In älteren Arbeitsjahren bleiben vorhandene Aussortierungen bestehen. Dateien ohne ausdrücklich gespeicherte Sichtungsentscheidung erscheinen als ungesichtet. Alte Fotobuch-Vormerkungen haben keinen Einfluss auf die Auswahl für den Export."
+        "intro": "Nutze diesen Abschnitt zum Nachschlagen. Im Viewer öffnet [[?]] die Tastaturübersicht. Die Druckfassung passt auf zwei A4-Seiten.",
+        "subsections": [
+          {
+            "id": "working-position",
+            "title": "Arbeitsposition und Auswahl",
+            "intro": "Der helle Strich zeigt die Arbeitsposition, blaue Zeilen zeigen die Auswahl. Ohne Zusatztaste blätterst du von der Arbeitsposition aus.",
+            "notes": [
+              "Der helle Strich links im Dateibaum zeigt die Arbeitsposition. Blau markiert die Auswahl. Mit ⇧+Klick oder ⇧+↑/↓ wählen Sie einen Bereich, mit ⌘+Klick einzelne Zeilen. Beim Vergrößern und Verkleinern mit ⇧+↑/↓ folgt die Vorschau dem beweglichen Ende. ↑ oder ↓ ohne Zusatztaste hebt die Mehrfachauswahl auf und geht von der Arbeitsposition einen Schritt weiter.",
+              "Dateien und Tagesordner werden getrennt ausgewählt. Esc kehrt zur Arbeitsposition zurück. ⌘A markiert alle Dateien des aktiven Filters, ohne die Vorschau zu wechseln.",
+              "Ein Rechtsklick auf eine unmarkierte Zeile zeigt sie in der Vorschau und wählt sie für das Kontextmenü aus. Die Arbeitsposition bleibt am hellen Strich erkennbar. „Aussortieren“ und „Zurücklegen“ stehen im Kontextmenü der Dateien.",
+              "Dateibefehle richten sich nach dem Fokus. Im Dateibaum wirken sie auf die markierten Dateien, im Bildbereich auf das angezeigte Medium. Bleibt die bisherige Arbeitsposition sichtbar und ist sie vom Verschieben, Aussortieren oder Löschen nicht betroffen, bleibt die Vorschau dort. Sonst geht FotoSort von dieser Stelle zur nächsten passenden Datei darunter.",
+              "Ist dort keine, wählt es die nächste passende Datei darüber. Beim Aussortieren überspringt es bereits aussortierte Dateien. Blendet ein Filter die aktuelle Datei aus, sucht FotoSort ab ihrer bisherigen Stelle im vollständigen Baum.",
+              "Ist keine passende Datei übrig, bleibt der bisherige Ordner markiert. Ist er entfallen, markiert FotoSort seinen übergeordneten Ordner. Die Vorschau ist leer und der Filter bleibt aktiv."
+            ],
+            "tables": [
+              {
+                "caption": "Pfeiltasten im Dateibaum",
+                "columns": [
+                  "Eingabe",
+                  "Wirkung"
+                ],
+                "rows": [
+                  [
+                    "[[↑]] / [[↓]] einmal",
+                    "Einen Schritt von der Arbeitsposition blättern. Eine Mehrfachauswahl wird aufgelöst. Ein beim Blättern verlassenes ungesichtetes Medium wird gesichtet."
+                  ],
+                  [
+                    "[[↑]] / [[↓]] halten",
+                    "Weiterblättern. Die Wiederholungen setzen keine zusätzlichen Sichtungsmarkierungen."
+                  ],
+                  [
+                    "[[⇧↑]] / [[⇧↓]]",
+                    "Auswahl erweitern oder verkleinern. Die Vorschau folgt dem beweglichen Ende."
+                  ],
+                  [
+                    "[[esc]]",
+                    "Im Dateibaum zur Arbeitsposition und ihrer Vorschau zurückkehren."
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "keyboard-dialogs",
+            "title": "Dialoge bedienen",
+            "intro": "Wähle in Dialogen die gewünschte Schaltfläche, bevor du bestätigst.",
+            "notes": [
+              "In Auswahl- und Bestätigungsdialogen wechseln Sie den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten.",
+              "Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
+              "Klicken Sie ein Hilfebild an oder öffnen Sie es mit Enter. Esc oder das Schließkreuz beendet die Vergrößerung."
+            ],
+            "image": "keyboard"
+          }
         ]
       },
       {
@@ -312,6 +766,14 @@
           "Unter „Einstellungen …“ wählen Sie System, Hell oder Dunkel. „FotoSort beenden“ schließt nach Bestätigung auch die gestarteten Viewer. Schließen Sie laufende Importe, Konvertierungen und Dialoge vorher ab.",
           "Breite Bildschirmfotos werden vollständig und proportional in die verfügbare Breite eingepasst. Klicken Sie ein Bildschirmfoto an oder fokussieren Sie es mit Tab und drücken Sie Leertaste oder Eingabetaste, um es zu vergrößern. Schließen Sie die vergrößerte Ansicht mit dem Schließkreuz oder Escape.",
           "Die App startet ohne gespeicherte Sprachwahl auf Englisch. Unter „Einstellungen …“ wählen Sie Deutsch, English oder System. Die Sprachwahl wird gespeichert und beim nächsten Programmstart wirksam. Die Offline-Hilfe öffnet im Standardbrowser."
+        ],
+        "subsections": [
+          {
+            "id": "settings-image",
+            "title": "Einstellungen öffnen",
+            "intro": "Hier findest du Sprache, Darstellung und Importvorgaben.",
+            "image": "settings"
+          }
         ]
       },
       {
@@ -326,9 +788,50 @@
         "title": "Über FotoSort und Lizenzen",
         "paragraphs": [
           "FotoSorts eigener Code steht unter Apache License 2.0. Das DMG enthält FFmpeg unter LGPL 2.1 oder neuer und das zugehörige Quellarchiv. Das App-Paket enthält Lizenztexte zu FFmpeg, LaMa-CoreML (Apache 2.0) und Sparkle (MIT mit Hinweisen zu weiteren Bestandteilen)."
+        ],
+        "subsections": [
+          {
+            "id": "about-image",
+            "title": "Programminformationen anzeigen",
+            "intro": "Hier findest du Versionsangabe und Lizenzinformationen.",
+            "image": "about"
+          }
         ]
       }
-    ]
+    ],
+    "captions": {
+      "tools": "Werkzeugleiste",
+      "metadata": "Metadaten und EXIF",
+      "keyboard": "Dynamische Tastaturübersicht",
+      "themes": "Sonderverzeichnisse (Beispiel, anonymisiert)",
+      "settings": "Einstellungen",
+      "controller": "Steuerprogramm: Import vorbereiten",
+      "viewer": "Viewer-Gesamtansicht mit Bild, Dateibaum, Metadaten, Tastaturhilfe und Symbolleiste",
+      "tree": "Beispiel mit Sonderverzeichnissen, Zeiträumen und einzelnen Tagen",
+      "retouch": "Objektretusche: Auswahl und lokal berechnete Ergebnisvorschau",
+      "smudge": "Wischfinger: In der Vorschau rechts ist die Felskante unten links verwischt",
+      "redeye": "Rote-Augen-Korrektur",
+      "perspective": "Perspektivkorrektur",
+      "horizon": "Manuelle Horizontkorrektur mit Winkel und Hilfslinienraster",
+      "sharpen": "Bildschärfung",
+      "color": "Licht und Farbe mit Automatik, Tiefen, Mitteltönen und Lichtern",
+      "curve-red": "Rotkanal",
+      "curve-green": "Grünkanal",
+      "curve-blue": "Blaukanal",
+      "filter": "Bildfilter",
+      "date": "Aufnahmedatum",
+      "quality": "Druckqualität",
+      "about": "Über FotoSort",
+      "video-editor": "Video kürzen und zuschneiden mit einem synthetischen Küstenclip",
+      "edit-save": "Gemeinsame Speicherauswahl",
+      "video-preview": "Videovorschau mit Standbild aus einem synthetischen Küstenclip",
+      "video-tree": "Video im Beispieldateibaum",
+      "video-metadata": "Metadaten des Beispielvideos",
+      "photo-selection": "Rechteckige Auswahl mit beweglicher Kontur",
+      "photo-paste": "Eingefügtes Teilbild mit Griffen für Größe und Drehung",
+      "photo-fill": "Farbeimer mit Toleranz, Nachbarschaft und Fülloptionen",
+      "photo-subject": "Freigestelltes synthetisches Porträt auf transparentem Hintergrund"
+    }
   },
   "en": {
     "title": "FotoSort – Help",
@@ -356,8 +859,10 @@
         "title": "Installation",
         "paragraphs": [
           "Open the DMG and drag FotoSort to Applications. Apple Silicon and macOS {min_macos} or later are required. The app is ad-hoc signed and not notarized. Verify its origin before allowing it in Privacy & Security.",
-          "Updates. Choose “Check for Updates …” in the FotoSort menu. The same item in the viewer opens the check in the main window. When a newer published version is available, FotoSort asks before downloading and installing it. Finish any work before restarting.",
-          "Uninstall. Choose “Uninstall FotoSort …” in the main app. Quit FotoSort, then confirm “Move to Trash” in the uninstaller. Photos, working folders and logs are kept. You can optionally reset preferences. The uninstaller in the DMG is also available."
+          "Updates. Choose “Check for Updates …” in the FotoSort menu. The same item in the viewer opens the check in the main window. When a newer published version is available, FotoSort asks before downloading and installing it.",
+          "Finish any work before restarting.",
+          "Uninstall. Choose “Uninstall FotoSort …” in the main app. Quit FotoSort, then confirm “Move to Trash” in the uninstaller. Photos, working folders and logs are kept.",
+          "You can optionally reset preferences. The uninstaller in the DMG is also available."
         ]
       },
       {
@@ -365,7 +870,8 @@
         "title": "Prepare import",
         "paragraphs": [
           "Choose “Change …” under SOURCE. Under DESTINATION choose Calendar year or Date range. The three examples show which selection fits each photo project.",
-          "Export … copies the selected project to a new folder outside the source and working folders. Format and selection are independent filters. Choose all, reviewed, rejected, unreviewed, or the photo book selection of eligible files outside aussortiert. The preview shows the count. FotoSort verifies copies using SHA-256 and supports cancellation. Close the viewer first. Export retains existing file formats and creates a new destination folder.",
+          "Export … copies the selected project to a new folder outside the source and working folders. Format and selection are independent filters. Choose all, reviewed, rejected, unreviewed, or the photo book selection of eligible files outside aussortiert. The preview shows the count.",
+          "FotoSort verifies copies using SHA-256 and supports cancellation. Close the viewer first. Export retains existing file formats and creates a new destination folder.",
           "On a repeat import, FotoSort skips content already in the working project or recorded as a completed import in its journal. This also applies after you delete, move, rotate or edit a working file. The report counts new, already present and previously imported items separately."
         ],
         "items": [
@@ -400,112 +906,292 @@
               ]
             ]
           }
-        ]
-      },
-      {
-        "id": "storage",
-        "title": "Storage and safety",
-        "paragraphs": [
-          "Each date-range project has its own folder. Year folders are siblings inside it, with MM-DD day folders inside each year. The import includes days in the selected range. Source files remain untouched.",
-          "Source originals remain unchanged. In Calendar year mode, media from other years go into Andere-Jahre within the selected photo year. Review unknown or uncertain dates and maintain independent backups.",
-          "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign an unused letter from A to Z as an Option shortcut. Add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year. New folders use the SD- prefix on disk and in exports, for example SD-Family. FotoSort still displays Family. When you first open a work year with older theme folders, you can rename them or choose “Later”. “Rename theme folders to SD- …” is also available in the FotoSort menu."
+        ],
+        "subsections": [
+          {
+            "id": "controller-image",
+            "title": "The control window",
+            "intro": "Choose the source, destination and year in the control window.",
+            "image": "controller"
+          }
         ]
       },
       {
         "id": "viewer",
         "title": "Review media",
-        "paragraphs": [
-          "In the Viewer, choose Edit → New Date-Range Folder. The same command appears when you right-click or Control-click the year row. The dialog shows the destination year. A renamed day folder retains its date prefix, for example 05-29-Ascension. ⇧⌘N creates a day folder in the year or range at the working position. ⌘D duplicates the selected day folder under an available name.",
-          "A calendar page marks a capture day. A calendar with a clock marks a date range, and a tag marks a theme folder. A minus in a circle marks the rejected folder, and a tray marks a system folder. Padlocks show the lock status of each folder.",
-          "Theme folders appear above the separator. Empty date-range folders appear alphabetically just below it. The default order places day folders and populated date-range folders by date. A populated date range uses its earliest day.",
-          "Click the day row to select the folder. Shift-click selects a range and Command-click adds individual rows. Drag selected days to a date-range folder in the same year. Hold Option while dragging to copy. The Edit menu offers Cut, Copy and Paste (Command-X, Command-C, Command-V).",
-          "After a transfer, FotoSort expands the destination and selects the transferred days. Drop days on the year row to return them to the top level. Use the padlock to lock folders. Create, rename or remove empty theme folders in “Manage theme folders …”.",
-          "The file tree and export use names like 07-02-until-07-06-Summer trip. Adding or removing days preserves the working folder name. Use the export folder as the starting point for CEWE.",
-          "For a holiday spanning New Year, create a date-range folder in each year. Import and export also use relocated and renamed day folders.",
-          "Same-named folders are merged. For file name conflicts, choose Keep Both, Replace or Cancel. You can apply your choice to all name conflicts in that operation. FotoSort checks dates, paths and locks first. Command-Z undoes the operation while affected files and folders still match the checked state.",
-          "For a group displayed only in the file tree, use “Group days …”. The on-disk layout is preserved.",
-          "Select source, destination and review year, then choose “Open viewer”. Use the visible controls for reviewing, filtering, previewing and navigating media. Check the selection before a file operation. In the viewer, ? shows the current keyboard overview.",
-          "The toolbar groups Navigation, File operations, Image editing, Filter, Zoom, and Windows and help. To access preview quality, use keys 1, 2 and 3 or show the Preview quality group through Customize tools. Drag group handles before or after other groups; the order is saved. Use Customize tools to hide groups. Press I to change the toolbar arrangement.",
-          "Metadata shows file type, resolution, capture time, camera, lens, exposure, and image properties where available. Press M to change the layout. In the file tree, the white dot means unreviewed, green means reviewed, and red means rejected. Checkmarks and crosses refer to the target format.",
-          "View → Filter review status and View → Filter target format can be combined. F1–F4 also switch review filters.",
-          "In the file tree, select multiple files with Command- or Shift-click. Check the selection and destination before batch operations. Empty day folders can be managed using the context menu.",
-          "Lock a finished folder by clicking the open lock beside its name or choosing “Lock folder” in its context menu. A closed lock marks the folder. The row stays visible when locked. FotoSort turns off “Hide locked folders” when needed. FotoSort skips its media while browsing. Click again to unlock the folder. Press Space when the lock has keyboard focus.",
-          "In the View menu, “Unlock all folders” removes every lock in the current photo year. “Restore previous folder locks” restores exactly the previous set of locks. FotoSort remembers the lock state across restarts. Locks affect browsing only.",
-          "In the default order, capture time applies only to media within their own folder. Names break ties and order files without capture times. Files with no capture time follow dated files. The blue selection stays in view and follows the fully expanded file tree. From the first day, press Up to reach files in Andere-Jahre and then the special folders. Days in a date range stay together even when another day overlaps. Filters and locks apply in both directions. View → Sort file tree also offers name sorting and lock grouping.",
-          "Click the filter icon to hide locked folders. Click again to show them with their locks intact. If locking a folder disables the filter, a brief “Folder filter off” message appears.",
-          "Select two photos in the file tree and choose “Compare two photos …” from the context menu or View. Zoom and pan are synchronized. Use the slider or a zoom gesture to enlarge both photos and drag to pan. Use “← Previous”, “Next →”, or the Left and Right arrow keys to browse adjacent photos outside rejected folders while the comparison stays open. The file tree highlights the left photo. Rejecting that photo in the file tree shifts the right photo to the left and loads the next eligible photo on the right. Clear “Stop at folder boundary” to browse across folders.",
-          "FotoSort keeps folder state and the last position in the working year. When you open an existing working year for the first time, it uses the local settings still available. The project folder continues to hold the start and end dates of a date-range project. Copy the full working year, including its project file and file metadata.",
-          "FotoSort immediately writes the reviewed status as an attribute on the working file. The photo book selection uses the file location outside aussortiert. The additional backup in .fotosort-project.json is written after a short pause. During continuous review, a backup attempt starts within five seconds.",
-          "Close the viewer before exporting. FotoSort saves pending changes on close. If the project backup fails, you can cancel and try again later or explicitly close without the backup. Decisions stored on the working files are preserved.",
-          "After a write failure, FotoSort retries the backup after two seconds. If the failure persists, the wait grows up to 60 seconds. Closing without a project backup can also discard the last position. Working files retain their file attributes.",
-          "Use “New Date-Range Folder from Selection …” in the context menu to create a folder and move the selected days into it. Enter its description. The tree shows the date span, calendar symbol and lock. “New Day Folder …” is available in year and date-range folders. Additional folders for the same day need distinct names with a description. Rename files and folders in the tree. Open the field with a double-click, Return or Rename. Return commits the name and Escape cancels. File extensions and day dates stay fixed. If a name is invalid or taken, the field stays open. Command-Backspace moves selected files to Trash immediately and Command-Z restores them. A folder row selected alongside files leaves its unselected contents in place. Option-Command-Backspace requests confirmation before permanent deletion. Space rejects or restores the selected media. Use “Return to Day Folder” or Option-Backspace for files in theme folders.",
-          "Command-F opens the date search. F and Control-Command-F toggle full screen. Command-1 through Command-4 or F1 through F4 filter all, reviewed, rejected and unreviewed media. The photo book selection includes eligible files outside rejected folders. The export preview shows how many are unreviewed."
-        ],
-        "items": [
-          "File tree and tooltips: White dot = unreviewed, green dot = reviewed, red dot = rejected. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name.",
-          "GPS and map: Select a photo with GPS data, open metadata (M), and choose Overview or All. Location shows coordinates. Open in Google Maps launches the default browser. Coordinates are sent to Google only when you click the link. No map link appears without valid GPS data.",
-          "PDF: Navigate using the page bar; R or ↷ rotates the current page only, ↶ rotates left. Undo/redo supports page rotation. U exports individual or all pages as PNG/JPEG at 150/300/600 dpi, applying rotations. PDF file contents remain unchanged.",
-          "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and choose a copy or replacement. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. The optional guide grid helps with alignment. The crop keeps the aspect ratio. The original remains unchanged.",
-          "The target-format check refers to the file extension. Video compatibility with CEWE also depends on the codec."
-        ],
-        "tables": [
+        "intro": "Review one image at a time. The file tree shows your current working position.",
+        "subsections": [
           {
-            "caption": "Target formats for the photo book",
-            "columns": [
-              "Media type",
-              "File formats"
-            ],
-            "rows": [
-              [
-                "Image",
-                "JPEG (JPG, JPEG), PNG, HEIC"
-              ],
-              [
-                "Video",
-                "MP4"
-              ]
+            "id": "first-five",
+            "title": "Review your first five photos",
+            "intro": "Try the basic actions in a working folder with five test photos.",
+            "steps": [
+              "Select the source, destination and year. Choose Open Viewer and click the first photo.",
+              "Press [[↓]] once. FotoSort shows the second photo. The first turns green if it was unreviewed.",
+              "Press [[Space]] to reject the second photo. Press [[⌘Z]] to restore it.",
+              "Browse to the fifth photo. Choose View → Back to jump to the last working position."
             ]
           },
           {
-            "caption": "Editable image files",
-            "columns": [
-              "File formats",
-              "Editing and output"
+            "id": "viewer-window",
+            "title": "The Viewer window",
+            "intro": "The Viewer brings together the preview, file tree, metadata and editing tools.",
+            "notes": [
+              "The toolbar groups Navigation, File operations, Image editing, Filter, Zoom, and Windows and help. To access preview quality, use keys 1, 2 and 3 or show the Preview quality group through Customize tools. Drag group handles before or after other groups; the order is saved. Use Customize tools to hide groups.",
+              "Press I to change the toolbar arrangement.",
+              "Use [[⌘+]], [[⌘−]] and [[⌘0]] to zoom or fit. Option-scroll and pinch change the zoom. Scroll or Option-drag to pan.",
+              "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes."
             ],
-            "rows": [
-              [
-                "JPG, JPEG, PNG",
-                "Review and image corrections. Corrections normally produce a separate PNG copy."
-              ],
-              [
-                "HEIC, HEIF",
-                "Review and editing. Convert format (U) produces JPEG."
-              ],
-              [
-                "BMP, GIF, TIF/TIFF, WebP, PSD",
-                "Convert format (U) produces PNG. WebP and PSD were checked with reference files."
-              ],
-              [
-                "Camera RAW",
-                "Convert format (U) produces JPEG. Tested references: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Support depends on the camera and macOS."
-              ]
+            "image": [
+              "viewer",
+              "tools"
+            ],
+            "tables": [
+              {
+                "caption": "Viewer areas",
+                "columns": [
+                  "Area",
+                  "Purpose"
+                ],
+                "rows": [
+                  [
+                    "File tree",
+                    "Open folders and select files"
+                  ],
+                  [
+                    "Picture area",
+                    "Review media and edit the displayed photo"
+                  ],
+                  [
+                    "Metadata",
+                    "Inspect capture time and file or camera details"
+                  ],
+                  [
+                    "Toolbar",
+                    "Use navigation, filters and editing tools"
+                  ]
+                ]
+              }
             ]
           },
           {
-            "caption": "Editable video files",
-            "columns": [
-              "File formats",
-              "Editing and output"
+            "id": "tree-symbols",
+            "title": "File tree symbols",
+            "intro": "Use the symbols and status colors to recognize folder types and media state.",
+            "notes": [
+              "Theme folders appear above the separator. Empty date-range folders appear alphabetically just below it. The default order places day folders and populated date-range folders by date. A populated date range uses its earliest day.",
+              "File tree and tooltips: White dot = unreviewed, green dot = reviewed, red dot = rejected. Check = preferred target format; cross = different format, conversion or PDF export required. Symbols precede the filename. Hover over each symbol for its explanation or over the filename for its full name."
             ],
-            "rows": [
-              [
-                "MP4",
-                "Preview, rotation and still capture. Exporting a rotated video creates a new MP4 file."
-              ],
-              [
-                "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
-                "Convert to MP4. Preview uses a temporary MP4 when needed. Playback and conversion depend on the codec."
-              ]
+            "image": "tree",
+            "tables": [
+              {
+                "caption": "Symbols and meanings",
+                "columns": [
+                  "Symbol",
+                  "Meaning"
+                ],
+                "rows": [
+                  [
+                    "White, green or red dot",
+                    "Unreviewed, reviewed, rejected"
+                  ],
+                  [
+                    "Checkmark or cross",
+                    "Target format ready or conversion required"
+                  ],
+                  [
+                    "Calendar / calendar with clock",
+                    "Day folder / date-range folder"
+                  ],
+                  [
+                    "Tag / tray / minus in a circle",
+                    "Theme folder / system folder / rejected"
+                  ],
+                  [
+                    "Open or closed padlock",
+                    "Folder unlocked or locked"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "browse-select",
+            "title": "Browse and select",
+            "intro": "The light bar marks the working position. Blue rows are the selection. See Working position and selection under Keyboard controls for the complete arrow key rules.",
+            "notes": [
+              "In the default order, capture time applies only to media within their own folder. Names break ties and order files without capture times. Files with no capture time follow dated files. The blue selection stays in view and follows the fully expanded file tree.",
+              "From the first day, press Up to reach files in Andere-Jahre and then the special folders. Days in a date range stay together even when another day overlaps. Filters and locks apply in both directions. View → Sort file tree also offers name sorting and lock grouping.",
+              "After browsing past a file, choose View → Back (⌘[) to return to the last working position and Forward (⌘]) to go the other way. On a German keyboard, use ⌘⌥5 and ⌘⌥6. Holding an arrow key counts as one step. The history skips missing, locked and filtered-out files."
+            ]
+          },
+          {
+            "id": "filter-compare",
+            "title": "Filter and compare",
+            "intro": "Filters narrow the results. Compare two photos to see the same portion of each image.",
+            "notes": [
+              "View → Filter review status and View → Filter target format can be combined. F1–F4 also switch review filters.",
+              "Select two photos in the file tree and choose “Compare two photos …” from the context menu or View. Zoom and pan are synchronized. Use the slider or a zoom gesture to enlarge both photos and drag to pan. Use “← Previous”, “Next →”, or the Left and Right arrow keys to browse adjacent photos outside rejected folders while the comparison stays open.",
+              "The file tree highlights the left photo. Rejecting that photo in the file tree shifts the right photo to the left and loads the next eligible photo on the right. Clear “Stop at folder boundary” to browse across folders.",
+              "Command-F opens the date search. F and Control-Command-F toggle full screen. Command-1 through Command-4 or F1 through F4 filter all, reviewed, rejected and unreviewed media. The photo book selection includes eligible files outside rejected folders.",
+              "The export preview shows how many are unreviewed."
+            ]
+          },
+          {
+            "id": "lock-folders",
+            "title": "Lock folders",
+            "intro": "Lock reviewed folders to skip them on the next pass.",
+            "notes": [
+              "Lock a finished folder by clicking the open lock beside its name or choosing “Lock folder” in its context menu. A closed lock marks the folder. The row stays visible when locked. FotoSort turns off “Hide locked folders” when needed.",
+              "FotoSort skips its media while browsing. Click again to unlock the folder. Press Space when the lock has keyboard focus.",
+              "In the View menu, “Unlock all folders” removes every lock in the current photo year. “Restore previous folder locks” restores exactly the previous set of locks. FotoSort remembers the lock state across restarts. Locks affect browsing only.",
+              "Click the filter icon to hide locked folders. Click again to show them with their locks intact. If locking a folder disables the filter, a brief “Folder filter off” message appears."
+            ]
+          },
+          {
+            "id": "review-videos-pdf",
+            "title": "Video and PDF",
+            "intro": "The Viewer plays videos and displays PDF pages. Separate tools trim video and save stills.",
+            "steps": [
+              "Select the item in the file tree.",
+              "Use [[T]] or the playback controls for video. Use the page controls in the PDF preview."
+            ],
+            "image": [
+              "video-preview",
+              "video-tree",
+              "video-metadata"
+            ],
+            "tables": [
+              {
+                "caption": "Target formats for the photo book",
+                "columns": [
+                  "Media type",
+                  "File formats"
+                ],
+                "rows": [
+                  [
+                    "Image",
+                    "JPEG (JPG, JPEG), PNG, HEIC"
+                  ],
+                  [
+                    "Video",
+                    "MP4"
+                  ]
+                ]
+              },
+              {
+                "caption": "Editable image files",
+                "columns": [
+                  "File formats",
+                  "Editing and output"
+                ],
+                "rows": [
+                  [
+                    "JPG, JPEG, PNG",
+                    "Review and image corrections. Corrections normally produce a separate PNG copy."
+                  ],
+                  [
+                    "HEIC, HEIF",
+                    "Review and editing. Convert format (U) produces JPEG."
+                  ],
+                  [
+                    "BMP, GIF, TIF/TIFF, WebP, PSD",
+                    "Convert format (U) produces PNG. WebP and PSD were checked with reference files."
+                  ],
+                  [
+                    "Camera RAW",
+                    "Convert format (U) produces JPEG. Tested references: NEF, NRW, CR2, CR3, CRW, ARW, SR2, SRF, RAF, RW2, ORF, DNG. Support depends on the camera and macOS."
+                  ]
+                ]
+              },
+              {
+                "caption": "Editable video files",
+                "columns": [
+                  "File formats",
+                  "Editing and output"
+                ],
+                "rows": [
+                  [
+                    "MP4",
+                    "Preview, rotation and still capture. Exporting a rotated video creates a new MP4 file."
+                  ],
+                  [
+                    "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
+                    "Convert to MP4. Preview uses a temporary MP4 when needed. Playback and conversion depend on the codec."
+                  ]
+                ]
+              }
+            ],
+            "notes": [
+              "PDF: Navigate using the page bar; R or ↷ rotates the current page only, ↶ rotates left. Undo/redo supports page rotation. U exports individual or all pages as PNG/JPEG at 150/300/600 dpi, applying rotations. PDF file contents remain unchanged.",
+              "The target-format check refers to the file extension. Video compatibility with CEWE also depends on the codec."
+            ]
+          },
+          {
+            "id": "review-metadata",
+            "title": "Metadata and map",
+            "intro": "Open metadata to check the date, camera and location.",
+            "notes": [
+              "Metadata shows file type, resolution, capture time, camera, lens, exposure, and image properties where available. Press M to change the layout. In the file tree, the white dot means unreviewed, green means reviewed, and red means rejected. Checkmarks and crosses refer to the target format.",
+              "GPS and map: Select a photo with GPS data, open metadata (M), and choose Overview or All. Location shows coordinates. Open in Google Maps launches the default browser. Coordinates are sent to Google only when you click the link.",
+              "No map link appears without valid GPS data."
+            ],
+            "image": "metadata"
+          }
+        ]
+      },
+      {
+        "id": "organize",
+        "title": "Organize",
+        "intro": "Organize photos by capture day, date range and theme. The folder structure also governs the export.",
+        "subsections": [
+          {
+            "id": "organize-days",
+            "title": "Create or duplicate day folders",
+            "intro": "A day folder belongs to a year or date range. The name begins with the date.",
+            "steps": [
+              "Select a working position in the target year or date range.",
+              "Press [[⇧⌘N]] to create a day folder.",
+              "Select one day folder and press [[⌘D]] to duplicate it."
+            ]
+          },
+          {
+            "id": "organize-periods",
+            "title": "Create date ranges",
+            "intro": "Group several days into one event. The date span comes first in the export name.",
+            "notes": [
+              "In the Viewer, choose Edit → New Date-Range Folder. The same command appears when you right-click or Control-click the year row. The dialog shows the destination year. A renamed day folder retains its date prefix, for example 05-29-Ascension. ⇧⌘N creates a day folder in the year or range at the working position. ⌘D duplicates the selected day folder under an available name.",
+              "The file tree and export use names like 07-02-until-07-06-Summer trip. Adding or removing days preserves the working folder name. Use the export folder as the starting point for CEWE.",
+              "For a holiday spanning New Year, create a date-range folder in each year. Import and export also use relocated and renamed day folders.",
+              "For a group displayed only in the file tree, use “Group days …”. The on-disk layout is preserved.",
+              "Use “New Date-Range Folder from Selection …” in the context menu to create a folder and move the selected days into it. Enter its description. The tree shows the date span, calendar symbol and lock. “New Day Folder …” is available in year and date-range folders.",
+              "Additional folders for the same day need distinct names with a description. Rename files and folders in the tree. Open the field with a double-click, Return or Rename. Return commits the name and Escape cancels.",
+              "File extensions and day dates stay fixed. If a name is invalid or taken, the field stays open. Command-Backspace moves selected files to Trash immediately and Command-Z restores them. A folder row selected alongside files leaves its unselected contents in place.",
+              "Option-Command-Backspace requests confirmation before permanent deletion. Space rejects or restores the selected media. Use “Return to Day Folder” or Option-Backspace for files in theme folders."
+            ]
+          },
+          {
+            "id": "organize-themes",
+            "title": "Theme folders",
+            "intro": "Group related photos regardless of capture date in a theme folder.",
+            "notes": [
+              "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign an unused letter from A to Z as an Option shortcut. Add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year.",
+              "New folders use the SD- prefix on disk and in exports, for example SD-Family. FotoSort still displays Family. When you first open a work year with older theme folders, you can rename them or choose “Later”. “Rename theme folders to SD- …” is also available in the FotoSort menu.",
+              "Option plus a letter moves selected files into the corresponding theme folder. Option plus Backspace returns selected files from theme folders to their day folders. When the preview is active, both shortcuts act on the displayed file."
+            ],
+            "image": "themes"
+          },
+          {
+            "id": "organize-transfers",
+            "title": "Move, copy and resolve conflicts",
+            "intro": "With file-tree focus, move or copy selected files or eligible folders. Check your selection and destination before you start.",
+            "notes": [
+              "Click the day row to select the folder. Shift-click selects a range and Command-click adds individual rows. Drag selected days to a date-range folder in the same year. Hold Option while dragging to copy.",
+              "The Edit menu offers Cut, Copy and Paste (Command-X, Command-C, Command-V).",
+              "After a transfer, FotoSort expands the destination and selects the transferred days. Drop days on the year row to return them to the top level. Use the padlock to lock folders. Create, rename or remove empty theme folders in “Manage theme folders …”.",
+              "Same-named folders are merged. For file name conflicts, choose Keep Both, Replace or Cancel. You can apply your choice to all name conflicts in that operation. FotoSort checks dates, paths and locks first.",
+              "Command-Z undoes the operation while affected files and folders still match the checked state.",
+              "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Visible rejected files can be the next selection when moving or returning files."
             ]
           }
         ]
@@ -513,16 +1199,6 @@
       {
         "id": "folder-types",
         "title": "Folder types in an example project",
-        "paragraphs": [
-          "The example follows the order in the Viewer. Theme folders such as Familie and Natur sit above the divider. Below it are empty date ranges, Andere-Jahre, and day and date-range folders in chronological order. Datum_unbekannt appears at the end. The export uses the same dated name for Summer trip.",
-          "For a holiday that crosses New Year, create the date-range folder in each year directory. Each part contains the days from its own year.",
-          "Drag one or more working files onto the year row, or choose Copy or Cut from Edit and then Paste on the year row. Hold Option while dragging to copy. FotoSort finds the matching day for each file. It looks first directly under the year, then for a unique matching day in a date range, and creates a day directly under the year when needed.",
-          "Media captured in other years go to Andere-Jahre. Media without a usable date go to Datum_unbekannt. A name conflict leaves the entire selection in place. In a project with a fixed date range, capture days from the open year must fall inside the project range.",
-          "When the Viewer opens, FotoSort removes already empty day folders in the open working year. Locked folders and day folders created manually in FotoSort stay in place even after you empty them. A folder with only the Finder metadata file .DS_Store is eligible for cleanup. Other hidden files keep the folder in place. FotoSort removes other day folders when moving or trashing the last file leaves them empty. Empty date-range folders stay available. You can remove an empty date range from its context menu. When you browse with the arrow keys in Current mode, the Viewer closes the day folder you left and opens the next one. Up and Down also work when the entire file tree is collapsed.",
-          "Select day folders. Press ⌃⌘N to create a date-range folder from the selection. Use Add to Date-Range Folder in the context menu to move them into an existing date range.",
-          "Press Return or double-click to edit a folder name in place. The date prefix of a day folder stays fixed. Return saves and Escape cancels.",
-          "Move to Theme Folder lists destinations and available Option shortcuts. A border identifies the active work area. ⌘A selects visible file rows. ⌘W closes the window, ⌘M minimizes it and ⌘H hides FotoSort."
-        ],
         "tree": [
           "Photo project/",
           "└── 2025/",
@@ -584,56 +1260,341 @@
               ]
             ]
           }
+        ],
+        "intro": "This example shows how FotoSort stores days, date ranges and theme folders in a working year.",
+        "subsections": [
+          {
+            "id": "folder-types-details",
+            "title": "Read the example layout",
+            "intro": "Compare these folder types with your own working year.",
+            "notes": [
+              "The example follows the order in the Viewer. Theme folders such as Familie and Natur sit above the divider. Below it are empty date ranges, Andere-Jahre, and day and date-range folders in chronological order. Datum_unbekannt appears at the end.",
+              "The export uses the same dated name for Summer trip.",
+              "For a holiday that crosses New Year, create the date-range folder in each year directory. Each part contains the days from its own year.",
+              "Drag one or more working files onto the year row, or choose Copy or Cut from Edit and then Paste on the year row. Hold Option while dragging to copy. FotoSort finds the matching day for each file. It looks first directly under the year, then for a unique matching day in a date range, and creates a day directly under the year when needed.",
+              "Media captured in other years go to Andere-Jahre. Media without a usable date go to Datum_unbekannt. A name conflict leaves the entire selection in place. In a project with a fixed date range, capture days from the open year must fall inside the project range.",
+              "When the Viewer opens, FotoSort removes already empty day folders in the open working year. Locked folders and day folders created manually in FotoSort stay in place even after you empty them. A folder with only the Finder metadata file .DS_Store is eligible for cleanup. Other hidden files keep the folder in place.",
+              "FotoSort removes other day folders when moving or trashing the last file leaves them empty. Empty date-range folders stay available. You can remove an empty date range from its context menu. When you browse with the arrow keys in Current mode, the Viewer closes the day folder you left and opens the next one.",
+              "Up and Down also work when the entire file tree is collapsed.",
+              "Select day folders. Press ⌃⌘N to create a date-range folder from the selection. Use Add to Date-Range Folder in the context menu to move them into an existing date range.",
+              "Press Return or double-click to edit a folder name in place. The date prefix of a day folder stays fixed. Return saves and Escape cancels.",
+              "Move to Theme Folder lists destinations and available Option shortcuts. A border identifies the active work area. ⌘A selects visible file rows. ⌘W closes the window, ⌘M minimizes it and ⌘H hides FotoSort."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "storage",
+        "title": "Storage and safety",
+        "intro": "FotoSort keeps the original archive, working year and export separate. Review and edit media in the working year.",
+        "subsections": [
+          {
+            "id": "storage-folders",
+            "title": "Project and originals",
+            "intro": "A working year keeps media together for review.",
+            "notes": [
+              "Each date-range project has its own folder. Year folders are siblings inside it, with MM-DD day folders inside each year. The import includes days in the selected range. Source files remain untouched.",
+              "Source originals remain unchanged. In Calendar year mode, media from other years go into Andere-Jahre within the selected photo year. Review unknown or uncertain dates and maintain independent backups."
+            ]
+          },
+          {
+            "id": "storage-backup",
+            "title": "Back up review progress",
+            "intro": "The project backup keeps review state, locks and the working position.",
+            "notes": [
+              "FotoSort keeps folder state and the last position in the working year. When you open an existing working year for the first time, it uses the local settings still available. The project folder continues to hold the start and end dates of a date-range project. Copy the full working year, including its project file and file metadata.",
+              "FotoSort immediately writes the reviewed status as an attribute on the working file. The photo book selection uses the file location outside aussortiert. The additional backup in .fotosort-project.json is written after a short pause. During continuous review, a backup attempt starts within five seconds.",
+              "Close the viewer before exporting. FotoSort saves pending changes on close. If the project backup fails, you can cancel and try again later or explicitly close without the backup. Decisions stored on the working files are preserved.",
+              "After a write failure, FotoSort retries the backup after two seconds. If the failure persists, the wait grows up to 60 seconds. Closing without a project backup can also discard the last position. Working files retain their file attributes."
+            ]
+          }
         ]
       },
       {
         "id": "edit-copies",
         "title": "Edit media",
-        "paragraphs": [
-          "Editing keys work in the picture area and in the file tree. Picture focus targets the displayed media. File-tree focus requires exactly one selected file, which is displayed before editing. Selecting multiple files or a folder disables single-file edits. Functions apply only to supported formats. Letters remain text characters while entering text.",
-          "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type.",
-          "R rotates the working image 90° clockwise. X flips it horizontally and Y flips it vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file. For RAW, GIF, BMP and other formats without suitable metadata, FotoSort keeps the orientation in the viewer and applies it to the converted copy when you press U on a supported format. The status line explains this. Press ⌘Z to undo.",
-          "Other image edits end with Create copy…, Cancel or Replace working file. Copies are saved as PNG files in the current working folder. Choose a filename. If it already exists, cancel or replace the existing copy. Replacing the working file requires a separate confirmation and preserves the PNG, JPEG, TIFF or HEIC format. RAW and other input formats are saved as copies only. The original archive is preserved. Replacement cannot be undone in the viewer. HDR merging retains its separate choice of HDR and photo book outputs.",
-          "HDR: select two to five photos from one exposure bracket in the file tree. Use the stacked-squares HDR button in the Image editing toolbar group or choose “Merge to HDR …” in the context menu. The button is enabled when you select two to five photos. FotoSort aligns the photos locally and checks exposure metadata and scene differences. Compare the middle exposure with the print preview. Save a 10-bit HEIF for HDR and optionally a separate sRGB JPEG for your photo book.",
-          "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. If no broad selection is found, the full image stays visible. Set the four corners manually. S opens sharpening, C opens Light and color, and B opens Image filters. Monochrome, Sepia and the other filters save as a new PNG copy; previously edited PNGs can also be filtered again. A opens capture date, Q print quality. Check the preview before saving.",
-          "In Light and color, Auto enhance proposes an exposure and adjusts detail in bright and dark areas. Use Auto enhancement strength to control the amount. Include white balance is available when FotoSort finds enough neutral areas. Use Turn off auto enhancement to compare the preview.",
-          "The Shadows, Midtones and Highlights sliders brighten or darken their respective tonal ranges. Zero is neutral. The histogram, clipping warnings and tone curves remain available for fine adjustment. Apply opens the save options. PNG copies retain the source image’s RGB profile.",
-          "Press H for manual horizon correction. Select two points on the horizon or set the angle with the slider, the field or the keys in 0.1° steps. The alignment grid helps you straighten the photo. The preview shows the crop.",
-          "Press O or choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
-          "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” opens the shared full-resolution save options. Changing the selection requires a new preview. Cancel discards the operation.",
-          "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush. Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed.",
-          "At image edges, retouching uses the local background at its original scale: reflected photo pixels with the correspondingly extended selection mask. The black surrounding area of the display window is not image content. Continue to review difficult patterns carefully.",
-          "W or “Manual retouching – Smudge” in Image editing or the context menu opens the original beside the working preview. After removing an object, select its PNG copy first. Left-drag in either image to move existing colours over small remnants. The original on the left stays unchanged; the result appears on the right. Option-drag pans the view; adjust brush size and strength. Undo, Redo and Reset help refine the edit. “Create preview” renders at full resolution. Then choose “Apply …” to save a separate PNG copy. Cancel changes no file.",
-          "Open Trim and crop video with Z, from the editing toolbar or the video context menu. The separate window provides playback and a thumbnail timeline. Drag the Start and End sliders, enter times in seconds or use Start here and End here at the playhead. The small arrows and the Left/Right keys step through frames. Space plays or pauses within this window.",
-          "Drag a rectangle in the picture to crop it. Drag a corner to resize it, or drag inside to move it. You can also choose 16:9, 4:3, 1:1 or 9:16. Full picture resets the crop. Result preview shows the cropped output. Save… opens the shared choice of Cancel, Create copy and Replace working file. Export has progress and cancellation. For SDR, M4V uses an MP4 container. HDR uses MP4 for MP4 sources and MOV otherwise. Cropped video is re-encoded.",
-          "HLG and PQ video is saved as 10-bit HEVC in BT.2020. This includes iPhone video with an HLG Dolby Vision base layer. The export does not carry over the original Dolby Vision metadata. Audio tracks are copied without re-encoding."
+        "intro": "Edit one item in the picture area or open the appropriate tool. The table shows what each tool produces.",
+        "subsections": [
+          {
+            "id": "edit-orient",
+            "title": "Rotate and flip",
+            "intro": "Correct the image orientation first.",
+            "notes": [
+              "R rotates the working image 90° clockwise. X flips it horizontally and Y flips it vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file.",
+              "For RAW, GIF, BMP and other formats without suitable metadata, FotoSort keeps the orientation in the viewer and applies it to the converted copy when you press U on a supported format. The status line explains this. Press ⌘Z to undo."
+            ]
+          },
+          {
+            "id": "edit-corrections",
+            "title": "Corrections",
+            "intro": "Use corrections for perspective, horizon, sharpness, color and red eyes.",
+            "notes": [
+              "P opens perspective correction. Guided selection sets four corners in sequence; adjust the points manually afterwards. If no broad selection is found, the full image stays visible. Set the four corners manually.",
+              "S opens sharpening, C opens Light and color, and B opens Image filters. Monochrome, Sepia and the other filters save as a new PNG copy; previously edited PNGs can also be filtered again. A opens capture date, Q print quality. Check the preview before saving.",
+              "In Light and color, Auto enhance proposes an exposure and adjusts detail in bright and dark areas. Use Auto enhancement strength to control the amount. Include white balance is available when FotoSort finds enough neutral areas. Use Turn off auto enhancement to compare the preview.",
+              "The Shadows, Midtones and Highlights sliders brighten or darken their respective tonal ranges. Zero is neutral. The histogram, clipping warnings and tone curves remain available for fine adjustment. Apply opens the save options.",
+              "PNG copies retain the source image’s RGB profile.",
+              "Press H for manual horizon correction. Select two points on the horizon or set the angle with the slider, the field or the keys in 0.1° steps. The alignment grid helps you straighten the photo. The preview shows the crop.",
+              "Editing: choose Red eyes, Perspective or Horizon. In the resizable correction window, click pupils or drag four corners, adjust zoom and geometry, review the corrected preview and choose a copy or replacement. For Horizon, select two points or enter the angle (comma or decimal point); use arrow keys or the small buttons for 0.1° steps. The optional guide grid helps with alignment.",
+              "The crop keeps the aspect ratio. The original remains unchanged."
+            ],
+            "image": [
+              "perspective",
+              "horizon",
+              "sharpen",
+              "color",
+              "curve-red",
+              "curve-green",
+              "curve-blue",
+              "filter",
+              "redeye"
+            ]
+          },
+          {
+            "id": "edit-retouch",
+            "title": "Retouching",
+            "intro": "Remove unwanted objects or touch up small transitions by hand.",
+            "notes": [
+              "Press O or choose “Remove objects” in Image editing or the context menu to open the original/selection beside the result. Click an object or paint over it with the brush. Add other objects and their shadows; use Eraser, Undo and Redo to refine the selection.",
+              "“Create preview” reconstructs the background locally. Check edges, patterns and shadows; zoom and Option-drag move both views together. “Apply …” opens the shared full-resolution save options. Changing the selection requires a new preview.",
+              "Cancel discards the operation.",
+              "Images stay on this Mac. The complete app includes the retouch model. “Prepare precise object detection” can download Apple model assets once for more accurate selection. Alternatively, use the brush.",
+              "Regular joints, text or large hidden areas may differ visibly; save only a result you have reviewed.",
+              "At image edges, retouching uses the local background at its original scale: reflected photo pixels with the correspondingly extended selection mask. The black surrounding area of the display window is not image content. Continue to review difficult patterns carefully.",
+              "W or “Manual retouching – Smudge” in Image editing or the context menu opens the original beside the working preview. After removing an object, select its PNG copy first. Left-drag in either image to move existing colours over small remnants. The original on the left stays unchanged; the result appears on the right.",
+              "Option-drag pans the view; adjust brush size and strength. Undo, Redo and Reset help refine the edit. “Create preview” renders at full resolution. Then choose “Apply …” to save a separate PNG copy.",
+              "Cancel changes no file."
+            ],
+            "image": [
+              "retouch",
+              "smudge"
+            ]
+          },
+          {
+            "id": "edit-in-picture",
+            "title": "Edit in the picture area",
+            "intro": "A photo session groups several changes. The working file stays intact until you save.",
+            "steps": [
+              "Drag a rectangle in the picture. The black-and-white outline shows the selection. Reduce Motion in macOS holds the outline still.",
+              "Press [[⌘C]] to copy, [[⌘X]] to cut or [[⌫]] to clear to transparency. A checkerboard indicates transparent pixels.",
+              "Press [[⌘V]]. Drag the pasted image or move it with the arrow keys. Square handles resize it, the round handle rotates it and [[⇧]] preserves its proportions.",
+              "Press [[↩]] to place the pasted image. Repeat to add more pieces. Use [[⌘Z]] and [[⇧⌘Z]] to move through edits.",
+              "Press [[⌘S]] to save all changes. When you leave, FotoSort asks whether to save, discard or cancel."
+            ],
+            "image": [
+              "photo-selection",
+              "photo-paste"
+            ],
+            "notes": [
+              "FotoSort keeps up to 30 steps or 1 GB of undoable image regions and shows a notice when older steps are removed. Escape clears a selection or discards a floating layer first. With neither present, FotoSort asks before discarding the session."
+            ]
+          },
+          {
+            "id": "edit-fill",
+            "title": "Fill areas",
+            "intro": "The Paint Bucket works well on even areas, such as graphics or scans.",
+            "steps": [
+              "Press [[G]]. Choose Color or Transparent, set the tolerance and choose whether to include only contiguous pixels. Smooth edges softens the transition.",
+              "Click to fill. Hold [[⌥]] while clicking to select the area only."
+            ],
+            "image": "photo-fill"
+          },
+          {
+            "id": "edit-subject",
+            "title": "Isolate a subject",
+            "intro": "FotoSort finds the subject locally using Apple Vision. If several subjects appear, click the one you want.",
+            "steps": [
+              "Press [[K]] to select the main subject.",
+              "Press [[⇧⌘I]] to select the background. Press [[⌫]] to make it transparent.",
+              "Press [[⌘S]] and choose PNG or HEIC to preserve transparency."
+            ],
+            "image": "photo-subject"
+          },
+          {
+            "id": "edit-hdr",
+            "title": "HDR",
+            "intro": "Merge an exposure bracket into an HDR image.",
+            "notes": [
+              "HDR: select two to five photos from one exposure bracket in the file tree. Use the stacked-squares HDR button in the Image editing toolbar group or choose “Merge to HDR …” in the context menu. The button is enabled when you select two to five photos. FotoSort aligns the photos locally and checks exposure metadata and scene differences.",
+              "Compare the middle exposure with the print preview. Save a 10-bit HEIF for HDR and optionally a separate sRGB JPEG for your photo book."
+            ]
+          },
+          {
+            "id": "edit-video",
+            "title": "Video and still capture",
+            "intro": "Trim a clip, crop its frame or save a still.",
+            "notes": [
+              "Open Trim and crop video with Z, from the editing toolbar or the video context menu. The separate window provides playback and a thumbnail timeline. Drag the Start and End sliders, enter times in seconds or use Start here and End here at the playhead. The small arrows and the Left/Right keys step through frames.",
+              "Space plays or pauses within this window.",
+              "Drag a rectangle in the picture to crop it. Drag a corner to resize it, or drag inside to move it. You can also choose 16:9, 4:3, 1:1 or 9:16. Full picture resets the crop.",
+              "Result preview shows the cropped output. Save… opens the shared choice of Cancel, Create copy and Replace working file. Export has progress and cancellation. For SDR, M4V uses an MP4 container.",
+              "HDR uses MP4 for MP4 sources and MOV otherwise. Cropped video is re-encoded.",
+              "HLG and PQ video is saved as 10-bit HEVC in BT.2020. This includes iPhone video with an HLG Dolby Vision base layer. The export does not carry over the original Dolby Vision metadata. Audio tracks are copied without re-encoding.",
+              "Z opens Trim and crop video for a selected video. Q retains the image print-quality check. Keyboard, toolbar and menu commands use the same target for single-file edits. V saves a still image as JPEG or HEIC, including at the end of a clip."
+            ],
+            "image": "video-editor"
+          },
+          {
+            "id": "edit-save",
+            "title": "Save: copy or replace",
+            "intro": "Create a copy to keep the current working file. Replacing it requires confirmation.",
+            "notes": [
+              "The original archive is preserved. FotoSort cannot undo a confirmed replacement."
+            ],
+            "image": "edit-save",
+            "tables": [
+              {
+                "caption": "Output formats and protection of the working file",
+                "columns": [
+                  "Edit",
+                  "Copy",
+                  "Replace working file"
+                ],
+                "rows": [
+                  [
+                    "Photo session with transparency",
+                    "PNG, HEIC or JPEG with a white background",
+                    "Requires a verified output in the same format. JPEG with new transparency can be saved as a copy."
+                  ],
+                  [
+                    "Photo session without transparency",
+                    "For JPEG and HEIC source images, choose either format. Other sources use PNG.",
+                    "When the same format is suitable and metadata can be preserved"
+                  ],
+                  [
+                    "Separate corrections and retouching",
+                    "PNG",
+                    "When FotoSort supports the existing format"
+                  ],
+                  [
+                    "Video still",
+                    "JPEG or HEIC",
+                    "The video stays intact."
+                  ],
+                  [
+                    "Video trimming and cropping",
+                    "MP4, with 10-bit HEVC for HDR",
+                    "The trimmed video is saved as a copy."
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "edit-other",
+            "title": "Capture date and print quality",
+            "intro": "Check date and resolution before adding a photo to a photo book.",
+            "notes": [
+              "Editing keys work in the picture area and in the file tree. Picture focus targets the displayed media. File-tree focus requires exactly one selected file, which is displayed before editing. Selecting multiple files or a folder disables single-file edits.",
+              "Functions apply only to supported formats. Letters remain text characters while entering text.",
+              "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type."
+            ],
+            "image": [
+              "date",
+              "quality"
+            ]
+          }
+        ],
+        "tables": [
+          {
+            "caption": "Tools and output",
+            "columns": [
+              "Key",
+              "Tool",
+              "Result",
+              "Output"
+            ],
+            "rows": [
+              [
+                "[[R]] [[X]] [[Y]]",
+                "Rotate and flip",
+                "Photo orientation",
+                "Depending on format, in the file or in FotoSort"
+              ],
+              [
+                "[[P]] [[H]] [[S]] [[C]] [[B]] [[E]]",
+                "Corrections",
+                "Geometry, sharpness, light and color, effects, eyes",
+                "PNG copy or verified replacement"
+              ],
+              [
+                "[[O]] [[W]]",
+                "Retouching",
+                "Remove objects or smear pixels",
+                "PNG copy or verified replacement"
+              ],
+              [
+                "[[G]] [[K]] [[⌘S]]",
+                "Edit in the picture area",
+                "Selection, compositing, filling and transparency",
+                "PNG, JPEG or HEIC according to the rules below"
+              ],
+              [
+                "[[Z]] [[V]] [[T]]",
+                "Video",
+                "Trim, capture still, play",
+                "MP4 for trimming, JPEG/HEIC for stills"
+              ]
+            ]
+          }
         ]
       },
       {
         "id": "keyboard",
         "title": "Keyboard controls",
-        "paragraphs": [
-          "Z opens Trim and crop video for a selected video. Q retains the image print-quality check. Keyboard, toolbar and menu commands use the same target for single-file edits. V saves a still image as JPEG or HEIC, including at the end of a clip.",
-          "Drag with the left mouse button to select a rectangle in a still image. Click, press Escape or switch photos to clear it. With the photo area focused, ⌘C copies the rectangle at full resolution. Right-click or Control-click for Copy Selection or Crop to Selection.",
-          "The black-and-white selection outline moves. Enabling Reduce Motion in macOS keeps it still.",
-          "Use ⌘V or Paste Image to place an image from the clipboard. The pasted image starts at the top left of the selection or at the centre of the photo. Drag inside it to move it. Drag the square handles to resize it, holding Shift to preserve proportions. The round handle rotates it. Applying clips the pasted image to the photo. Press Return to open the save dialog or Escape to discard the paste. FotoSort prompts before switching photos.",
-          "For a copy of a JPEG or HEIC destination photo, choose JPEG or HEIC. The destination photo’s format is preselected. Each save creates one file. Other destination formats produce PNG. Replace working file is available for PNG when the profile, bit depth and metadata are preserved. HEIC auxiliary data stays in the working file.",
-          "Use ⌘+, ⌘− and ⌘0 to zoom in, zoom out and fit. The Viewer also supports +, − and 0. Option-scroll or pinch to zoom. Scroll, Option-drag or use Option-arrow keys to pan. Right-click or Control-click opens the context menu.",
-          "? opens the current keyboard overview. O object removal, W smudge, E red-eye, P perspective, H horizon, S sharpen, C Light and color, A capture date, Q print quality, V video frame, X/Y flip, R rotate, F full screen, T playback.",
-          "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available. Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",
-          "The light bar at the left of the file tree marks the working position. Blue rows are selected. Shift-click or Shift-Up/Down selects a range. The preview follows the moving end as Shift-Up/Down grows or shrinks the range. Press Up or Down without a modifier to clear the multi-selection and step from the working position. Command-click toggles individual rows. Select files and day folders separately. Escape returns to the working position. ⌘A selects all files under the current filter and keeps the preview in place.",
-          "Right-click an unselected row to preview it and select it for the context menu. The light bar continues to show the working position. Reject and Restore are available in the file context menu.",
-          "Select one or more files in the tree or switch to the preview. Press Space to reject the selected files or the displayed image. Press Space on rejected files to restore them.",
-          "File commands follow focus. The file tree uses the selected files, while the picture area uses the displayed media. If the current working position stays visible and the move, rejection or deletion leaves it intact, the preview stays there. Otherwise FotoSort looks for the next eligible file below that position, then the nearest eligible file above. Rejecting skips already rejected files. When a filter hides the current file, FotoSort continues from its position in the full tree.",
-          "If no eligible file remains, the original day folder stays selected. The preview is blank and the current filter stays active.",
-          "Option plus a letter moves selected files into the corresponding theme folder. Option plus Backspace returns selected files from theme folders to their day folders. When the preview is active, both shortcuts act on the displayed file.",
-          "The “Move to Theme Folder” and “Return to Day Folder” context menu actions follow the same cursor rules. Visible rejected files can be the next selection when moving or returning files.",
-          "Press Up or Down once or click Previous or Next. When you move, the unreviewed item you leave turns green. Rejected items stay red. Holding a key browses without marking any further items. The selection stops at either end. Left and Right change the day outside the file tree when the comparison is closed. F1 shows all, F2 reviewed, F3 rejected, F4 unreviewed.",
-          "The context menu offers editing actions appropriate to the file type. Screenshots may still show the previous shortcuts.",
-          "After browsing past a file, choose View → Back (⌘[) to return to the last working position and Forward (⌘]) to go the other way. On a German keyboard, use ⌘⌥5 and ⌘⌥6. Holding an arrow key counts as one step. The history skips missing, locked and filtered-out files.",
-          "D cycles the file tree, M metadata, I the toolbar and ? the keyboard overview through their display modes. The image window refits the available screen space afterwards; image zoom is preserved.",
-          "In full screen, the viewer retains the full screen frame. Visible auxiliary panels occupy reserved edge areas. Leaving full screen refits the maximum usable ordinary window frame for the current display modes.",
-          "Click a help image or press Enter to magnify it. Press Escape or click the close button to dismiss the enlarged image."
+        "intro": "Use this section as a reference. Press [[?]] in the Viewer for keyboard shortcuts. The printable edition fits on two A4 pages.",
+        "subsections": [
+          {
+            "id": "working-position",
+            "title": "Working position and selection",
+            "intro": "The light bar shows the working position, while blue rows mark the selection. Plain arrow keys browse from the working position.",
+            "notes": [
+              "The light bar at the left of the file tree marks the working position. Blue rows are selected. Shift-click or Shift-Up/Down selects a range. The preview follows the moving end as Shift-Up/Down grows or shrinks the range.",
+              "Press Up or Down without a modifier to clear the multi-selection and step from the working position. Command-click toggles individual rows. Select files and day folders separately. Escape returns to the working position. ⌘A selects all files under the current filter and keeps the preview in place.",
+              "Right-click an unselected row to preview it and select it for the context menu. The light bar continues to show the working position. Reject and Restore are available in the file context menu.",
+              "File commands follow focus. The file tree uses the selected files, while the picture area uses the displayed media. If the current working position stays visible and the move, rejection or deletion leaves it intact, the preview stays there. Otherwise FotoSort looks for the next eligible file below that position, then the nearest eligible file above.",
+              "Rejecting skips already rejected files. When a filter hides the current file, FotoSort continues from its position in the full tree.",
+              "If no eligible file remains, the original day folder stays selected. The preview is blank and the current filter stays active."
+            ],
+            "tables": [
+              {
+                "caption": "Arrow keys in the file tree",
+                "columns": [
+                  "Input",
+                  "Effect"
+                ],
+                "rows": [
+                  [
+                    "[[↑]] / [[↓]] once",
+                    "Move one step from the working position. This clears a multi-selection and marks an unreviewed item as reviewed when you leave it."
+                  ],
+                  [
+                    "Hold [[↑]] / [[↓]]",
+                    "Continue browsing. Repeated keystrokes leave further review marks unchanged."
+                  ],
+                  [
+                    "[[⇧↑]] / [[⇧↓]]",
+                    "Extend or shrink the selection. The preview follows the moving end."
+                  ],
+                  [
+                    "[[esc]]",
+                    "Return to the working position and its preview in the file tree."
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "keyboard-dialogs",
+            "title": "Use dialogs",
+            "intro": "Choose the intended button before confirming a dialog.",
+            "notes": [
+              "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available.",
+              "Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",
+              "Click a help image or press Enter to magnify it. Press Escape or click the close button to dismiss the enlarged image."
+            ],
+            "image": "keyboard"
+          }
         ]
       },
       {
@@ -643,6 +1604,14 @@
           "Under “Settings …”, choose System, Light or Dark. “Quit FotoSort” also closes launched viewers after confirmation. Finish ongoing imports, conversions and dialogs first.",
           "Wide screenshots are scaled proportionally to fit the available width. Click a screenshot, or focus it with Tab and press Space or Enter, to enlarge it. Close the enlarged view with the close button or Escape.",
           "Without a saved language preference, FotoSort starts in English. In “Settings …”, choose Deutsch, English or System. The saved language takes effect the next time FotoSort starts. Offline help opens in your default browser."
+        ],
+        "subsections": [
+          {
+            "id": "settings-image",
+            "title": "Open settings",
+            "intro": "Find language, appearance and import preferences here.",
+            "image": "settings"
+          }
         ]
       },
       {
@@ -657,8 +1626,49 @@
         "title": "About FotoSort and licenses",
         "paragraphs": [
           "FotoSort’s own code is under the Apache License 2.0. The DMG contains FFmpeg under LGPL 2.1 or later and its corresponding source archive. The app bundle includes license texts for FFmpeg, LaMa-CoreML (Apache 2.0), and Sparkle (MIT with additional component notices)."
+        ],
+        "subsections": [
+          {
+            "id": "about-image",
+            "title": "View application information",
+            "intro": "Find the version and license information here.",
+            "image": "about"
+          }
         ]
       }
-    ]
+    ],
+    "captions": {
+      "tools": "Toolbar",
+      "metadata": "Metadata and EXIF",
+      "keyboard": "Dynamic keyboard overview",
+      "themes": "Theme folders (example, anonymized)",
+      "settings": "Settings",
+      "controller": "Controller: preparing an import",
+      "viewer": "Viewer overview with image, file tree, metadata, keyboard help and toolbar",
+      "tree": "Example with theme folders, date ranges and individual capture days",
+      "retouch": "Object removal: selection and locally generated result preview",
+      "smudge": "Smudge: the lower-left rock edge is blended in the preview on the right",
+      "redeye": "Red-eye correction",
+      "perspective": "Perspective correction",
+      "horizon": "Manual horizon correction with rotation and alignment grid",
+      "sharpen": "Sharpening",
+      "color": "Light and color with auto enhancement, shadows, midtones and highlights",
+      "curve-red": "Red channel",
+      "curve-green": "Green channel",
+      "curve-blue": "Blue channel",
+      "filter": "Image filters",
+      "date": "Capture date",
+      "quality": "Print quality",
+      "about": "About FotoSort",
+      "video-editor": "Trim and crop a synthetic coastal clip",
+      "edit-save": "Shared save options",
+      "video-preview": "Video preview with a frame from a synthetic coastal clip",
+      "video-tree": "Video in the example file tree",
+      "video-metadata": "Example video metadata",
+      "photo-selection": "Rectangular selection with an animated outline",
+      "photo-paste": "Pasted image with resize and rotation handles",
+      "photo-fill": "Paint Bucket options for tolerance, connectivity and fill",
+      "photo-subject": "Synthetic portrait isolated on a transparent background"
+    }
   }
 }
