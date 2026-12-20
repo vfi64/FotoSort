@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.3.11 – Build 47 (Testbuild)
+
+- V speichert Standbilder auch am Ende kurzer MOV-Clips. Der Kopierdialog bietet JPEG oder HEIC. FotoSort verwendet die Aufnahmezeit des Videos mit dem Zeitversatz des gewählten Bildes.
+- ⇧⌘N legt ein Tagesverzeichnis im Jahr oder im Zeitraum der Arbeitsposition an. ⌘D dupliziert ein ausgewähltes Tagesverzeichnis. Kopien erhalten einen freien Namen.
+- ↑ und ↓ ohne Zusatztaste verlassen eine Mehrfachauswahl und gehen einen Schritt von der Arbeitsposition aus weiter.
+
 ## 1.3.10 – Build 46
 
 - **Bildauswahl:** Ein Rechteck in Originalauflösung kopieren oder das Bild darauf beschneiden. Die schwarz-weiß gestrichelte Markierung wandert und berücksichtigt die macOS-Einstellung „Bewegung reduzieren“.

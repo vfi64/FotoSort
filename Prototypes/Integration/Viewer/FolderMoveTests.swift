@@ -85,7 +85,7 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         start = last; expected = path("Reise/01-06/X.png"); changed = [last]
     case "trash-rejected":
         start = restored; expected = nextRejected; changed = [restored]
-    case "selection-rules", "empty-folder-confirmation", "position-history", "theme-migration":
+    case "selection-rules", "day-duplicate", "empty-folder-confirmation", "position-history", "theme-migration":
         start = first; expected = first; changed = []
     case "space-successor", "space-picture":
         start = first; expected = second; changed = [first]
@@ -413,6 +413,72 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         try check(viewer.window.representedURL == successor && selected() == [second, successor]
                     && viewer.workingAnchor == .file(second), "Grow the range past its anchor in the other direction")
 
+        _ = try press(125, "\u{f701}")
+        try check(selected() == [successor] && viewer.workingAnchor == .file(successor),
+                  "A plain arrow steps from the working file and clears the range")
+        let currentDay = WorkingPosition.Anchor.folder(path("01-04"))
+        let otherDays = [WorkingPosition.Anchor.folder(day), .folder(path("Reise/01-05"))]
+        viewer.selectTreeRows([currentDay] + otherDays, anchor: currentDay, preview: currentDay)
+        _ = try press(125, "\u{f701}")
+        try check(viewer.treeSelectedNodes().count == 1 && viewer.workingAnchor == otherDays[1],
+                  "A plain arrow steps to the next day and clears the selected days")
+
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "day-duplicate" {
+        func createDay(_ name: String) throws {
+            let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
+                func field(in view: NSView) -> NSTextField? {
+                    if let text = view as? NSTextField, text.isEditable { return text }
+                    return view.subviews.lazy.compactMap { field(in: $0) }.first
+                }
+                guard let content = app.modalWindow?.contentView, let input = field(in: content) else { return }
+                input.stringValue = name
+                app.stopModal(withCode: .alertFirstButtonReturn)
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            defer { timer.invalidate() }
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift],
+                                         timestamp: 0, windowNumber: viewer.window.windowNumber, context: nil,
+                                         characters: "N", charactersIgnoringModifiers: "N", isARepeat: false, keyCode: 45)!
+            try check(viewer.handleViewerKey(event, responder: tree) == nil, "Command-Shift-N opens the day dialog")
+        }
+        let marker = fsText("-Kopie", "-Copy")
+        let anchor = WorkingPosition.Anchor.folder(day)
+        try check(viewer.transition(viewer.paths.firstIndex(of: first)!, ReviewStatus.kept.rawValue), "Mark original reviewed")
+        viewer.selectTreeRows([anchor], anchor: anchor, preview: anchor)
+        try check(viewer.dayCreationTarget == .destination(year), "A new day is created beside the working day")
+        try createDay("02-23")
+        try check(isWorkingDirectory(path("02-23")), "A new day is saved in the year")
+        viewer.selectTreeRows([anchor], anchor: anchor, preview: anchor)
+        _ = try press(2, "d", .command)
+        let copy = path("01-02" + marker + "/A.png")
+        try check(fm.fileExists(atPath: copy.path) && viewer.reviewStatus(copy) == .kept,
+                  "Command-D duplicates the day with review status")
+        _ = try press(6, "z", .command)
+        try check(!fm.fileExists(atPath: copy.path) && fm.fileExists(atPath: first.path), "Undo removes only the duplicate")
+        _ = try press(6, "z", [.command, .shift])
+        try check(fm.fileExists(atPath: copy.path), "Redo restores the duplicate")
+        viewer.selectTreeRows([anchor], anchor: anchor, preview: anchor)
+        _ = try press(2, "d", .command)
+        try check(fm.fileExists(atPath: path("01-02" + marker + "-2/A.png").path), "A second duplicate gets a free name")
+        let nested = WorkingPosition.Anchor.folder(path("Reise/01-05"))
+        viewer.selectTreeRows([nested], anchor: nested, preview: nested)
+        try check(viewer.dayCreationTarget == .destination(path("Reise")), "New days follow the period of the working day")
+        try createDay("02-24")
+        try check(isWorkingDirectory(path("Reise/02-24")), "A new day is saved inside the period")
+        viewer.selectTreeRows([nested], anchor: nested, preview: nested)
+        _ = try press(2, "d", .command)
+        try check(fm.fileExists(atPath: path("Reise/01-05" + marker + "/X.png").path), "A day can be duplicated inside a period")
+        let period = WorkingPosition.Anchor.folder(path("Reise"))
+        viewer.selectTreeRows([period], anchor: period, preview: period)
+        _ = try press(2, "d", .command)
+        try check(viewer.viewerStatusNotice == fsText("Wähle genau ein Tagesverzeichnis zum Duplizieren.", "Select one day folder to duplicate."),
+                  "Period duplication explains the supported selection")
+        try check(viewer.workingCommandBlock(.transfer(nil, move: false, duplicate: true),
+                                             target: .folders([path("01-03")])) != nil, "A locked day cannot be duplicated")
         print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
         return
     }

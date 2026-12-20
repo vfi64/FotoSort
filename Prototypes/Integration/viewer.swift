@@ -288,12 +288,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             create.representedObject = year
             create.isEnabled = safeYear(year)
         }
-        if node.kind == .year || node.kind == .period,
-           let folder = node.kind == .year ? dayURL : node.folder {
+        if let folder = dayCreationParent(for: node) {
             let item = menu.addItem(withTitle: fsText("Neues Tagesverzeichnis …", "New Day Folder …"),
                                     action: #selector(createDayFolder(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = folder
+            item.isEnabled = workingCommandBlock(.createDay, target: .destination(folder)) == nil
+        }
+        if node.kind == .day, let folder = node.folder {
+            let item = menu.addItem(withTitle: fsText("Tagesverzeichnis duplizieren", "Duplicate Day Folder"),
+                                    action: #selector(duplicateDayFolder(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = folder
+            item.isEnabled = workingCommandBlock(.transfer(nil, move: false, duplicate: true), target: .folders([folder])) == nil
         }
         let chosenDays = tree.selectedRowIndexes.contains(row) ? treeSelectedNodes() : [node]
         let dayFolders = chosenDays.compactMap(folderDragURL)
@@ -680,7 +687,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             for parent in branch.reversed() where !tree.isItemExpanded(parent) { tree.expandItem(parent) }
         }
         let row=tree.row(forItem:n)
-        if row >= 0 && !(tree.selectedRowIndexes.count > 1 && tree.selectedRowIndexes.contains(row)) {
+        if row >= 0 {
             tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             itemToReveal = n
         }
@@ -1153,6 +1160,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let chosen = captureDate(u) else{return};seconds=chosen
         }
         let editSeconds=seconds
+        let playbackDuration = video.player?.currentItem?.duration.seconds
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return}
         let fm=FileManager.default,parent=u.deletingLastPathComponent(),staging=parent.appendingPathComponent(".fotosort-edit-"+UUID().uuidString,isDirectory:true)
         guard checkedMedia(u), photoEdit == nil || (!folderLocks.skips(u) && sourceIdentity.matches(u)) else {
@@ -1164,13 +1172,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         conversionInProgress=true
         let wait=NSAlert();wait.messageText=fsText("Vorschau wird erstellt …", "Preparing preview …");wait.addButton(withTitle:fsText("Bitte warten", "Please wait")).isEnabled=false;wait.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
-            let result: Result<(EditedPhoto?, Bool), Error> = Result {
+            let result: Result<(EditedPhoto?, VideoStill?, Bool), Error> = Result {
                 if let photoEdit {
                     let photo = try EditedPhoto(photoEdit)
-                    return (photo, photo.prepareReplacementPNG(at: replacement))
+                    return (photo, nil, photo.prepareReplacementPNG(at: replacement))
+                }
+                if mode == "frame" {
+                    let still = try captureVideoStill(u, at: editSeconds, staging: staging,
+                                                      playbackDuration: playbackDuration)
+                    return (nil, still, false)
                 }
                 try editCopy(u, tmp, mode, editSeconds, correction, retouch)
-                return (nil, mode != "frame" && editableImageTypes[ext] != nil)
+                return (nil, nil, editableImageTypes[ext] != nil)
             }
             DispatchQueue.main.async {
                 self.window.endSheet(wait.window)
@@ -1182,19 +1195,27 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     if saved, let onSave { onSave() } else { self.show() }
                 }
                 let photo: EditedPhoto?
+                let still: VideoStill?
                 let canReplace: Bool
                 switch result {
-                case .success((let prepared, let allowed)): photo = prepared; canReplace = allowed
+                case .success((let prepared, let frame, let allowed)):
+                    photo = prepared
+                    still = frame
+                    canReplace = allowed
                 case .failure(let error): self.operationError(error.localizedDescription); return
                 }
-                guard let image = photo.map({ NSImage(cgImage: $0.image, size: .zero) }) ?? NSImage(contentsOf: tmp) else { return }
+                let preparedImage = photo?.image ?? still?.image
+                guard let image = preparedImage.map({ NSImage(cgImage: $0, size: .zero) }) ?? NSImage(contentsOf: tmp) else { return }
                 let view = NSImageView(frame: NSRect(x: 0, y: 0, width: 440, height: 300))
                 view.image = image
                 view.imageScaling = .scaleProportionallyUpOrDown
-                let formats = photo == nil ? [] : PhotoCopyFormat.choices(for: u)
-                let suggested = formats.first.map {
-                    tmp.deletingPathExtension().appendingPathExtension($0.fileExtension(for: u)).lastPathComponent
-                } ?? tmp.lastPathComponent
+                let formats: [PhotoCopyFormat] = still != nil ? [.jpeg, .heic] : photo == nil ? [] : PhotoCopyFormat.choices(for: u)
+                let suggested: String
+                do {
+                    suggested = try still?.suggestedName(for: u) ?? formats.first.map {
+                        tmp.deletingPathExtension().appendingPathExtension($0.fileExtension(for: u)).lastPathComponent
+                    } ?? tmp.lastPathComponent
+                } catch { self.operationError(error.localizedDescription); return }
                 let note = formats.count > 1
                     ? fsText("Wähle beim Benennen JPEG oder HEIC. Die Kopie enthält die bearbeitete SDR-Ansicht.",
                              "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
@@ -1213,10 +1234,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                         guard formats.contains(format) else { throw WorkingNameError.invalid }
                         output = tmp.deletingPathExtension().appendingPathExtension(dest.pathExtension)
                         try photo.writeCopy(to: output, format: format)
+                    } else if let still {
+                        let format = PhotoCopyFormat(extension: dest.pathExtension)
+                        output = tmp.deletingPathExtension().appendingPathExtension(dest.pathExtension)
+                        try still.write(to: output, format: format)
                     }
                     guard sourceIdentity.matches(u) else {throw editOutputError("Quelldatei geändert", "Source file changed")}
                     if photoEdit != nil { try self.preserveCropAttributes(from: u, to: output) }
                     else { try preserveEditedAttributes(from:u,to:output) }
+                    if let date = still?.capturedAt {
+                        try fm.setAttributes([.creationDate: date], ofItemAtPath: output.path)
+                    }
                     if let _=destination.existing {guard self.checkedMedia(dest) else{throw editOutputError("Unsicheres Ziel", "Unsafe destination")}}
                     try commitEditOutput(output,source:u,identity:sourceIdentity,destination:destination)
                     self.logSight("EDIT SAVED "+dest.path)
@@ -2082,6 +2110,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 if !event.isARepeat { self.treeTransferCommand(k) }
                 return nil
             }
+        }
+        if f == [.command, .shift], k == "n" {
+            if !event.isARepeat { createDayFolderFromSelection() }
+            return nil
         }
         if f == .option {
             if event.keyCode == 51 {c="backTheme"}

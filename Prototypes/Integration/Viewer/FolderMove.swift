@@ -82,6 +82,8 @@ final class FolderMove {
     let destination: URL
     let source: URL
     let copies: Bool
+    var prepareDuplicateFile: ((URL, URL) throws -> Void)?
+
     private let backup: URL
     private var copyStage: URL { backup.appendingPathComponent("copy", isDirectory: true) }
     private let targetParent: URL
@@ -113,12 +115,22 @@ final class FolderMove {
         return try [item] + children(url).flatMap(snapshot)
     }
 
-    static func prepare(_ source: URL, into parent: URL, year: URL, copies: Bool = false, checkFile: (URL) throws -> Void,
+    static func prepare(_ source: URL, into parent: URL, year: URL, copies: Bool = false,
+                        duplicateName: String? = nil, checkFile: (URL) throws -> Void,
                         resolve: (URL, URL) -> FolderConflictDecision?) throws -> FolderMove? {
         let fm = FileManager.default
-        guard mayMoveBetweenWorkingAreas(source, parent, year: year),
-              source.path != parent.path, !parent.path.hasPrefix(source.path + "/"),
-              source.deletingLastPathComponent().path != parent.path,
+        let sameParent = comparisonPath(source.deletingLastPathComponent()) == comparisonPath(parent)
+        let destinationName = try duplicateName.map { try workingName($0) } ?? source.lastPathComponent
+        if duplicateName != nil {
+            guard copies, sameParent, dateKey(destinationName, year: year.lastPathComponent) != nil,
+                  source.lastPathComponent.prefix(5) == destinationName.prefix(5),
+                  captureDayFolder(source, in: year).map(comparisonPath) == comparisonPath(source) else {
+                throw FolderMoveError.unsafe
+            }
+        } else {
+            guard !sameParent, mayMoveBetweenWorkingAreas(source, parent, year: year) else { throw FolderMoveError.unsafe }
+        }
+        guard source.path != parent.path, !parent.path.hasPrefix(source.path + "/"),
               source.lastPathComponent.lowercased() != "aussortiert", parent.lastPathComponent.lowercased() != "aussortiert",
               isWorkingDirectory(source), isWorkingDirectory(parent), isWorkingDirectory(year) else { throw FolderMoveError.unsafe }
         let sourceScan = try snapshot(source)
@@ -132,8 +144,9 @@ final class FolderMove {
             return caseSensitive ? normalized : normalized.lowercased()
         }
         let rootEntries = try children(parent)
-        let occupied = rootEntries.first { key($0.lastPathComponent) == key(source.lastPathComponent) }
-        let dest = occupied ?? parent.appendingPathComponent(source.lastPathComponent)
+        let occupied = rootEntries.first { key($0.lastPathComponent) == key(destinationName) }
+        if duplicateName != nil, occupied != nil { throw WorkingNameError.occupied }
+        let dest = occupied ?? parent.appendingPathComponent(destinationName, isDirectory: true)
         guard dest.path != source.path, !dest.path.hasPrefix(source.path + "/"), !source.path.hasPrefix(dest.path + "/") else { throw FolderMoveError.unsafe }
         let targetScan = try occupied.map(snapshot) ?? []
         guard targetScan.allSatisfy({ $0.volume == yearEntry.volume }) else { throw FolderMoveError.unsafe }
@@ -262,6 +275,12 @@ final class FolderMove {
         do {
             if copies {
                 try FileManager.default.copyItem(at: source, to: copyStage)
+                if let prepareDuplicateFile {
+                    for url in replacements.keys {
+                        guard let relative = PhotoYearProject.relativePath(url, in: source) else { throw FolderMoveError.unsafe }
+                        try prepareDuplicateFile(url, copyStage.appendingPathComponent(relative))
+                    }
+                }
                 guard try current([source, destination]) == before else { throw FolderMoveError.changed }
             }
             try run(steps) { self.after = try self.current([self.source, self.destination, self.backup]) }

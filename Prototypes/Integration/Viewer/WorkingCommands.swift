@@ -43,6 +43,9 @@ extension Viewer {
                 let folders = rows.compactMap(folderDragURL)
                 if folders.count == rows.count { return .folders(folders) }
             }
+        case .transfer(nil, false, true):
+            let folders = rows.compactMap { $0.index == nil ? $0.folder : nil }
+            if !folders.isEmpty { return .folders(folders) }
         case .rename:
             if rows.count == 1, let row = rows.first, [.day, .period, .theme].contains(row.kind),
                let folder = row.folder { return .folders([folder]) }
@@ -73,6 +76,12 @@ extension Viewer {
             return fsText("Der Zielordner ist dafür nicht verfügbar.", "The destination folder is unavailable for this command.")
         case (.transferFolders(let parent, _), .folders(let folders)):
             if acceptsFolderSelection(folders, into: parent) { return nil }
+        case (.transfer(nil, false, true), .folders(let folders)):
+            guard folders.count == 1, let folder = folders.first, let year = dayURL,
+                  isTransferableDay(folder, in: year) else {
+                return fsText("Wähle genau ein Tagesverzeichnis zum Duplizieren.", "Select one day folder to duplicate.")
+            }
+            if canDuplicateDay(folder, in: year) { return nil }
         case (.clipboard, .folders(let folders)):
             if let year = dayURL, !folders.isEmpty,
                folders.allSatisfy({ isTransferableDay($0, in: year) && treeSafeFolder($0) && !folderContainsLocks($0) }) { return nil }
@@ -82,7 +91,7 @@ extension Viewer {
                treeSafeFolder(folder), !folderContainsLocks(folder) { return nil }
         case (.createDay, .destination(let folder)):
             if let year = dayURL, safeYear(year),
-               isYearTarget(folder) || (isCustomYearFolder(folder, in: year) && treeSafeFolder(folder)) { return nil }
+               isYearTarget(folder) || (isCustomYearFolder(folder, in: year) && treeSafeFolder(folder) && !folderLocks.skips(folder.appendingPathComponent("probe"))) { return nil }
         case (.createPeriod, .period(let folders)):
             if let year = dayURL, safeYear(year), folders.allSatisfy({ isTransferableDay($0, in: year) && treeSafeFolder($0) }) { return nil }
         case (.removeEmptyFolder, .destination(let folder)):
@@ -167,6 +176,8 @@ extension Viewer {
             }
         case (.transfer(let folder, let move, let duplicate), .files(let files)):
             return transferWorkingFiles(files, folder, move, duplicate)
+        case (.transfer(nil, false, true), .folders(let folders)):
+            return executeFolderMove(folders, into: folders[0].deletingLastPathComponent(), copies: true, duplicating: true)
         case (.transferFolders(let folder, let copies), .folders(let folders)):
             return executeFolderMove(folders, into: folder, copies: copies)
         case (.rename, .files(let files)):

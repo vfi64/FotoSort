@@ -145,6 +145,8 @@ extension Viewer: NSMenuItemValidation {
             }
         case #selector(startManualDiagnostics): return diagnosticSession == nil
         case #selector(stopManualDiagnostics): return diagnosticSession != nil
+        case #selector(createDayFolderFromSelection):
+            return workingCommandBlock(.createDay, target: dayCreationTarget) == nil
         case #selector(createPeriodFromSelection):
             let selection = treeSelectedNodes()
             return !conversionInProgress && !selection.isEmpty && selection.allSatisfy { folderDragURL($0) != nil }

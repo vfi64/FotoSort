@@ -204,6 +204,13 @@ extension Viewer {
             modifyTreeSelection(order[current + delta], extending: true)
         } else if case .file = anchor {
             perform(delta > 0 ? "next" : "back", repeatKey: repeatKey)
+        } else if tree.selectedRowIndexes.count > 1, selectionKind(anchor) == .day {
+            let order = selectionOrder(like: anchor)
+            guard let start = order.firstIndex(of: anchor) else { return false }
+            let target = order[max(0, min(order.count - 1, start + delta))]
+            let before = repeatKey ? nil : viewerPosition
+            selectTreeRows([target], anchor: target, preview: target)
+            recordPositionChange(from: before)
         } else {
             guard let start = rowsForSelection([anchor]).first else { return false }
             if delta > 0, tree.numberOfRows == 1, let year = treeRoots.first, !tree.isItemExpanded(year) {

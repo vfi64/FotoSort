@@ -19,6 +19,23 @@ def run_edit_workflow(viewer, ffmpeg):
                 raise RuntimeError(result.stdout+result.stderr)
             subprocess.run([str(ffmpeg),"-v","error","-nostdin","-i",str(output),"-map","0:v:0","-map","0:a:0","-f","null","-"],check=True,capture_output=True,timeout=60)
             results.append(result.stdout)
+        short_mp4 = root / "short-mp4.mp4"
+        unrotated = root / "short-base.mp4"
+        short_mov = root / "short-mov.mov"
+        for encoder, output in (("h264_videotoolbox", short_mp4), ("hevc_videotoolbox", unrotated)):
+            subprocess.run([str(ffmpeg), "-v", "error", "-nostdin", "-f", "lavfi", "-i",
+                            "testsrc2=size=128x96:rate=30:duration=1.44", "-c:v", encoder,
+                            "-b:v", "400k", "-metadata", "creation_time=2025-01-02T10:00:00Z",
+                            str(output)], check=True, capture_output=True, timeout=60)
+        subprocess.run([str(ffmpeg), "-v", "error", "-nostdin", "-display_rotation", "90", "-i", str(unrotated),
+                        "-c", "copy", "-tag:v", "hvc1", str(short_mov)], check=True, capture_output=True, timeout=60)
+        for clip in (short_mp4, short_mov):
+            test = subprocess.run([str(viewer), "--video-still-selftest", str(clip), str(root), str(ffmpeg)],
+                                  capture_output=True, text=True, timeout=60)
+            if test.returncode or test.stdout.splitlines().count("VIDEO STILL SELFTEST PASS") != 1:
+                raise RuntimeError(test.stdout + test.stderr)
+            results.append(test.stdout)
+
         hdr = subprocess.run([str(viewer), "--video-hdr-selftest", str(source), str(root)],
                              capture_output=True, text=True, timeout=180)
         if hdr.returncode or hdr.stdout.splitlines().count("HDR VIDEO SELFTEST PASS") != 1:
