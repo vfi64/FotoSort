@@ -35,6 +35,18 @@ if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-hdr-
         exit(0)
     } catch { fputs("HDR VIDEO FAIL: \(error)\n", stderr); exit(1) }
 }
+if CommandLine.arguments == [CommandLine.arguments[0], "--command-reference-selftest"] {
+    do { try commandReferenceSelfTest(); exit(0) }
+    catch { fputs("COMMAND REFERENCE FAIL: \(error)\n", stderr); exit(1) }
+}
+if CommandLine.arguments.count == 5 && CommandLine.arguments[1] == "--video-still-selftest" {
+    do {
+        try videoStillSelfTest(URL(fileURLWithPath: CommandLine.arguments[2]),
+                               directory: URL(fileURLWithPath: CommandLine.arguments[3]),
+                               decoder: URL(fileURLWithPath: CommandLine.arguments[4]))
+        exit(0)
+    } catch { fputs("VIDEO STILL FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-edit-selftest" {
     _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.finishLaunching()
     do { try videoEditSelfTest(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3])); exit(0) }

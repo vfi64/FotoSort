@@ -1,0 +1,1131 @@
+{
+  "groups": [
+    {
+      "id": "NAV",
+      "de": "Blättern & Springen",
+      "en": "Browse & jump",
+      "tab": "basics"
+    },
+    {
+      "id": "REVIEW",
+      "de": "Sichten",
+      "en": "Review",
+      "tab": "basics"
+    },
+    {
+      "id": "SELECT",
+      "de": "Auswählen im Dateibaum",
+      "en": "Select in the file tree",
+      "tab": "basics"
+    },
+    {
+      "id": "FILES",
+      "de": "Dateien & Ordner – wie im Finder",
+      "en": "Files & folders – just like Finder",
+      "tab": "basics"
+    },
+    {
+      "id": "FOLDERS",
+      "de": "Zeiträume & Sonderverzeichnisse",
+      "en": "Date ranges & theme folders",
+      "tab": "basics"
+    },
+    {
+      "id": "EDIT",
+      "de": "Bild bearbeiten – ein Buchstabe genügt",
+      "en": "Edit images – one letter is enough",
+      "tab": "editing"
+    },
+    {
+      "id": "VIDEO",
+      "de": "Video",
+      "en": "Video",
+      "tab": "editing"
+    },
+    {
+      "id": "REGION",
+      "de": "Bildausschnitt: markieren, kopieren, einfügen",
+      "en": "Image region: select, copy, paste",
+      "tab": "editing"
+    },
+    {
+      "id": "ZOOM",
+      "de": "Zoom & Ausschnitt",
+      "en": "Zoom & pan",
+      "tab": "editing"
+    },
+    {
+      "id": "VIEW",
+      "de": "Ansicht & Fenster",
+      "en": "View & windows",
+      "tab": "basics"
+    },
+    {
+      "id": "DIALOG",
+      "de": "In Dialogen",
+      "en": "In dialogs",
+      "tab": "basics"
+    },
+    {
+      "id": "BACK",
+      "de": "Rückwege – wenn etwas schiefging",
+      "en": "Ways back – if something went wrong",
+      "tab": "basics"
+    }
+  ],
+  "commands": [
+    {
+      "id": "browse",
+      "group": "NAV",
+      "keys_de": "<kbd class=\"nav\">↓</kbd> <kbd class=\"nav\">↑</kbd>",
+      "keys_en": "<kbd class=\"nav\">↓</kbd> <kbd class=\"nav\">↑</kbd>",
+      "de": "Vor / zurück. Einzeldruck sichtet ungesichtete Medien. Ohne Zusatz hebt der Pfeil eine Mehrfachauswahl auf und geht einen Schritt weiter.",
+      "en": "Next or previous. A single press marks an unreviewed item as reviewed. A plain arrow clears a multi-selection and takes one step.",
+      "category": "nav",
+      "binding": [
+        "up",
+        "down"
+      ]
+    },
+    {
+      "id": "skipDay",
+      "group": "NAV",
+      "keys_de": "<kbd class=\"nav\">→</kbd> <kbd class=\"nav\">←</kbd>",
+      "keys_en": "<kbd class=\"nav\">→</kbd> <kbd class=\"nav\">←</kbd>",
+      "de": "Nächster / vorheriger Tag (im Bildbereich)",
+      "en": "Next / previous day (in the image area)",
+      "category": "nav",
+      "binding": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "id": "edges",
+      "group": "NAV",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">↑</kbd><kbd class=\"\">⌘</kbd><kbd class=\"nav\">↓</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">↑</kbd><kbd class=\"\">⌘</kbd><kbd class=\"nav\">↓</kbd>",
+      "de": "Erstes / letztes Medium",
+      "en": "First / last item",
+      "category": "nav",
+      "binding": [
+        "cmd:up",
+        "cmd:down"
+      ]
+    },
+    {
+      "id": "position",
+      "group": "NAV",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">[</kbd><kbd class=\"\">⌘</kbd><kbd class=\"nav\">]</kbd><br><kbd>⌘</kbd><kbd>⌥</kbd><kbd class=\"nav\">5</kbd> / <kbd>⌘</kbd><kbd>⌥</kbd><kbd class=\"nav\">6</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">[</kbd><kbd class=\"\">⌘</kbd><kbd class=\"nav\">]</kbd><br><kbd>⌘</kbd><kbd>⌥</kbd><kbd class=\"nav\">5</kbd> / <kbd>⌘</kbd><kbd>⌥</kbd><kbd class=\"nav\">6</kbd>",
+      "de": "Zurück / vorwärts zwischen besuchten Arbeitspositionen",
+      "en": "Move back or forward through visited working positions",
+      "category": "nav",
+      "binding": [
+        "cmd-opt:5",
+        "cmd-opt:6",
+        "menu:cmd:[",
+        "menu:cmd:]"
+      ],
+      "menu_actions": {
+        "cmd:[": "runViewerMenuCommand:/positionBack",
+        "cmd:]": "runViewerMenuCommand:/positionForward"
+      }
+    },
+    {
+      "id": "search",
+      "group": "NAV",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">F</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">F</kbd>",
+      "de": "Tagesordner nach Datum suchen",
+      "en": "Find a day folder by date",
+      "category": "neutral",
+      "binding": [
+        "menu:cmd:f"
+      ],
+      "menu_actions": {
+        "cmd:f": "searchDay"
+      }
+    },
+    {
+      "id": "review-1",
+      "group": "REVIEW",
+      "keys_de": "<kbd class=\"nav\">Leertaste</kbd>",
+      "keys_en": "<kbd class=\"nav\">Space</kbd>",
+      "de": "Aussortieren <span class='dot r'></span> – bei Aussortierten: zurücklegen. Weg? <kbd class=\"\">⌘</kbd><kbd class=\"nav\">3</kbd> zeigt Aussortierte",
+      "en": "Reject <span class='dot r'></span> – on rejected items: restore. Gone? <kbd class=\"\">⌘</kbd><kbd class=\"nav\">3</kbd> shows rejected items",
+      "category": "nav",
+      "binding": []
+    },
+    {
+      "id": "review-2",
+      "group": "REVIEW",
+      "keys_de": "<span class=\"chord\"><kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd></span>",
+      "de": "Alle · Gesichtete · Aussortierte · Ungesichtete",
+      "en": "All · Reviewed · Rejected · Unreviewed",
+      "category": "nav",
+      "binding": [
+        "menu:cmd:1",
+        "menu:cmd:2",
+        "menu:cmd:3",
+        "menu:cmd:4"
+      ],
+      "menu_actions": {
+        "cmd:1": "selectReviewFilter:/0",
+        "cmd:2": "selectReviewFilter:/1",
+        "cmd:3": "selectReviewFilter:/2",
+        "cmd:4": "selectReviewFilter:/3"
+      }
+    },
+    {
+      "id": "review-3",
+      "group": "REVIEW",
+      "keys_de": "Schloss-Symbol",
+      "keys_en": "Lock icon",
+      "de": "Fertigen Ordner verriegeln",
+      "en": "Lock a finished folder",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "select-1",
+      "group": "SELECT",
+      "keys_de": "Klick",
+      "keys_en": "Click",
+      "de": "Datei oder Ordner wählen; heller Strich = <b>Arbeitsposition</b>",
+      "en": "Select a file or folder; light bar = <b>working position</b>",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "select-2",
+      "group": "SELECT",
+      "keys_de": "<kbd class=\"\">⇧</kbd> Klick · <kbd class=\"\">⇧</kbd><kbd class=\"\">↑/↓</kbd>",
+      "keys_en": "<kbd class=\"\">⇧</kbd> click · <kbd class=\"\">⇧</kbd><kbd class=\"\">↑/↓</kbd>",
+      "de": "Bereich aus Dateien oder Ordnern derselben Art",
+      "en": "Select a range of files or folders of the same kind",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "select-3",
+      "group": "SELECT",
+      "keys_de": "<kbd class=\"\">⌘</kbd> Klick",
+      "keys_en": "<kbd class=\"\">⌘</kbd> click",
+      "de": "Einzelne Zeilen hinzu / weg",
+      "en": "Add / remove single rows",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "select-4",
+      "group": "SELECT",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">A</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">A</kbd>",
+      "de": "Alle sichtbaren Dateizeilen",
+      "en": "All visible file rows",
+      "category": "neutral",
+      "binding": [
+        "menu:cmd:a"
+      ],
+      "menu_actions": {
+        "cmd:a": "selectPhotoOrText:"
+      }
+    },
+    {
+      "id": "clipboard",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">C</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">X</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">C</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">X</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "de": "Kopieren · Ausschneiden · Einsetzen",
+      "en": "Copy · Cut · Paste",
+      "category": "neutral",
+      "binding": [
+        "finder:x",
+        "finder:c",
+        "finder:v",
+        "menu:cmd:x",
+        "menu:cmd:c",
+        "menu:cmd:v"
+      ],
+      "menu_actions": {
+        "cmd:x": "treeEditMenu:/x",
+        "cmd:c": "treeEditMenu:/c",
+        "cmd:v": "treeEditMenu:/v"
+      }
+    },
+    {
+      "id": "pasteMove",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "keys_en": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "de": "Hierher bewegen",
+      "en": "Move here",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "duplicate",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">D</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">D</kbd>",
+      "de": "Datei oder Tagesordner duplizieren",
+      "en": "Duplicate a file or day folder",
+      "category": "neutral",
+      "binding": [
+        "finder:d",
+        "menu:cmd:d"
+      ],
+      "menu_actions": {
+        "cmd:d": "treeEditMenu:/d"
+      }
+    },
+    {
+      "id": "finder",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">R</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">R</kbd>",
+      "de": "Im Finder zeigen",
+      "en": "Show in Finder",
+      "category": "neutral",
+      "binding": [
+        "finder:r"
+      ]
+    },
+    {
+      "id": "rename",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">↩</kbd> · Doppelklick",
+      "keys_en": "<kbd class=\"\">↩</kbd> · double-click",
+      "de": "Umbenennen; <kbd class=\"\">↩</kbd> übernimmt, <kbd class=\"\">esc</kbd> bricht ab",
+      "en": "Rename; <kbd class=\"\">↩</kbd> confirms, <kbd class=\"\">esc</kbd> cancels",
+      "category": "neutral",
+      "binding": [
+        "menu:return"
+      ],
+      "menu_actions": {
+        "return": "treeEditMenu:/rename"
+      }
+    },
+    {
+      "id": "trash",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>",
+      "de": "In den Papierkorb (rückgängig machbar)",
+      "en": "Move to Trash (can be undone)",
+      "category": "neutral",
+      "binding": [
+        "menu:cmd:backspace"
+      ],
+      "menu_actions": {
+        "cmd:backspace": "trashMenuAction:/0"
+      }
+    },
+    {
+      "id": "delete",
+      "group": "FILES",
+      "keys_de": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>",
+      "keys_en": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>",
+      "de": "Sofort löschen – mit Sicherheitsabfrage",
+      "en": "Delete immediately – with confirmation",
+      "category": "neutral",
+      "binding": [
+        "menu:opt-cmd:backspace"
+      ],
+      "menu_actions": {
+        "opt-cmd:backspace": "trashMenuAction:/1"
+      }
+    },
+    {
+      "id": "drag",
+      "group": "FILES",
+      "keys_de": "Ziehen · <kbd class=\"\">⌥</kbd> Ziehen",
+      "keys_en": "Drag · <kbd class=\"\">⌥</kbd> drag",
+      "de": "Verschieben · Kopieren",
+      "en": "Move · Copy",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "period",
+      "group": "FOLDERS",
+      "keys_de": "<kbd class=\"\">⌃</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">N</kbd>",
+      "keys_en": "<kbd class=\"\">⌃</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">N</kbd>",
+      "de": "Zeitraum aus markierten Tagen; im Export steht das Datum vorn",
+      "en": "New date-range folder from the selected days; the export puts the date first",
+      "category": "neutral",
+      "binding": [
+        "menu:ctrl-cmd:n"
+      ],
+      "menu_actions": {
+        "ctrl-cmd:n": "createPeriodFromSelection"
+      }
+    },
+    {
+      "id": "newDay",
+      "group": "FOLDERS",
+      "keys_de": "<kbd>⇧</kbd><kbd>⌘</kbd><kbd>N</kbd>",
+      "keys_en": "<kbd>⇧</kbd><kbd>⌘</kbd><kbd>N</kbd>",
+      "de": "Tagesordner im Jahr oder Zeitraum der Arbeitsposition anlegen",
+      "en": "Create a day folder in the working year or date range",
+      "category": "neutral",
+      "binding": [
+        "menu:shift-cmd:n"
+      ],
+      "menu_actions": {
+        "shift-cmd:n": "createDayFolderFromSelection"
+      }
+    },
+    {
+      "id": "organizeMenu",
+      "group": "FOLDERS",
+      "keys_de": "Kontextmenü",
+      "keys_en": "Context menu",
+      "de": "Zu Zeitraum hinzufügen · Tage gruppieren",
+      "en": "Add to Date-Range Folder · Group days",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "theme",
+      "group": "FOLDERS",
+      "keys_de": "<kbd class=\"\">⌥</kbd> + Buchstabe",
+      "keys_en": "<kbd class=\"\">⌥</kbd> + letter",
+      "de": "Ins Sonderverzeichnis mit diesem Kürzel",
+      "en": "Move to the theme folder with this shortcut",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "returnDay",
+      "group": "FOLDERS",
+      "keys_de": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌫</kbd>",
+      "keys_en": "<kbd class=\"\">⌥</kbd><kbd class=\"\">⌫</kbd>",
+      "de": "Zurück in den Tagesordner",
+      "en": "Back to the day folder",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "manageThemes",
+      "group": "FOLDERS",
+      "keys_de": "FotoSort-Menü",
+      "keys_en": "FotoSort menu",
+      "de": "Sonderverzeichnisse verwalten …",
+      "en": "Manage theme folders …",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "rotate",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
+      "keys_en": "<kbd class=\"edit\">R</kbd> <kbd class=\"edit\">X</kbd> <kbd class=\"edit\">Y</kbd>",
+      "de": "<u>R</u>echts drehen um 90° · waagerecht / senkrecht spiegeln",
+      "en": "Turn 90° clockwise · flip horizontally / vertically",
+      "category": "edit",
+      "binding": [
+        "plain:r",
+        "plain:x",
+        "plain:y"
+      ],
+      "caps": [
+        {
+          "key": "R",
+          "de": "Drehen 90°",
+          "en": "Rotate 90°"
+        },
+        {
+          "key": "X",
+          "de": "Spiegeln ↔",
+          "en": "Flip ↔"
+        },
+        {
+          "key": "Y",
+          "de": "Spiegeln ↕",
+          "en": "Flip ↕"
+        }
+      ],
+      "handlers": {
+        "x": "horizontal",
+        "y": "vertical"
+      }
+    },
+    {
+      "id": "redeye",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">E</kbd>",
+      "keys_en": "<kbd class=\"edit\">E</kbd>",
+      "de": "Rote Augen (<i><u>E</u>yes</i>)",
+      "en": "Red <u>e</u>yes",
+      "category": "edit",
+      "binding": [
+        "plain:e"
+      ],
+      "caps": [
+        {
+          "key": "E",
+          "de": "Rote Augen",
+          "en": "Red eyes"
+        }
+      ]
+    },
+    {
+      "id": "perspective",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">P</kbd>",
+      "keys_en": "<kbd class=\"edit\">P</kbd>",
+      "de": "<u>P</u>erspektive",
+      "en": "<u>P</u>erspective",
+      "category": "edit",
+      "binding": [
+        "plain:p"
+      ],
+      "caps": [
+        {
+          "key": "P",
+          "de": "Perspektive",
+          "en": "Perspective"
+        }
+      ]
+    },
+    {
+      "id": "horizon",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">H</kbd>",
+      "keys_en": "<kbd class=\"edit\">H</kbd>",
+      "de": "<u>H</u>orizont",
+      "en": "<u>H</u>orizon",
+      "category": "edit",
+      "binding": [
+        "plain:h"
+      ],
+      "caps": [
+        {
+          "key": "H",
+          "de": "Horizont",
+          "en": "Horizon"
+        }
+      ]
+    },
+    {
+      "id": "sharpen",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">S</kbd>",
+      "keys_en": "<kbd class=\"edit\">S</kbd>",
+      "de": "<u>S</u>chärfen",
+      "en": "<u>S</u>harpen",
+      "category": "edit",
+      "binding": [
+        "plain:s"
+      ],
+      "caps": [
+        {
+          "key": "S",
+          "de": "Schärfen",
+          "en": "Sharpen"
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">C</kbd>",
+      "keys_en": "<kbd class=\"edit\">C</kbd>",
+      "de": "Licht und Farbe (<i><u>C</u>olor</i>)",
+      "en": "Light and <u>c</u>olor",
+      "category": "edit",
+      "binding": [
+        "plain:c"
+      ],
+      "caps": [
+        {
+          "key": "C",
+          "de": "Licht/Farbe",
+          "en": "Light/color"
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">B</kbd>",
+      "keys_en": "<kbd class=\"edit\">B</kbd>",
+      "de": "<u>B</u>ildfilter",
+      "en": "Image filters",
+      "category": "edit",
+      "binding": [
+        "plain:b"
+      ],
+      "caps": [
+        {
+          "key": "B",
+          "de": "Bildfilter",
+          "en": "Image filters"
+        }
+      ]
+    },
+    {
+      "id": "retouch",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">O</kbd>",
+      "keys_en": "<kbd class=\"edit\">O</kbd>",
+      "de": "<u>O</u>bjekte entfernen",
+      "en": "Remove <u>o</u>bjects",
+      "category": "edit",
+      "binding": [
+        "plain:o"
+      ],
+      "caps": [
+        {
+          "key": "O",
+          "de": "Objekte entf.",
+          "en": "Remove objects"
+        }
+      ]
+    },
+    {
+      "id": "smudge",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">W</kbd>",
+      "keys_en": "<kbd class=\"edit\">W</kbd>",
+      "de": "<u>W</u>ischfinger",
+      "en": "Smudge (retouching)",
+      "category": "edit",
+      "binding": [
+        "plain:w"
+      ],
+      "caps": [
+        {
+          "key": "W",
+          "de": "Wischfinger",
+          "en": "Smudge"
+        }
+      ]
+    },
+    {
+      "id": "date",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">A</kbd>",
+      "keys_en": "<kbd class=\"edit\">A</kbd>",
+      "de": "<u>A</u>ufnahmedatum",
+      "en": "Capture d<u>a</u>te",
+      "category": "edit",
+      "binding": [
+        "plain:a"
+      ],
+      "caps": [
+        {
+          "key": "A",
+          "de": "Aufn.-Datum",
+          "en": "Capture date"
+        }
+      ]
+    },
+    {
+      "id": "qualityCheck",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">Q</kbd>",
+      "keys_en": "<kbd class=\"edit\">Q</kbd>",
+      "de": "Druck<u>q</u>ualität prüfen",
+      "en": "Print <u>q</u>uality check",
+      "category": "edit",
+      "binding": [
+        "plain:q"
+      ],
+      "caps": [
+        {
+          "key": "Q",
+          "de": "Druckqualität",
+          "en": "Print quality"
+        }
+      ]
+    },
+    {
+      "id": "convert",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">U</kbd>",
+      "keys_en": "<kbd class=\"edit\">U</kbd>",
+      "de": "Format <u>u</u>mwandeln",
+      "en": "Convert format",
+      "category": "edit",
+      "binding": [
+        "plain:u"
+      ],
+      "caps": [
+        {
+          "key": "U",
+          "de": "Umwandeln",
+          "en": "Convert"
+        }
+      ]
+    },
+    {
+      "id": "hdr",
+      "group": "EDIT",
+      "keys_de": "Kontextmenü",
+      "keys_en": "Context menu",
+      "de": "2–5 Belichtungen zu HDR zusammenführen",
+      "en": "Merge 2–5 exposures into HDR",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "play",
+      "group": "VIDEO",
+      "keys_de": "<kbd class=\"video\">T</kbd>",
+      "keys_en": "<kbd class=\"video\">T</kbd>",
+      "de": "Abspielen / Pause",
+      "en": "Play / pause",
+      "category": "video",
+      "binding": [
+        "plain:t"
+      ],
+      "caps": [
+        {
+          "key": "T",
+          "de": "Abspielen",
+          "en": "Play/pause"
+        }
+      ]
+    },
+    {
+      "id": "videoEdit",
+      "group": "VIDEO",
+      "keys_de": "<kbd class=\"video\">Z</kbd>",
+      "keys_en": "<kbd class=\"video\">Z</kbd>",
+      "de": "Video kürzen und zu<u>z</u>uschneiden (auch HDR)",
+      "en": "Trim and crop video (HDR too)",
+      "category": "video",
+      "binding": [
+        "plain:z"
+      ],
+      "caps": [
+        {
+          "key": "Z",
+          "de": "Video schneiden",
+          "en": "Trim video"
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "group": "VIDEO",
+      "keys_de": "<kbd class=\"video\">V</kbd>",
+      "keys_en": "<kbd class=\"video\">V</kbd>",
+      "de": "Standbild als JPEG oder HEIC speichern",
+      "en": "Save a video frame as JPEG or HEIC",
+      "category": "video",
+      "binding": [
+        "plain:v"
+      ],
+      "caps": [
+        {
+          "key": "V",
+          "de": "Standbild",
+          "en": "Video frame"
+        }
+      ]
+    },
+    {
+      "id": "regionDraw",
+      "group": "REGION",
+      "keys_de": "Ziehen im Bild",
+      "keys_en": "Drag in image",
+      "de": "Rechteck markieren (wandernde Linie)",
+      "en": "Select a rectangle (marching ants)",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "regionCopy",
+      "group": "REGION",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">C</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">C</kbd>",
+      "de": "Markierten Ausschnitt in voller Auflösung kopieren",
+      "en": "Copy the selected region at full resolution",
+      "category": "neutral",
+      "binding": [
+        "focus-photo:cmd:c"
+      ]
+    },
+    {
+      "id": "regionCrop",
+      "group": "REGION",
+      "keys_de": "Rechtsklick",
+      "keys_en": "Right-click",
+      "de": "Auf die rechteckige Begrenzung der Auswahl beschneiden",
+      "en": "Crop to the rectangular bounds of the selection",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "regionFormat",
+      "group": "REGION",
+      "keys_de": "Kopie erstellen …",
+      "keys_en": "Create copy…",
+      "de": "PNG und HEIC erhalten Transparenz. JPEG füllt weiße Pixel ein.",
+      "en": "PNG and HEIC keep transparency. JPEG fills it with white. Other edits offer JPEG/HEIC or PNG.",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "regionPaste",
+      "group": "REGION",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
+      "de": "Ziehen, skalieren, drehen. Pfeile 1 px, ⇧+Pfeil 10 px.",
+      "en": "Drag, resize, rotate. Arrows 1 px, Shift-arrow 10 px.",
+      "category": "neutral",
+      "binding": [
+        "focus-photo:cmd:v",
+        "focus-photo:up",
+        "focus-photo:down",
+        "focus-photo:left",
+        "focus-photo:right",
+        "focus-photo:shift:up",
+        "focus-photo:shift:down",
+        "focus-photo:shift:left",
+        "focus-photo:shift:right"
+      ]
+    },
+    {
+      "id": "regionCommit",
+      "group": "REGION",
+      "keys_de": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
+      "keys_en": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
+      "de": "Absetzen auch per Linksklick daneben · Esc verwirft.",
+      "en": "Place with Return or click outside · Esc discards.",
+      "category": "neutral",
+      "binding": [
+        "focus-photo:return",
+        "focus-photo:escape",
+        "mouse:left-click-outside-paste"
+      ]
+    },
+    {
+      "id": "regionCut",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>X</kbd></span> · <kbd>⌫</kbd>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>X</kbd></span> · <kbd>⌫</kbd>",
+      "de": "Auswahl ausschneiden oder transparent machen",
+      "en": "Cut the selection or make it transparent",
+      "binding": [
+        "focus-photo:cmd:x",
+        "menu:backspace"
+      ],
+      "menu_actions": {
+        "backspace": "photoSessionMenu:/delete"
+      }
+    },
+    {
+      "id": "regionSelect",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>A</kbd></span><br><span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>A</kbd></span><br><span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span>",
+      "de": "Ganzes Bild auswählen oder Auswahl umkehren",
+      "en": "Select all pixels or invert the selection",
+      "binding": [
+        "focus-photo:cmd:a",
+        "menu:shift-cmd:i"
+      ],
+      "menu_actions": {
+        "shift-cmd:i": "photoSessionMenu:/invert"
+      }
+    },
+    {
+      "id": "regionSave",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>S</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>S</kbd></span>",
+      "de": "Alle Bildänderungen auf einmal sichern",
+      "en": "Save all photo edits at once",
+      "binding": [
+        "menu:cmd:s"
+      ],
+      "menu_actions": {
+        "cmd:s": "photoSessionMenu:/save"
+      }
+    },
+    {
+      "id": "paintBucket",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<kbd class=\"edit\">G</kbd>",
+      "keys_en": "<kbd class=\"edit\">G</kbd>",
+      "de": "Farbeimer. ⌥-Klick wählt nur aus.",
+      "en": "Paint Bucket. Option-click only selects.",
+      "binding": [
+        "plain:g",
+        "menu:g"
+      ],
+      "menu_actions": {
+        "g": "photoSessionMenu:/fill"
+      },
+      "caps": [
+        {
+          "key": "G",
+          "de": "Farbeimer",
+          "en": "Paint Bucket"
+        }
+      ]
+    },
+    {
+      "id": "selectSubject",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<kbd class=\"edit\">K</kbd>",
+      "keys_en": "<kbd class=\"edit\">K</kbd>",
+      "de": "Motiv auswählen. Freistellen <kbd class=\"edit\">K</kbd> → <span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span> → <kbd>⌫</kbd>",
+      "en": "Select Subject. Isolate with <kbd class=\"edit\">K</kbd> → <span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span> → <kbd>⌫</kbd>",
+      "binding": [
+        "plain:k",
+        "menu:k"
+      ],
+      "menu_actions": {
+        "k": "photoSessionMenu:/foreground"
+      },
+      "caps": [
+        {
+          "key": "K",
+          "de": "Motiv auswählen",
+          "en": "Select Subject"
+        }
+      ]
+    },
+    {
+      "id": "zoom",
+      "group": "ZOOM",
+      "keys_de": "<kbd class=\"view\">+</kbd><kbd class=\"view\">−</kbd><kbd class=\"view\">0</kbd>",
+      "keys_en": "<kbd class=\"view\">+</kbd><kbd class=\"view\">−</kbd><kbd class=\"view\">0</kbd>",
+      "de": "Vergrößern · Verkleinern · Einpassen (auch mit <kbd class=\"\">⌘</kbd>)",
+      "en": "Zoom in · Zoom out · Fit (also with <kbd class=\"\">⌘</kbd>)",
+      "category": "view",
+      "binding": [
+        "plain:+",
+        "plain:=",
+        "plain:-",
+        "plain:0"
+      ],
+      "handlers": {
+        "+": "plus",
+        "=": "plus",
+        "-": "minus",
+        "0": "fit"
+      }
+    },
+    {
+      "id": "pan",
+      "group": "ZOOM",
+      "keys_de": "<kbd class=\"\">⌥</kbd><kbd class=\"view\">←↑↓→</kbd>",
+      "keys_en": "<kbd class=\"\">⌥</kbd><kbd class=\"view\">←↑↓→</kbd>",
+      "de": "Ausschnitt verschieben",
+      "en": "Pan the view",
+      "category": "view",
+      "binding": []
+    },
+    {
+      "id": "quality",
+      "group": "ZOOM",
+      "keys_de": "<kbd class=\"view\">1</kbd><kbd class=\"view\">2</kbd><kbd class=\"view\">3</kbd>",
+      "keys_en": "<kbd class=\"view\">1</kbd><kbd class=\"view\">2</kbd><kbd class=\"view\">3</kbd>",
+      "de": "Vorschauqualität: schnell · Standard · Detail",
+      "en": "Preview quality: fast · standard · detail",
+      "category": "view",
+      "binding": [
+        "plain:1",
+        "plain:2",
+        "plain:3"
+      ],
+      "handlers": {
+        "1": "q1",
+        "2": "q2",
+        "3": "q3"
+      }
+    },
+    {
+      "id": "full",
+      "group": "VIEW",
+      "keys_de": "<kbd class=\"view\">F</kbd> · <kbd class=\"\">⌃</kbd><kbd class=\"\">⌘</kbd><kbd class=\"view\">F</kbd>",
+      "keys_en": "<kbd class=\"view\">F</kbd> · <kbd class=\"\">⌃</kbd><kbd class=\"\">⌘</kbd><kbd class=\"view\">F</kbd>",
+      "de": "Vollbild",
+      "en": "Full screen",
+      "category": "view",
+      "binding": [
+        "plain:f",
+        "menu:ctrl-cmd:f"
+      ],
+      "caps": [
+        {
+          "key": "F",
+          "de": "Vollbild",
+          "en": "Full screen"
+        }
+      ],
+      "menu_actions": {
+        "ctrl-cmd:f": "runViewerMenuCommand:/full"
+      }
+    },
+    {
+      "id": "panels",
+      "group": "VIEW",
+      "keys_de": "<kbd class=\"view\">D</kbd><kbd class=\"view\">M</kbd><kbd class=\"view\">I</kbd>",
+      "keys_en": "<kbd class=\"view\">D</kbd><kbd class=\"view\">M</kbd><kbd class=\"view\">I</kbd>",
+      "de": "Dateibaum · Metadaten · Werkzeugleiste umschalten",
+      "en": "Toggle file tree · metadata · toolbar",
+      "category": "view",
+      "binding": [
+        "plain:d",
+        "plain:m",
+        "plain:i"
+      ],
+      "handlers": {
+        "d": "tree",
+        "m": "metadata",
+        "i": "toggle"
+      },
+      "caps": [
+        {
+          "key": "D",
+          "de": "Dateibaum",
+          "en": "File tree"
+        },
+        {
+          "key": "M",
+          "de": "Metadaten",
+          "en": "Metadata"
+        },
+        {
+          "key": "I",
+          "de": "Werkzeugleiste",
+          "en": "Toolbar"
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "group": "VIEW",
+      "keys_de": "<kbd class=\"view\">?</kbd>",
+      "keys_en": "<kbd class=\"view\">?</kbd>",
+      "de": "Tastaturübersicht im Programm",
+      "en": "Keyboard shortcuts inside the app",
+      "category": "view",
+      "binding": [
+        "plain:?"
+      ]
+    },
+    {
+      "id": "viewMenu",
+      "group": "VIEW",
+      "keys_de": "Ansicht-Menü",
+      "keys_en": "View menu",
+      "de": "Fotos vergleichen · Zielformat · Sortierung",
+      "en": "Compare photos · target format · sorting",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "windowMenu",
+      "group": "VIEW",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd></span>",
+      "de": "Fenster schließen, minimieren, FotoSort ausblenden oder beenden",
+      "en": "Close or minimize the window, hide or quit FotoSort",
+      "category": "neutral",
+      "binding": [
+        "menu:cmd:w",
+        "menu:cmd:q",
+        "menu:cmd:m",
+        "menu:cmd:h"
+      ],
+      "menu_actions": {
+        "cmd:w": "performClose:",
+        "cmd:q": "terminate:",
+        "cmd:m": "performMiniaturize:",
+        "cmd:h": "hide:"
+      }
+    },
+    {
+      "id": "dialog-1",
+      "group": "DIALOG",
+      "keys_de": "<kbd class=\"\">⇥</kbd> <kbd class=\"\">⇧</kbd><kbd class=\"\">⇥</kbd> · <kbd class=\"\">←</kbd><kbd class=\"\">→</kbd>",
+      "keys_en": "<kbd class=\"\">⇥</kbd> <kbd class=\"\">⇧</kbd><kbd class=\"\">⇥</kbd> · <kbd class=\"\">←</kbd><kbd class=\"\">→</kbd>",
+      "de": "Zwischen Feldern und Schaltflächen wechseln",
+      "en": "Move between fields and buttons",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "dialog-2",
+      "group": "DIALOG",
+      "keys_de": "<kbd class=\"\">↩</kbd>",
+      "keys_en": "<kbd class=\"\">↩</kbd>",
+      "de": "Gewählte Schaltfläche auslösen",
+      "en": "Trigger the selected button",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "dialog-3",
+      "group": "DIALOG",
+      "keys_de": "<kbd class=\"\">esc</kbd>",
+      "keys_en": "<kbd class=\"\">esc</kbd>",
+      "de": "Abbrechen – bei Löschen ist <b>Abbrechen</b> vorausgewählt",
+      "en": "Cancel – when deleting, <b>Cancel</b> is preselected",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "back-1",
+      "group": "BACK",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">Z</kbd><kbd class=\"\">⇧</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">Z</kbd>",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">Z</kbd><kbd class=\"\">⇧</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">Z</kbd>",
+      "de": "Befehl zurücknehmen · wiederholen, z.&nbsp;B. Aussortieren, Papierkorb, Verschieben",
+      "en": "Undo · redo a command, e.g. reject, Trash, move",
+      "category": "neutral",
+      "binding": [
+        "menu:cmd:z",
+        "menu:shift-cmd:z"
+      ],
+      "menu_actions": {
+        "cmd:z": "treeEditMenu:/undo",
+        "shift-cmd:z": "treeEditMenu:/redo"
+      }
+    },
+    {
+      "id": "back-2",
+      "group": "BACK",
+      "keys_de": "<kbd class=\"\">esc</kbd>",
+      "keys_en": "<kbd class=\"\">esc</kbd>",
+      "de": "Markierung oder Einfügen verwerfen; im Dateibaum zur Arbeitsposition",
+      "en": "Discard a selection or paste; in the file tree: back to the working position",
+      "category": "neutral",
+      "binding": []
+    },
+    {
+      "id": "back-3",
+      "group": "BACK",
+      "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">[</kbd><br>Ansicht → Zurück",
+      "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"nav\">[</kbd><br>View → Back",
+      "de": "Zur letzten Arbeitsposition springen",
+      "en": "Jump to the last working position",
+      "category": "nav",
+      "binding": []
+    },
+    {
+      "id": "back-4",
+      "group": "BACK",
+      "keys_de": "<b>Dauerhaft</b>",
+      "keys_en": "<b>Permanent</b>",
+      "de": "Sofort löschen (<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>) und bestätigtes <b>Arbeitsdatei ersetzen</b> – FotoSort fragt vorher; das Original im Archiv bleibt erhalten.",
+      "en": "Delete immediately (<kbd class=\"\">⌥</kbd><kbd class=\"\">⌘</kbd><kbd class=\"\">⌫</kbd>) and a confirmed <b>Replace working file</b> – FotoSort asks first; the original in the archive is kept",
+      "category": "neutral",
+      "binding": []
+    }
+  ]
+}

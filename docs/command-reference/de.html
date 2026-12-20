@@ -1,0 +1,83 @@
+
+<div class="page p1">
+  <header class="hero">
+    <div>
+      <div class="kicker">Befehlsübersicht · Version {{VERSION}}</div>
+      <h1>FotoSort auf einen Blick</h1>
+      <p class="lead">Fotos sichten, ordnen und für das Fotobuch vorbereiten – mit wenigen, gut merkbaren Tasten.</p>
+    </div>
+    <div class="legend">
+      <div><kbd class="">⌘</kbd> Befehl</div><div><kbd class="">⌥</kbd> Wahl</div><div><kbd class="">⇧</kbd> Umschalt</div>
+      <div><kbd class="">⌃</kbd> Control</div><div><kbd class="">⌫</kbd> Rückschritt</div><div><kbd class="">↩</kbd> Eingabe</div>
+      <div><kbd class="">esc</kbd> Abbrechen</div><div><kbd class="">⇥</kbd> Tabulator</div>
+    </div>
+  </header>
+
+  <h2>Vier Regeln, die alles erklären</h2>
+  <div class="rules">
+    <div class="rule"><div class="rn">1</div><h4>Der Fokus bestimmt das Ziel</h4>
+      <p>Im <b>Dateibaum</b> wirkt ein Befehl auf die markierten Dateien, im <b>Bild</b> auf das angezeigte Medium – ob per Taste, Menü oder Werkzeugleiste.</p></div>
+    <div class="rule"><div class="rn">2</div><h4>Ein Buchstabe = ein Werkzeug</h4>
+      <p>Buchstaben ohne Zusatztaste öffnen Werkzeuge, meist mit dem Anfangsbuchstaben: <b>H</b>&nbsp;Horizont, <b>S</b>&nbsp;Schärfen.</p></div>
+    <div class="rule"><div class="rn">3</div><h4><kbd class="">⌘</kbd> wie im Finder</h4>
+      <p>Kopieren, Einsetzen, Papierkorb: die gewohnten Mac-Kürzel. <kbd class="">⌘</kbd><kbd class="">Z</kbd> nimmt z.&nbsp;B. Aussortieren, Papierkorb und Verschieben zurück.</p></div>
+    <div class="rule"><div class="rn">4</div><h4><kbd class="">⌥</kbd> verschiebt</h4>
+      <p><kbd class="">⌥</kbd>&nbsp;+&nbsp;Buchstabe legt Dateien in ein Sonderverzeichnis; <kbd class="">⌥</kbd>&nbsp;+&nbsp;Ziehen verschiebt den Bildausschnitt.</p></div>
+  </div>
+
+  <h2>Die Tastatur</h2>
+  <div class="kbwrap">
+    {{KEYBOARD}}
+    <div class="kblegend">
+      <div><span class="sw" style="background:#0f766e"></span>Bild bearbeiten</div>
+      <div><span class="sw" style="background:#c2410c"></span>Video</div>
+      <div><span class="sw" style="background:#1d4ed8"></span>Ansicht &amp; Fenster</div>
+      <div><span class="sw" style="background:#334155"></span>Sichten &amp; Blättern</div>
+      <div><span class="sw free"></span>ohne Funktion – mit <kbd class="">⌥</kbd> frei für Sonderverzeichnisse</div>
+    </div>
+  </div>
+
+  <h2>Der Weg zum Fotobuch</h2>
+  <div class="flow">
+    <div class="step"><div class="sn">Import</div><p>Steuerfenster: Quelle und Ziel wählen → <b>Import starten</b>. Originale bleiben unverändert.</p></div>
+    <div class="step"><div class="sn">Durchsehen</div><p><kbd class="nav">↓</kbd> blättert und markiert <span class='dot g'></span>&nbsp;gesichtet, <kbd class="nav">Leertaste</kbd> sortiert <span class='dot r'></span>&nbsp;aus.</p></div>
+    <div class="step"><div class="sn">Ordnen</div><p>Tage zu Zeiträumen (<kbd class="">⌃</kbd><kbd class="">⌘</kbd><kbd class="">N</kbd>), Motive per <kbd class="">⌥</kbd>&nbsp;+&nbsp;Buchstabe in Sonderverzeichnisse.</p></div>
+    <div class="step"><div class="sn">Verbessern</div><p>Drehen, Horizont, Licht, Retusche – jeweils <b>ein Buchstabe</b>.</p></div>
+    <div class="step"><div class="sn">Export</div><p>Viewer schließen → <b>Export …</b>. Die voreingestellte <b>Fotobuch-Auswahl</b> lässt aussortierte Dateien weg.</p></div>
+  </div>
+
+  <div class="status">
+    <div><span class="dot w"></span> ungesichtet</div>
+    <div><span class="dot g"></span> gesichtet</div>
+    <div><span class="dot r"></span> aussortiert (fehlt in der Fotobuch-Auswahl)</div>
+    <div class="bar"><span></span>heller Strich = Arbeitsposition · <b>blau</b> = Auswahl</div>
+  </div>
+  <div class="duo one"><section class="box"><h3>Maus &amp; Trackpad</h3><table><tr><td class="k">Rechtsklick · <kbd class="">⌃</kbd> Klick</td><td>Kontextmenü mit den passenden Befehlen</td></tr><tr><td class="k">Doppelklick</td><td>im Bild: 100 % · im Dateibaum: umbenennen</td></tr><tr><td class="k">Ziehen</td><td>im Bild: Rechteck markieren · im Dateibaum: verschieben</td></tr><tr><td class="k"><kbd class="">⌥</kbd> Ziehen</td><td>im Bild: Ausschnitt verschieben · im Dateibaum: kopieren</td></tr><tr><td class="k">Scrollen · <kbd class="">⌥</kbd> Scrollen</td><td>Ausschnitt verschieben · zoomen (auch zwei Finger spreizen)</td></tr></table></section></div>
+  <footer>FotoSort {{VERSION}} · Kürzel für Sonderverzeichnisse vergibst du selbst. Im Programm zeigt <kbd class="view">?</kbd> die aktuelle Belegung. <span class="pg">1 / 2</span></footer>
+</div>
+
+<div class="page p2">
+  <header class="mini"><span class="brand">FotoSort</span> Befehlsübersicht · alle Befehle nach Arbeitsschritt <span class="pg">2 / 2</span></header>
+  <div class="cols">
+    <div class="col">
+      <div class="phase"><i>1</i> Durchsehen</div>
+      {{NAV}}
+      {{REVIEW}}
+      <div class="phase"><i>2</i> Ordnen</div>
+      {{SELECT}}
+      {{FILES}}
+      {{FOLDERS}}
+      {{BACK}}
+    </div>
+    <div class="col">
+      <div class="phase"><i>3</i> Verbessern</div>
+      {{EDIT}}
+      {{VIDEO}}
+      {{REGION}}
+      <div class="phase"><i>4</i> Bedienen</div>
+      {{ZOOM}}
+      {{VIEW}}
+      {{DIALOG}}
+    </div>
+  </div>
+</div>

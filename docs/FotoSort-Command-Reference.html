@@ -1,0 +1,207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FotoSort – Command reference</title><style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Inter, sans-serif; color: #1e293b; font-size: 8.6pt; line-height: 1.32;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; font-feature-settings: "cv11", "ss01"; }
+.page { width: 210mm; height: 297mm; padding: 13mm 13mm 10mm; position: relative; overflow: hidden; page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+kbd { display: inline-block; min-width: 1.55em; padding: 0.05em 0.38em; margin: 0 0.08em; border-radius: 4px;
+      background: #fff; border: 1px solid #cbd5e1; border-bottom-width: 2px; font: 600 0.92em/1.35 Inter, sans-serif;
+      text-align: center; color: #0f172a; white-space: nowrap; vertical-align: 0.05em; }
+.chord { white-space: nowrap; }
+kbd + kbd { margin-left: 0; }
+kbd.edit { background: #0f766e; color: #fff; border-color: #0b5550; }
+kbd.video { background: #c2410c; color: #fff; border-color: #9a3412; }
+kbd.view { background: #1d4ed8; color: #fff; border-color: #1e3a8a; }
+kbd.nav { background: #334155; color: #fff; border-color: #1e293b; }
+.legend kbd { background: #f8fafc; }
+
+small { color: #64748b; font-size: 0.92em; }
+u { text-decoration: none; color: #0f766e; font-weight: 700; border-bottom: 1.5px solid #0f766e; }
+.dot { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; vertical-align: -0.05em; border: 1px solid #94a3b8; }
+.dot.w { background: #fff; } .dot.g { background: #16a34a; border-color: #15803d; } .dot.r { background: #dc2626; border-color: #b91c1c; }
+
+/* Seite 1 */
+.hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm;
+        padding: 6mm 8mm; margin: -13mm -13mm 5mm; background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); color: #f8fafc; }
+.kicker { font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: #7dd3fc; font-weight: 600; }
+h1 { font-family: 'Inter Display', Inter, sans-serif; font-size: 26pt; margin: 1.5mm 0 1.5mm; font-weight: 800; letter-spacing: -0.02em; }
+.lead { margin: 0; font-size: 10pt; color: #cbd5e1; max-width: 105mm; }
+.legend { display: grid; grid-template-columns: repeat(2, auto); gap: 1.2mm 5mm; font-size: 7.8pt; color: #e2e8f0; }
+.legend kbd { background: #f8fafc; }
+h2 { font-family: 'Inter Display', Inter, sans-serif; font-size: 12.5pt; margin: 0 0 2.6mm; font-weight: 700; color: #0f172a;
+     display: flex; align-items: center; gap: 3mm; }
+h2::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+.rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 4.5mm; }
+.rule { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3mm 3mm 2.6mm; position: relative; }
+.rn { position: absolute; top: -2.6mm; left: 3mm; width: 5.6mm; height: 5.6mm; border-radius: 50%; background: #0f172a; color: #fff;
+      font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }
+.rule h4 { margin: 1.8mm 0 1.2mm; font-size: 9pt; line-height: 1.2; }
+.rule p { margin: 0; font-size: 7.9pt; color: #334155; }
+
+.kbwrap { background: #f1f5f9; border-radius: 10px; padding: 3.5mm 5mm 2.8mm; margin-bottom: 4.5mm; }
+.kb { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.kbrow { display: flex; gap: 5px; }
+.key { width: 49px; height: 42px; border-radius: 6px; background: #fff; border: 1px solid #cbd5e1; border-bottom-width: 3px;
+       display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 3px; }
+.key b { font-size: 12.5pt; line-height: 1.05; font-weight: 700; }
+.key span { font-size: 5.4pt; line-height: 1.05; text-align: center; margin-top: 2px; padding: 0 1px; font-weight: 600; letter-spacing: -0.01em; }
+.key.sm { height: 36px; }
+.key.sm b { font-size: 10.5pt; }
+.key.free { background: #f8fafc; border-color: #e2e8f0; } .key.free b { color: #cbd5e1; }
+.key.edit  { background: #0f766e; border-color: #0b5550; color: #fff; }
+.key.video { background: #c2410c; border-color: #9a3412; color: #fff; }
+.key.view  { background: #1d4ed8; border-color: #1e3a8a; color: #fff; }
+.key.nav, .key.space { background: #334155; border-color: #1e293b; color: #fff; }
+.kbrow.bottom { margin-top: 2px; align-items: flex-end; gap: 30px; padding-left: 100px; }
+.key.space { width: 330px; height: 38px; justify-content: center; padding-top: 0; }
+.key.space b { font-size: 9pt; } .key.space span { font-size: 6.6pt; }
+.arrows { display: grid; grid-template-columns: repeat(3, 49px); grid-template-rows: 36px 36px; gap: 4px; }
+.arrows .key { height: 36px; }
+.a-up { grid-column: 2; grid-row: 1; } .a-left { grid-column: 1; grid-row: 2; } .a-down { grid-column: 2; grid-row: 2; } .a-right { grid-column: 3; grid-row: 2; }
+.kb-and-legend { display: flex; }
+.kblegend { display: flex; flex-wrap: wrap; gap: 1.5mm 4.5mm; margin-top: 2.8mm; font-size: 7.6pt; color: #334155; }
+.sw { display: inline-block; width: 3mm; height: 3mm; border-radius: 2px; margin-right: 1.4mm; vertical-align: -0.35mm; }
+.sw.free { background: #f8fafc; border: 1px solid #cbd5e1; }
+
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-bottom: 3.5mm; }
+.step { position: relative; padding: 0 3.2mm 0 0; }
+.sn { background: #0f172a; color: #fff; font-weight: 700; font-size: 8.4pt; padding: 1.6mm 3mm 1.6mm 4.5mm; margin-bottom: 2mm;
+      clip-path: polygon(0 0, calc(100% - 3mm) 0, 100% 50%, calc(100% - 3mm) 100%, 0 100%, 3mm 50%); }
+.step:first-child .sn { clip-path: polygon(0 0, calc(100% - 3mm) 0, 100% 50%, calc(100% - 3mm) 100%, 0 100%); padding-left: 3mm; border-radius: 3px 0 0 3px; }
+.step:nth-child(2) .sn { background: #1e3a5f; } .step:nth-child(3) .sn { background: #1d4ed8; }
+.step:nth-child(4) .sn { background: #0f766e; } .step:nth-child(5) .sn { background: #15803d; }
+.step p { margin: 0; font-size: 7.8pt; color: #334155; }
+.status { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2mm 4mm; padding: 2.2mm 4mm; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 7.9pt; }
+.status .bar span { display: inline-block; width: 1.2mm; height: 3.4mm; background: #e2e8f0; border: 1px solid #94a3b8; vertical-align: -0.6mm; margin-right: 1.4mm; }
+footer { position: absolute; left: 13mm; right: 13mm; bottom: 8mm; font-size: 7pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 2mm; }
+.pg { float: right; font-weight: 600; }
+
+/* Seite 2 */
+.p2 { padding-top: 9mm; }
+header.mini { font-size: 8pt; color: #64748b; border-bottom: 2px solid #0f172a; padding-bottom: 1.8mm; margin-bottom: 3.5mm; }
+header.mini .brand { font-weight: 800; color: #0f172a; font-size: 10pt; margin-right: 2mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.phase { font-family: 'Inter Display', Inter, sans-serif; font-weight: 700; font-size: 11pt; margin: 1mm 0 1.8mm; color: #0f172a; display: flex; align-items: center; gap: 2mm; }
+.phase i { font-style: normal; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: #0f172a; color: #fff; font-size: 8pt; display: inline-flex; align-items: center; justify-content: center; }
+.blk { margin-bottom: 2.6mm; break-inside: avoid; }
+.blk h3 { font-size: 8.4pt; text-transform: uppercase; letter-spacing: 0.06em; color: #1d4ed8; margin: 0 0 1mm; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 0.75mm 0 0.75mm; border-bottom: 1px solid #eef2f6; vertical-align: top; font-size: 7.8pt; }
+td.k { width: 33%; padding-right: 2.5mm; white-space: normal; color: #334155; }
+td small { display: inline-block; margin-top: 0.4mm; }
+.edgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; }
+.ed { display: flex; align-items: baseline; gap: 1.8mm; padding: 0.55mm 0; border-bottom: 1px solid #eef2f6; font-size: 8pt; }
+.ed:first-child, .ed:last-child { grid-column: 1 / -1; }
+.ed kbd { background: #0f766e; color: #fff; border-color: #0b5550; }
+.p2 kbd { padding: 0.02em 0.28em; margin: 0 0.05em; font-size: 0.88em; min-width: 1.4em; }
+.p2 td { padding-top: 0.48mm; padding-bottom: 0.48mm; }
+.p2 .blk { margin-bottom: 2mm; }
+.p2 .cols > .col:last-child td { padding-top: 0.35mm; padding-bottom: 0.35mm; }
+.p2 td.k kbd { margin-right: 0.12em; }
+.blk.back { background: #fff7ed; border-left: 3px solid #c2410c; padding: 1.6mm 2.4mm 0.6mm; border-radius: 0 6px 6px 0; }
+.blk.back h3 { color: #c2410c; }
+.blk.back tr:last-child td { border-bottom: none; }
+.note { margin: 1.4mm 0 0; font-size: 7.6pt; color: #475569; }
+.p2 footer { bottom: 8mm; }
+.duo.one { grid-template-columns: 1fr; }
+.duo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4mm; margin-top: 3.5mm; }
+.box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 2.4mm 3.2mm 1.6mm; background: #fff; }
+.box h3 { font-size: 8.2pt; text-transform: uppercase; letter-spacing: 0.06em; color: #1d4ed8; margin: 0 0 0.8mm; }
+.box td { font-size: 7.6pt; padding: 0.55mm 0; } .box td.k { width: 26%; }
+.box tr:last-child td { border-bottom: none; }
+
+@media screen and (max-width: 760px) {
+  .page { width: 100%; height: auto; overflow: visible; padding: 1rem; }
+  .hero { margin: -1rem -1rem 1rem; padding: 1rem; grid-template-columns: 1fr; flex-wrap: wrap; }
+  .cols, .flow, .rules { grid-template-columns: 1fr; }
+  .kbwrap { overflow: auto; }
+  .kb { min-width: 640px; }
+  .legend, .status { flex-wrap: wrap; }
+  footer { position: static; margin-top: 1rem; }
+}
+</style></head><body>
+<div class="page p1">
+  <header class="hero">
+    <div>
+      <div class="kicker">Command reference · Version 1.3.11</div>
+      <h1>FotoSort at a glance</h1>
+      <p class="lead">Review, organize and prepare photos for your photo book – with a few easy-to-remember keys.</p>
+    </div>
+    <div class="legend">
+      <div><kbd class="">⌘</kbd> Command</div><div><kbd class="">⌥</kbd> Option</div><div><kbd class="">⇧</kbd> Shift</div>
+      <div><kbd class="">⌃</kbd> Control</div><div><kbd class="">⌫</kbd> Delete</div><div><kbd class="">↩</kbd> Return</div>
+      <div><kbd class="">esc</kbd> Cancel</div><div><kbd class="">⇥</kbd> Tab</div>
+    </div>
+  </header>
+
+  <h2>Four rules that explain everything</h2>
+  <div class="rules">
+    <div class="rule"><div class="rn">1</div><h4>Focus decides the target</h4>
+      <p>In the <b>file tree</b>, a command acts on the selected files; in the <b>image</b>, on the displayed item – by key, menu or toolbar alike.</p></div>
+    <div class="rule"><div class="rn">2</div><h4>One letter = one tool</h4>
+      <p>Letters without a modifier open tools, usually by their initial: <b>H</b>&nbsp;horizon, <b>S</b>&nbsp;sharpen, <b>R</b>&nbsp;rotate.</p></div>
+    <div class="rule"><div class="rn">3</div><h4><kbd class="">⌘</kbd> like in Finder</h4>
+      <p>Copy, paste, Trash: the familiar Mac shortcuts. <kbd class="">⌘</kbd><kbd class="">Z</kbd> undoes e.g. reject, Trash and move.</p></div>
+    <div class="rule"><div class="rn">4</div><h4><kbd class="">⌥</kbd> moves things</h4>
+      <p><kbd class="">⌥</kbd>&nbsp;+&nbsp;letter moves files to a theme folder; <kbd class="">⌥</kbd>&nbsp;+&nbsp;drag pans the image.</p></div>
+  </div>
+
+  <h2>The keyboard</h2>
+  <div class="kbwrap">
+    <div class='kb'><div class="kbrow num"><div class="key view sm"><b>1</b><span>Fast</span></div><div class="key view sm"><b>2</b><span>Standard</span></div><div class="key view sm"><b>3</b><span>Detail</span></div><div class="key free sm"><b>4</b><span></span></div><div class="key free sm"><b>5</b><span></span></div><div class="key free sm"><b>6</b><span></span></div><div class="key free sm"><b>7</b><span></span></div><div class="key free sm"><b>8</b><span></span></div><div class="key free sm"><b>9</b><span></span></div><div class="key view sm"><b>0</b><span>Fit</span></div><div class="key view sm"><b>?</b><span>Shortcuts</span></div></div><div class="kbrow" style="padding-left:0px"><div class="key edit "><b>Q</b><span>Print quality</span></div><div class="key edit "><b>W</b><span>Smudge</span></div><div class="key edit "><b>E</b><span>Red eyes</span></div><div class="key edit "><b>R</b><span>Rotate 90°</span></div><div class="key video "><b>T</b><span>Play/pause</span></div><div class="key edit "><b>Y</b><span>Flip ↕</span></div><div class="key edit "><b>U</b><span>Convert</span></div><div class="key view "><b>I</b><span>Toolbar</span></div><div class="key edit "><b>O</b><span>Remove objects</span></div><div class="key edit "><b>P</b><span>Perspective</span></div></div><div class="kbrow" style="padding-left:18.9px"><div class="key edit "><b>A</b><span>Capture date</span></div><div class="key edit "><b>S</b><span>Sharpen</span></div><div class="key view "><b>D</b><span>File tree</span></div><div class="key view "><b>F</b><span>Full screen</span></div><div class="key edit "><b>G</b><span>Paint Bucket</span></div><div class="key edit "><b>H</b><span>Horizon</span></div><div class="key free "><b>J</b><span></span></div><div class="key edit "><b>K</b><span>Select Subject</span></div><div class="key free "><b>L</b><span></span></div></div><div class="kbrow" style="padding-left:45.9px"><div class="key video "><b>Z</b><span>Trim video</span></div><div class="key edit "><b>X</b><span>Flip ↔</span></div><div class="key edit "><b>C</b><span>Light/color</span></div><div class="key video "><b>V</b><span>Video frame</span></div><div class="key edit "><b>B</b><span>Image filters</span></div><div class="key free "><b>N</b><span></span></div><div class="key view "><b>M</b><span>Metadata</span></div><div class="key view"><b>+ −</b><span>Zoom</span></div></div><div class="kbrow bottom"><div class="key space"><b>Space</b><span>Reject / restore</span></div><div class="arrows"><div class="key nav a-up"><b>↑</b><span>Back</span></div><div class="key nav a-down"><b>↓</b><span>Next</span></div><div class="key nav a-left"><b>←</b><span>Day</span></div><div class="key nav a-right"><b>→</b><span>Day</span></div></div></div></div>
+    <div class="kblegend">
+      <div><span class="sw" style="background:#0f766e"></span>Edit images</div>
+      <div><span class="sw" style="background:#c2410c"></span>Video</div>
+      <div><span class="sw" style="background:#1d4ed8"></span>View &amp; windows</div>
+      <div><span class="sw" style="background:#334155"></span>Review &amp; browse</div>
+      <div><span class="sw free"></span>unassigned – free for theme folders with <kbd class="">⌥</kbd></div>
+    </div>
+  </div>
+
+  <h2>The path to your photo book</h2>
+  <div class="flow">
+    <div class="step"><div class="sn">Import</div><p>Control window: choose source and destination → <b>Start import</b>. Originals stay untouched.</p></div>
+    <div class="step"><div class="sn">Review</div><p><kbd class="nav">↓</kbd> browses and marks <span class='dot g'></span>&nbsp;reviewed, <kbd class="nav">Space</kbd> <span class='dot r'></span>&nbsp;rejects.</p></div>
+    <div class="step"><div class="sn">Organize</div><p>Days into date ranges (<kbd class="">⌃</kbd><kbd class="">⌘</kbd><kbd class="">N</kbd>), subjects into theme folders with <kbd class="">⌥</kbd>&nbsp;+&nbsp;letter.</p></div>
+    <div class="step"><div class="sn">Improve</div><p>Rotate, horizon, light, retouching – <b>one letter</b> each.</p></div>
+    <div class="step"><div class="sn">Export</div><p>Close the viewer → <b>Export …</b>. The preset <b>Photo book selection</b> leaves out rejected files.</p></div>
+  </div>
+
+  <div class="status">
+    <div><span class="dot w"></span> unreviewed</div>
+    <div><span class="dot g"></span> reviewed</div>
+    <div><span class="dot r"></span> rejected (left out of the photo book selection)</div>
+    <div class="bar"><span></span>light bar = working position · <b>blue</b> = selection</div>
+  </div>
+  <div class="duo one"><section class="box"><h3>Mouse &amp; trackpad</h3><table><tr><td class="k">Right-click · <kbd class="">⌃</kbd> click</td><td>Context menu with the matching commands</td></tr><tr><td class="k">Double-click</td><td>in the image: 100 % · in the file tree: rename</td></tr><tr><td class="k">Drag</td><td>in the image: select a rectangle · in the file tree: move</td></tr><tr><td class="k"><kbd class="">⌥</kbd> drag</td><td>in the image: pan the view · in the file tree: copy</td></tr><tr><td class="k">Scroll · <kbd class="">⌥</kbd> scroll</td><td>Pan the view · zoom (also two-finger pinch)</td></tr></table></section></div>
+  <footer>FotoSort 1.3.11 · You assign the theme-folder shortcuts yourself. Inside the app, <kbd class="view">?</kbd> shows the current layout. <span class="pg">1 / 2</span></footer>
+</div>
+
+<div class="page p2">
+  <header class="mini"><span class="brand">FotoSort</span> Command reference · all commands by workflow step <span class="pg">2 / 2</span></header>
+  <div class="cols">
+    <div class="col">
+      <div class="phase"><i>1</i> Review</div>
+      <section class="blk"><h3>Browse &amp; jump</h3><table><tr><td class="k"><kbd class="nav">↓</kbd> <kbd class="nav">↑</kbd></td><td>Next or previous. A single press marks an unreviewed item as reviewed. A plain arrow clears a multi-selection and takes one step.</td></tr><tr><td class="k"><kbd class="nav">→</kbd> <kbd class="nav">←</kbd></td><td>Next / previous day (in the image area)</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="nav">↑</kbd><kbd class="">⌘</kbd><kbd class="nav">↓</kbd></td><td>First / last item</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="nav">[</kbd><kbd class="">⌘</kbd><kbd class="nav">]</kbd><br><kbd>⌘</kbd><kbd>⌥</kbd><kbd class="nav">5</kbd> / <kbd>⌘</kbd><kbd>⌥</kbd><kbd class="nav">6</kbd></td><td>Move back or forward through visited working positions</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">F</kbd></td><td>Find a day folder by date</td></tr></table></section>
+      <section class="blk"><h3>Review</h3><table><tr><td class="k"><kbd class="nav">Space</kbd></td><td>Reject <span class='dot r'></span> – on rejected items: restore. Gone? <kbd class="">⌘</kbd><kbd class="nav">3</kbd> shows rejected items</td></tr><tr><td class="k"><span class="chord"><kbd class="nav">F1</kbd>–<kbd class="nav">F4</kbd></span><br><span class="chord"><kbd>⌘</kbd><kbd class="nav">1</kbd>–<kbd class="nav">4</kbd></span></td><td>All · Reviewed · Rejected · Unreviewed</td></tr><tr><td class="k">Lock icon</td><td>Lock a finished folder</td></tr></table></section>
+      <div class="phase"><i>2</i> Organize</div>
+      <section class="blk"><h3>Select in the file tree</h3><table><tr><td class="k">Click</td><td>Select a file or folder; light bar = <b>working position</b></td></tr><tr><td class="k"><kbd class="">⇧</kbd> click · <kbd class="">⇧</kbd><kbd class="">↑/↓</kbd></td><td>Select a range of files or folders of the same kind</td></tr><tr><td class="k"><kbd class="">⌘</kbd> click</td><td>Add / remove single rows</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">A</kbd></td><td>All visible file rows</td></tr></table></section>
+      <section class="blk"><h3>Files &amp; folders – just like Finder</h3><table><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">C</kbd><kbd class="">⌘</kbd><kbd class="">X</kbd><kbd class="">⌘</kbd><kbd class="">V</kbd></td><td>Copy · Cut · Paste</td></tr><tr><td class="k"><kbd class="">⌥</kbd><kbd class="">⌘</kbd><kbd class="">V</kbd></td><td>Move here</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">D</kbd></td><td>Duplicate a file or day folder</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">R</kbd></td><td>Show in Finder</td></tr><tr><td class="k"><kbd class="">↩</kbd> · double-click</td><td>Rename; <kbd class="">↩</kbd> confirms, <kbd class="">esc</kbd> cancels</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">⌫</kbd></td><td>Move to Trash (can be undone)</td></tr><tr><td class="k"><kbd class="">⌥</kbd><kbd class="">⌘</kbd><kbd class="">⌫</kbd></td><td>Delete immediately – with confirmation</td></tr><tr><td class="k">Drag · <kbd class="">⌥</kbd> drag</td><td>Move · Copy</td></tr></table></section>
+      <section class="blk"><h3>Date ranges &amp; theme folders</h3><table><tr><td class="k"><kbd class="">⌃</kbd><kbd class="">⌘</kbd><kbd class="">N</kbd></td><td>New date-range folder from the selected days; the export puts the date first</td></tr><tr><td class="k"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>N</kbd></td><td>Create a day folder in the working year or date range</td></tr><tr><td class="k">Context menu</td><td>Add to Date-Range Folder · Group days</td></tr><tr><td class="k"><kbd class="">⌥</kbd> + letter</td><td>Move to the theme folder with this shortcut</td></tr><tr><td class="k"><kbd class="">⌥</kbd><kbd class="">⌫</kbd></td><td>Back to the day folder</td></tr><tr><td class="k">FotoSort menu</td><td>Manage theme folders …</td></tr></table></section>
+      <section class="blk back"><h3>Ways back – if something went wrong</h3><table><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">Z</kbd><kbd class="">⇧</kbd><kbd class="">⌘</kbd><kbd class="">Z</kbd></td><td>Undo · redo a command, e.g. reject, Trash, move</td></tr><tr><td class="k"><kbd class="">esc</kbd></td><td>Discard a selection or paste; in the file tree: back to the working position</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="nav">[</kbd><br>View → Back</td><td>Jump to the last working position</td></tr><tr><td class="k"><b>Permanent</b></td><td>Delete immediately (<kbd class="">⌥</kbd><kbd class="">⌘</kbd><kbd class="">⌫</kbd>) and a confirmed <b>Replace working file</b> – FotoSort asks first; the original in the archive is kept</td></tr></table></section>
+    </div>
+    <div class="col">
+      <div class="phase"><i>3</i> Improve</div>
+      <section class="blk"><h3>Edit images – one letter is enough</h3><div class="edgrid"><div class="ed"><kbd class="edit">R</kbd> <kbd class="edit">X</kbd> <kbd class="edit">Y</kbd><span>Turn 90° clockwise · flip horizontally / vertically</span></div><div class="ed"><kbd class="edit">E</kbd><span>Red <u>e</u>yes</span></div><div class="ed"><kbd class="edit">P</kbd><span><u>P</u>erspective</span></div><div class="ed"><kbd class="edit">H</kbd><span><u>H</u>orizon</span></div><div class="ed"><kbd class="edit">S</kbd><span><u>S</u>harpen</span></div><div class="ed"><kbd class="edit">C</kbd><span>Light and <u>c</u>olor</span></div><div class="ed"><kbd class="edit">B</kbd><span>Image filters</span></div><div class="ed"><kbd class="edit">O</kbd><span>Remove <u>o</u>bjects</span></div><div class="ed"><kbd class="edit">W</kbd><span>Smudge (retouching)</span></div><div class="ed"><kbd class="edit">A</kbd><span>Capture d<u>a</u>te</span></div><div class="ed"><kbd class="edit">Q</kbd><span>Print <u>q</u>uality check</span></div><div class="ed"><kbd class="edit">U</kbd><span>Convert format</span></div><div class="ed">Context menu<span>Merge 2–5 exposures into HDR</span></div></div></section>
+      <section class="blk"><h3>Video</h3><table><tr><td class="k"><kbd class="video">T</kbd></td><td>Play / pause</td></tr><tr><td class="k"><kbd class="video">Z</kbd></td><td>Trim and crop video (HDR too)</td></tr><tr><td class="k"><kbd class="video">V</kbd></td><td>Save a video frame as JPEG or HEIC</td></tr></table></section>
+      <section class="blk"><h3>Image region: select, copy, paste</h3><table><tr><td class="k">Drag in image</td><td>Select a rectangle (marching ants)</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">C</kbd></td><td>Copy the selected region at full resolution</td></tr><tr><td class="k">Right-click</td><td>Crop to the rectangular bounds of the selection</td></tr><tr><td class="k">Create copy…</td><td>PNG and HEIC keep transparency. JPEG fills it with white. Other edits offer JPEG/HEIC or PNG.</td></tr><tr><td class="k"><kbd class="">⌘</kbd><kbd class="">V</kbd></td><td>Drag, resize, rotate. Arrows 1 px, Shift-arrow 10 px.</td></tr><tr><td class="k"><kbd class="">↩</kbd> · <kbd class="">esc</kbd></td><td>Place with Return or click outside · Esc discards.</td></tr><tr><td class="k"><span class="chord"><kbd>⌘</kbd><kbd>X</kbd></span> · <kbd>⌫</kbd></td><td>Cut the selection or make it transparent</td></tr><tr><td class="k"><span class="chord"><kbd>⌘</kbd><kbd>A</kbd></span><br><span class="chord"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span></td><td>Select all pixels or invert the selection</td></tr><tr><td class="k"><span class="chord"><kbd>⌘</kbd><kbd>S</kbd></span></td><td>Save all photo edits at once</td></tr><tr><td class="k"><kbd class="edit">G</kbd></td><td>Paint Bucket. Option-click only selects.</td></tr><tr><td class="k"><kbd class="edit">K</kbd></td><td>Select Subject. Isolate with <kbd class="edit">K</kbd> → <span class="chord"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span> → <kbd>⌫</kbd></td></tr></table></section>
+      <div class="phase"><i>4</i> Operate</div>
+      <section class="blk"><h3>Zoom &amp; pan</h3><table><tr><td class="k"><kbd class="view">+</kbd><kbd class="view">−</kbd><kbd class="view">0</kbd></td><td>Zoom in · Zoom out · Fit (also with <kbd class="">⌘</kbd>)</td></tr><tr><td class="k"><kbd class="">⌥</kbd><kbd class="view">←↑↓→</kbd></td><td>Pan the view</td></tr><tr><td class="k"><kbd class="view">1</kbd><kbd class="view">2</kbd><kbd class="view">3</kbd></td><td>Preview quality: fast · standard · detail</td></tr></table></section>
+      <section class="blk"><h3>View &amp; windows</h3><table><tr><td class="k"><kbd class="view">F</kbd> · <kbd class="">⌃</kbd><kbd class="">⌘</kbd><kbd class="view">F</kbd></td><td>Full screen</td></tr><tr><td class="k"><kbd class="view">D</kbd><kbd class="view">M</kbd><kbd class="view">I</kbd></td><td>Toggle file tree · metadata · toolbar</td></tr><tr><td class="k"><kbd class="view">?</kbd></td><td>Keyboard shortcuts inside the app</td></tr><tr><td class="k">View menu</td><td>Compare photos · target format · sorting</td></tr><tr><td class="k"><span class="chord"><kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd></span><br><span class="chord"><kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd></span></td><td>Close or minimize the window, hide or quit FotoSort</td></tr></table></section>
+      <section class="blk"><h3>In dialogs</h3><table><tr><td class="k"><kbd class="">⇥</kbd> <kbd class="">⇧</kbd><kbd class="">⇥</kbd> · <kbd class="">←</kbd><kbd class="">→</kbd></td><td>Move between fields and buttons</td></tr><tr><td class="k"><kbd class="">↩</kbd></td><td>Trigger the selected button</td></tr><tr><td class="k"><kbd class="">esc</kbd></td><td>Cancel – when deleting, <b>Cancel</b> is preselected</td></tr></table></section>
+    </div>
+  </div>
+</div>
+</body></html>

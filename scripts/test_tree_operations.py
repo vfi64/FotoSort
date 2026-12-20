@@ -27,6 +27,12 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
             "CFBundlePackageType": "APPL",
         }))
         shutil.copy2(viewer, executable)
+        catalog = Path(__file__).resolve().parents[1] / "docs" / "commands.json"
+        if catalog.is_file():
+            shutil.copy2(catalog, resources / catalog.name)
+        if "--photo-region-selftest" in arguments:
+            fixture = Path(__file__).resolve().parents[1] / "Tests/Fixtures/redeye-synthetic.png"
+            shutil.copy2(fixture, resources / fixture.name)
         command = arguments or ("--tree-operations-selftest",)
         result = subprocess.run([executable, *command], text=True,
                                 capture_output=True, timeout=60, check=False)
@@ -37,7 +43,7 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
 
 def run_review_cursor_scenarios(viewer: Path) -> str:
     cases = (
-        "filter-hidden-anchor", "selection-rules", "empty-folder-confirmation",
+        "filter-hidden-anchor", "selection-rules", "folder-range-selection", "day-duplicate", "empty-folder-confirmation",
         "trash-filtered", "trash-context", "trash-menu", "trash-kept", "trash-outside", "trash-last", "trash-rejected",
         "position-history", "theme-migration",
         "space-successor", "space-next-day", "space-last", "space-restore",

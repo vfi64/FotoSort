@@ -106,6 +106,8 @@ final class FolderLockButton: NSButton {
 extension Viewer: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(photoSessionMenu(_:)):
+            return (photoFocus || !reviewUsesTreeSelection()) && canRunPhotoSessionItem(item.representedObject as? String ?? "")
         case #selector(trashMenuAction(_:)):
             let command = WorkingCommand.trash(permanent: item.tag == 1)
             let target = (item.representedObject as? [URL]).map(WorkingTarget.files) ?? workingTarget(for: command)
@@ -145,12 +147,23 @@ extension Viewer: NSMenuItemValidation {
             }
         case #selector(startManualDiagnostics): return diagnosticSession == nil
         case #selector(stopManualDiagnostics): return diagnosticSession != nil
+        case #selector(createDayFolderFromSelection):
+            return workingCommandBlock(.createDay, target: dayCreationTarget) == nil
         case #selector(createPeriodFromSelection):
             let selection = treeSelectedNodes()
             return !conversionInProgress && !selection.isEmpty && selection.allSatisfy { folderDragURL($0) != nil }
         case #selector(createYearFolder(_:)):
             return !conversionInProgress && dayURL.map(safeYear) == true
         case #selector(treeEditMenu(_:)):
+            if photoFocus, canPastePhoto {
+                switch item.representedObject as? String {
+                case "x", "c": return canUsePhotoSelection && picture.photoPaste == nil
+                case "v": return PhotoClipboard.containsImage(.general) && picture.photoPaste == nil
+                case "undo": if let photoSession { return photoSession.canUndo }
+                case "redo": if let photoSession { return photoSession.canRedo }
+                default: break
+                }
+            }
             guard !conversionInProgress, let action = item.representedObject as? String else { return false }
             if ["x", "c", "v"].contains(action), clipboardTextEditor != nil { return true }
             if action == "c" && photoRegionHasFocus { return true }

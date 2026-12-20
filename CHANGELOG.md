@@ -1,5 +1,27 @@
 # Änderungsverzeichnis
 
+## 1.3.11 – Build 50
+
+- Einen eingefügten Ausschnitt mit Eingabe oder einem Linksklick daneben absetzen. Pfeiltasten verschieben ihn um einen Bildpixel, mit ⇧ um zehn. ⌘S speichert die Bildsitzung.
+- Die deutsche Hilfe spricht dich durchgängig mit „du“ an. Jedes Korrekturwerkzeug hat eine eigene Anleitung mit passenden Bildern. Die Befehlsgruppen sind direkt in der Tastaturhilfe sichtbar.
+
+### Build 49
+
+- Mehrere Ausschnitte im selben Bild platzieren, ausschneiden, beschneiden und zusammen sichern. Die Sitzung hat eine eigene Rückgängig-Folge. Der Farbeimer füllt Flächen oder macht sie transparent. Die Motivauswahl arbeitet lokal.
+- Eine Pfeiltaste löst auch die Mehrfachauswahl von Zeitraum- und Sonderordnern auf. Die Website bietet die A4-Befehlsübersicht im Kopfbereich an.
+- Die zweisprachige Hilfe beginnt die Sichtung mit einer Übung an fünf Fotos. Gezielte Abbildungen stehen direkt bei der jeweiligen Anleitung.
+
+### Build 48
+
+- Die zweisprachige Befehlsübersicht ist im Menü „Hilfe“, in der Online-Hilfe und auf der Website verfügbar. Das A4-Blatt verwendet dieselben Tastenfarben in der Tastaturgrafik und in den Erklärungen.
+- Ein Build prüft, ob die Befehlsdatei zu den Tastenbelegungen im Viewer passt und die erzeugten HTML-Seiten aktuell sind.
+
+### Build 47
+
+- V speichert Standbilder auch am Ende kurzer MOV-Clips. Der Kopierdialog bietet JPEG oder HEIC. FotoSort verwendet die Aufnahmezeit des Videos mit dem Zeitversatz des gewählten Bildes.
+- ⇧⌘N legt ein Tagesverzeichnis im Jahr oder im Zeitraum der Arbeitsposition an. ⌘D dupliziert ein ausgewähltes Tagesverzeichnis. Kopien erhalten einen freien Namen.
+- ↑ und ↓ ohne Zusatztaste verlassen eine Mehrfachauswahl und gehen einen Schritt von der Arbeitsposition aus weiter.
+
 ## 1.3.10 – Build 46
 
 - **Bildauswahl:** Ein Rechteck in Originalauflösung kopieren oder das Bild darauf beschneiden. Die schwarz-weiß gestrichelte Markierung wandert und berücksichtigt die macOS-Einstellung „Bewegung reduzieren“.

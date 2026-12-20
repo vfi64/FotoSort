@@ -1,5 +1,11 @@
 # Entwicklungsplan
 
+## FotoSort 1.3.11 – Builds 47 und 48
+
+- **Build 47:** Standbilder am Videoende, Tagesverzeichnisse anlegen und duplizieren, Pfeilnavigation nach einer Mehrfachauswahl.
+- **Build 48:** Zweisprachige Befehlsübersicht für App, Website und Druck.
+- Farbeimer und Freistellen bleiben ein eigener Auftrag mit gesonderter Freigabe.
+
 ## FotoSort 1.3.10 – Builds 44 bis 46
 
 Ausgangspunkt ist Build 43 mit der Korrektur für neue Sonderverzeichnisse. Build 46 ist der Stand für die Veröffentlichung. Die Paketprüfungen liefen mit synthetischen Testmedien. Die Freigabe für Merge und Veröffentlichung ist erteilt.

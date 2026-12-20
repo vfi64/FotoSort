@@ -91,8 +91,10 @@ func editWorkflowSelfTest() throws {
                                   windowNumber: selectionViewer.window.windowNumber, context: nil,
                                   characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
                                   isARepeat: false, keyCode: 53)!
-    try check(selectionViewer.handleViewerKey(escape, responder: picture) == nil,
-              "Escape clears the rectangle created by dragging on a still image")
+    try check(picture.region != nil && !selectionViewer.canPastePhoto,
+              "The read-only fixture has a rectangle but cannot start an edit session")
+    try check(selectionViewer.handleViewerKey(escape, responder: picture) == nil && picture.region == nil,
+              "Escape clears the rectangle without requiring a writable working area")
     print("EDIT WORKFLOW SELFTEST PASS")
 }
 
@@ -198,4 +200,38 @@ func videoEditSelfTest(_ source: URL, _ output: URL) throws {
     }
     editor.window.orderOut(nil);editor.player.pause()
     print("VIDEO EDIT SELFTEST PASS")
+}
+
+
+func videoStillSelfTest(_ source: URL, directory: URL, decoder: URL) throws {
+    func check(_ condition: @autoclosure () throws -> Bool, _ message: String) throws {
+        guard try condition() else { throw editOutputError(message, message) }
+    }
+    let asset = AVURLAsset(url: source)
+    let duration = asset.duration.seconds
+    let track = asset.tracks(withMediaType: .video).first!
+    let size = track.naturalSize.applying(track.preferredTransform)
+    let digest = try retouchSourceDigest(source)
+    let folder = directory.appendingPathComponent("still-" + source.pathExtension, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    let partner = source.deletingPathExtension().appendingPathExtension("HEIC")
+    try Data("partner fixture".utf8).write(to: partner)
+    for (number, time) in [0, duration / 2, duration, duration + 1].enumerated() {
+        let frame = try captureVideoStill(source, at: time, staging: folder, decoder: decoder)
+        try check(frame.seconds >= 0 && frame.seconds < duration, "Capture stays within the video")
+        try check(frame.image.width == Int(abs(size.width)) && frame.image.height == Int(abs(size.height)),
+                  "Standbild dimensions follow the embedded rotation")
+        let format: PhotoCopyFormat = number.isMultiple(of: 2) ? .jpeg : .heic
+        try frame.write(to: folder.appendingPathComponent("capture-\(number).\(format.rawValue)"), format: format)
+        let suggested = try frame.suggestedName(for: source)
+        try check((suggested as NSString).deletingPathExtension != partner.deletingPathExtension().lastPathComponent,
+                  "The still filename differs from the Live Photo partner")
+        if number == 0 {
+            let colliding = source.deletingLastPathComponent().appendingPathComponent(suggested)
+            try Data().write(to: colliding)
+            try check(try frame.suggestedName(for: source) != suggested, "An existing still name gets a suffix")
+        }
+    }
+    try check(try retouchSourceDigest(source) == digest, "Video source remains byte-for-byte unchanged")
+    print("VIDEO STILL SELFTEST PASS")
 }

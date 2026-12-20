@@ -36,12 +36,22 @@ struct ViewerNavigation {
          classify: ((URL, URL) -> FolderRowKind?)? = nil,
          populate: ((_ folderNode: (URL) -> TreeNode) -> Void) = { _ in }) {
         let root = TreeNode(year?.lastPathComponent ?? "Fotojahr", kind: .year)
+        let rootPath = year.map(comparisonPath)
         var folders = [String: TreeNode]()
         func node(for folder: URL) -> TreeNode {
-            let path = folder.path
-            if let cached = folders[path] { return cached }
+            let inputPath = folder.path
+            if let cached = folders[inputPath] { return cached }
+            let path = comparisonPath(folder)
+            if let cached = folders[path] {
+                folders[inputPath] = cached
+                return cached
+            }
+            if path == rootPath { return root }
             let parent = folder.deletingLastPathComponent()
-            let top = year == nil || parent.path == year?.path || parent.path == path
+            let parentPath = comparisonPath(parent)
+            let top = rootPath.map { root in
+                parentPath == root || parentPath == path || !path.hasPrefix(root + "/")
+            } ?? true
             let kind: FolderRowKind?
             if let year, let classify {
                 kind = classify(folder, year)
@@ -57,6 +67,7 @@ struct ViewerNavigation {
             if kind == .theme { branch.displayTitle = themeDisplayName(folder.lastPathComponent) }
             if let year, kind == .day { branch.sortDate = dateKey(branch.title, year: year.lastPathComponent) }
             folders[path] = branch
+            folders[inputPath] = branch
             let owner = top ? root : node(for: parent)
             if branch.title == "aussortiert" { owner.children.insert(branch, at: 0) }
             else { owner.children.append(branch) }

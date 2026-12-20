@@ -454,3 +454,47 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Den Ausschnitt frei verschieben, an Ecken und Kanten skalieren, mit Umschalt proportional skalieren und am runden Griff drehen. Ein Teil darf über den Bildrand ragen. In der gespeicherten Kopie endet er am Bildrand.
 - Esc, Abbrechen im Speicherdialog und den Bildwechsel mit Übernehmen, Verwerfen oder Abbrechen prüfen. Die gestrichelte Linie bei beiden Einstellungen für „Bewegung reduzieren“ prüfen.
 - Beim Beschneiden und Einfügen in ein gedrehtes iPhone-HEIC beide Formatoptionen in getrennten Durchgängen prüfen. Je Speichervorgang wird eine Datei erzeugt. Die Arbeitsdatei behält ihre Zusatzdaten. Aufnahmedatum, Farben und Ausrichtung in Vorschau prüfen.
+
+
+## 1.3.11 · Build 47 und 48
+
+- Kurzes HEVC-MOV und H.264-MP4 bei Start, Mitte und am Ende prüfen. Ein gedrehtes
+  Video in JPEG und HEIC getrennt speichern. Ausrichtung, tatsächliche
+  Standbildzeit, Metadaten und Namenskonflikte mit dem Partnerfoto prüfen.
+- Tagesordner im Jahr und im Zeitraum anlegen. Einfache und benannte Ordner
+  duplizieren. Konflikte, Sperren, Rückgängig und Wiederholen prüfen. Eine
+  Mehrfachauswahl mit ↑ oder ↓ verlassen und die neue Arbeitsposition prüfen.
+- Befehlsübersicht in Viewer, Steuerprogramm, Offline-Hilfe und Website auf
+  Deutsch und Englisch öffnen. Beide PDF-Fassungen auf je zwei A4-Seiten,
+  Tastenfarben, vollständige Rückwege und übereinstimmende Kürzel prüfen.
+- Die native Befehlsprüfung mit den Belegungstabellen und Menüaktionen ausführen.
+  Zur Negativprüfung ein Viewer-Kürzel lokal ändern und die Abweichung prüfen.
+
+
+## 1.3.11 · Build 49
+
+- Je zwei Zeiträume und Sonderordner in „Alle“ und „Aktuell“ mit ⌘-Klick
+  auswählen. ↑ oder ↓ bewegt die Arbeitsposition und lässt eine Zeile markiert.
+  Der Navigationstest prüft auch einen Arbeitsjahrpfad mit Alias.
+- Im Bild zwei Ausschnitte absetzen, zweimal rückgängig machen und wiederholen.
+  Ausschneiden schreibt die ausgewählten Pixel in die Zwischenablage und macht
+  die Stelle transparent. Abbrechen im Speicherdialog behält die Bildsitzung.
+- Farbeimer auf synthetischem Verlauf bei Toleranz 0 und 30 mit und ohne
+  Nachbarschaft sowie geglätteten Kanten prüfen. Motivauswahl am synthetischen
+  Porträt ausführen, Auswahl umkehren und Hintergrund transparent machen.
+- Kopien in PNG und HEIC auf Alpha prüfen. JPEG muss weiß füllen. Arbeitsdatei
+  und Originalarchiv vor dem Sichern unverändert lassen. Dateibaumkürzel und
+  Rückfrage beim Bildwechsel prüfen.
+- Hilfebildzuordnung und Übersetzungsstruktur durch Generator und Tests prüfen.
+  A4-Beilage in beiden Sprachen kontrollieren. Für die Abnahme ein freigestelltes
+  Foto als PNG in CEWE einsetzen und die Transparenz prüfen.
+
+## 1.3.11 · Build 50
+
+- Einen Ausschnitt mit Pfeiltasten um einen Bildpixel und mit ⇧ um zehn
+  Bildpixel verschieben. Ein Klick in den Ausschnitt lässt ihn beweglich.
+  Linksklick daneben und Eingabe setzen ihn in der Bildsitzung ab. Die
+  Arbeitsdatei bleibt bis ⌘S unverändert. ⌥-Ziehen verschiebt die Ansicht.
+- Im Abschnitt „Tastatursteuerung“ beider Hilfen steht jeder Katalogbefehl
+  genau einmal in einer direkt sichtbaren Tabelle. Die Hilfeprüfung weist
+  formale deutsche Anrede und mehr als zwei Bilder pro Unterabschnitt zurück.

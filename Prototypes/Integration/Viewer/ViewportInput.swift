@@ -107,6 +107,17 @@ final class PreviewView: NSView {
         }
     }
     private(set) var region: PhotoRegion? { didSet { updateSelectionAnimation() } }
+    private(set) var photoMask: PhotoMask? { didSet { updateSelectionAnimation() } }
+    private var maskOutline: NSBezierPath?
+    var onPhotoToolClick: ((CGPoint, Bool) -> Bool)?
+    var onPhotoPasteOutsideClick: (() -> Void)?
+    var drawPhotoTransparency = false { didSet { needsDisplay = true } }
+
+    func setPhotoMask(_ mask: PhotoMask?) {
+        clearPhotoRegion()
+        maskOutline = mask?.outline()
+        photoMask = mask
+    }
     var photoPaste: PhotoPaste? {
         didSet {
             if oldValue == nil, let photoPaste {
@@ -134,7 +145,7 @@ final class PreviewView: NSView {
 
     private func updateSelectionAnimation() {
         needsDisplay = true
-        guard window != nil, region != nil || photoPaste != nil else {
+        guard window != nil, region != nil || photoPaste != nil || photoMask != nil else {
             selectionTimer?.invalidate()
             selectionTimer = nil
             dashPhase = 0
@@ -167,6 +178,8 @@ final class PreviewView: NSView {
     func clearPhotoRegion() {
         regionStart = nil
         region = nil
+        photoMask = nil
+        maskOutline = nil
     }
 
     var imageFrame: CGRect {
@@ -183,7 +196,24 @@ final class PreviewView: NSView {
             if let menu = menu(for: event) { NSMenu.popUpContextMenu(menu, with: event, for: self) }
             return
         }
-        dragPans = regionSource == nil || event.modifierFlags.contains(.option)
+        let point = convert(event.locationInWindow, from: nil)
+        let option = event.modifierFlags.contains(.option)
+        if onPhotoToolClick?(point, option) == true {
+            dragPans = false
+            window?.makeFirstResponder(self)
+            return
+        }
+        dragPans = regionSource == nil || option
+        if let paste = photoPaste, !dragPans {
+            window?.makeFirstResponder(self)
+            if let handle = pasteHandle(at: point, in: paste) {
+                let pixel = point.applying(imageToView(paste.source.pixelSize).inverted())
+                pasteDrag = (handle, pixel, paste.placement)
+            } else {
+                onPhotoPasteOutsideClick?()
+            }
+            return
+        }
         if event.clickCount == 2 {
             clearPhotoRegion()
             if zoom > 1 { apply(.fit) }
@@ -192,14 +222,6 @@ final class PreviewView: NSView {
         }
         guard !dragPans else { return }
         window?.makeFirstResponder(self)
-        let point = convert(event.locationInWindow, from: nil)
-        if let paste = photoPaste {
-            if let handle = pasteHandle(at: point, in: paste) {
-                let pixel = point.applying(imageToView(paste.source.pixelSize).inverted())
-                pasteDrag = (handle, pixel, paste.placement)
-            }
-            return
-        }
         clearPhotoRegion()
         if imageFrame.contains(point) { regionStart = point }
     }
@@ -231,10 +253,37 @@ final class PreviewView: NSView {
         let frame = imageFrame
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(rect: bounds).addClip()
+        if drawPhotoTransparency { drawCheckerboard(frame.intersection(dirtyRect), within: frame) }
         image.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1)
         if let photoPaste { drawPhotoPaste(photoPaste) }
         else if let region { drawSelectionOutline(NSBezierPath(rect: region.bounds(in: frame))) }
+        else if let mask = photoMask, let outline = maskOutline?.copy() as? NSBezierPath {
+            let transform = AffineTransform(m11: frame.width / CGFloat(mask.width), m12: 0, m21: 0,
+                                            m22: -frame.height / CGFloat(mask.height),
+                                            tX: frame.minX, tY: frame.maxY)
+            outline.transform(using: transform)
+            drawSelectionOutline(outline)
+        }
         NSGraphicsContext.restoreGraphicsState()
     }
+
+    private func drawCheckerboard(_ dirty: CGRect, within image: CGRect) {
+        guard !dirty.isEmpty else { return }
+        let tile = 10.0
+        let first = Int(floor((dirty.minX - image.minX) / tile))
+        let last = Int(ceil((dirty.maxX - image.minX) / tile))
+        let bottom = Int(floor((dirty.minY - image.minY) / tile))
+        let top = Int(ceil((dirty.maxY - image.minY) / tile))
+        NSColor(white: 0.76, alpha: 1).setFill()
+        dirty.fill()
+        NSColor(white: 0.58, alpha: 1).setFill()
+        for row in bottom..<top {
+            for column in first..<last where (row + column).isMultiple(of: 2) {
+                CGRect(x: image.minX + Double(column) * tile, y: image.minY + Double(row) * tile,
+                       width: tile, height: tile).intersection(dirty).fill()
+            }
+        }
+    }
+
     override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampPan(); needsDisplay = true }
 }

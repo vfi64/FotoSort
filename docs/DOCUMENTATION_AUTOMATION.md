@@ -2,20 +2,39 @@
 
 APP_VERSION in build-dmg.py bezeichnet auf main die nächste vorgesehene Produktversion. Veröffentlichung wird am Release-Tag nachgewiesen. MIN_MACOS ist die zentrale Mindestversion; der Build setzt die Bundle-Werte. CHANGELOG dokumentiert die Historie.
 
-help-content.json enthält redaktionelle DE/EN-Texte mit Absätzen und optionalen Listen. Der deterministische Generator erzeugt Projektfakten und beide HTML-Dateien; nur version und min_macos sind Platzhalter. Keine manuellen Änderungen der Projektionen. LICENSE bleibt Lizenzquelle. Die Website folgt später aus dem Release-Tag.
+`help-content.json` enthält redaktionelle DE/EN-Hilfetexte. `commands.json`
+enthält Befehle, Tasten, Geltungsbereiche und Übersetzungen. Der Viewer liest
+die Befehlsdatei aus dem App-Bundle und ergänzt die konfigurierten Sonderordner.
+`scripts/generate_docs.py` erzeugt Projektfakten, die beiden Offline-Hilfen,
+beide Webseiten und beide HTML-Befehlsübersichten. Der Release-Tag bestimmt
+die veröffentlichte Website. Änderungen an den Projektionen erfolgen über die Quellen.
 
 Vor work check und work finish: Generator ausführen und --check prüfen. generated-docs ist im Kit-CI-Vertrag deklariert; Branch-Schutz ist nicht nachgewiesen. Bytegleichheit belegt keine fachliche Richtigkeit. Bei Nutzerfunktionsänderungen betroffene Hilfe-Kapitel-IDs oder keine im Review nennen. Kein Semantik-Gate, kein eigener DPA-Renderer.
 
-App-Integration: HTML-Hilfe passend zur Programmsprache im Standardbrowser offline öffnen; Sprachwechsel per Link. Englisch ist die initiale Programmsprache. Viewer-Tastaturhilfe bleibt dynamisch und unverändert. HTML und FFmpeg-Lizenztexte vor Signierung in Resources kopieren; Lizenztexte auch im DMG belassen. Vollständiger Build und grundlegende GUI-Abnahme erfolgt; fehlende Ressource und Translocation separat nachweisen. Hilfe-Kapitel: installation, import, storage, viewer, settings, troubleshooting, about.
+App-Integration: HTML-Hilfe passend zur Programmsprache im Standardbrowser offline öffnen; Sprachwechsel per Link. Englisch ist die initiale Programmsprache. Unter „Hilfe“ öffnen Steuerprogramm und Viewer die Befehlsübersicht und die mitgelieferte A4-PDF-Fassung. Der Builder kopiert Übersichten, Hilfen und FFmpeg-Lizenztexte vor dem Signieren in das App-Bundle. Vollständiger Build und grundlegende GUI-Abnahme erfolgt; fehlende Ressource und Translocation separat nachweisen. Hilfe-Kapitel: installation, import, storage, viewer, settings, troubleshooting, about.
 
+
+Abschnitte in `help-content.json` dürfen eine Einleitung und Unterabschnitte
+mit Tabellen, nummerierten Schritten, Bildern und ergänzenden Hinweisen
+enthalten. Die Bilddateien sind ihrem Unterabschnitt zugeordnet. Die Prüfung
+verlangt identische Abschnitts-IDs in DE und EN, eine Einleitung pro
+Unterabschnitt und genau eine Verwendung je Bildschirmaufnahme und Sprache.
+Die Hilfeseiten übernehmen die Tastentabellen aus der Befehlsdatei.
 
 Die Hilfe und die Webseiten referenzieren dieselben JPEG-Dateien aus `docs/help-assets/`. Das DMG und das temporäre Viewer-Bundle enthalten den Satz für die Offline-Hilfe. Screenshots werden im Dunkelmodus aus synthetischen Beispielen aufgenommen. Dateibaumbilder zeigen offene und verriegelte Ordner sowie sichtbare aussortierte Dateien.
 
+Für Änderungen an der Bildsitzung kann `scripts/capture_photo_session.py`
+mit einem nativen Viewer-Binary und einem Ausgabeordner die vier neuen
+Ansichten auf Deutsch und Englisch aufnehmen. Er verwendet ein synthetisches
+Porträt in einer isolierten Arbeitskopie.
+
 Das Viewer-Gesamtbild für Hilfe und Website zeigt die vollständige Iconleiste in genau einer Zeile. Die Aufnahme erweitert dafür das Fenster auf die Breite der Werkzeuggruppen. Sie bricht ab, wenn eine Gruppe teilweise aus dem sichtbaren Bereich ragt oder auf eine zweite Zeile rutscht. Beide Sprachfassungen vor dem Paketbau kontrollieren.
 
-Website: index.html (English) and de.html are generated from the same validated help content and assets. Only these two HTML files are intended for the Pages deployment artifact, not the entire docs directory. The latest published release link avoids pointing to an unpublished build. Direct versioned DMG link and Pages deployment follow release validation.
+Die Pages-Bereitstellung enthält `index.html`, `de.html`, beide Sprachfassungen
+der Befehlsübersicht und die gemeinsamen Screenshots. Der Download-Link führt
+zum jeweils veröffentlichten Release.
 
-Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. The artifact contains the two generated HTML pages and the shared screenshot directory. Enable GitHub Actions as the Pages source after owner approval.
+Pages deployment uses the FotoSort Pages workflow: manual dispatch from main or publication of a non-prerelease. Private repositories are excluded. Enable GitHub Actions as the Pages source after owner approval.
 
 Screenshot-Maßstab: Die vorhandenen nativen Retina-Aufnahmen verwenden zwei
 Bildpixel je AppKit-Punkt. Der Generator setzt daher die CSS-Breite auf die halbe
@@ -26,6 +45,22 @@ Rote Augen: Beispiel mit automatisch gesetzten Pupillen und manuell auf 0,025/1,
 angepasster Größe/Stärke; Perspektive: vier manuell gesetzte Gebäudeecken.
 Horizont: synthetische Küste mit zwei manuell gewählten Punkten und 8° Drehung;
 die Aufnahme zeigt echte native Korrektur und Beschnitt, keine automatische Erkennung.
+
+## Befehlsübersicht pflegen
+
+1. Geänderte Kürzel, sichtbare Tasten und Abläufe in `commands.json` in beiden
+   Sprachen nachführen. Die A4-Vorlage unter `command-reference/` enthält die
+   Seitengestaltung und die ergänzenden Einführungstexte.
+2. `python3 scripts/generate_docs.py` ausführen. `generate_docs.py --check`
+   und `command_reference.py --check` prüfen die erzeugten HTML-Dateien.
+   Der native Paketlauf vergleicht die Befehlsdatei mit dem aufgebauten
+   Viewer-Menü und den Belegungstabellen.
+3. Bei der Release-Vorbereitung erzeugt `python3 scripts/command_reference.py --pdf`
+   die beiden A4-PDFs mit Chrome und prüft je zwei Seiten mit `pdfinfo`.
+   Bei fehlendem Chrome gibt das Skript einen Hinweis auf die druckbare HTML-Fassung.
+   Die Druckdateien anschließend visuell prüfen und mit den HTML-Projektionen
+   in den Release-Kandidaten aufnehmen. Normale Builds prüfen HTML und verwenden
+   die vorhandenen PDFs.
 
 ## Native Releaseveröffentlichung
 

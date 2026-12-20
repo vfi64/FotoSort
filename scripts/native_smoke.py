@@ -43,6 +43,7 @@ def main():
         print(builder.run(sys.executable, ROOT / "scripts/test_period_import.py", root / "importer", root / "controller", timeout=60))
         print(builder.run(sys.executable, ROOT / "scripts/test_import_ledger.py", root / "importer", timeout=60))
         print(run_tree_operations(root / "viewer"))
+        print(run_tree_operations(root / "viewer", "--command-reference-selftest"))
         print(run_tree_operations(root / "viewer", "--photo-orientation-selftest"))
         print(run_tree_operations(root / "viewer", "--photo-region-selftest"))
         print(run_build39_scenarios(root / "viewer"))

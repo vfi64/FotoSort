@@ -51,27 +51,38 @@ extension Viewer {
         return treeTargetFolder(node).map(WorkingPosition.Anchor.folder)
     }
 
-    private enum SelectionKind { case file, day, other }
+    private enum SelectionKind {
+        case file, day, period, theme, other
+    }
 
     private func selectionKind(_ id: WorkingPosition.Anchor) -> SelectionKind {
         switch id {
         case .file: return .file
         case .folder(let folder):
-            return dayURL.flatMap { folderKind(folder, year: $0) } == .day ? .day : .other
-        case .group: return .other
+            switch dayURL.flatMap({ folderKind(folder, year: $0) }) {
+            case .day: return .day
+            case .period: return .period
+            case .theme: return .theme
+            default: return .other
+            }
+        case .group: return .period
         }
     }
 
     private func selectionOrder(like id: WorkingPosition.Anchor) -> [WorkingPosition.Anchor] {
-        switch selectionKind(id) {
+        let kind = selectionKind(id)
+        switch kind {
         case .file: return visible.map { .file(paths[$0]) }
-        case .day:
-            func days(_ node: TreeNode) -> [WorkingPosition.Anchor] {
-                if node.kind == .day, let id = selectionID(node) { return [id] }
-                return node.children.filter { $0.index == nil }.flatMap(days)
+        case .other: return [id]
+        case .day, .period, .theme:
+            func matchingFolders(_ node: TreeNode) -> [WorkingPosition.Anchor] {
+                let children = node.children.filter { $0.index == nil }
+                if let candidate = selectionID(node), selectionKind(candidate) == kind {
+                    return [candidate] + (kind == .day ? [] : children.flatMap(matchingFolders))
+                }
+                return children.flatMap(matchingFolders)
             }
-            return treeRoots.flatMap(days)
-        default: return [id]
+            return treeRoots.flatMap(matchingFolders)
         }
     }
 
@@ -135,7 +146,7 @@ extension Viewer {
                 return visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
             }
         }
-        if let paste = picture.photoPaste, preview != nil, next.map({ paths[$0] }) != paste.source.url {
+        if let source = photoWorkSource, preview != nil, next.map({ paths[$0] }) != source.url {
             guard resolvePhotoPasteBeforeLeaving({ [weak self] in
                 self?.selectTreeRows(ids, anchor: anchor, preview: preview, extent: extent, scroll: scroll)
             }) else { syncTree(); return }
@@ -175,8 +186,8 @@ extension Viewer {
     private func modifyTreeSelection(_ target: WorkingPosition.Anchor, extending: Bool) {
         let anchor = workingAnchor ?? target
         let kind = selectionKind(anchor)
-        guard anchor == target || (kind == .file || kind == .day) && selectionKind(target) == kind else {
-            reportViewerStatus(fsText("Wähle Dateien oder Tagesordner derselben Art.", "Select files or day folders of the same kind."))
+        guard anchor == target || kind != .other && selectionKind(target) == kind else {
+            reportViewerStatus(fsText("Wähle Dateien oder Ordner derselben Art.", "Select files or folders of the same kind."))
             return
         }
         let selected = treeSelectedNodes().compactMap(selectionID)
@@ -189,7 +200,7 @@ extension Viewer {
         } else if selectedIDs.contains(target) {
             selectTreeRows(selected.filter { $0 != target }, anchor: anchor, preview: anchor)
         } else {
-            let compatible = selected.filter { selectionKind($0) == kind && (kind == .file || kind == .day) }
+            let compatible = selected.filter { selectionKind($0) == kind && kind != .other }
             selectTreeRows(compatible + [target], anchor: anchor, preview: target)
         }
     }
@@ -204,6 +215,13 @@ extension Viewer {
             modifyTreeSelection(order[current + delta], extending: true)
         } else if case .file = anchor {
             perform(delta > 0 ? "next" : "back", repeatKey: repeatKey)
+        } else if tree.selectedRowIndexes.count > 1 {
+            let order = selectionOrder(like: anchor)
+            guard let start = order.firstIndex(of: anchor) else { return false }
+            let target = order[max(0, min(order.count - 1, start + delta))]
+            let before = repeatKey ? nil : viewerPosition
+            selectTreeRows([target], anchor: target, preview: target)
+            recordPositionChange(from: before)
         } else {
             guard let start = rowsForSelection([anchor]).first else { return false }
             if delta > 0, tree.numberOfRows == 1, let year = treeRoots.first, !tree.isItemExpanded(year) {

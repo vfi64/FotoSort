@@ -98,6 +98,11 @@ final class FormatTooltipRow: NSView {
 }
 final class ContextOutline: NSOutlineView {
     var contextProvider: ((NSEvent)->NSMenu?)?
+    var allowFocus: (() -> Bool)?
+    override func becomeFirstResponder() -> Bool {
+        guard allowFocus?() ?? true else { return false }
+        return super.becomeFirstResponder()
+    }
     override func menu(for event:NSEvent)->NSMenu? {contextProvider?(event)}
     var selectMediaRows: (() -> Void)?
     var modifySelection: ((Int, NSEvent.ModifierFlags) -> Bool)?
@@ -246,10 +251,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let menu = NSMenu()
         menu.autoenablesItems = false
         if includeRegion, picture.photoPaste != nil {
-            menu.addItem(withTitle: fsText("Einfügen übernehmen …", "Apply Paste…"),
+            menu.addItem(withTitle: fsText("Einfügen absetzen", "Place Pasted Image"),
                          action: #selector(applyPhotoPasteFromMenu(_:)), keyEquivalent: "").target = self
             menu.addItem(withTitle: fsText("Einfügen verwerfen", "Discard Paste"),
                          action: #selector(discardPhotoPasteFromMenu(_:)), keyEquivalent: "").target = self
+            addPhotoSessionItem(menu, name: "save", title: fsText("Sichern …", "Save…"))
             return menu
         }
         if includeRegion && canPastePhoto {
@@ -257,11 +263,24 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                    action: #selector(pastePhotoFromMenu(_:)), keyEquivalent: "")
             item.target = self
             item.isEnabled = PhotoClipboard.containsImage(.general)
-            if !photoRegionAvailable { menu.addItem(.separator()) }
+            addPhotoSessionItem(menu, name: "all", title: fsText("Ganzes Bild auswählen", "Select All Photo Pixels"))
+            addPhotoSessionItem(menu, name: "invert", title: fsText("Auswahl umkehren", "Invert Selection"))
+            addPhotoSessionItem(menu, name: "fill", title: fsText("Farbeimer", "Paint Bucket"))
+            addPhotoSessionItem(menu, name: "foreground", title: fsText("Motiv auswählen", "Select Subject"))
+            if photoSession != nil {
+                menu.addItem(.separator())
+                addPhotoSessionItem(menu, name: "undo", title: fsText("Bildschritt rückgängig", "Undo Photo Edit"))
+                addPhotoSessionItem(menu, name: "redo", title: fsText("Bildschritt wiederholen", "Redo Photo Edit"))
+                addPhotoSessionItem(menu, name: "save", title: fsText("Sichern …", "Save…"))
+                addPhotoSessionItem(menu, name: "discard", title: fsText("Bildänderungen verwerfen", "Discard Photo Edits"))
+            }
+            menu.addItem(.separator())
         }
         if includeRegion && photoRegionAvailable {
             menu.addItem(withTitle: fsText("Auswahl kopieren", "Copy Selection"),
                          action: #selector(copyPhotoRegionFromMenu(_:)), keyEquivalent: "").target = self
+            addPhotoSessionItem(menu, name: "cut", title: fsText("Auswahl ausschneiden", "Cut Selection"))
+            addPhotoSessionItem(menu, name: "delete", title: fsText("Auswahl transparent machen", "Clear Selection"))
             menu.addItem(withTitle: fsText("Auf Auswahl beschneiden", "Crop to Selection"),
                          action: #selector(cropPhotoRegionFromMenu(_:)), keyEquivalent: "").target = self
             menu.addItem(.separator())
@@ -288,12 +307,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             create.representedObject = year
             create.isEnabled = safeYear(year)
         }
-        if node.kind == .year || node.kind == .period,
-           let folder = node.kind == .year ? dayURL : node.folder {
+        if let folder = dayCreationParent(for: node) {
             let item = menu.addItem(withTitle: fsText("Neues Tagesverzeichnis …", "New Day Folder …"),
                                     action: #selector(createDayFolder(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = folder
+            item.isEnabled = workingCommandBlock(.createDay, target: .destination(folder)) == nil
+        }
+        if node.kind == .day, let folder = node.folder {
+            let item = menu.addItem(withTitle: fsText("Tagesverzeichnis duplizieren", "Duplicate Day Folder"),
+                                    action: #selector(duplicateDayFolder(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = folder
+            item.isEnabled = workingCommandBlock(.transfer(nil, move: false, duplicate: true), target: .folders([folder])) == nil
         }
         let chosenDays = tree.selectedRowIndexes.contains(row) ? treeSelectedNodes() : [node]
         let dayFolders = chosenDays.compactMap(folderDragURL)
@@ -680,7 +706,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             for parent in branch.reversed() where !tree.isItemExpanded(parent) { tree.expandItem(parent) }
         }
         let row=tree.row(forItem:n)
-        if row >= 0 && !(tree.selectedRowIndexes.count > 1 && tree.selectedRowIndexes.contains(row)) {
+        if row >= 0 {
             tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             itemToReveal = n
         }
@@ -890,7 +916,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     // Stable bindings independent of translated labels.
     static let plainBindings: [(String,String)] = [
-        ("r","rotate"),("u","convert"),("t","play"),("f","full"),
+        ("g","paintBucket"),("k","selectSubject"),("r","rotate"),("u","convert"),("t","play"),("f","full"),
         ("e","redeye"),("p","perspective"),("h","horizon"),("s","sharpen"),("c","color"),
         ("b","filter"),("o","retouch"),("w","smudge"),("a","date"),("q","qualityCheck"),("z","videoEdit"),("v","frame"),("x","horizontal"),("y","vertical"),
         ("+","plus"),("=","plus"),("-","minus"),("0","fit"),("1","q1"),("2","q2"),("3","q3"),
@@ -931,43 +957,31 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func heading(_ s:String){if result.length>0 {gap()};result.append(NSAttributedString(string:s+"\n",attributes:[.font:NSFont.boldSystemFont(ofSize:13),.foregroundColor:NSColor.systemBlue]))}
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"\t",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]))}
         func note(_ text:String){gap();result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
-        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();let label = parts.count > 1 ? parts[1] : "Symbol"; line(key == "full" ? "F / ⌃⌘F" : (["minus", "fit", "plus"].contains(key) ? label : (binding ?? label)), parts[0])}}}
-        for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
-            heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
+        guard let reference = CommandReference.bundled else {
+            note(fsText("Die Befehlsübersicht fehlt. Öffne die FotoSort-Hilfe.", "The command reference is missing. Open FotoSort Help."))
+            helpInlineText?.textStorage?.setAttributedString(result)
+            helpSeparateText?.textStorage?.setAttributedString(result)
+            return
         }
-        note(fsText("↑ oder ↓ einzeln markiert das verlassene Medium als gesichtet. Gedrückt halten blättert danach nur weiter.", "Press Up or Down once to mark the item you leave as reviewed. Holding the key only browses after the first step."))
-        note(fsText("Dateibaum: ⇧+↑/↓ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zum hellen Strich der Arbeitsposition zurück.",
-                    "File tree: Shift-Up/Down selects a range, Command-click toggles rows. Escape returns to the working position marked by the light bar."))
-        heading(fsText("Ansicht und Suche", "View and search"))
-        line("⌘[", fsText("Zurück zur vorherigen Arbeitsposition", "Back to previous working position"))
-        line("⌘]", fsText("Vorwärts zur nächsten Arbeitsposition", "Forward to next working position"))
-        line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
-        line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
-        for (key, title) in [
-            ("F1 / ⌘1", fsText("Alle", "All")),
-            ("F2 / ⌘2", fsText("Gesichtete", "Reviewed")),
-            ("F3 / ⌘3", fsText("Aussortierte", "Rejected")),
-            ("F4 / ⌘4", fsText("Ungesichtete", "Unreviewed"))
-        ] { line(key, title) }
-        heading(fsText("Bildauswahl", "Photo selection"))
-        line(fsText("Ziehen", "Drag"), fsText("Rechteck in einem Einzelbild aufziehen", "Select a rectangle in a still image"))
-        line("⌥ + " + fsText("Ziehen", "drag"), fsText("Bildausschnitt verschieben", "Pan the image"))
-        line("⌘C", fsText("Bildauswahl kopieren", "Copy the photo selection"))
-        line("⌘V", fsText("Bild aus der Zwischenablage einfügen", "Paste an image from the clipboard"))
-        line("⏎", fsText("Eingefügten Ausschnitt übernehmen", "Apply the pasted image"))
-        line("Esc", fsText("Auswahl aufheben oder Einfügen verwerfen", "Clear selection or discard paste"))
-        line(fsText("Kontextmenü", "Context menu"), fsText("Auf Auswahl beschneiden", "Crop to selection"))
-        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("In den Papierkorb legen","Move to Trash"));line("⌥⌘⌫",fsText("Sofort löschen (mit Rückfrage)","Delete immediately (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
-        heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
-        heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
-        helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
+        func renderTab(_ name: String) {
+            for group in reference.groups where group.tab == name {
+                heading(fsText(group.de, group.en))
+                for command in reference.commands where command.group == group.id {
+                    line(CommandReference.label(fsText(command.keys_de, command.keys_en)),
+                         CommandReference.label(fsText(command.de, command.en)))
+                }
+                if group.id == "FOLDERS" {
+                    for key in themeKeys.keys.sorted() { line("⌥" + key.uppercased(), themeKeys[key] ?? "") }
+                }
+            }
+        }
+        renderTab("basics")
+        helpInlineText?.textStorage?.setAttributedString(result)
+        helpSeparateText?.textStorage?.setAttributedString(result)
         result.mutableString.setString("")
-        heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
-        note(fsText("⌥-Scrollen oder Zusammenziehen zoomt. Scrollen oder ⌥-Ziehen verschiebt den Ausschnitt.",
-                    "Option-scroll or pinch to zoom. Scroll or Option-drag to pan."))
-        heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
-        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: in beiden Bildern mit linker Maustaste nacharbeiten; Ergebnis rechts.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: left-drag in either image; result on the right."))
-        helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
+        renderTab("editing")
+        helpInlineEdit?.textStorage?.setAttributedString(result)
+        helpSeparateEdit?.textStorage?.setAttributedString(result)
     }
     func setHelpDisplay(_ value:Int){
         helpDisplay=value;UserDefaults.standard.set(value,forKey:"helpDisplay")
@@ -1121,7 +1135,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return picker.dateValue.timeIntervalSince1970
     }
     func editMedia(_ requested: String? = nil, photoEdit: PhotoImageEdit? = nil, onSave: (() -> Void)? = nil) {
-        if picture.photoPaste != nil, photoEdit?.name != "paste" { return }
+        if photoEdit == nil, !resolvePhotoPasteBeforeLeaving({ [weak self] in self?.editMedia(requested) }) { return }
         guard valid,!conversionInProgress else{return}
         let u=paths[index],ext=u.pathExtension.lowercased(),movie=videoRotationExtensions.contains(ext)
         guard movie || imageRotationExtensions.contains(ext),checkedMedia(u) else{return}
@@ -1153,6 +1167,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let chosen = captureDate(u) else{return};seconds=chosen
         }
         let editSeconds=seconds
+        let playbackDuration = video.player?.currentItem?.duration.seconds
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return}
         let fm=FileManager.default,parent=u.deletingLastPathComponent(),staging=parent.appendingPathComponent(".fotosort-edit-"+UUID().uuidString,isDirectory:true)
         guard checkedMedia(u), photoEdit == nil || (!folderLocks.skips(u) && sourceIdentity.matches(u)) else {
@@ -1164,13 +1179,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         conversionInProgress=true
         let wait=NSAlert();wait.messageText=fsText("Vorschau wird erstellt …", "Preparing preview …");wait.addButton(withTitle:fsText("Bitte warten", "Please wait")).isEnabled=false;wait.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
-            let result: Result<(EditedPhoto?, Bool), Error> = Result {
+            let result: Result<(EditedPhoto?, VideoStill?, Bool), Error> = Result {
                 if let photoEdit {
                     let photo = try EditedPhoto(photoEdit)
-                    return (photo, photo.prepareReplacementPNG(at: replacement))
+                    return (photo, nil, photo.prepareReplacement(at: replacement))
+                }
+                if mode == "frame" {
+                    let still = try captureVideoStill(u, at: editSeconds, staging: staging,
+                                                      playbackDuration: playbackDuration)
+                    return (nil, still, false)
                 }
                 try editCopy(u, tmp, mode, editSeconds, correction, retouch)
-                return (nil, mode != "frame" && editableImageTypes[ext] != nil)
+                return (nil, nil, editableImageTypes[ext] != nil)
             }
             DispatchQueue.main.async {
                 self.window.endSheet(wait.window)
@@ -1182,23 +1202,37 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     if saved, let onSave { onSave() } else { self.show() }
                 }
                 let photo: EditedPhoto?
+                let still: VideoStill?
                 let canReplace: Bool
                 switch result {
-                case .success((let prepared, let allowed)): photo = prepared; canReplace = allowed
+                case .success((let prepared, let frame, let allowed)):
+                    photo = prepared
+                    still = frame
+                    canReplace = allowed
                 case .failure(let error): self.operationError(error.localizedDescription); return
                 }
-                guard let image = photo.map({ NSImage(cgImage: $0.image, size: .zero) }) ?? NSImage(contentsOf: tmp) else { return }
+                let preparedImage = photo?.image ?? still?.image
+                guard let image = preparedImage.map({ NSImage(cgImage: $0, size: .zero) }) ?? NSImage(contentsOf: tmp) else { return }
                 let view = NSImageView(frame: NSRect(x: 0, y: 0, width: 440, height: 300))
                 view.image = image
                 view.imageScaling = .scaleProportionallyUpOrDown
-                let formats = photo == nil ? [] : PhotoCopyFormat.choices(for: u)
-                let suggested = formats.first.map {
-                    tmp.deletingPathExtension().appendingPathExtension($0.fileExtension(for: u)).lastPathComponent
-                } ?? tmp.lastPathComponent
-                let note = formats.count > 1
-                    ? fsText("Wähle beim Benennen JPEG oder HEIC. Die Kopie enthält die bearbeitete SDR-Ansicht.",
-                             "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
-                    : nil
+                let formats: [PhotoCopyFormat] = still != nil ? [.jpeg, .heic] : photo?.copyFormats ?? []
+                let suggested: String
+                do {
+                    suggested = try still?.suggestedName(for: u) ?? formats.first.map {
+                        tmp.deletingPathExtension().appendingPathExtension($0.fileExtension(for: u)).lastPathComponent
+                    } ?? tmp.lastPathComponent
+                } catch { self.operationError(error.localizedDescription); return }
+                let note: String?
+                if photo?.hasTransparency == true {
+                    note = fsText("PNG und HEIC erhalten transparente Bereiche. Beim Speichern als JPEG werden transparente Bereiche weiß.",
+                                  "PNG and HEIC preserve transparent areas. When saved as JPEG, transparent areas turn white.")
+                } else if canReplace && PhotoCopyFormat(extension: u.pathExtension) == .jpeg && photo != nil {
+                    note = fsText("JPEG wird beim Speichern erneut komprimiert.", "JPEG is compressed again on save.")
+                } else if formats.count > 1 {
+                    note = fsText("Wähle beim Benennen JPEG oder HEIC. Die Kopie enthält die bearbeitete SDR-Ansicht.",
+                                  "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
+                } else { note = nil }
                 guard let destination = chooseEditDestination(source: u, suggested: suggested,
                     canReplace: canReplace, preview: view, note: note, copyFormats: formats), self.checkedMedia(u),
                     photoEdit == nil || !self.folderLocks.skips(u) else { return }
@@ -1213,17 +1247,23 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                         guard formats.contains(format) else { throw WorkingNameError.invalid }
                         output = tmp.deletingPathExtension().appendingPathExtension(dest.pathExtension)
                         try photo.writeCopy(to: output, format: format)
+                    } else if let still {
+                        let format = PhotoCopyFormat(extension: dest.pathExtension)
+                        output = tmp.deletingPathExtension().appendingPathExtension(dest.pathExtension)
+                        try still.write(to: output, format: format)
                     }
                     guard sourceIdentity.matches(u) else {throw editOutputError("Quelldatei geändert", "Source file changed")}
                     if photoEdit != nil { try self.preserveCropAttributes(from: u, to: output) }
                     else { try preserveEditedAttributes(from:u,to:output) }
+                    if let date = still?.capturedAt {
+                        try fm.setAttributes([.creationDate: date], ofItemAtPath: output.path)
+                    }
                     if let _=destination.existing {guard self.checkedMedia(dest) else{throw editOutputError("Unsicheres Ziel", "Unsafe destination")}}
                     try commitEditOutput(output,source:u,identity:sourceIdentity,destination:destination)
                     self.logSight("EDIT SAVED "+dest.path)
                     if photoEdit != nil {
                         self.syncReviewBackups(adding: [dest])
-                        self.picture.clearPhotoRegion()
-                        self.picture.photoPaste = nil
+                        self.discardPhotoSession(redraw: false)
                     }
                     saved = true
                 } catch {self.operationError(error.localizedDescription);return}
@@ -1694,7 +1734,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if navigating { preserveTreeSelection = false }
         defer { recordPositionChange(from: before) }
         if Self.singleMediaEditingCommands.contains(c) {
-            guard !repeatKey, picture.photoPaste == nil, prepareEditingTarget(c) else { return }
+            guard !repeatKey, resolvePhotoPasteBeforeLeaving({ [weak self] in self?.perform(c) }),
+                  prepareEditingTarget(c) else { return }
         }
         switch c {
         case "first": move(-paths.count); case "last": move(paths.count); case "back10": moveDay(-1); case "forward10": moveDay(1)
@@ -1726,7 +1767,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "switchState": if !repeatKey { switchSelectedReviewState() }
         case "reject": if !repeatKey { switchSelectedReviewState(requested: .rejected) }
         case "restore": if !repeatKey { switchSelectedReviewState(requested: .kept) }
-        case "undo": if !repeatKey { history(true) }; case "redo": if !repeatKey { history(false) }
+        case "undo", "redo":
+            if !repeatKey, !photoSessionHistory(undo: c == "undo") { history(c == "undo") }
+        case "paintBucket": if photoFocus && !repeatKey { selectPhotoTool(.fill) }
+        case "selectSubject": if photoFocus && !repeatKey { selectPhotoTool(.foreground) }
         case "markKept": if !repeatKey { runWorkingCommand(.markReviewed) }
         case "toggleBookmark": if !repeatKey { runWorkingCommand(.bookmark) }
         case "all": filter(0); case "keep": filter(1); case "red": filter(2)
@@ -1947,6 +1991,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var restoringViewerPosition = false
     var reviewCursorFolder: URL?
     var viewerStatusNotice: String?
+    var photoSession: PhotoEditSession?
+    var photoTool: PhotoTool?
+    var photoFillControls: PhotoFillControls?
+    var photoForeground: PhotoForeground?
+    var photoVisionRequest: UUID?
     var index = 0 {
         didSet {
             reviewCursorFolder = nil
@@ -1971,6 +2020,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     init(_ paths: [URL]) {
         self.paths = paths
         super.init()
+        picture.onPhotoPasteOutsideClick = { [weak self] in _ = self?.applyPhotoPaste() }
         openYearProject()
         if let project = yearProject {
             folderLocks = FolderLocks(root: dayURL, portable: project) { [weak self] locked, previous in
@@ -2020,6 +2070,16 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             fsReadableAlert(alert)
         }
     }
+    @objc func openCommandReference(_ item: NSMenuItem) {
+        let name = fsText("FotoSort-Befehlsuebersicht", "FotoSort-Command-Reference")
+        let format = item.representedObject as? String ?? "html"
+        if let url = Bundle.main.url(forResource: name, withExtension: format)
+            ?? Bundle.main.url(forResource: name, withExtension: "html"),
+           NSWorkspace.shared.open(url) { return }
+        reportViewerStatus(fsText("Die Befehlsübersicht konnte nicht geöffnet werden.",
+                                  "The command reference could not be opened."))
+    }
+
     @objc func openOfflineHelp() {
         guard let url=Bundle.main.url(forResource:fsEnglish ? "HELP_en" : "HELP_de",withExtension:"html"), NSWorkspace.shared.open(url) else {
             let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
@@ -2046,24 +2106,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             perform(bracket == "[" ? "positionBack" : "positionForward", repeatKey: event.isARepeat)
             return nil
         }
-        if responder === picture, picture.photoPaste != nil, f.isEmpty {
-            switch event.keyCode {
-            case 53: discardPhotoPaste(); return nil
-            case 36, 76: if !event.isARepeat { applyPhotoPaste() }; return nil
-            default: break
+        if responder === picture, handlePhotoSessionKey(event, flags: f, key: k) { return nil }
+        if treeFocused && hasPendingPhotoWork {
+            guard resolvePhotoPasteBeforeLeaving({ [weak self] in
+                guard let self else { return }
+                self.tree.window?.makeFirstResponder(self.tree)
+                if self.handleViewerKey(event, responder: self.tree) != nil { self.tree.keyDown(with: event) }
+            }) else {
+                window.makeFirstResponder(picture)
+                return nil
             }
-        }
-        if responder === picture, f == .command, k == "v", canPastePhoto, PhotoClipboard.containsImage(.general) {
-            if !event.isARepeat { beginPhotoPaste() }
-            return nil
-        }
-        if responder === picture, f.isEmpty, event.keyCode == 53, picture.region != nil {
-            picture.clearPhotoRegion()
-            return nil
-        }
-        if responder === picture, f == .command, k == "c", photoRegionAvailable {
-            if !event.isARepeat { copyPhotoRegion() }
-            return nil
+            show()
         }
         if let command = ViewportCommand(event, allowPan: !treeFocused) {
             picture.apply(command)
@@ -2082,6 +2135,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 if !event.isARepeat { self.treeTransferCommand(k) }
                 return nil
             }
+        }
+        if f == [.command, .shift], k == "n" {
+            if !event.isARepeat { createDayFolderFromSelection() }
+            return nil
         }
         if f == .option {
             if event.keyCode == 51 {c="backTheme"}
@@ -2171,6 +2228,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                            action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
         shortcutHelp.representedObject = "help"
         shortcutHelp.target = self
+        let printableReference = helpMenu.addItem(withTitle: fsText("Befehlsübersicht …", "Command Reference…"),
+                                                  action: #selector(openCommandReference(_:)), keyEquivalent: "")
+        printableReference.target = self
+        let referenceName = fsText("FotoSort-Befehlsuebersicht", "FotoSort-Command-Reference")
+        if Bundle.main.url(forResource: referenceName, withExtension: "pdf") != nil {
+            let pdf = helpMenu.addItem(withTitle: fsText("Befehlsübersicht (PDF) …", "Command Reference (PDF)…"),
+                                      action: #selector(openCommandReference(_:)), keyEquivalent: "")
+            pdf.target = self
+            pdf.representedObject = "pdf"
+        }
+
         appMenu.insertItem(withTitle: fsText("FotoSort ausblenden", "Hide FotoSort"),
                            action: #selector(NSApplication.hide(_:)), keyEquivalent: "h", at: appMenu.items.count - 1)
         let windowTitle = fsText("Fenster", "Window")
@@ -2309,20 +2377,52 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             pathField.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:12),
             pathField.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-12),
             pathField.bottomAnchor.constraint(equalTo:dock.topAnchor,constant:-4)])
+        tree.allowFocus = { [weak self] in
+            guard let self, self.hasPendingPhotoWork else { return true }
+            let allowed = self.resolvePhotoPasteBeforeLeaving({ [weak self] in
+                guard let self else { return }
+                self.show()
+                self.tree.window?.makeFirstResponder(self.tree)
+            })
+            if allowed { self.show() }
+            return allowed
+        }
+        picture.onPhotoToolClick = { [weak self] point, only in self?.usePhotoTool(at: point, selectOnly: only) ?? false }
         showWorkingArea()
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self=self, NSApp.modalWindow == nil, self.window.attachedSheet == nil, self.window.isKeyWindow || self.panel.isKeyWindow || self.metadataPanel?.isKeyWindow == true || self.treePanel?.isKeyWindow == true || self.helpPanel?.isKeyWindow == true || self.photoComparison?.isKeyWindow == true else { return event }
             if event.type != .keyDown {
                 if event.window === self.tree.window,
                    self.tree.bounds.contains(self.tree.convert(event.locationInWindow, from: nil)) {
+                    if self.hasPendingPhotoWork {
+                        guard self.resolvePhotoPasteBeforeLeaving({ [weak self] in
+                            self?.show()
+                            event.window?.sendEvent(event)
+                        }) else { return nil }
+                        self.show()
+                    }
                     self.lastWorkingAreaWasTree = true
                 } else if event.window === self.picture.window,
                           self.picture.bounds.contains(self.picture.convert(event.locationInWindow, from: nil)) {
                     self.lastWorkingAreaWasTree = false
                     self.window.makeFirstResponder(self.picture)
                 }
+                else if event.window !== self.window, self.hasPendingPhotoWork {
+                    guard self.resolvePhotoPasteBeforeLeaving({ [weak self] in
+                        self?.show()
+                        event.window?.sendEvent(event)
+                    }) else { return nil }
+                    self.show()
+                }
                 DispatchQueue.main.async { [weak self] in self?.refreshButtons() }
                 return event
+            }
+            if self.hasPendingPhotoWork, event.keyCode == 50, event.modifierFlags.contains(.command) {
+                guard self.resolvePhotoPasteBeforeLeaving({ [weak self] in
+                    self?.show()
+                    event.window?.sendEvent(event)
+                }) else { return nil }
+                self.show()
             }
             return self.handleViewerKey(event, responder: NSApp.keyWindow?.firstResponder)
         }
@@ -2337,6 +2437,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             operationError(fsText("Projektstand konnte nicht geöffnet werden. ", "Could not open the project state. ") + yearProjectError)
         } else if fsSnapshotDirectory() == nil {
             offerThemeMigration(onOpening: true)
+        }
+        if fsSnapshotDirectory() != nil, CommandLine.arguments.contains("--photo-session-snapshots") {
+            DispatchQueue.main.async {
+                do { try self.capturePhotoSessionDocumentation() }
+                catch { fputs(error.localizedDescription + "\n", stderr); exit(1) }
+            }
+            return
         }
         if fsSnapshotDirectory() != nil {
             self.autoplay=false
@@ -2683,10 +2790,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func show(revealingRejection: URL? = nil) {
         // Commands that select a new image outside the usual browsing paths
         // still give the pending paste a chance to be saved or discarded.
-        if let paste = picture.photoPaste, !valid || paths[index] != paste.source.url {
+        if let source = photoWorkSource, !valid || paths[index] != source.url {
             let target = valid ? paths[index] : nil
             let targetIndex = index
-            if let original = paths.firstIndex(of: paste.source.url), visible.contains(original) {
+            if let original = paths.firstIndex(of: source.url) {
                 index = original
                 preserveTreeSelection = false
                 let proceed = { [weak self] in
@@ -2697,7 +2804,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 if !resolvePhotoPasteBeforeLeaving(proceed) { syncTree(); return }
                 index = targetIndex
             } else {
-                discardPhotoPaste()
+                reportPhotoAction(fsText("Die Arbeitsdatei ist nicht mehr verfügbar.", "The working file is no longer available."))
+                return
             }
         }
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
@@ -2706,12 +2814,20 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         updateComparisonButtons()
         updateMetadata()
         refreshButtons()
-        if !valid || picture.regionSource?.url != paths[index] { picture.regionSource = nil }
+        if !valid || picture.regionSource?.url != paths[index] {
+            closePhotoTool()
+            photoVisionRequest = nil
+            picture.regionSource = nil
+        }
         if !valid { picture.image=nil; stopVideo(); video.isHidden=true; picture.isHidden=false; window.title="FotoSort"; window.representedURL=nil; pathField.stringValue=""; pathField.toolTip=nil; status.stringValue=fsText("Keine passenden Medien", "No matching media"); return }
         window.title = "FotoSort – " + paths[index].lastPathComponent
         window.representedURL = paths[index]
         pathField.stringValue = paths[index].path
         pathField.toolTip = paths[index].path
+        if let session = photoSession, session.source.url == paths[index] {
+            do { try showPhotoSession(session) } catch { operationError(error.localizedDescription) }
+            return
+        }
         if isVideo && currentVideoIndex == index { return }
         playing=false; resetZoom()
         cache = cache.filter { abs($0.key-index)<=2 }
@@ -2726,8 +2842,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
     func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil) {
-        guard valid, video.isHidden else { return }
+        guard valid, video.isHidden, photoSession == nil else { return }
         picture.regionSource = regionSource
+        picture.drawPhotoTransparency = regionSource != nil && [.first, .last, .premultipliedFirst, .premultipliedLast].contains(im.alphaInfo)
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)
     }
     func request(_ i:Int) {

@@ -1,10 +1,11 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.10"
-APP_BUILD = "46"
+APP_VERSION = "1.3.11"
+APP_BUILD = "50"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
+from command_reference import STEMS
 from navigation_test_contract import verify_navigation_result
 from retouch_model import prepare_model
 from sparkle_package import verified_distribution
@@ -30,7 +31,7 @@ def binary(p, extra_dependencies=()):
     print(p.name,versions,flush=True)
 def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
-    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "PhotoOrientationEdit.swift", "PhotoRegion.swift", "PhotoPaste.swift", "PhotoRegionTests.swift", "PhotoOrientationTests.swift", "Build39Tests.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "ReviewUI.swift", "PhotoYearProjectUI.swift", "CaptureTimes.swift", "PhotoComparison.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "WorkingNames.swift", "WorkingTrash.swift", "WorkingPosition.swift", "TreeSelection.swift", "WorkingCommands.swift", "WorkingFileTransfer.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "EditOutput.swift", "EditorWindowFrame.swift", "ViewportInput.swift", "VideoEditing.swift", "VideoHDRTests.swift", "VideoEditor.swift", "EditWorkflowUI.swift", "EditWorkflowTests.swift", "Corrections.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
+    viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "PhotoOrientationEdit.swift", "PhotoRegion.swift", "PhotoMask.swift", "PhotoEditSession.swift", "PhotoSessionUI.swift", "PhotoSessionSnapshots.swift", "CommandReference.swift", "PhotoPaste.swift", "PhotoRegionTests.swift", "PhotoOrientationTests.swift", "Build39Tests.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "ReviewUI.swift", "PhotoYearProjectUI.swift", "CaptureTimes.swift", "PhotoComparison.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "WorkingNames.swift", "WorkingTrash.swift", "WorkingPosition.swift", "TreeSelection.swift", "WorkingCommands.swift", "WorkingFileTransfer.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "EditOutput.swift", "EditorWindowFrame.swift", "ViewportInput.swift", "VideoEditing.swift", "VideoStill.swift", "VideoHDRTests.swift", "VideoEditor.swift", "EditWorkflowUI.swift", "EditWorkflowTests.swift", "Corrections.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
     shared = [ROOT / "Prototypes/Shared" / name for name in ("CapturePeriod.swift", "MediaReview.swift", "PhotoYearProject.swift")]
     return [integ/"main.swift",integ/"DialogKeyboard.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"Viewer/WorkingFolders.swift",integ/"ControllerNavigationTests.swift",integ/"CapturePeriodUI.swift"] + shared, viewer_sources + shared
 
@@ -106,6 +107,12 @@ def main():
         for p in src.glob('COPYING*'): shutil.copy2(p,licenses/p.name)
         (licenses/'FFmpeg-Build.txt').write_text(url+'\nSHA256: '+sha(archive)+'\n'+license_text+'\n./configure '+' '.join(flags)+'\nmake ffmpeg\n')
         for lang in ('de','en'): shutil.copy2(ROOT/'docs'/f'HELP_{lang}.html',res/f'HELP_{lang}.html')
+        reference_resources = [ROOT / 'docs' / 'commands.json']
+        reference_resources.extend(ROOT / 'docs' / (stem + '.html') for stem in STEMS.values())
+        reference_resources.extend(path for stem in STEMS.values()
+                                   if (path := ROOT / 'docs' / (stem + '.pdf')).is_file())
+        for resource in reference_resources:
+            shutil.copy2(resource, res / resource.name)
         shutil.copytree(ROOT/'docs/help-assets', res/'help-assets')
         bundled_licenses=res/'Lizenzhinweise'; bundled_licenses.mkdir()
         for p in licenses.iterdir():
@@ -137,6 +144,7 @@ def main():
         print(run(res/'viewer', '--working-position-selftest'))
         print(run_review_cursor_scenarios(res/'viewer'))
         print(run_tree_operations(res/"viewer"))
+        print(run_tree_operations(res/"viewer", "--command-reference-selftest"))
         print(run(res/'viewer','--edit-workflow-selftest'))
         print(run_tree_operations(res/'viewer', '--photo-orientation-selftest'))
         print(run_tree_operations(res/'viewer', '--photo-region-selftest'))
@@ -214,6 +222,8 @@ precondition(doc.write(to:URL(fileURLWithPath:CommandLine.arguments[1])))
         try:
             mounted=mount/'FotoSort.app'; run('/usr/bin/codesign','--verify','--deep','--strict',mounted); binary(mounted/'Contents/Resources/ffmpeg'); run(mounted/'Contents/Resources/ffmpeg','-version',env=env); require((mount/'Applications').is_symlink() and os.readlink(mount/'Applications')=='/Applications','Programme-Link fehlt')
             mr=mounted/'Contents/Resources'
+            for resource in reference_resources:
+                require(sha(mr / resource.name) == sha(resource), f'Befehlsübersicht abweichend: {resource.name}')
             for lang in ('de','en'): require((mr/f'HELP_{lang}.html').read_bytes()==(ROOT/'docs'/f'HELP_{lang}.html').read_bytes(),'Hilfe-Ressource abweichend')
             for asset in (ROOT/'docs/help-assets').glob('*.jpg'):
                 require(sha(mr/'help-assets'/asset.name) == sha(asset), f'Hilfe-Bild abweichend: {asset.name}')

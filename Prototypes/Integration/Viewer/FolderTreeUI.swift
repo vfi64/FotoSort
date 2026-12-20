@@ -147,6 +147,7 @@ extension Viewer {
         case "x": return .clipboard(cut: true)
         case "c": return .clipboard(cut: false)
         case "v": return .paste(move: false)
+        case "d": return .transfer(nil, move: false, duplicate: true)
         case "rename": return .rename
         default: return nil
         }
@@ -180,9 +181,14 @@ extension Viewer {
             default: break
             }
         }
-        if key == "c" && photoRegionHasFocus { copyPhotoRegion(); return }
-        if key == "v", NSApp.keyWindow?.firstResponder === picture, canPastePhoto,
-           PhotoClipboard.containsImage(.general) { beginPhotoPaste(); return }
+        if photoFocus, canPastePhoto {
+            switch key {
+            case "x": photoSelectionCommand("cut"); return
+            case "c": copyPhotoRegion(); return
+            case "v": beginPhotoPaste(); return
+            default: break
+            }
+        }
         if key == "undo" || key == "redo" { perform(key) }
         else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }
@@ -199,6 +205,7 @@ extension Viewer {
             (fsText("Ausschneiden", "Cut"), "x", "x"),
             (fsText("Kopieren", "Copy"), "c", "c"),
             (fsText("Einsetzen", "Paste"), "v", "v"),
+            (fsText("Duplizieren", "Duplicate"), "d", "d"),
             (fsText("Umbenennen", "Rename"), "rename", "\r")
         ] {
             if action == "x" { edit.addItem(.separator()) }
@@ -213,19 +220,31 @@ extension Viewer {
                                   action: #selector(createYearFolder(_:)), keyEquivalent: "")
         create.target = self
         let day = edit.addItem(withTitle: fsText("Neues Tagesverzeichnis …", "New Day Folder …"),
-                               action: #selector(createDayFolderFromSelection), keyEquivalent: "")
+                               action: #selector(createDayFolderFromSelection), keyEquivalent: "n")
         day.target = self
+        day.keyEquivalentModifierMask = [.command, .shift]
         let period = edit.addItem(withTitle: fsText("Zeitraum aus Auswahl anlegen …", "New Date-Range Folder from Selection …"),
                                   action: #selector(createPeriodFromSelection), keyEquivalent: "n")
         period.target = self
         period.keyEquivalentModifierMask = [.control, .command]
-        edit.addItem(withTitle: fsText("Alles auswählen", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: fsText("Alles auswählen", "Select All"),
+                     action: #selector(selectPhotoOrText(_:)), keyEquivalent: "a").target = self
+        addPhotoSessionItem(edit, name: "invert", title: fsText("Bildauswahl umkehren", "Invert Photo Selection"),
+                            key: "i", modifiers: [.command, .shift])
+        addPhotoSessionItem(edit, name: "save", title: fsText("Bildänderungen sichern …", "Save Photo Edits…"), key: "s")
         edit.addItem(.separator())
         let editingTitle = fsText("Bildbearbeitung", "Image Editing")
         let imageEditing = NSMenu(title: editingTitle)
         let editingItem = NSMenuItem(title: editingTitle, action: nil, keyEquivalent: "")
         editingItem.submenu = imageEditing
         edit.addItem(editingItem)
+        addPhotoSessionItem(imageEditing, name: "fill", title: fsText("Farbeimer", "Paint Bucket"), key: "g", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "foreground", title: fsText("Motiv auswählen", "Select Subject"), key: "k", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "delete", title: fsText("Bildauswahl transparent machen", "Clear Photo Selection"),
+                            key: "\u{8}", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "crop", title: fsText("Auf Auswahl beschneiden", "Crop to Selection"))
+        addPhotoSessionItem(imageEditing, name: "discard", title: fsText("Bildänderungen verwerfen", "Discard Photo Edits"))
+        imageEditing.addItem(.separator())
         for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
                        "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame", "videoEdit"] {
             guard let command = commands.first(where: { $0.0 == action }) else { continue }
@@ -236,17 +255,38 @@ extension Viewer {
         }
     }
 
-    @objc func createDayFolderFromSelection() {
-        let nodes = treeSelectedNodes()
-        guard nodes.count <= 1, let year = dayURL else { return }
-        let item = NSMenuItem()
-        if let node = nodes.first, node.kind != .year {
-            guard node.kind == .period, let folder = node.folder else { return }
-            item.representedObject = folder
-        } else {
-            item.representedObject = year
+    func dayCreationParent(for node: TreeNode) -> URL? {
+        switch node.kind {
+        case .year: return dayURL
+        case .period: return node.folder
+        case .day: return node.folder?.deletingLastPathComponent()
+        default: return nil
         }
-        createDayFolder(item)
+    }
+
+    var dayCreationTarget: WorkingTarget? {
+        switch workingAnchor {
+        case .folder(let folder):
+            if let year = dayURL, isTransferableDay(folder, in: year) {
+                return .destination(folder.deletingLastPathComponent())
+            }
+            return .destination(folder)
+        case .file(let file):
+            guard let year = dayURL, let day = captureDayFolder(file, in: year, themes: knownThemes),
+                  isTransferableDay(day, in: year) else { return dayURL.map(WorkingTarget.destination) }
+            return .destination(day.deletingLastPathComponent())
+        case .group, nil: return dayURL.map(WorkingTarget.destination)
+        }
+    }
+
+    @objc func createDayFolderFromSelection() {
+        guard let target = dayCreationTarget else { return }
+        runWorkingCommand(.createDay, target: target)
+    }
+
+    @objc func duplicateDayFolder(_ item: NSMenuItem) {
+        guard let folder = item.representedObject as? URL else { return }
+        runWorkingCommand(.transfer(nil, move: false, duplicate: true), target: .folders([folder]))
     }
 
     func requestFileRename(_ file: URL) {

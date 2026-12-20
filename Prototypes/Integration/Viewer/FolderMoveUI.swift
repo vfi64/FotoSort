@@ -176,15 +176,30 @@ extension Viewer {
         runWorkingCommand(.transferFolders(parent, copies: copies), target: .folders(sources))
     }
 
-    func executeFolderMove(_ sources: [URL], into parent: URL, copies: Bool) -> Bool {
-        guard let year = dayURL, acceptsFolderSelection(sources, into: parent) else { return false }
+    func canDuplicateDay(_ folder: URL, in year: URL) -> Bool {
+        safeYear(year) && isTransferableDay(folder, in: year)
+            && treeSafeFolder(folder) && !folderContainsLocks(folder)
+    }
+
+    func executeFolderMove(_ sources: [URL], into parent: URL, copies: Bool, duplicating: Bool = false) -> Bool {
+        guard let year = dayURL else { return false }
+        func canTransfer() -> Bool {
+            if duplicating {
+                return copies && sources.count == 1 && canDuplicateDay(sources[0], in: year)
+                    && comparisonPath(sources[0].deletingLastPathComponent()) == comparisonPath(parent)
+            }
+            return acceptsFolderSelection(sources, into: parent)
+        }
+        guard canTransfer() else { return false }
         var all: FolderConflictDecision?
         do {
             var moves = [FolderMove]()
             for source in sources {
                 let destinationDay = isTransferableDay(source, in: year) ? source : parent
-                guard let plan = try FolderMove.prepare(source, into: parent, year: year, copies: copies, checkFile: { url in
-                try self.validateFolderMoveDate(url, destination: destinationDay, year: year)
+                let duplicateName = try duplicating ? availableDayCopyName(source, in: parent) : nil
+                guard let plan = try FolderMove.prepare(source, into: parent, year: year, copies: copies,
+                                                        duplicateName: duplicateName, checkFile: { url in
+                    if !duplicating { try self.validateFolderMoveDate(url, destination: destinationDay, year: year) }
             }, resolve: { incoming, existing in
                 if let all { return all }
                 let prompt = NSAlert()
@@ -204,13 +219,24 @@ extension Viewer {
                 if checkbox.state == .on { all = decision }
                 return decision
                 }) else { return false }
+                if duplicating {
+                    plan.prepareDuplicateFile = { [weak self] from, to in
+                        guard let self, workMediaExtensions.contains(from.pathExtension.lowercased()),
+                              let backup = self.reviewBackup(for: from), MediaReview.read(to).isEmpty,
+                              !MediaReview.read(from, backup: backup).isEmpty else { return }
+                        let fd = try MediaReview.openWorkingFile(to)
+                        defer { close(fd) }
+                        try MediaReview.read(from, backup: backup).write(fd)
+                    }
+                }
                 moves.append(plan)
             }
             let batch = try FolderMoveBatch(moves)
             let fd = mediaLock()
             guard fd >= 0 else { throw FolderMoveError.changed }
             defer { close(fd) }
-            guard acceptsFolderSelection(sources, into: parent) else { throw FolderMoveError.changed }
+            guard canTransfer(),
+                  moves.allSatisfy({ !folderContainsLocks($0.destination) }) else { throw FolderMoveError.changed }
             let before = paths
             let selectedBefore = paths.indices.contains(index) ? paths[index] : nil
             let oldPaths = Set(before.map(\.path))
@@ -231,6 +257,18 @@ extension Viewer {
             selectFolders(moves.map(\.destination), keepingPosition: true)
             return true
         } catch { operationError(error.localizedDescription); return false }
+    }
+
+    private func availableDayCopyName(_ source: URL, in parent: URL) throws -> String {
+        let occupancy = Set(try FileManager.default.contentsOfDirectory(atPath: parent.path).map(workNameKey))
+        let stem = source.lastPathComponent + fsText("-Kopie", "-Copy")
+        var count = 1
+        while true {
+            let candidate = try workingName(count == 1 ? stem : "\(stem)-\(count)")
+            if !occupancy.contains(workNameKey(candidate)),
+               !folderContainsLocks(parent.appendingPathComponent(candidate)) { return candidate }
+            count += 1
+        }
     }
 
     private func validateFolderMoveDate(_ url: URL, destination: URL, year: URL) throws {
