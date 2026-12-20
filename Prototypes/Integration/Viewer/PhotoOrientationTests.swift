@@ -105,6 +105,7 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     }
     // Finish reading the fixture before the first atomic replacement of its path.
     let jpegPixels = sample(CGImageSourceCreateImageAtIndex(imageSource(jpeg), 0, nil)!)
+    var previewCheck = 0
     func expect(_ file: URL, _ tag: Int, preview: Bool = false) throws {
         try check(orientation(file) == tag && imageTurns(file) == 0 && imageMirror(file) == 0,
                   "\(file.lastPathComponent): expected embedded orientation \(tag), got \(orientation(file))")
@@ -113,13 +114,19 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
         let actual = sample(photoThumbnail(file, maxSize: 64)!)
         try check(matches(actual, expected), "decode file orientation \(file.lastPathComponent) \(tag): \(actual) vs \(expected)")
         if preview {
+            previewCheck += 1
             let deadline = Date().addingTimeInterval(2)
+            var displayedPixels: [CGFloat]? = nil
             repeat {
-                if let displayed = viewer.picture.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
-                   matches(sample(displayed), expected), viewer.window.representedURL == file { return }
+                let displayed = viewer.picture.image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                displayedPixels = displayed.map(sample)
+                if let displayedPixels, matches(displayedPixels, expected), viewer.window.representedURL == file { return }
                 RunLoop.current.run(until: Date().addingTimeInterval(0.01))
             } while Date() < deadline
-            try check(false, "viewer must show the expected pixels and path immediately")
+            let representedPath = viewer.window.representedURL?.path ?? "nil"
+            try check(false, "Preview check \(previewCheck), \(file.lastPathComponent), expected EXIF tag \(tag): "
+                      + "expected pixels \(expected), last displayed pixels \(displayedPixels.map { String(describing: $0) } ?? "nil"), "
+                      + "representedURL \(representedPath)")
         }
     }
 
