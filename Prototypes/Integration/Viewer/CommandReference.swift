@@ -49,6 +49,7 @@ struct CommandReference: Decodable {
         }
 
         var plain: [String: String] = [:]
+        var shifted: [String: String] = [:]
         var finder: [String: String] = [:]
         var menus = Set<String>()
         for command in commands {
@@ -57,6 +58,11 @@ struct CommandReference: Decodable {
                     let key = String(binding.dropFirst(6))
                     guard plain.updateValue(command.handlers?[key] ?? command.id, forKey: key) == nil else {
                         throw editOutputError("Doppeltes Kürzel: " + key, "Duplicate shortcut: " + key)
+                    }
+                } else if binding.hasPrefix("plain-shift:") {
+                    let key = String(binding.dropFirst("plain-shift:".count))
+                    guard shifted.updateValue(command.handlers?[binding] ?? command.id, forKey: key) == nil else {
+                        throw editOutputError("Doppeltes Umschaltkürzel: " + key, "Duplicate Shift shortcut: " + key)
                     }
                 } else if binding.hasPrefix("finder:") {
                     let key = String(binding.dropFirst(7))
@@ -70,6 +76,7 @@ struct CommandReference: Decodable {
             }
         }
         try require(Viewer.plainShortcuts, plain, "Plain shortcuts")
+        try require(Viewer.shiftedShortcuts, shifted, "Shift shortcuts")
         try require(Viewer.finderBindings, finder, "Finder shortcuts")
 
         func shortcuts(_ menu: NSMenu) -> [String] {

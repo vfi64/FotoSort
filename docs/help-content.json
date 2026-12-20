@@ -488,7 +488,7 @@
             "title": "Drehen und Spiegeln",
             "intro": "Korrigiere zuerst die Bildausrichtung.",
             "notes": [
-              "R dreht das Arbeitsbild um 90° im Uhrzeigersinn, X spiegelt es waagerecht und Y senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann.",
+              "[[R]] dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. [[⇧R]] dreht im Uhrzeigersinn. [[X]] spiegelt Bilder waagerecht und [[Y]] senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann.",
               "Die Statuszeile weist darauf hin. ⌘Z macht die Änderung rückgängig."
             ]
           },
@@ -830,8 +830,7 @@
               "In Auswahl- und Bestätigungsdialogen wechselst du den Fokus mit Tab oder Umschalt-Tab. Bei den Schaltflächen geht das auch mit den Pfeiltasten. Die Eingabetaste betätigt die gewählte Schaltfläche. Escape wählt „Abbrechen“, sofern angeboten.",
               "Beim endgültigen Löschen und Entfernen leerer Ordner ist „Abbrechen“ die Vorgabe. Pfeile in Eingabefeldern und Reglern behalten dort ihre Funktion.",
               "Klicke ein Hilfebild an oder öffne es mit der Eingabetaste. Esc oder das Schließkreuz beendet die Vergrößerung."
-            ],
-            "image": "keyboard"
+            ]
           }
         ]
       },
@@ -878,7 +877,6 @@
     "captions": {
       "tools": "Werkzeugleiste",
       "metadata": "Metadaten und EXIF",
-      "keyboard": "Dynamische Tastaturübersicht",
       "themes": "Sonderverzeichnisse (Beispiel, anonymisiert)",
       "settings": "Einstellungen",
       "controller": "Steuerprogramm: Import vorbereiten",
@@ -1401,7 +1399,7 @@
             "title": "Rotate and flip",
             "intro": "Correct the image orientation first.",
             "notes": [
-              "R rotates the working image 90° clockwise. X flips it horizontally and Y flips it vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file.",
+              "[[R]] rotates photos, videos and the displayed PDF page 90° counterclockwise. [[⇧R]] rotates clockwise. [[X]] flips images horizontally and [[Y]] flips vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file.",
               "For RAW, GIF, BMP and other formats without suitable metadata, FotoSort keeps the orientation in the viewer and applies it to the converted copy when you press U on a supported format. The status line explains this. Press ⌘Z to undo."
             ]
           },
@@ -1743,8 +1741,7 @@
               "In selection and confirmation dialogs, move focus with Tab or Shift-Tab. Use the arrow keys to move between buttons. Return activates the selected button. Escape chooses Cancel when available.",
               "Cancel is the default when permanently deleting files or removing empty folders. Arrow keys keep their normal function in text fields and sliders.",
               "Click a help image or press Enter to magnify it. Press Escape or click the close button to dismiss the enlarged image."
-            ],
-            "image": "keyboard"
+            ]
           }
         ]
       },
@@ -1791,7 +1788,6 @@
     "captions": {
       "tools": "Toolbar",
       "metadata": "Metadata and EXIF",
-      "keyboard": "Dynamic keyboard overview",
       "themes": "Theme folders (example, anonymized)",
       "settings": "Settings",
       "controller": "Controller: preparing an import",

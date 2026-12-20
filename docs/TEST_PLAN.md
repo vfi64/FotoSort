@@ -498,3 +498,13 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Im Abschnitt „Tastatursteuerung“ beider Hilfen steht jeder Katalogbefehl
   genau einmal in einer direkt sichtbaren Tabelle. Die Hilfeprüfung weist
   formale deutsche Anrede und mehr als zwei Bilder pro Unterabschnitt zurück.
+
+## 1.3.12 · Build 51
+
+- R dreht gegen den Uhrzeigersinn, ⇧R im Uhrzeigersinn. JPEG und HEIC anhand
+  der Bildpixel prüfen, die aktuelle PDF-Seite und MOV anhand der gespeicherten
+  Drehung. ⌘Z stellt den Ausgangszustand wieder her, ⇧⌘Z die ausgeführte Drehung.
+- Viermal R stellt die Ausgangsausrichtung her. R und ⇧R heben sich auf.
+  Eingebettete Zusatzdaten und vorhandene FotoSort-Drehattribute prüfen.
+- Die Release-Vorprüfung weist veraltete Versionsbilder, abweichende Bilddateien
+  und fehlende Versionshinweise in den README-Dateien zurück.

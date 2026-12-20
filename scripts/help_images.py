@@ -1,5 +1,19 @@
 """Read JPEG dimensions without decoding pixels or requiring image libraries."""
+import hashlib
 import struct
+
+VERSIONED_HELP_IMAGES = ("about-de.jpg", "about-en.jpg")
+
+
+def versioned_help_manifest(assets, version, build):
+    return {
+        name: {
+            "version": f"{version} ({build})",
+            "sha256": hashlib.sha256((assets / name).read_bytes()).hexdigest(),
+        }
+        for name in VERSIONED_HELP_IMAGES
+    }
+
 
 def jpeg_dimensions(data):
     if not data.startswith(b"\xff\xd8"):

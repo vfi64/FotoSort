@@ -7,6 +7,7 @@ import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 from sparkle_package import signed_appcast
 from command_reference import STEMS
+from generate_docs import build_facts
 from test_tree_operations import run_tree_operations
 REPO='vfi64/FotoSort'
 def req(ok,msg):
@@ -80,11 +81,15 @@ def verify_review_batching(viewer):
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('version'); ap.add_argument('image',type=pathlib.Path); ap.add_argument('--publish',action='store_true'); a=ap.parse_args(); req(re.fullmatch(r'\d+\.\d+\.\d+',a.version),'Version'); tag='v'+a.version; image=a.image.resolve(); checksum=image.with_name(image.name+'.sha256'); req(image.name==f'FotoSort-{a.version}-macOS-arm64.dmg','Dateiname'); req(checksum.read_text().split()[0]==sha(image),'Prüfsumme'); public_repository(); req(run('git','branch','--show-current')=='main','Branch'); req(not run('git','ls-files','--','Download','TestData'),'Private Pfade versioniert'); run('git','check-ignore','--no-index','Download/test'); req(run('git','remote','get-url','origin') in ('https://github.com/vfi64/FotoSort.git','https://github.com/vfi64/FotoSort','git@github.com:vfi64/FotoSort.git'),'Remote'); req(not run('git','status','--porcelain'),'Worktree nicht sauber'); head=run('git','rev-parse','HEAD'); remote=run('git','ls-remote','origin','refs/heads/main').split()[0]; req(remote==head,'Remote abweichend'); scan([n for n in run('git','ls-files').splitlines() if n!='scripts/release.py']); run('hdiutil','verify',image)
+    facts = build_facts(ROOT)
+    req(a.version == facts["APP_VERSION"], "Release-Version weicht vom Quellstand ab")
+    print(run(sys.executable, ROOT / "scripts/generate_docs.py", "--check"), flush=True)
     with tempfile.TemporaryDirectory() as td:
         mount=pathlib.Path(td)/'mount'; mount.mkdir(); run('hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,image)
         try:
             import plistlib
             app=mount/'FotoSort.app'; run('codesign','--verify','--deep','--strict',app); metadata=plistlib.loads((app/'Contents/Info.plist').read_bytes()); req(metadata['CFBundleShortVersionString']==a.version,'App-Version')
+            req(metadata["CFBundleVersion"] == facts["APP_BUILD"], "DMG-Build weicht vom Quellstand ab")
             if tuple(map(int, a.version.split("."))) >= (1, 3, 4):
                 verify_packaged_help(app / "Contents" / "Resources", ROOT / "docs")
             if tuple(map(int, a.version.split("."))) >= (1, 3, 3):

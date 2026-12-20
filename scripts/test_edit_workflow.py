@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import os
+from test_tree_operations import run_tree_operations
 
 def run_edit_workflow(viewer, ffmpeg):
     with tempfile.TemporaryDirectory(prefix="FotoSort-video-test-") as directory:
@@ -29,6 +30,10 @@ def run_edit_workflow(viewer, ffmpeg):
                             str(output)], check=True, capture_output=True, timeout=60)
         subprocess.run([str(ffmpeg), "-v", "error", "-nostdin", "-display_rotation", "90", "-i", str(unrotated),
                         "-c", "copy", "-tag:v", "hvc1", str(short_mov)], check=True, capture_output=True, timeout=60)
+        orientation = run_tree_operations(viewer, "--photo-orientation-selftest", str(short_mov))
+        if "VIDEO ORIENTATION PASS" not in orientation.splitlines():
+            raise RuntimeError(orientation)
+        results.append(orientation)
         for clip in (short_mp4, short_mov):
             test = subprocess.run([str(viewer), "--video-still-selftest", str(clip), str(root), str(ffmpeg)],
                                   capture_output=True, text=True, timeout=60)

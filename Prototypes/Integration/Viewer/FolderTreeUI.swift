@@ -245,7 +245,7 @@ extension Viewer {
         addPhotoSessionItem(imageEditing, name: "crop", title: fsText("Auf Auswahl beschneiden", "Crop to Selection"))
         addPhotoSessionItem(imageEditing, name: "discard", title: fsText("Bildänderungen verwerfen", "Discard Photo Edits"))
         imageEditing.addItem(.separator())
-        for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
+        for action in ["rotate", "rotateClockwise", "horizontal", "vertical", "redeye", "perspective", "horizon",
                        "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame", "videoEdit"] {
             guard let command = commands.first(where: { $0.0 == action }) else { continue }
             let label = command.2

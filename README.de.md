@@ -65,6 +65,17 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.3.12 (Build 51)
+
+- R dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. ⇧R dreht im Uhrzeigersinn. Rückgängig und Wiederholen berücksichtigen die jeweilige Drehrichtung.
+- Die Hilfe zeigt Tabellen aus den aktuellen Tastenbelegungen. Die Release-Prüfung kontrolliert Version und Dateiinhalt beider Aufnahmen von „Über FotoSort“.
+
+## Neu in 1.3.11 (Build 50)
+
+- Mehrere Ausschnitte in einem Bild platzieren und bearbeiten. Farbeimer und Motivauswahl nutzen, einzelne Änderungen rückgängig machen und gemeinsam sichern.
+- Standbilder auch am Ende kurzer MOV-Clips als JPEG oder HEIC speichern. Mit ⇧⌘N Tagesordner anlegen, mit ⌘D duplizieren.
+- Die zweisprachige Befehlsübersicht steht in der Hilfe und auf der Website als A4-PDF bereit.
+
 ## Neu in 1.3.10 (Build 46)
 
 - Ziehen Sie im Bild ein Rechteck auf, um den Ausschnitt in Originalauflösung zu kopieren oder das Bild zu beschneiden. Ein Ausschnitt aus der Zwischenablage lässt sich im selben oder einem anderen Bild verschieben, skalieren und drehen.
