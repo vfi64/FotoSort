@@ -1,0 +1,83 @@
+
+<div class="page p1">
+  <header class="hero">
+    <div>
+      <div class="kicker">Command reference · Version {{VERSION}}</div>
+      <h1>FotoSort at a glance</h1>
+      <p class="lead">Review, organize and prepare photos for your photo book – with a few easy-to-remember keys.</p>
+    </div>
+    <div class="legend">
+      <div><kbd class="">⌘</kbd> Command</div><div><kbd class="">⌥</kbd> Option</div><div><kbd class="">⇧</kbd> Shift</div>
+      <div><kbd class="">⌃</kbd> Control</div><div><kbd class="">⌫</kbd> Delete</div><div><kbd class="">↩</kbd> Return</div>
+      <div><kbd class="">esc</kbd> Cancel</div><div><kbd class="">⇥</kbd> Tab</div>
+    </div>
+  </header>
+
+  <h2>Four rules that explain everything</h2>
+  <div class="rules">
+    <div class="rule"><div class="rn">1</div><h4>Focus decides the target</h4>
+      <p>In the <b>file tree</b>, a command acts on the selected files; in the <b>image</b>, on the displayed item – by key, menu or toolbar alike.</p></div>
+    <div class="rule"><div class="rn">2</div><h4>One letter = one tool</h4>
+      <p>Letters without a modifier open tools, usually by their initial: <b>H</b>&nbsp;horizon, <b>S</b>&nbsp;sharpen, <b>R</b>&nbsp;rotate.</p></div>
+    <div class="rule"><div class="rn">3</div><h4><kbd class="">⌘</kbd> like in Finder</h4>
+      <p>Copy, paste, Trash: the familiar Mac shortcuts. <kbd class="">⌘</kbd><kbd class="">Z</kbd> undoes e.g. reject, Trash and move.</p></div>
+    <div class="rule"><div class="rn">4</div><h4><kbd class="">⌥</kbd> moves things</h4>
+      <p><kbd class="">⌥</kbd>&nbsp;+&nbsp;letter moves files to a theme folder; <kbd class="">⌥</kbd>&nbsp;+&nbsp;drag pans the image.</p></div>
+  </div>
+
+  <h2>The keyboard</h2>
+  <div class="kbwrap">
+    {{KEYBOARD}}
+    <div class="kblegend">
+      <div><span class="sw" style="background:#0f766e"></span>Edit images</div>
+      <div><span class="sw" style="background:#c2410c"></span>Video</div>
+      <div><span class="sw" style="background:#1d4ed8"></span>View &amp; windows</div>
+      <div><span class="sw" style="background:#334155"></span>Review &amp; browse</div>
+      <div><span class="sw free"></span>unassigned – free for theme folders with <kbd class="">⌥</kbd></div>
+    </div>
+  </div>
+
+  <h2>The path to your photo book</h2>
+  <div class="flow">
+    <div class="step"><div class="sn">Import</div><p>Control window: choose source and destination → <b>Start import</b>. Originals stay untouched.</p></div>
+    <div class="step"><div class="sn">Review</div><p><kbd class="nav">↓</kbd> browses and marks <span class='dot g'></span>&nbsp;reviewed, <kbd class="nav">Space</kbd> <span class='dot r'></span>&nbsp;rejects.</p></div>
+    <div class="step"><div class="sn">Organize</div><p>Days into date ranges (<kbd class="">⌃</kbd><kbd class="">⌘</kbd><kbd class="">N</kbd>), subjects into theme folders with <kbd class="">⌥</kbd>&nbsp;+&nbsp;letter.</p></div>
+    <div class="step"><div class="sn">Improve</div><p>Rotate, horizon, light, retouching – <b>one letter</b> each.</p></div>
+    <div class="step"><div class="sn">Export</div><p>Close the viewer → <b>Export …</b>. The preset <b>Photo book selection</b> leaves out rejected files.</p></div>
+  </div>
+
+  <div class="status">
+    <div><span class="dot w"></span> unreviewed</div>
+    <div><span class="dot g"></span> reviewed</div>
+    <div><span class="dot r"></span> rejected (left out of the photo book selection)</div>
+    <div class="bar"><span></span>light bar = working position · <b>blue</b> = selection</div>
+  </div>
+  <div class="duo one"><section class="box"><h3>Mouse &amp; trackpad</h3><table><tr><td class="k">Right-click · <kbd class="">⌃</kbd> click</td><td>Context menu with the matching commands</td></tr><tr><td class="k">Double-click</td><td>in the image: 100 % · in the file tree: rename</td></tr><tr><td class="k">Drag</td><td>in the image: select a rectangle · in the file tree: move</td></tr><tr><td class="k"><kbd class="">⌥</kbd> drag</td><td>in the image: pan the view · in the file tree: copy</td></tr><tr><td class="k">Scroll · <kbd class="">⌥</kbd> scroll</td><td>Pan the view · zoom (also two-finger pinch)</td></tr></table></section></div>
+  <footer>FotoSort {{VERSION}} · You assign the theme-folder shortcuts yourself. Inside the app, <kbd class="view">?</kbd> shows the current layout. <span class="pg">1 / 2</span></footer>
+</div>
+
+<div class="page p2">
+  <header class="mini"><span class="brand">FotoSort</span> Command reference · all commands by workflow step <span class="pg">2 / 2</span></header>
+  <div class="cols">
+    <div class="col">
+      <div class="phase"><i>1</i> Review</div>
+      {{NAV}}
+      {{REVIEW}}
+      <div class="phase"><i>2</i> Organize</div>
+      {{SELECT}}
+      {{FILES}}
+      {{FOLDERS}}
+      {{BACK}}
+    </div>
+    <div class="col">
+      <div class="phase"><i>3</i> Improve</div>
+      {{EDIT}}
+      {{VIDEO}}
+      {{REGION}}
+      <div class="phase"><i>4</i> Operate</div>
+      {{ZOOM}}
+      {{VIEW}}
+      {{DIALOG}}
+    </div>
+  </div>
+</div>

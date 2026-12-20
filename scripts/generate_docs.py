@@ -8,6 +8,7 @@ import hashlib
 from pathlib import Path
 import sys
 from help_images import jpeg_dimensions
+from command_reference import STEMS, outputs as command_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = Path("docs/GENERATED_PROJECT_FACTS.md")
@@ -131,6 +132,14 @@ def help_outputs(root):
             title = text(s["title"])
             nav.append(f'<li><a href="#{sid}">{title}</a></li>')
             body = "".join(f"<p>{v}</p>" for v in texts(s["paragraphs"]))
+            if sid == "keyboard":
+                label = "Befehlsübersicht" if lang == "de" else "Command reference"
+                print_label = "A4-PDF" if lang == "de" else "A4 PDF"
+                stem = STEMS[lang]
+                link = f'<p><strong><a href="{stem}.html">{label}</a></strong>'
+                if (root / "docs" / f"{stem}.pdf").is_file():
+                    link += f' · <a href="{stem}.pdf">{print_label}</a>'
+                body = link + "</p>" + body
             if "items" in s:
                 body += "<ul>" + "".join(f"<li>{v}</li>" for v in texts(s["items"])) + "</ul>"
             if "tree" in s:
@@ -201,6 +210,8 @@ def website_outputs(root, help_pages):
         info = "Download the published DMG from the release assets." if lang == "en" else "Die veröffentlichte DMG-Datei findest Du in den Release-Dateien."
         banner = f'<p>{note}</p><p><a style="display:inline-block;background:white;color:#183d85;padding:.7rem 1rem;border-radius:10px;font-weight:700" href="https://github.com/vfi64/FotoSort/releases/latest">{label}</a></p><p>{info}</p>'
         ffmpeg_label = "FFmpeg source (LGPL 2.1 or later)" if lang == "en" else "FFmpeg-Quellcode (LGPL 2.1 oder neuer)"
+        reference = "Befehlsübersicht" if lang == "de" else "Command reference"
+        banner += f'<p><a href="{STEMS[lang]}.html">{reference}</a></p>'
         banner += f'<p><a href="https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz">{ffmpeg_label}</a></p>'
         if page.count("</header>") != 1:
             raise ValueError("Missing website header anchor")
@@ -217,7 +228,8 @@ def main():
         help_pages = help_outputs(ROOT)
         tab_icon = ROOT / "Prototypes/Integration/Logo.png"
         outputs = {TARGET: render(ROOT), Path("docs/help-assets/fotosort-icon.png"): tab_icon.read_bytes(),
-                   **help_pages, **website_outputs(ROOT, help_pages)}
+                   **help_pages, **website_outputs(ROOT, help_pages),
+                   **command_outputs(ROOT, build_facts(ROOT)["APP_VERSION"])}
         stale = []
         for path, expected in outputs.items():
             target = ROOT / path

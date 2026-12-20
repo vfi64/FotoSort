@@ -454,3 +454,18 @@ Native Ordnersperren: initial offen, Unterordner separat und über Elternsperre,
 - Den Ausschnitt frei verschieben, an Ecken und Kanten skalieren, mit Umschalt proportional skalieren und am runden Griff drehen. Ein Teil darf über den Bildrand ragen. In der gespeicherten Kopie endet er am Bildrand.
 - Esc, Abbrechen im Speicherdialog und den Bildwechsel mit Übernehmen, Verwerfen oder Abbrechen prüfen. Die gestrichelte Linie bei beiden Einstellungen für „Bewegung reduzieren“ prüfen.
 - Beim Beschneiden und Einfügen in ein gedrehtes iPhone-HEIC beide Formatoptionen in getrennten Durchgängen prüfen. Je Speichervorgang wird eine Datei erzeugt. Die Arbeitsdatei behält ihre Zusatzdaten. Aufnahmedatum, Farben und Ausrichtung in Vorschau prüfen.
+
+
+## 1.3.11 · Build 47 und 48
+
+- Kurzes HEVC-MOV und H.264-MP4 bei Start, Mitte und am Ende prüfen. Ein gedrehtes
+  Video in JPEG und HEIC getrennt speichern. Ausrichtung, tatsächliche
+  Standbildzeit, Metadaten und Namenskonflikte mit dem Partnerfoto prüfen.
+- Tagesordner im Jahr und im Zeitraum anlegen. Einfache und benannte Ordner
+  duplizieren. Konflikte, Sperren, Rückgängig und Wiederholen prüfen. Eine
+  Mehrfachauswahl mit ↑ oder ↓ verlassen und die neue Arbeitsposition prüfen.
+- Befehlsübersicht in Viewer, Steuerprogramm, Offline-Hilfe und Website auf
+  Deutsch und Englisch öffnen. Beide PDF-Fassungen auf je zwei A4-Seiten,
+  Tastenfarben, vollständige Rückwege und übereinstimmende Kürzel prüfen.
+- Die native Befehlsprüfung mit den Belegungstabellen und Menüaktionen ausführen.
+  Zur Negativprüfung ein Viewer-Kürzel lokal ändern und die Abweichung prüfen.

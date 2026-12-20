@@ -35,6 +35,10 @@ if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--video-hdr-
         exit(0)
     } catch { fputs("HDR VIDEO FAIL: \(error)\n", stderr); exit(1) }
 }
+if CommandLine.arguments == [CommandLine.arguments[0], "--command-reference-selftest"] {
+    do { try commandReferenceSelfTest(); exit(0) }
+    catch { fputs("COMMAND REFERENCE FAIL: \(error)\n", stderr); exit(1) }
+}
 if CommandLine.arguments.count == 5 && CommandLine.arguments[1] == "--video-still-selftest" {
     do {
         try videoStillSelfTest(URL(fileURLWithPath: CommandLine.arguments[2]),

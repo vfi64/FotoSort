@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.3.11 – Build 47 (Testbuild)
+## 1.3.11 – Build 48 (Testbuild)
+
+- Die zweisprachige Befehlsübersicht ist im Menü „Hilfe“, in der Online-Hilfe und auf der Website verfügbar. Das A4-Blatt verwendet dieselben Tastenfarben in der Tastaturgrafik und in den Erklärungen.
+- Ein Build prüft, ob die Befehlsdatei zu den Tastenbelegungen im Viewer passt und die erzeugten HTML-Seiten aktuell sind.
+
+### Build 47
 
 - V speichert Standbilder auch am Ende kurzer MOV-Clips. Der Kopierdialog bietet JPEG oder HEIC. FotoSort verwendet die Aufnahmezeit des Videos mit dem Zeitversatz des gewählten Bildes.
 - ⇧⌘N legt ein Tagesverzeichnis im Jahr oder im Zeitraum der Arbeitsposition an. ⌘D dupliziert ein ausgewähltes Tagesverzeichnis. Kopien erhalten einen freien Namen.

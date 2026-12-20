@@ -25,7 +25,10 @@ jobs:
       - run: python scripts/generate_docs.py --check
       - run: |
           mkdir -p site
-          cp docs/index.html docs/de.html site/
+          cp docs/index.html docs/de.html docs/FotoSort-Befehlsuebersicht.html docs/FotoSort-Command-Reference.html site/
+          for pdf in docs/FotoSort-Befehlsuebersicht.pdf docs/FotoSort-Command-Reference.pdf; do
+            if [ -f "$pdf" ]; then cp "$pdf" site/; fi
+          done
           cp -R docs/help-assets site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

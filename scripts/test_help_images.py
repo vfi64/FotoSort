@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import unittest
 import generate_docs
+import command_reference
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +29,26 @@ class HelpImageTests(unittest.TestCase):
         for page in pages.values():
             label = f'{facts["APP_VERSION"]} (Build {build})'
             self.assertTrue(label in page.decode(), f"Missing version label: {label}")
+
+    def test_command_reference_is_linked_in_both_languages(self):
+        help_pages = generate_docs.help_outputs(ROOT)
+        websites = generate_docs.website_outputs(ROOT, help_pages)
+        facts = generate_docs.build_facts(ROOT)
+        references = command_reference.outputs(ROOT, facts["APP_VERSION"])
+        for lang, website, title in (("de", "de.html", "Befehlsübersicht"),
+                                     ("en", "index.html", "Command reference")):
+            with self.subTest(language=lang):
+                stem = command_reference.STEMS[lang]
+                offline = help_pages[Path(f"docs/HELP_{lang}.html")].decode()
+                online = websites[Path(f"docs/{website}")].decode()
+                for page in (offline, online):
+                    self.assertIn(f'href="{stem}.html">{title}</a>', page)
+                    if (ROOT / "docs" / f"{stem}.pdf").is_file():
+                        self.assertIn(f'href="{stem}.pdf"', page)
+                reference = references[Path(f"docs/{stem}.html")].decode()
+                self.assertIn(f'<html lang="{lang}">', reference)
+                self.assertIn('<kbd class="video">V</kbd>', reference)
+                self.assertIn('Tagesordner' if lang == 'de' else 'day folder', reference)
 
     def test_release_help_explains_retry_and_separates_bookmarks_from_status(self):
         pages = generate_docs.help_outputs(ROOT)

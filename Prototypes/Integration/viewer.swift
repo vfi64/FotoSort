@@ -938,43 +938,31 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         func heading(_ s:String){if result.length>0 {gap()};result.append(NSAttributedString(string:s+"\n",attributes:[.font:NSFont.boldSystemFont(ofSize:13),.foregroundColor:NSColor.systemBlue]))}
         func line(_ key:String,_ text:String){result.append(NSAttributedString(string:key+"\t",attributes:[.font:NSFont.boldSystemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]));result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor,.paragraphStyle:style]))}
         func note(_ text:String){gap();result.append(NSAttributedString(string:text+"\n",attributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:NSColor.labelColor]))}
-        func rows(_ keys:[String]){for key in keys {if let c=commands.first(where:{$0.0==key}) {if key == "rename" {line(fsText("Doppelklick","Double-click"),fsText("Im Dateibaum umbenennen","Rename in file tree"));continue};let parts=c.2.components(separatedBy:" · ");let binding=Self.plainBindings.first(where:{$0.1==key})?.0.uppercased();let label = parts.count > 1 ? parts[1] : "Symbol"; line(key == "full" ? "F / ⌃⌘F" : (["minus", "fit", "plus"].contains(key) ? label : (binding ?? label)), parts[0])}}}
-        for (name,keys) in groups where name != "Bildbearbeitung" && name != "Zoom" {
-            heading(fsGroup(name));rows(keys.filter({$0 != "full" && $0 != "detach"}) + (name == "Dateioperationen" ? ["rotate","rename"] : name == "Fenster und Hilfe" ? ["tree"] : []))
+        guard let reference = CommandReference.bundled else {
+            note(fsText("Die Befehlsübersicht fehlt. Öffne die FotoSort-Hilfe.", "The command reference is missing. Open FotoSort Help."))
+            helpInlineText?.textStorage?.setAttributedString(result)
+            helpSeparateText?.textStorage?.setAttributedString(result)
+            return
         }
-        note(fsText("↑ oder ↓ einzeln markiert das verlassene Medium als gesichtet. Gedrückt halten blättert danach nur weiter.", "Press Up or Down once to mark the item you leave as reviewed. Holding the key only browses after the first step."))
-        note(fsText("Dateibaum: ⇧+↑/↓ wählt einen Bereich, ⌘-Klick einzelne Zeilen. Esc kehrt zum hellen Strich der Arbeitsposition zurück.",
-                    "File tree: Shift-Up/Down selects a range, Command-click toggles rows. Escape returns to the working position marked by the light bar."))
-        heading(fsText("Ansicht und Suche", "View and search"))
-        line("⌘[", fsText("Zurück zur vorherigen Arbeitsposition", "Back to previous working position"))
-        line("⌘]", fsText("Vorwärts zur nächsten Arbeitsposition", "Forward to next working position"))
-        line("⌘F", fsText("Tagesordner suchen", "Find day folder"))
-        line("F / ⌃⌘F", fsText("Vollbild", "Full screen"))
-        for (key, title) in [
-            ("F1 / ⌘1", fsText("Alle", "All")),
-            ("F2 / ⌘2", fsText("Gesichtete", "Reviewed")),
-            ("F3 / ⌘3", fsText("Aussortierte", "Rejected")),
-            ("F4 / ⌘4", fsText("Ungesichtete", "Unreviewed"))
-        ] { line(key, title) }
-        heading(fsText("Bildauswahl", "Photo selection"))
-        line(fsText("Ziehen", "Drag"), fsText("Rechteck in einem Einzelbild aufziehen", "Select a rectangle in a still image"))
-        line("⌥ + " + fsText("Ziehen", "drag"), fsText("Bildausschnitt verschieben", "Pan the image"))
-        line("⌘C", fsText("Bildauswahl kopieren", "Copy the photo selection"))
-        line("⌘V", fsText("Bild aus der Zwischenablage einfügen", "Paste an image from the clipboard"))
-        line("⏎", fsText("Eingefügten Ausschnitt übernehmen", "Apply the pasted image"))
-        line("Esc", fsText("Auswahl aufheben oder Einfügen verwerfen", "Clear selection or discard paste"))
-        line(fsText("Kontextmenü", "Context menu"), fsText("Auf Auswahl beschneiden", "Crop to selection"))
-        heading(fsText("Finder-Tastenkombinationen","Finder shortcuts"));line("⌘C",fsText("Arbeitsdatei kopieren","Copy working file"));line("⌘V",fsText("Hier einsetzen","Paste here"));line("⌥⌘V",fsText("Hierher verschieben","Move here"));line("⌘D",fsText("Duplizieren","Duplicate"));line("⌘R",fsText("Im Finder zeigen","Show in Finder"));line("⌘⌫",fsText("In den Papierkorb legen","Move to Trash"));line("⌥⌘⌫",fsText("Sofort löschen (mit Rückfrage)","Delete immediately (with confirmation)"));line("↩",fsText("Im Dateibaum umbenennen","Rename in file tree"))
-        heading(fsText("Sonderverzeichnisse","Theme folders"));for k in themeKeys.keys.sorted(){line("⌥"+k.uppercased(),themeKeys[k] ?? "")};line("⌥⌫",fsText("Ins Tagesverzeichnis zurück","Return to day folder"));note(fsText("FotoSort-Menü oder Ordnersymbol: Sonderverzeichnisse verwalten","FotoSort menu or folder icon: Manage theme folders"))
-        heading(fsText("Videowiedergabe","Video playback"));line("T",fsText("Start / Pause","Play / pause"))
-        helpInlineText?.textStorage?.setAttributedString(result);helpSeparateText?.textStorage?.setAttributedString(result)
+        func renderTab(_ name: String) {
+            for group in reference.groups where group.tab == name {
+                heading(fsText(group.de, group.en))
+                for command in reference.commands where command.group == group.id {
+                    line(CommandReference.label(fsText(command.keys_de, command.keys_en)),
+                         CommandReference.label(fsText(command.de, command.en)))
+                }
+                if group.id == "FOLDERS" {
+                    for key in themeKeys.keys.sorted() { line("⌥" + key.uppercased(), themeKeys[key] ?? "") }
+                }
+            }
+        }
+        renderTab("basics")
+        helpInlineText?.textStorage?.setAttributedString(result)
+        helpSeparateText?.textStorage?.setAttributedString(result)
         result.mutableString.setString("")
-        heading(fsGroup("Zoom"));rows(["minus","fit","plus","actual","left","right","up","down","full"])
-        note(fsText("⌥-Scrollen oder Zusammenziehen zoomt. Scrollen oder ⌥-Ziehen verschiebt den Ausschnitt.",
-                    "Option-scroll or pinch to zoom. Scroll or Option-drag to pan."))
-        heading(fsText("Bildbearbeitung","Image editing"));rows((groups.first(where:{$0.0=="Bildbearbeitung"})?.1 ?? []).filter{$0 != "rotate"})
-        heading(fsText("Originalschutz","Original protection"));note(fsText("Drehen und Spiegeln: sofort wirksam (Orientierungsmetadaten). Korrekturkopien nur nach Bestätigung ersetzen. Objektentfernung: O. Wischfinger: in beiden Bildern mit linker Maustaste nacharbeiten; Ergebnis rechts.","Rotation and mirroring immediately affect the working file (orientation metadata). Other edited copies are replaced only after confirmation. Object removal: O. Smudge: left-drag in either image; result on the right."))
-        helpInlineEdit?.textStorage?.setAttributedString(result);helpSeparateEdit?.textStorage?.setAttributedString(result)
+        renderTab("editing")
+        helpInlineEdit?.textStorage?.setAttributedString(result)
+        helpSeparateEdit?.textStorage?.setAttributedString(result)
     }
     func setHelpDisplay(_ value:Int){
         helpDisplay=value;UserDefaults.standard.set(value,forKey:"helpDisplay")
@@ -2048,6 +2036,16 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             fsReadableAlert(alert)
         }
     }
+    @objc func openCommandReference(_ item: NSMenuItem) {
+        let name = fsText("FotoSort-Befehlsuebersicht", "FotoSort-Command-Reference")
+        let format = item.representedObject as? String ?? "html"
+        if let url = Bundle.main.url(forResource: name, withExtension: format)
+            ?? Bundle.main.url(forResource: name, withExtension: "html"),
+           NSWorkspace.shared.open(url) { return }
+        reportViewerStatus(fsText("Die Befehlsübersicht konnte nicht geöffnet werden.",
+                                  "The command reference could not be opened."))
+    }
+
     @objc func openOfflineHelp() {
         guard let url=Bundle.main.url(forResource:fsEnglish ? "HELP_en" : "HELP_de",withExtension:"html"), NSWorkspace.shared.open(url) else {
             let alert=NSAlert(); alert.messageText=fsText("Offline-Hilfe konnte nicht geöffnet werden.","Offline help could not be opened."); fsReadableAlert(alert); return
@@ -2203,6 +2201,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                            action: #selector(runViewerMenuCommand(_:)), keyEquivalent: "")
         shortcutHelp.representedObject = "help"
         shortcutHelp.target = self
+        let printableReference = helpMenu.addItem(withTitle: fsText("Befehlsübersicht …", "Command Reference…"),
+                                                  action: #selector(openCommandReference(_:)), keyEquivalent: "")
+        printableReference.target = self
+        let referenceName = fsText("FotoSort-Befehlsuebersicht", "FotoSort-Command-Reference")
+        if Bundle.main.url(forResource: referenceName, withExtension: "pdf") != nil {
+            let pdf = helpMenu.addItem(withTitle: fsText("Befehlsübersicht (PDF) …", "Command Reference (PDF)…"),
+                                      action: #selector(openCommandReference(_:)), keyEquivalent: "")
+            pdf.target = self
+            pdf.representedObject = "pdf"
+        }
+
         appMenu.insertItem(withTitle: fsText("FotoSort ausblenden", "Hide FotoSort"),
                            action: #selector(NSApplication.hide(_:)), keyEquivalent: "h", at: appMenu.items.count - 1)
         let windowTitle = fsText("Fenster", "Window")

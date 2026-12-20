@@ -27,6 +27,9 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
             "CFBundlePackageType": "APPL",
         }))
         shutil.copy2(viewer, executable)
+        catalog = Path(__file__).resolve().parents[1] / "docs" / "commands.json"
+        if catalog.is_file():
+            shutil.copy2(catalog, resources / catalog.name)
         command = arguments or ("--tree-operations-selftest",)
         result = subprocess.run([executable, *command], text=True,
                                 capture_output=True, timeout=60, check=False)

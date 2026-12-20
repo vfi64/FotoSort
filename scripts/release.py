@@ -6,6 +6,7 @@ Ohne --publish nur Vorprüfung. Wiederaufnahme mit denselben Argumenten.
 import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 from sparkle_package import signed_appcast
+from command_reference import STEMS
 from test_tree_operations import run_tree_operations
 REPO='vfi64/FotoSort'
 def req(ok,msg):
@@ -43,6 +44,13 @@ def scan(paths):
 def verify_packaged_help(resources, docs):
     expected = [docs / f"HELP_{language}.html" for language in ("de", "en")]
     expected.extend(path for path in (docs / "help-assets").rglob("*") if path.is_file())
+    if (docs / "commands.json").is_file():
+        expected.append(docs / "commands.json")
+        for stem in STEMS.values():
+            expected.append(docs / (stem + ".html"))
+            pdf = docs / (stem + ".pdf")
+            if pdf.is_file():
+                expected.append(pdf)
     for source in expected:
         name = source.relative_to(docs)
         packaged = resources / name
