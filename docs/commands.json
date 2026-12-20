@@ -160,8 +160,8 @@
     {
       "id": "review-2",
       "group": "REVIEW",
-      "keys_de": "<kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd> · <kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd>",
-      "keys_en": "<kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd> · <kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd>",
+      "keys_de": "<span class=\"chord\"><kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd class=\"nav\">F1</kbd>–<kbd class=\"nav\">F4</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd class=\"nav\">1</kbd>–<kbd class=\"nav\">4</kbd></span>",
       "de": "Alle · Gesichtete · Aussortierte · Ungesichtete",
       "en": "All · Reviewed · Rejected · Unreviewed",
       "category": "nav",
@@ -930,8 +930,8 @@
     {
       "id": "windowMenu",
       "group": "VIEW",
-      "keys_de": "<kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd> <kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd>",
-      "keys_en": "<kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd> <kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd>",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>W</kbd> <kbd>⌘</kbd><kbd>M</kbd></span><br><span class=\"chord\"><kbd>⌘</kbd><kbd>H</kbd> <kbd>⌘</kbd><kbd>Q</kbd></span>",
       "de": "Fenster schließen, minimieren, FotoSort ausblenden oder beenden",
       "en": "Close or minimize the window, hide or quit FotoSort",
       "category": "neutral",

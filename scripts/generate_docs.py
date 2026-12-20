@@ -208,10 +208,25 @@ def website_outputs(root, help_pages):
         label = "Downloads and releases" if lang == "en" else "Downloads und Versionen"
         note = "Apple Silicon · macOS · Apache License 2.0" if lang == "en" else "Apple Silicon · macOS · Apache-Lizenz 2.0"
         info = "Download the published DMG from the release assets." if lang == "en" else "Die veröffentlichte DMG-Datei findest Du in den Release-Dateien."
-        banner = f'<p>{note}</p><p><a style="display:inline-block;background:white;color:#183d85;padding:.7rem 1rem;border-radius:10px;font-weight:700" href="https://github.com/vfi64/FotoSort/releases/latest">{label}</a></p><p>{info}</p>'
+        stem = STEMS[lang]
+        reference = "Befehlsübersicht · A4-PDF" if lang == "de" else "Command reference · A4 PDF"
+        online = "auch als Webseite" if lang == "de" else "also as a web page"
+        actions = (
+            '<div class="release-actions"><div>'
+            f'<a class="release-button release-primary" href="https://github.com/vfi64/FotoSort/releases/latest">{label}</a>'
+            f'</div><div><a class="release-button" href="{stem}.pdf">{reference}</a>'
+            f'<small><a href="{stem}.html">{online}</a></small></div></div>'
+        )
+        page = page.replace("</style>", """
+.release-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;max-width:36rem}
+.release-actions .release-button{display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;height:100%;min-height:3rem;padding:.65rem .85rem;border:2px solid white;border-radius:10px;font-weight:700;color:white;text-decoration:none}
+.release-actions .release-primary{background:white;color:#183d85}
+.release-actions small{display:block;text-align:center;padding-top:.25rem}
+.release-actions>div{display:grid;grid-template-rows:minmax(3rem,1fr) 1.5rem}
+@media(max-width:600px){.release-actions{grid-template-columns:1fr;max-width:none}.release-actions>div{grid-template-rows:auto}}
+</style>""", 1)
+        banner = f'<p>{note}</p>{actions}<p>{info}</p>'
         ffmpeg_label = "FFmpeg source (LGPL 2.1 or later)" if lang == "en" else "FFmpeg-Quellcode (LGPL 2.1 oder neuer)"
-        reference = "Befehlsübersicht" if lang == "de" else "Command reference"
-        banner += f'<p><a href="{STEMS[lang]}.html">{reference}</a></p>'
         banner += f'<p><a href="https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz">{ffmpeg_label}</a></p>'
         if page.count("</header>") != 1:
             raise ValueError("Missing website header anchor")

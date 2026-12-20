@@ -9,6 +9,7 @@ body { font-family: Inter, sans-serif; color: #1e293b; font-size: 8.6pt; line-he
 kbd { display: inline-block; min-width: 1.55em; padding: 0.05em 0.38em; margin: 0 0.08em; border-radius: 4px;
       background: #fff; border: 1px solid #cbd5e1; border-bottom-width: 2px; font: 600 0.92em/1.35 Inter, sans-serif;
       text-align: center; color: #0f172a; white-space: nowrap; vertical-align: 0.05em; }
+.chord { white-space: nowrap; }
 kbd + kbd { margin-left: 0; }
 kbd.edit { background: #0f766e; color: #fff; border-color: #0b5550; }
 kbd.video { background: #c2410c; color: #fff; border-color: #9a3412; }

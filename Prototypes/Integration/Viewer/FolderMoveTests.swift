@@ -32,7 +32,8 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
     let keys = ["f": "Familie", "s": "Schule", "g": "Garten"]
     themePrefs.setVolatileDomain(["keys": keys, "known": [String]()], forName: UserDefaults.argumentDomain)
     themeKeys = keys
-    let days = ["01-02", "01-03", "01-04", "Reise/01-05", "Reise/01-06"]
+    var days = ["01-02", "01-03", "01-04", "Reise/01-05", "Reise/01-06"]
+    if scenario == "folder-range-selection" { days.append("Sommer/02-01") }
     for day in days { try folder(day + "/aussortiert") }
     for special in ["Andere-Jahre", "Datum_unbekannt", "Familie", "Schule", "Garten"] { try folder(special) }
     let first = try media("01-02/A.png")
@@ -85,7 +86,7 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         start = last; expected = path("Reise/01-06/X.png"); changed = [last]
     case "trash-rejected":
         start = restored; expected = nextRejected; changed = [restored]
-    case "selection-rules", "day-duplicate", "empty-folder-confirmation", "position-history", "theme-migration":
+    case "selection-rules", "folder-range-selection", "day-duplicate", "empty-folder-confirmation", "position-history", "theme-migration":
         start = first; expected = first; changed = []
     case "space-successor", "space-picture":
         start = first; expected = second; changed = [first]
@@ -360,6 +361,25 @@ func treeScenarioSelfTest(_ scenario: String, treeMode: Int) throws {
         viewer.filter(ReviewFilter.kept.rawValue)
         try check(viewer.window.representedURL.map(comparisonPath) == comparisonPath(successor),
                   "The filter must continue below the hidden working position")
+        print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
+        return
+    }
+
+    if scenario == "folder-range-selection" {
+        for (one, two) in [("Reise", "Sommer"), ("Familie", "Schule")] {
+            let anchor = WorkingPosition.Anchor.folder(path(one))
+            let other = WorkingPosition.Anchor.folder(path(two))
+            viewer.selectTreeRows([anchor], anchor: anchor, preview: anchor)
+            guard let row = viewer.rowsForSelection([other]).first else {
+                try check(false, "Fixture must expose folder " + two)
+                return
+            }
+            try check(viewer.modifyTreeSelection(row, extending: false) && tree.selectedRowIndexes.count == 2,
+                      "Command-click adds the second folder: " + two)
+            _ = try press(125, "\u{f701}")
+            try check(tree.selectedRowIndexes.count == 1 && viewer.workingAnchor != anchor,
+                      "Down clears the folder selection and moves the working position: " + two)
+        }
         print("TREE SCENARIO PASS \(scenario) treeMode=\(treeMode)")
         return
     }

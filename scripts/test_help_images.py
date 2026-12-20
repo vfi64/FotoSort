@@ -41,8 +41,11 @@ class HelpImageTests(unittest.TestCase):
                 stem = command_reference.STEMS[lang]
                 offline = help_pages[Path(f"docs/HELP_{lang}.html")].decode()
                 online = websites[Path(f"docs/{website}")].decode()
+                self.assertIn(f'href="{stem}.html">{title}</a>', offline)
+                hero = online.split("</header>", 1)[0]
+                self.assertIn(f'class="release-button" href="{stem}.pdf"', hero)
+                self.assertIn(f'href="{stem}.html">', hero)
                 for page in (offline, online):
-                    self.assertIn(f'href="{stem}.html">{title}</a>', page)
                     if (ROOT / "docs" / f"{stem}.pdf").is_file():
                         self.assertIn(f'href="{stem}.pdf"', page)
                 reference = references[Path(f"docs/{stem}.html")].decode()

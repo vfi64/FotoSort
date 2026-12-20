@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STEMS = {"de": "FotoSort-Befehlsuebersicht", "en": "FotoSort-Command-Reference"}
 CATEGORIES = {"edit", "video", "view", "nav", "neutral"}
 TEMPLATE = Path("docs/command-reference")
-CAT_TAG = re.compile(r'<(/?)(kbd|span|b|i|u|small)(?: class="(edit|video|view|nav|neutral)?")?>|<br>|<span class=\'dot [grw]\'>')
+CAT_TAG = re.compile(r'<(/?)(kbd|span|b|i|u|small)(?: class="(edit|video|view|nav|neutral|chord)?")?>|<br>|<span class=\'dot [grw]\'>')
 EXTRA_STYLE = """
 @media screen and (max-width: 760px) {
   .page { width: 100%; height: auto; overflow: visible; padding: 1rem; }
