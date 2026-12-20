@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -226,16 +227,19 @@ func photoRegionSelfTest() throws {
         }
         RunLoop.main.add(timer, forMode: .modalPanel)
         defer { timer.invalidate() }
-        if let action { action() } else { viewer.cropPhotoRegionFromMenu(NSMenuItem()) }
+        if let action { action() } else { viewer.savePhotoSession() }
         try expect(awaitCondition { !viewer.conversionInProgress }, "The photo edit completes in the viewer")
         try expect(pending.isEmpty && issue == nil && (format == nil || picked),
                    issue ?? "Expected save dialogs and format choice at line \(line). Remaining dialogs: \(pending.count)")
     }
+    viewer.cropPhotoRegionFromMenu(NSMenuItem())
+    try expect(try Data(contentsOf: file) == originalBytes && viewer.photoSession?.hasChanges == true,
+               "Cropping starts an in-memory session")
     try save([.alertSecondButtonReturn])
-    try expect(try Data(contentsOf: file) == originalBytes && viewer.paths.count == 1 && view.region != nil,
-               "Cancelling does not change the file or discard the rectangle")
+    try expect(try Data(contentsOf: file) == originalBytes && viewer.paths.count == 1 && viewer.photoSession?.hasChanges == true,
+               "Cancelling save retains the in-memory crop")
     try save([.alertFirstButtonReturn, .alertFirstButtonReturn])
-    let copy = day.appendingPathComponent("Photo-crop.png")
+    let copy = day.appendingPathComponent("Photo-edit.png")
     try expect(try Data(contentsOf: file) == originalBytes && fileManager.fileExists(atPath: copy.path),
                "Create copy leaves the input alone")
     try expect(savedOrigin(copy) == "2025/01-02" && MediaReview.read(copy).kept,
@@ -247,6 +251,7 @@ func photoRegionSelfTest() throws {
     drag()
     let candidate = try EditedPhoto(source(file), region: view.region!)
     try expect(candidate.prepareReplacementPNG(at: prepared), "A compatible PNG proves metadata and profile preservation")
+    viewer.cropPhotoRegionFromMenu(NSMenuItem())
     try save([.alertThirdButtonReturn, .alertSecondButtonReturn])
     try expect(try Data(contentsOf: file) != originalBytes && MediaReview.read(file).kept &&
                savedOrigin(file) == "2025/01-02", "Replacing keeps the working path, review and origin")
@@ -283,10 +288,13 @@ func photoRegionSelfTest() throws {
     try save([.alertFirstButtonReturn]) { viewer.selectTreeRows([.file(file)], anchor: .file(file), preview: .file(file)) }
     try expect(view.photoPaste?.source.url == copy && viewer.paths[viewer.index] == copy,
                "Cancelling a photo switch keeps the same target and placement")
-    try save([.alertSecondButtonReturn]) { viewer.applyPhotoPaste() }
-    try expect(view.photoPaste?.source.url == copy, "Cancelling save keeps the floating image")
-    try save([.alertFirstButtonReturn, .alertFirstButtonReturn]) { viewer.applyPhotoPaste() }
-    let pasted = day.appendingPathComponent("Photo-crop-paste.png")
+    view.photoPaste?.placement.center.x += 1
+    try expect(viewer.applyPhotoPaste() && view.photoPaste == nil && viewer.photoSession?.hasChanges == true,
+               "Placing the paste starts a session without the save dialog")
+    try save([.alertSecondButtonReturn])
+    try expect(viewer.photoSession?.source.url == copy, "Cancelling save keeps the placed image")
+    try save([.alertFirstButtonReturn, .alertFirstButtonReturn])
+    let pasted = day.appendingPathComponent("Photo-edit-edit.png")
     try expect(view.photoPaste == nil && fileManager.fileExists(atPath: pasted.path) &&
                savedOrigin(pasted) == "2025/01-02" && MediaReview.read(pasted).kept,
                "Pasting into another photo saves a single copy and preserves origin and review")
@@ -298,9 +306,10 @@ func photoRegionSelfTest() throws {
     try expect(awaitCondition { view.image != nil && view.regionSource?.url == jpeg }, "Load a JPEG target")
     let jpegBytes = try Data(contentsOf: jpeg)
     viewer.beginPhotoPaste(from: pasteboard)
-    try save([.alertFirstButtonReturn, .alertFirstButtonReturn], format: .heic) { viewer.applyPhotoPaste() }
-    let chosenCopy = day.appendingPathComponent("Format-paste.heic")
-    let otherFormat = day.appendingPathComponent("Format-paste.jpg")
+    try expect(viewer.applyPhotoPaste(), "Place an image in a JPEG")
+    try save([.alertFirstButtonReturn, .alertFirstButtonReturn], format: .heic)
+    let chosenCopy = day.appendingPathComponent("Format-edit.heic")
+    let otherFormat = day.appendingPathComponent("Format-edit.jpg")
     try expect(fileManager.fileExists(atPath: chosenCopy.path) && !fileManager.fileExists(atPath: otherFormat.path) &&
                Data(contentsOf: jpeg) == jpegBytes, "Choosing the alternate format writes exactly one copy")
 
@@ -320,5 +329,67 @@ func photoRegionSelfTest() throws {
     try expect(closeColor(color(clippedResult.image, x: 0, y: 0), color(unchanged, x: 0, y: 0)),
                "Pixels outside the placement are unchanged")
 
+    // Fill uses actual pixels and four-way connectivity, with independent tolerance and smoothing.
+    let strip = CGContext(data: nil, width: 5, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
+                          space: greenSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    for (x, level) in [0.2, 0.2, 0.4, 0.9, 0.2].enumerated() {
+        strip.setFillColor(red: level, green: level, blue: level, alpha: 1)
+        strip.fill(CGRect(x: x, y: 0, width: 1, height: 1))
+    }
+    let stripImage = strip.makeImage()!
+    let exact = photoFillMask(stripImage, x: 0, y: 0, options: .init(tolerance: 0, contiguous: true, smooth: false))!
+    let broad = photoFillMask(stripImage, x: 0, y: 0, options: .init(tolerance: 30, contiguous: true, smooth: false))!
+    let allSimilar = photoFillMask(stripImage, x: 0, y: 0, options: .init(tolerance: 0, contiguous: false, smooth: false))!
+    let smooth = photoFillMask(stripImage, x: 0, y: 0, options: .init(tolerance: 0, contiguous: true, smooth: true))!
+    try expect(exact.value(1, 0) == 255 && exact.value(2, 0) == 0 && exact.value(4, 0) == 0 &&
+               broad.value(2, 0) == 255 && broad.value(4, 0) == 0 && allSimilar.value(4, 0) == 255 &&
+               smooth.value(2, 0) > 0 && smooth.value(2, 0) < 255, "Bucket tolerance, connectivity and smoothing")
+    let alphaSource = day.appendingPathComponent("Transparent.png")
+    try write(alphaSource, type: .png, image: colorSource.makeImage()!)
+    let originalAlphaSource = try Data(contentsOf: alphaSource)
+    let working = try PhotoEditSession(source(alphaSource))
+    let selected = PhotoMask(width: 96, height: 64, rect: CGRect(x: 0, y: 0, width: 40, height: 20))
+    let inverse = selected.inverted()
+    try expect(inverse.value(0, 0) == 0 && inverse.value(40, 0) == 255 &&
+               inverse.value(0, 20) == 255, "Invert selects the complement of the rectangle")
+    let layer1 = PhotoPaste(source: working.source, image: patch.makeImage()!, anchor: CGPoint(x: 3, y: 55))
+    let layer2 = PhotoPaste(source: working.source, image: patch.makeImage()!, anchor: CGPoint(x: 13, y: 52))
+    try expect(try working.paste(layer1) && working.paste(layer2), "Place two separate floating images")
+    try expect(try working.history(undo: true) && working.history(undo: true) && !working.hasChanges,
+               "Two undos return to the original revision")
+    try expect(try working.history(undo: false) && working.history(undo: false) && working.hasChanges,
+               "Two redos restore the pasted edits")
+    try PhotoEditSession.copy(selected, from: working.image(), to: pasteboard)
+    let cut = try PhotoClipboard.image(from: pasteboard)
+    try expect(cut.width == 40 && cut.height == 20 && !PhotoEditSession.hasTransparency(cut),
+               "Cut copies the original pixels to the clipboard")
+    try expect(try working.fill(selected, color: nil), "Cut makes the selected pixels transparent")
+    let transparent = try working.image()
+    let topPixel = NSBitmapImageRep(cgImage: transparent).colorAt(x: 11, y: 12)!
+    let lowerPixel = NSBitmapImageRep(cgImage: transparent).colorAt(x: 53, y: 42)!
+    try expect(topPixel.alphaComponent < 0.01 && lowerPixel.alphaComponent > 0.99,
+               "Transparent editing affects only the selected rectangle")
+    let edited = try EditedPhoto(.session(working.source, transparent))
+    try expect(edited.copyFormats == [.png, .heic, .jpeg], "Transparent edit offers verified alpha formats and explicit JPEG flattening")
+    for format in edited.copyFormats {
+        let output = day.appendingPathComponent("Alpha-\(format.rawValue).\(format.fileExtension(for: alphaSource))")
+        try edited.writeCopy(to: output, format: format)
+        let image = CGImageSourceCreateWithURL(output as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }!
+        let pixel = NSBitmapImageRep(cgImage: image).colorAt(x: 11, y: 12)!.usingColorSpace(.sRGB)!
+        try expect(format == .jpeg ? pixel.redComponent > 0.95 && pixel.greenComponent > 0.95 && pixel.blueComponent > 0.95
+                                   : pixel.alphaComponent < 0.06, "Output uses the expected transparency or white background: \(format.title)")
+    }
+    try expect(try Data(contentsOf: alphaSource) == originalAlphaSource, "Regional edits and format copies leave the source intact")
+
+    guard let fixture = Bundle.main.url(forResource: "redeye-synthetic", withExtension: "png"),
+          let portraitSource = CGImageSourceCreateWithURL(fixture as CFURL, nil),
+          let portrait = CGImageSourceCreateImageAtIndex(portraitSource, 0, nil),
+          let foreground = try PhotoForeground(portrait), let mask = try foreground.mask(),
+          let clicked = try foreground.mask(at: CGPoint(x: 768, y: 450)) else {
+        throw editOutputError("Vision found no subject in the synthetic portrait.", "Vision found no subject in the synthetic portrait.")
+    }
+    try expect(mask.value(768, 450) > 220 && clicked.value(768, 450) > 220 && mask.value(25, 30) < 30,
+               "Vision selects the synthetic portrait and omits the far background")
+    print("PHOTO SESSION PASS mask, fill, cut, placement history, PNG/HEIC alpha, JPEG white, Vision portrait")
     print("PHOTO REGION SELFTEST PASS")
 }

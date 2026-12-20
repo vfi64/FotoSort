@@ -91,8 +91,10 @@ func editWorkflowSelfTest() throws {
                                   windowNumber: selectionViewer.window.windowNumber, context: nil,
                                   characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
                                   isARepeat: false, keyCode: 53)!
-    try check(selectionViewer.handleViewerKey(escape, responder: picture) == nil,
-              "Escape clears the rectangle created by dragging on a still image")
+    try check(picture.region != nil && !selectionViewer.canPastePhoto,
+              "The read-only fixture has a rectangle but cannot start an edit session")
+    try check(selectionViewer.handleViewerKey(escape, responder: picture) == nil && picture.region == nil,
+              "Escape clears the rectangle without requiring a writable working area")
     print("EDIT WORKFLOW SELFTEST PASS")
 }
 

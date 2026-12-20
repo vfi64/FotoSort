@@ -203,8 +203,8 @@
       "group": "SELECT",
       "keys_de": "<kbd class=\"\">⇧</kbd> Klick · <kbd class=\"\">⇧</kbd><kbd class=\"\">↑/↓</kbd>",
       "keys_en": "<kbd class=\"\">⇧</kbd> click · <kbd class=\"\">⇧</kbd><kbd class=\"\">↑/↓</kbd>",
-      "de": "Bereich (nur Dateien oder nur Tage)",
-      "en": "Range (files only or days only)",
+      "de": "Bereich aus Dateien oder Ordnern derselben Art",
+      "en": "Select a range of files or folders of the same kind",
       "category": "neutral",
       "binding": []
     },
@@ -230,7 +230,7 @@
         "menu:cmd:a"
       ],
       "menu_actions": {
-        "cmd:a": "selectAll:"
+        "cmd:a": "selectPhotoOrText:"
       }
     },
     {
@@ -756,8 +756,8 @@
       "group": "REGION",
       "keys_de": "Rechtsklick",
       "keys_en": "Right-click",
-      "de": "Auswahl kopieren · <b>Auf Auswahl beschneiden</b>",
-      "en": "Copy Selection · <b>Crop to Selection</b>",
+      "de": "Auf die rechteckige Begrenzung der Auswahl beschneiden",
+      "en": "Crop to the rectangular bounds of the selection",
       "category": "neutral",
       "binding": []
     },
@@ -766,8 +766,8 @@
       "group": "REGION",
       "keys_de": "Kopie erstellen …",
       "keys_en": "Create copy…",
-      "de": "Bei JPEG- oder HEIC-Bildern wählen Sie JPEG oder HEIC, sonst PNG. Pro Speichervorgang entsteht eine Kopie.",
-      "en": "For JPEG or HEIC images, choose JPEG or HEIC; otherwise PNG. Each save creates one copy.",
+      "de": "PNG und HEIC erhalten Transparenz. JPEG füllt sie weiß. Sonst stehen JPEG/HEIC bzw. PNG zur Wahl.",
+      "en": "PNG and HEIC keep transparency. JPEG fills it with white. Other edits offer JPEG/HEIC or PNG.",
       "category": "neutral",
       "binding": []
     },
@@ -776,11 +776,15 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
       "keys_en": "<kbd class=\"\">⌘</kbd><kbd class=\"\">V</kbd>",
-      "de": "Bild einsetzen: innen ziehen = verschieben, eckige Griffe = Größe (<kbd class=\"\">⇧</kbd> proportional), runder Griff = drehen",
-      "en": "Paste an image: drag inside = move, square handles = size (<kbd class=\"\">⇧</kbd> proportional), round handle = rotate",
+      "de": "Einfügen, ziehen, skalieren und drehen. Pfeile verschieben um einen Pixel.",
+      "en": "Paste, drag, resize and rotate. Arrows move by one pixel.",
       "category": "neutral",
       "binding": [
-        "focus-photo:cmd:v"
+        "focus-photo:cmd:v",
+        "focus-photo:up",
+        "focus-photo:down",
+        "focus-photo:left",
+        "focus-photo:right"
       ]
     },
     {
@@ -788,12 +792,105 @@
       "group": "REGION",
       "keys_de": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
       "keys_en": "<kbd class=\"\">↩</kbd> · <kbd class=\"\">esc</kbd>",
-      "de": "Einfügen übernehmen · verwerfen / Markierung aufheben",
-      "en": "Apply paste · discard / clear the selection",
+      "de": "Einfügen absetzen · schwebende Ebene oder Auswahl verwerfen",
+      "en": "Place paste · discard the floating layer or clear the selection",
       "category": "neutral",
       "binding": [
         "focus-photo:return",
         "focus-photo:escape"
+      ]
+    },
+    {
+      "id": "regionCut",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>X</kbd></span> · <kbd>⌫</kbd>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>X</kbd></span> · <kbd>⌫</kbd>",
+      "de": "Auswahl ausschneiden oder transparent machen",
+      "en": "Cut the selection or make it transparent",
+      "binding": [
+        "focus-photo:cmd:x",
+        "menu:backspace"
+      ],
+      "menu_actions": {
+        "backspace": "photoSessionMenu:/delete"
+      }
+    },
+    {
+      "id": "regionSelect",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>A</kbd></span><br><span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>A</kbd></span><br><span class=\"chord\"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd></span>",
+      "de": "Ganzes Bild auswählen oder Auswahl umkehren",
+      "en": "Select all pixels or invert the selection",
+      "binding": [
+        "focus-photo:cmd:a",
+        "menu:shift-cmd:i"
+      ],
+      "menu_actions": {
+        "shift-cmd:i": "photoSessionMenu:/invert"
+      }
+    },
+    {
+      "id": "regionSave",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<span class=\"chord\"><kbd>⌘</kbd><kbd>S</kbd></span>",
+      "keys_en": "<span class=\"chord\"><kbd>⌘</kbd><kbd>S</kbd></span>",
+      "de": "Alle Bildänderungen auf einmal sichern",
+      "en": "Save all photo edits at once",
+      "binding": [
+        "menu:cmd:s"
+      ],
+      "menu_actions": {
+        "cmd:s": "photoSessionMenu:/save"
+      }
+    },
+    {
+      "id": "paintBucket",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<kbd class=\"edit\">G</kbd>",
+      "keys_en": "<kbd class=\"edit\">G</kbd>",
+      "de": "Farbeimer. ⌥-Klick wählt nur aus.",
+      "en": "Paint Bucket. Option-click only selects.",
+      "binding": [
+        "plain:g",
+        "menu:g"
+      ],
+      "menu_actions": {
+        "g": "photoSessionMenu:/fill"
+      },
+      "caps": [
+        {
+          "key": "G",
+          "de": "Farbeimer",
+          "en": "Paint Bucket"
+        }
+      ]
+    },
+    {
+      "id": "selectSubject",
+      "group": "REGION",
+      "category": "edit",
+      "keys_de": "<kbd class=\"edit\">K</kbd>",
+      "keys_en": "<kbd class=\"edit\">K</kbd>",
+      "de": "Motiv auswählen. Hintergrund: K → ⇧⌘I → ⌫.",
+      "en": "Select Subject. For the background: K → ⇧⌘I → ⌫.",
+      "binding": [
+        "plain:k",
+        "menu:k"
+      ],
+      "menu_actions": {
+        "k": "photoSessionMenu:/foreground"
+      },
+      "caps": [
+        {
+          "key": "K",
+          "de": "Motiv auswählen",
+          "en": "Select Subject"
+        }
       ]
     },
     {

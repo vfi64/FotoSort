@@ -181,9 +181,14 @@ extension Viewer {
             default: break
             }
         }
-        if key == "c" && photoRegionHasFocus { copyPhotoRegion(); return }
-        if key == "v", NSApp.keyWindow?.firstResponder === picture, canPastePhoto,
-           PhotoClipboard.containsImage(.general) { beginPhotoPaste(); return }
+        if photoFocus, canPastePhoto {
+            switch key {
+            case "x": photoSelectionCommand("cut"); return
+            case "c": copyPhotoRegion(); return
+            case "v": beginPhotoPaste(); return
+            default: break
+            }
+        }
         if key == "undo" || key == "redo" { perform(key) }
         else if let command = Self.treeCommand(key) { runWorkingCommand(command) }
     }
@@ -222,13 +227,24 @@ extension Viewer {
                                   action: #selector(createPeriodFromSelection), keyEquivalent: "n")
         period.target = self
         period.keyEquivalentModifierMask = [.control, .command]
-        edit.addItem(withTitle: fsText("Alles auswählen", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: fsText("Alles auswählen", "Select All"),
+                     action: #selector(selectPhotoOrText(_:)), keyEquivalent: "a").target = self
+        addPhotoSessionItem(edit, name: "invert", title: fsText("Bildauswahl umkehren", "Invert Photo Selection"),
+                            key: "i", modifiers: [.command, .shift])
+        addPhotoSessionItem(edit, name: "save", title: fsText("Bildänderungen sichern …", "Save Photo Edits…"), key: "s")
         edit.addItem(.separator())
         let editingTitle = fsText("Bildbearbeitung", "Image Editing")
         let imageEditing = NSMenu(title: editingTitle)
         let editingItem = NSMenuItem(title: editingTitle, action: nil, keyEquivalent: "")
         editingItem.submenu = imageEditing
         edit.addItem(editingItem)
+        addPhotoSessionItem(imageEditing, name: "fill", title: fsText("Farbeimer", "Paint Bucket"), key: "g", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "foreground", title: fsText("Motiv auswählen", "Select Subject"), key: "k", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "delete", title: fsText("Bildauswahl transparent machen", "Clear Photo Selection"),
+                            key: "\u{8}", modifiers: [])
+        addPhotoSessionItem(imageEditing, name: "crop", title: fsText("Auf Auswahl beschneiden", "Crop to Selection"))
+        addPhotoSessionItem(imageEditing, name: "discard", title: fsText("Bildänderungen verwerfen", "Discard Photo Edits"))
+        imageEditing.addItem(.separator())
         for action in ["rotate", "horizontal", "vertical", "redeye", "perspective", "horizon",
                        "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "convert", "frame", "videoEdit"] {
             guard let command = commands.first(where: { $0.0 == action }) else { continue }

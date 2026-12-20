@@ -40,6 +40,16 @@ struct PhotoRegionSource {
     let identity: EditFileIdentity
     let pixelSize: CGSize
 
+    func resized(to size: CGSize) -> Self {
+        Self(url: url, identity: identity, pixelSize: size)
+    }
+
+    private init(url: URL, identity: EditFileIdentity, pixelSize: CGSize) {
+        self.url = url
+        self.identity = identity
+        self.pixelSize = pixelSize
+    }
+
     init?(_ url: URL, image: CGImageSource, identity: EditFileIdentity?) {
         guard imageRotationExtensions.contains(url.pathExtension.lowercased()),
               CGImageSourceGetCount(image) == 1, let identity, identity.matches(url),
@@ -56,11 +66,13 @@ struct PhotoRegionSource {
 enum PhotoImageEdit {
     case crop(PhotoRegionSource, PhotoRegion)
     case paste(PhotoPaste)
+    case session(PhotoRegionSource, CGImage)
 
     var source: PhotoRegionSource {
         switch self {
         case .crop(let source, _): return source
         case .paste(let paste): return paste.source
+        case .session(let source, _): return source
         }
     }
 
@@ -68,6 +80,7 @@ enum PhotoImageEdit {
         switch self {
         case .crop: return "crop"
         case .paste: return "paste"
+        case .session: return "edit"
         }
     }
 }
@@ -112,6 +125,8 @@ struct EditedPhoto {
     private let originalProfile: Data?
     private let originalDepth: Int
     private let source: PhotoRegionSource
+    private let isSession: Bool
+    let hasTransparency: Bool
 
     init(_ source: PhotoRegionSource, region: PhotoRegion) throws {
         try self.init(.crop(source, region))
@@ -152,6 +167,8 @@ struct EditedPhoto {
                                       "Move the pasted image into the photo.")
             }
             result = renderedPhoto(composite, from: oriented.extent, profileOf: original)
+        case .session(_, let pixels):
+            result = pixels
         }
         guard let result, source.identity.matches(url) else {
             throw editOutputError("Der Bildausschnitt konnte nicht verarbeitet werden.",
@@ -174,13 +191,26 @@ struct EditedPhoto {
         self.originalProfile = original.colorSpace?.copyICCData() as Data?
         self.originalDepth = original.bitsPerComponent
         self.source = source
+        if case .session = edit { self.isSession = true }
+        else { self.isSession = false }
+        self.hasTransparency = isSession && PhotoEditSession.hasTransparency(result)
+    }
+
+    var copyFormats: [PhotoCopyFormat] {
+        hasTransparency ? [.png, .heic, .jpeg] : PhotoCopyFormat.choices(for: source.url)
     }
 
     func writeCopy(to url: URL, format: PhotoCopyFormat) throws {
         let destination = CGImageDestinationCreateWithURL(url as CFURL, format.type.identifier as CFString, 1, nil)
         var metadata = properties
         if format != .png { metadata[kCGImageDestinationLossyCompressionQuality] = 0.95 }
-        try encode(destination, metadata: metadata)
+        let flatten = hasTransparency && format == .jpeg
+        let pixels: CGImage
+        if flatten {
+            let input = CIImage(cgImage: image)
+            pixels = try PhotoEditSession.render(input.composited(over: CIImage(color: .white)), at: input.extent, profile: image)
+        } else { pixels = image }
+        try encode(destination, metadata: metadata, pixels: pixels)
         guard let readback = CGImageSourceCreateWithURL(url as CFURL, nil),
               CGImageSourceGetType(readback) as String? == format.type.identifier,
               let written = CGImageSourceCopyPropertiesAtIndex(readback, 0, nil) as? [CFString: Any],
@@ -189,7 +219,8 @@ struct EditedPhoto {
               (written[kCGImagePropertyOrientation] as? Int ?? 1) == 1,
               let decoded = CGImageSourceCreateImageAtIndex(readback, 0, nil),
               samePhotoColorSpace(decoded.colorSpace, image.colorSpace),
-              captureTime(in: written) == captureTime(in: properties) else {
+              captureTime(in: written) == captureTime(in: properties),
+              !hasTransparency || PhotoEditSession.hasTransparency(decoded) == !flatten else {
             throw editOutputError("Format, Farbprofil oder Aufnahmezeit der Kopie konnten nicht geprüft werden.",
                                   "Could not verify the copy's format, colour profile or capture time.")
         }
@@ -217,11 +248,23 @@ struct EditedPhoto {
         }
     }
 
-    private func encode(_ destination: CGImageDestination?, metadata: [CFString: Any]?) throws {
+    private func encode(_ destination: CGImageDestination?, metadata: [CFString: Any]?, pixels: CGImage? = nil) throws {
         let failure = editOutputError("Die Bildkopie konnte nicht geschrieben werden.", "Could not write the image copy.")
         guard let destination else { throw failure }
-        CGImageDestinationAddImage(destination, image, metadata.map { $0 as CFDictionary })
+        CGImageDestinationAddImage(destination, pixels ?? image, metadata.map { $0 as CFDictionary })
         guard CGImageDestinationFinalize(destination) else { throw failure }
+    }
+
+    func prepareReplacement(at output: URL) -> Bool {
+        if source.url.pathExtension.lowercased() == "png" { return prepareReplacementPNG(at: output) }
+        guard isSession, !hasTransparency, PhotoCopyFormat(extension: source.url.pathExtension) == .jpeg,
+              source.identity.matches(source.url), let metadata = jpegMetadata(at: source.url),
+              (try? writeCopy(to: output, format: .jpeg)) != nil,
+              jpegMetadata(at: output) == metadata,
+              let source = CGImageSourceCreateWithURL(output as CFURL, nil),
+              let written = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              written.bitsPerComponent == originalDepth else { return false }
+        return true
     }
 
     func prepareReplacementPNG(at url: URL) -> Bool {
@@ -246,6 +289,25 @@ struct EditedPhoto {
               decoded.colorSpace?.copyICCData() as Data? == originalProfile else { return false }
         return true
     }
+}
+
+/// Preserve APP and COM segments exactly, including embedded profiles and metadata
+/// that ImageIO might not understand. Stop at the first scan.
+private func jpegMetadata(at url: URL) -> [Data]? {
+    guard let bytes = try? Data(contentsOf: url, options: .mappedIfSafe), bytes.starts(with: [0xff, 0xd8]) else { return nil }
+    var cursor = 2
+    var segments = [Data]()
+    while bytes.count - cursor >= 4, bytes[cursor] == 0xff {
+        let marker = bytes[cursor + 1]
+        if marker == 0xff { cursor += 1; continue }
+        if marker == 0xda { return segments }
+        let length = Int(bytes[cursor + 2]) * 256 + Int(bytes[cursor + 3])
+        guard length >= 2, length <= bytes.count - cursor - 2 else { return nil }
+        let end = cursor + 2 + length
+        if (0xe0...0xef).contains(marker) || marker == 0xfe { segments.append(bytes[cursor..<end]) }
+        cursor = end
+    }
+    return nil
 }
 
 // ImageIO adds a TIFF block containing only the generated pixel dimensions.
@@ -330,7 +392,7 @@ extension Viewer {
 
     var photoRegionAvailable: Bool {
         guard !conversionInProgress, valid, !picture.isHidden, picture.image != nil, video.isHidden,
-              let source = picture.regionSource, picture.region != nil else { return false }
+              let source = picture.regionSource, canUsePhotoSelection else { return false }
         return source.url == paths[index]
     }
 
@@ -348,6 +410,10 @@ extension Viewer {
     }
 
     func copyPhotoRegion(to pasteboard: NSPasteboard = .general) {
+        if picture.photoMask != nil || photoSession != nil {
+            photoSelectionCommand("copy", to: pasteboard)
+            return
+        }
         guard let (source, region) = currentPhotoRegion() else { return }
         do {
             try EditedPhoto(source, region: region).copy(to: pasteboard)
@@ -358,7 +424,6 @@ extension Viewer {
     @objc func copyPhotoRegionFromMenu(_ sender: NSMenuItem) { copyPhotoRegion() }
 
     @objc func cropPhotoRegionFromMenu(_ sender: NSMenuItem) {
-        guard let selection = currentPhotoRegion() else { return }
-        editMedia("crop", photoEdit: .crop(selection.0, selection.1))
+        photoSelectionCommand("crop")
     }
 }

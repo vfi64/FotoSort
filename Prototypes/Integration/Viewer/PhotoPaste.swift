@@ -209,7 +209,8 @@ extension Viewer {
     }
 
     func beginPhotoPaste(from board: NSPasteboard = .general) {
-        guard canPastePhoto, let source = picture.regionSource else { return }
+        guard canPastePhoto, let original = picture.regionSource else { return }
+        let source = original.resized(to: photoSession?.size ?? original.pixelSize)
         guard picture.photoPaste == nil else {
             reportViewerStatus(fsText("Übernimm den eingefügten Ausschnitt mit ⏎ oder verwirf ihn mit Esc.",
                                       "Apply the pasted image with Return or discard it with Escape."))
@@ -224,13 +225,17 @@ extension Viewer {
             if let region = picture.region {
                 let size = source.pixelSize
                 anchor = CGPoint(x: region.fraction.minX * size.width, y: (1 - region.fraction.minY) * size.height)
+            } else if let mask = picture.photoMask {
+                anchor = CGPoint(x: mask.bounds.minX, y: source.pixelSize.height - mask.bounds.minY)
             } else {
                 anchor = nil
             }
+            closePhotoTool()
+            photoVisionRequest = nil
             picture.clearPhotoRegion()
             picture.photoPaste = PhotoPaste(source: source, image: image, anchor: anchor)
             window.makeFirstResponder(picture)
-            reportViewerStatus(fsText("Ziehen zum Platzieren · Griffe für Größe und Drehung · ⏎ Übernehmen · Esc Verwerfen",
+            reportPhotoAction(fsText("Ziehen zum Platzieren · Griffe für Größe und Drehung · ⏎ Übernehmen · Esc Verwerfen",
                                       "Drag to place · Handles resize and rotate · Return to apply · Esc to discard"))
         } catch { operationError(error.localizedDescription) }
     }
@@ -244,30 +249,50 @@ extension Viewer {
 
     func discardPhotoPaste() {
         picture.photoPaste = nil
-        viewerStatusNotice = nil
-        if valid { label(fsText("Einfügen verworfen", "Paste discarded")) }
+        if photoSession?.hasChanges == true {
+            reportPhotoAction(fsText("Einfügen verworfen", "Paste discarded"))
+        } else {
+            viewerStatusNotice = nil
+            if valid { label(fsText("Einfügen verworfen", "Paste discarded")) }
+        }
     }
 
-    func applyPhotoPaste(onSave: (() -> Void)? = nil) {
-        guard let paste = picture.photoPaste, !conversionInProgress else { return }
-        editMedia("paste", photoEdit: .paste(paste), onSave: onSave)
+    @discardableResult
+    func applyPhotoPaste() -> Bool {
+        guard let paste = picture.photoPaste, !conversionInProgress else { return false }
+        do {
+            let session = try photoSession ?? PhotoEditSession(paste.source)
+            let changed = try session.paste(paste)
+            let target = CGRect(origin: .zero, size: session.size)
+            let placement = CGRect(origin: .zero, size: paste.imageSize).applying(paste.placement.transform(from: paste.imageSize))
+            guard !target.intersection(placement).isEmpty else {
+                reportPhotoAction(fsText("Verschiebe den eingefügten Ausschnitt ins Bild.", "Move the pasted image into the photo."))
+                return false
+            }
+            picture.photoPaste = nil
+            if changed { try showPhotoSession(session) }
+            else { discardPhotoPaste() }
+            return true
+        } catch { operationError(error.localizedDescription); return false }
     }
 
-    /// Return true when the caller can continue synchronously. A successful save
-    /// resumes the requested action after the shared asynchronous save workflow.
+    /// The caller resumes immediately after discard, or after a successful asynchronous save.
     func resolvePhotoPasteBeforeLeaving(_ proceed: @escaping () -> Void) -> Bool {
-        guard picture.photoPaste != nil else { return true }
-        guard !conversionInProgress else { return false }
+        guard hasPendingPhotoWork else {
+            if photoSession != nil { discardPhotoSession(redraw: false) }
+            return true
+        }
+        guard !conversionInProgress, NSApp.modalWindow == nil, window.attachedSheet == nil else { return false }
         let alert = NSAlert()
-        alert.messageText = fsText("Eingefügten Ausschnitt übernehmen?", "Apply the pasted image?")
-        alert.informativeText = fsText("Du kannst den Ausschnitt vor dem Wechsel speichern oder verwerfen.",
-                                     "Save or discard the pasted image before leaving this photo.")
+        alert.messageText = fsText("Ungesicherte Bildänderungen", "Unsaved photo changes")
+        alert.informativeText = fsText("Sichere oder verwirf deine Änderungen vor dem Wechsel.",
+                                     "Save or discard your changes before leaving this photo.")
         alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
         alert.addButton(withTitle: fsText("Verwerfen", "Discard"))
-        alert.addButton(withTitle: fsText("Übernehmen …", "Apply…"))
+        alert.addButton(withTitle: fsText("Sichern …", "Save…"))
         switch fsReadableAlert(alert) {
-        case .alertSecondButtonReturn: discardPhotoPaste(); return true
-        case .alertThirdButtonReturn: applyPhotoPaste(onSave: proceed); return false
+        case .alertSecondButtonReturn: discardPhotoSession(redraw: false); return true
+        case .alertThirdButtonReturn: savePhotoSession(onSave: proceed); return false
         default: return false
         }
     }

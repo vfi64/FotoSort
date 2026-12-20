@@ -30,6 +30,9 @@ def run_tree_operations(viewer: Path, *arguments: str) -> str:
         catalog = Path(__file__).resolve().parents[1] / "docs" / "commands.json"
         if catalog.is_file():
             shutil.copy2(catalog, resources / catalog.name)
+        if "--photo-region-selftest" in arguments:
+            fixture = Path(__file__).resolve().parents[1] / "Tests/Fixtures/redeye-synthetic.png"
+            shutil.copy2(fixture, resources / fixture.name)
         command = arguments or ("--tree-operations-selftest",)
         result = subprocess.run([executable, *command], text=True,
                                 capture_output=True, timeout=60, check=False)

@@ -146,7 +146,7 @@ extension Viewer {
                 return visible.first { membership[String(mediaDay(paths[$0]).lastPathComponent.prefix(5))] == name }
             }
         }
-        if let paste = picture.photoPaste, preview != nil, next.map({ paths[$0] }) != paste.source.url {
+        if let source = photoWorkSource, preview != nil, next.map({ paths[$0] }) != source.url {
             guard resolvePhotoPasteBeforeLeaving({ [weak self] in
                 self?.selectTreeRows(ids, anchor: anchor, preview: preview, extent: extent, scroll: scroll)
             }) else { syncTree(); return }

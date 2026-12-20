@@ -98,6 +98,7 @@ td small { display: inline-block; margin-top: 0.4mm; }
 .p2 kbd { padding: 0.02em 0.28em; margin: 0 0.05em; font-size: 0.88em; min-width: 1.4em; }
 .p2 td { padding-top: 0.48mm; padding-bottom: 0.48mm; }
 .p2 .blk { margin-bottom: 2mm; }
+.p2 .cols > .col:last-child td { padding-top: 0.35mm; padding-bottom: 0.35mm; }
 .p2 td.k kbd { margin-right: 0.12em; }
 .blk.back { background: #fff7ed; border-left: 3px solid #c2410c; padding: 1.6mm 2.4mm 0.6mm; border-radius: 0 6px 6px 0; }
 .blk.back h3 { color: #c2410c; }

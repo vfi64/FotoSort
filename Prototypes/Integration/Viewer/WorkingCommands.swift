@@ -132,15 +132,15 @@ extension Viewer {
                            treeFocused: Bool? = nil) -> Bool {
         let target = explicit ?? workingTarget(for: command, treeFocused: treeFocused)
         if let message = workingCommandBlock(command, target: target) { reportViewerStatus(message); return false }
-        if let paste = picture.photoPaste {
+        if let source = photoWorkSource {
             let affectsImage: Bool
             switch (command, target) {
             case (.trash, .files(let files)), (.review, .files(let files)),
                  (.placeInTheme, .files(let files)), (.returnToDay, .files(let files)),
                  (.transfer(_, true, _), .files(let files)), (.rename, .files(let files)):
-                affectsImage = files.contains(paste.source.url)
+                affectsImage = files.contains(source.url)
             case (.rename, .folders(let folders)), (.transferFolders(_, false), .folders(let folders)):
-                affectsImage = folders.contains { paste.source.url.path.hasPrefix($0.path + "/") }
+                affectsImage = folders.contains { source.url.path.hasPrefix($0.path + "/") }
             default:
                 affectsImage = false
             }
