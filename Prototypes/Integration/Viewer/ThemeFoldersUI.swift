@@ -22,11 +22,11 @@ extension Viewer {
             .filter { !hasThemeFolderPrefix($0.lastPathComponent) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         guard !folders.isEmpty else {
-            if !onOpening { reportViewerStatus(fsText("Alle Sonderverzeichnisse verwenden SD-.", "All theme folders use SD-.")) }
+            if !onOpening { reportViewerStatus(fsText("Alle Sonderordner verwenden SD-.", "All theme folders use SD-.")) }
             return
         }
         let alert = NSAlert()
-        alert.messageText = fsText("\(folders.count) Sonderverzeichnisse auf „SD-…“ umstellen?",
+        alert.messageText = fsText("\(folders.count) Sonderordner auf „SD-…“ umstellen?",
                                    "Rename \(folders.count) theme folders to “SD-…”?")
         alert.informativeText = folders.map(\.lastPathComponent).joined(separator: "\n")
         let later = alert.addButton(withTitle: fsText("Später", "Later"))
@@ -50,7 +50,7 @@ extension Viewer {
             }
         }
         if renamed > 0 { redo.removeAll(); refreshButtons() }
-        var message = fsText("\(renamed) Sonderverzeichnisse umgestellt.", "\(renamed) theme folders renamed.")
+        var message = fsText("\(renamed) Sonderordner umgestellt.", "\(renamed) theme folders renamed.")
         if !skipped.isEmpty { message += "\n\n" + skipped.joined(separator: "\n"); operationError(message) }
         reportViewerStatus(message)
     }
@@ -74,7 +74,7 @@ extension Viewer {
 
         while true {
             let alert = NSAlert()
-            alert.messageText = fsText("Sonderverzeichnisse verwalten", "Manage theme folders")
+            alert.messageText = fsText("Sonderordner verwalten", "Manage theme folders")
             alert.informativeText = fsText(
                 "Kürzel mit ⌥ gelten für alle Jahre. Ordneränderungen gelten für \(year.lastPathComponent). Gelöscht werden können nur leere Ordner.",
                 "Option shortcuts apply to all years. Folder changes apply to \(year.lastPathComponent). Only empty folders can be deleted.")
@@ -102,7 +102,7 @@ extension Viewer {
                 for view in [key, field, create, remove] as [NSView] { box.addSubview(view) }
                 return (key, field, create, remove)
             }
-            for (title, offset, width) in [("⌥", 8, 38), (fsText("Verzeichnisname", "Folder name"), 55, 245),
+            for (title, offset, width) in [("⌥", 8, 38), (fsText("Ordnername", "Folder name"), 55, 245),
                                          (year.lastPathComponent, 310, 120), (fsText("Löschen", "Delete"), 439, 115)] {
                 let field = NSTextField(labelWithString: title)
                 field.frame = NSRect(x: CGFloat(offset), y: CGFloat(rows.count*31), width: CGFloat(width), height: 24)

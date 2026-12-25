@@ -168,5 +168,42 @@ func navigationSelfTest() throws {
                                    populate: { node in _ = node(day); _ = node(alias.appendingPathComponent("02-06")) })
     try check(aliased.root.children.map(\.title) == ["02-06"] && aliased.visible.count == 2 &&
               aliased.nodes[0]?.parent === aliased.nodes[1]?.parent, "V20", "aliased paths share the day branch below the year")
+    let viewer = Viewer([])
+    let tools = viewer.groups.flatMap { $0.1 }
+    let visuals = tools.map { key in
+        let color = key == "keep" ? "green" : (["red", "reject"].contains(key) ? "red" : "default")
+        return (viewer.icons[key] ?? "missing") + ":" + color
+    }
+    try check(Set(visuals).count == tools.count && tools.allSatisfy {
+        guard let symbol = viewer.icons[$0] else { return false }
+        return NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil
+    }, "B01", "all tools use unique symbol and color pairs")
+    try check(viewer.groups.first { $0.0 == "Bildbearbeitung" }?.1.starts(with: ["rotate", "rotateClockwise"]) == true,
+              "B02", "both rotations are adjacent")
+    viewer.toolScroll.translatesAutoresizingMaskIntoConstraints = false
+    viewer.separate = false
+    viewer.hidden = false
+    viewer.showCaptions = false
+    viewer.groupOrder = viewer.groups.map { $0.0 }
+    viewer.hiddenGroups = Viewer.standardHiddenGroups
+    var fits = true
+    for width: CGFloat in [1488, 650] {
+        viewer.window.setContentSize(NSSize(width: width, height: 700))
+        viewer.dock.frame.size = NSSize(width: width, height: 320)
+        viewer.rebuildGroups()
+        viewer.layoutTools(refitWindow: false)
+        viewer.dock.layoutSubtreeIfNeeded()
+        let visible = viewer.toolScroll.contentView.bounds
+        fits = fits && !viewer.toolScroll.hasHorizontalScroller &&
+            viewer.buttons["help"] != nil && viewer.boxes["Zoom"] == nil &&
+            viewer.boxes.values.allSatisfy { $0.frame.minY == 8 && $0.frame.maxX <= visible.maxX }
+    }
+    let choice = NSMenuItem()
+    choice.representedObject = "Zoom"
+    viewer.toggleGroup(choice)
+    viewer.dock.layoutSubtreeIfNeeded()
+    try check(fits && viewer.buttons["fit"] != nil && viewer.buttons["help"] != nil &&
+              viewer.boxes.values.contains { $0.frame.minY > 8 }, "B03",
+              "one row at 1488 and 650 points by default, two allowed after Zoom is shown")
     print("NAVIGATION VIEWER PASS \(count)")
 }

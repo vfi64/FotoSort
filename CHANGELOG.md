@@ -1,5 +1,18 @@
 # Änderungsverzeichnis
 
+## 1.4.0 – Build 53 (rekonstruiert)
+
+- Die integrierte Werkzeugleiste bleibt standardmäßig einzeilig. Zoom lässt sich über „Werkzeuge anpassen“ einblenden.
+- Die Importbestätigung zeigt die Verteilung nach Aufnahmejahr. FotoSort warnt vor verschachtelten Jahresordnern.
+- Ein abgebrochener Import bleibt offen. Der Drehhinweis berücksichtigt die Nettodrehung.
+- Das Paketprotokoll nennt den Git-Commit und den Zustand des Arbeitsbaums.
+
+## 1.4.0 – Build 52
+
+- Importfenster und Jahreswahl überarbeitet. Bearbeiten- und Fenster-Menüs ergänzt.
+- Beide Drehrichtungen in der Werkzeugleiste sichtbar. Deutsche Texte und Ordnerbegriffe vereinheitlicht.
+- PDF-Vorprüfung und Release-Automatisierung ergänzt. Native Test-Apps werden nach dem Test abgemeldet.
+
 ## 1.3.12 – Build 51
 
 - R dreht Fotos, Videos und die aktuelle PDF-Seite um 90° gegen den Uhrzeigersinn, ⇧R im Uhrzeigersinn. Rückgängig und Wiederholen berücksichtigen beide Drehrichtungen.

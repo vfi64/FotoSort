@@ -212,6 +212,26 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  let base=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads/FotoSort-TestData").resolvingSymlinksInPath()
  let fm=FileManager.default
  func button(_ title:String,_ action:Selector)->NSButton {let b=NSButton(title:title,target:self,action:action);buttons.append(b);return b}
+ func installStandardMenus(in menu: NSMenu) {
+  let editItem = NSMenuItem()
+  let edit = NSMenu(title: fsText("Bearbeiten", "Edit"))
+  editItem.submenu = edit
+  let commands = [(fsText("Ausschneiden", "Cut"), "cut:", "x"),
+                  (fsText("Kopieren", "Copy"), "copy:", "c"),
+                  (fsText("Einsetzen", "Paste"), "paste:", "v"),
+                  (fsText("Alles auswählen", "Select All"), "selectAll:", "a")]
+  for (title, action, key) in commands {
+   edit.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
+  }
+  menu.insertItem(editItem, at: 1)
+  let windowItem = NSMenuItem()
+  let windows = NSMenu(title: fsText("Fenster", "Window"))
+  windowItem.submenu = windows
+  windows.addItem(withTitle: fsText("Minimieren", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+  menu.insertItem(windowItem, at: max(2, menu.items.count - 1))
+  NSApp.windowsMenu = windows
+ }
+
  func applicationDidFinishLaunching(_ n:Notification) {
   year.isEditable=false;year.addItems(withObjectValues:(1900...2100).map{String($0)});year.selectItem(withObjectValue:String(Calendar.current.component(.year,from:Date())));year.target=self;year.action=#selector(yearChanged);if fsSnapshotDirectory() == nil {restoreSettings()}
   diagnostic("Start Integration 0044",file:"FotoSort.log");window.title=fsText("FotoSort – Import und Fotojahr", "FotoSort – Import and photo year")
@@ -234,10 +254,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let sidebar=column(sideViews,18)
   let viewerButton=button(fsText("Viewer starten", "Open viewer"),#selector(openDay));viewerButton.image=NSImage(systemSymbolName:"photo.on.rectangle",accessibilityDescription:nil);viewerButton.imagePosition = .imageLeading
   source.isSelectable=true;target.isSelectable=true;source.lineBreakMode = .byTruncatingMiddle;target.lineBreakMode = .byTruncatingMiddle
-  year.widthAnchor.constraint(equalToConstant:90).isActive=true
-  let sourceTitle=label(fsText("1 · QUELLE", "1 · SOURCE"),12,true);sourceTitle.textColor = .systemBlue
+  year.widthAnchor.constraint(equalToConstant:112).isActive=true
+  let sourceTitle=label(fsText("1 · Quelle", "1 · Source"),12,true);sourceTitle.textColor = .labelColor
   let sourceCard=card([row([sourceTitle,button(fsText("Ändern …", "Change …"),#selector(pickSource))]),sourceName,source,button(fsText("Aufnahmejahre neu ermitteln", "Detect capture years again"),#selector(survey))])
-  let targetTitle=label(fsText("2 · ZIEL", "2 · DESTINATION"),12,true);targetTitle.textColor = .systemGreen
+  let targetTitle=label(fsText("2 · Ziel", "2 · Destination"),12,true);targetTitle.textColor = .labelColor
   let yearLabel=label(fsText("Fotojahr", "Photo year"));let yearTip="Fotojahr\n\nBedeutung: Zieljahr des Fotobuchs bzw. der Sammlung.\nAblage: Passende Medien werden nach Aufnahmetag sortiert.\nAndere Aufnahmejahre: Ordner Andere-Jahre.\nOhne Datum: Ordner Datum_unbekannt.\nOriginale bleiben unverändert.";registerHint(yearLabel,yearTip)
   captureScope.addItems(withTitles: [fsText("Kalenderjahr", "Calendar year"), fsText("Zeitraum", "Date range")])
   captureScope.target = self; captureScope.action = #selector(captureScopeChanged(_:))
@@ -272,7 +292,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   NSLayoutConstraint.activate([sourceCard.widthAnchor.constraint(equalTo:targetCard.widthAnchor),sourceCard.widthAnchor.constraint(equalTo:inventoryCard.widthAnchor),sourceCard.widthAnchor.constraint(equalTo:analysisCard.widthAnchor),sourceCard.heightAnchor.constraint(equalTo:targetCard.heightAnchor),inventoryCard.heightAnchor.constraint(equalTo:analysisCard.heightAnchor),sourceCard.heightAnchor.constraint(greaterThanOrEqualToConstant:145)])
   for v in content.arrangedSubviews {v.widthAnchor.constraint(equalTo:content.widthAnchor).isActive=true}
   progress.style = .bar;progress.isIndeterminate=true;progress.isDisplayedWhenStopped=false
-  let startButton=button(fsText("Import starten", "Start import"),#selector(execute));startButton.bezelColor = .systemBlue
+  let startButton=button(fsText("Import prüfen …", "Review import …"),#selector(execute));startButton.bezelColor = .systemBlue
   cancelButton.isHidden=true;let actions=row([cancelButton,progress,button(fsText("Export …", "Export …"),#selector(exportYear)),startButton])
   let scroll=NSScrollView();scroll.hasVerticalScroller=true;scroll.drawsBackground=false;let document=FotoSortFlippedView();document.translatesAutoresizingMaskIntoConstraints=false;scroll.documentView=document;content.translatesAutoresizingMaskIntoConstraints=false;document.addSubview(content)
   NSLayoutConstraint.activate([document.leadingAnchor.constraint(equalTo:scroll.contentView.leadingAnchor),document.topAnchor.constraint(equalTo:scroll.contentView.topAnchor),document.widthAnchor.constraint(equalTo:scroll.contentView.widthAnchor),content.leadingAnchor.constraint(equalTo:document.leadingAnchor),content.trailingAnchor.constraint(equalTo:document.trailingAnchor,constant:-8),content.topAnchor.constraint(equalTo:document.topAnchor),content.bottomAnchor.constraint(equalTo:document.bottomAnchor)])
@@ -283,7 +303,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   appMenu.addItem(.separator());let settingsItem=appMenu.addItem(withTitle:fsText("Einstellungen …", "Settings …"),action:#selector(showSettings),keyEquivalent:",");settingsItem.target=self
   let uninstall = appMenu.addItem(withTitle: fsText("FotoSort deinstallieren …", "Uninstall FotoSort …"), action: #selector(requestUninstall(_:)), keyEquivalent: "")
   uninstall.target = self
-  appMenu.addItem(.separator());appMenu.addItem(withTitle:fsText("FotoSort beenden", "Quit FotoSort"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");let logItem=NSMenuItem();menu.addItem(logItem);let logMenu=NSMenu(title:fsText("Protokolle", "Logs"));logItem.submenu=logMenu;let item=logMenu.addItem(withTitle:fsText("Logordner öffnen", "Open log folder"),action:#selector(openLogs),keyEquivalent:"");item.target=self;let helpItem=NSMenuItem();menu.addItem(helpItem);let helpMenu=NSMenu(title:fsText("Hilfe", "Help"));helpItem.submenu=helpMenu;let offlineHelp=helpMenu.addItem(withTitle:fsText("FotoSort-Hilfe", "FotoSort Help"),action:#selector(openOfflineHelp),keyEquivalent:"");offlineHelp.target=self;NSApp.helpMenu=helpMenu;NSApp.mainMenu=menu
+  appMenu.addItem(.separator());appMenu.addItem(withTitle:fsText("FotoSort beenden", "Quit FotoSort"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");let logItem=NSMenuItem();menu.addItem(logItem);let logMenu=NSMenu(title:fsText("Protokolle", "Logs"));logItem.submenu=logMenu;let item=logMenu.addItem(withTitle:fsText("Logordner öffnen", "Open log folder"),action:#selector(openLogs),keyEquivalent:"");item.target=self;let helpItem=NSMenuItem();menu.addItem(helpItem);let helpMenu=NSMenu(title:fsText("Hilfe", "Help"));helpItem.submenu=helpMenu;let offlineHelp=helpMenu.addItem(withTitle:fsText("FotoSort-Hilfe", "FotoSort Help"),action:#selector(openOfflineHelp),keyEquivalent:"");offlineHelp.target=self;NSApp.helpMenu=helpMenu;installStandardMenus(in:menu);NSApp.mainMenu=menu
   if let help = menu.items.last?.submenu {
    help.addItem(withTitle: fsText("Befehlsübersicht …", "Command Reference…"),
                 action: #selector(openCommandReference(_:)), keyEquivalent: "").target = self
@@ -344,7 +364,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let defaults = UserDefaults.standard
   defaults.set(src?.path, forKey:"source")
   defaults.set((period == nil ? dst : calendarDestination)?.path, forKey:"target")
-  defaults.set(year.stringValue, forKey:"year")
+  defaults.set(photoYear.map(String.init), forKey:"year")
   defaults.set(period == nil ? nil : dst?.path, forKey:"periodTarget")
   defaults.set(projectYear ?? 0, forKey:"periodYear")
  }
@@ -376,24 +396,70 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  @objc func survey(){guard let u=src else{status.stringValue=fsText("Bitte Quelle wählen.", "Choose a source.");return};plan=nil;status.stringValue=fsText("Aufnahmejahre werden ermittelt …", "Detecting capture years …");launch(["survey",u.path]){ok,out in
   guard ok,let data=out.data(using:.utf8),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let counts=obj["years"] as? [String:Int] else{self.status.stringValue=out;return}
   let ordered=counts.sorted{$0.value == $1.value ? $0.key < $1.key : $0.value > $1.value}
-  self.year.removeAllItems();self.year.addItems(withObjectValues:ordered.map{$0.key});if let first=ordered.first {self.year.selectItem(at:0);self.year.stringValue=first.key;self.saveSettings()} else {self.year.stringValue=""};diagnostic("Jahreserkennung: \(ordered); Auswahl: \(self.year.stringValue)",file:"FotoSort.log")
+  let previous = self.photoYear
+  self.year.removeAllItems()
+  self.year.addItems(withObjectValues: ordered.map { "\($0.key) · \($0.value)" })
+  let index = ordered.firstIndex { Int($0.key) == previous } ?? 0
+  if ordered.indices.contains(index) { self.year.selectItem(at: index); self.saveSettings() }
+  else { self.year.stringValue = "" }
   let bytes=(obj["bytes"] as? NSNumber)?.int64Value ?? 0
   self.surveyCounts=counts;self.surveyUnknown=obj["unknown"] as? Int ?? 0;self.surveyTotal=counts.values.reduce(0,+)+self.surveyUnknown
   if self.metricValues.count==5 {let values=[String(self.surveyTotal),ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file),String(self.surveyUnknown),String(obj["uncertain"] as? Int ?? 0),String(obj["ignored"] as? Int ?? 0)];for (field,value) in zip(self.metricValues,values){field.stringValue=value}}
-  self.status.stringValue="\(fsText("Gefundene Medien","Media found")): \(counts.values.reduce(0,+)+(obj["unknown"] as? Int ?? 0))\n\(fsText("Aufnahmejahre","Capture years")): "+ordered.map{"\($0.key): \($0.value)"}.joined(separator:", ")+"\n\(fsText("Unbekanntes Aufnahmedatum","Unknown capture date")): \(obj["unknown"] ?? 0)\n\(fsText("Ersatzdatum","Fallback date")): \(obj["uncertain"] ?? 0)\n\(fsText("Ignorierte Dateien","Ignored files")): \(obj["ignored"] ?? 0)\n\(fsText("Datenvolumen","Data size")): \(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))"
+  self.status.stringValue=""
  }}
  @objc func pickSource(){if let u=choose(false){src=u;surveyCounts=[:];surveyTotal=0;metricValues.forEach{$0.stringValue="–"};source.stringValue=u.path;invalidate();saveSettings();survey()}}
+ func isAnnualDestination(_ folder: URL) -> Bool {
+  if folder.lastPathComponent.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil { return true }
+  if fm.fileExists(atPath: folder.appendingPathComponent(PhotoYearProject.markerName).path) { return true }
+  let children = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+  return children.contains { child in
+   guard (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return false }
+   let name = child.lastPathComponent
+   return name == "Andere-Jahre" || name == "Datum_unbekannt" || dateKey(name, year: "2000") != nil
+  }
+ }
+ func confirmTargetFolder(_ folder: URL) -> Bool {
+  guard isAnnualDestination(folder) else { return true }
+  let alert = NSAlert()
+  alert.alertStyle = .warning
+  alert.messageText = fsText("Das Ziel ist bereits ein Jahresordner.", "The destination is already a year folder.")
+  alert.informativeText = fsText("FotoSort legt Jahresordner innerhalb des Ziels an. Wähle den übergeordneten Ordner, um verschachtelte Jahresordner zu vermeiden.", "FotoSort creates year folders inside the destination. Select the parent folder to avoid nested year folders.")
+  alert.addButton(withTitle: fsText("Anderen Ordner wählen", "Choose another folder"))
+  alert.addButton(withTitle: fsText("Ordner trotzdem verwenden", "Use folder anyway"))
+  return fsReadableAlert(alert) == .alertSecondButtonReturn
+ }
+ func resetImportProgress() {
+  importDone = false
+  importStatus.textColor = .labelColor
+  importStatus.stringValue = fsText("Noch kein Import für diesen Durchlauf.", "No import for this run yet.")
+  refreshDesign()
+ }
  @objc func pickTarget(){
   if period != nil { choosePeriodProject(); return }
   guard let folder=choose(true) else { return }
   if CapturePeriod.hasMarker(in: folder) { openPeriodProject(folder); return }
+  guard confirmTargetFolder(folder) else { return }
   dst=folder;calendarDestination=folder;target.stringValue=folder.path;invalidate();saveSettings();refreshDesign()
  }
  @objc func yearChanged(){invalidate();if selectedYear() != nil {saveSettings()};refreshDesign()}
- func selectedYear()->Int? {guard year.stringValue.count==4,year.stringValue.utf8.allSatisfy({(48...57).contains($0)}),let y=Int(year.stringValue), (1900...2100).contains(y) else {status.stringValue=fsText("Bitte ein vierstelliges Jahr (1900–2100) wählen.", "Choose a four-digit year (1900–2100).");return nil};return y}
+ var photoYear: Int? {
+  let value = year.stringValue.components(separatedBy: " · ")[0]
+  guard value.count == 4, let year = Int(value), (1900...2100).contains(year) else { return nil }
+  return year
+ }
+ func selectedYear() -> Int? {
+  guard let photoYear else {
+   status.stringValue = fsText("Wähle ein Fotojahr zwischen 1900 und 2100.", "Choose a photo year between 1900 and 2100.")
+   return nil
+  }
+  return photoYear
+ }
  func launch(_ args:[String],_ completion:@escaping (Bool,String)->Void){guard !busy,!closing,let exe=Bundle.main.url(forResource:"importer",withExtension:nil) else{return};let p=Process();p.executableURL=exe;p.arguments=args;let pipe=Pipe();p.standardOutput=pipe;p.standardError=pipe;var env=ProcessInfo.processInfo.environment;env.removeValue(forKey:"FOTOSORT_TEST_CRASH");env["FOTOSORT_UI_LANGUAGE"]=fsEnglish ? "en" : "de";p.environment=env;do{try p.run()}catch{status.stringValue="Start fehlgeschlagen: \(error)";return};process=p;busy=true;activeOperation=args.first ?? "";refreshDesign();buttons.forEach{$0.isEnabled=false};year.isEnabled=false;progress.startAnimation(nil);DispatchQueue.global().async {let data=pipe.fileHandleForReading.readDataToEndOfFile();p.waitUntilExit();let output=String(data:data,encoding:.utf8) ?? "";DispatchQueue.main.async {self.busy=false;self.process=nil;self.activeOperation="";self.refreshDesign();self.buttons.forEach{$0.isEnabled=true};self.year.isEnabled=true;self.progress.stopAnimation(nil);diagnostic("Vorgang \(args.first ?? "?") rc=\(p.terminationStatus) \(output)",file:"FotoSort.log");completion(p.terminationStatus==0,output);self.refreshDesign()}}}
- @objc func execute(){guard let s=src,let d=dst else{status.stringValue=fsText("Bitte Quelle und Ziel wählen.", "Choose source and destination.");return};if let period { saveSettings();plan=nil;runPeriodImport(period,source:s,destination:d);return };guard let y=selectedYear() else{return};saveSettings();diagnostic("Analyse Filterjahr=\(y) Quelle=\(s.path) Ziel=\(d.path)",file:"FotoSort.log");plan=nil;let u=fm.temporaryDirectory.appendingPathComponent("FotoSort-plan-\(UUID().uuidString).json");analysisStatus.stringValue=fsText("Analyse läuft …", "Analysis running …");importStatus.stringValue=fsText("Noch kein Import für diesen Durchlauf.", "No import for this run yet.");launch(["analyze",s.path,d.path,String(y),u.path]){ok,out in self.analysisStatus.stringValue=out;if ok,let data=try? Data(contentsOf:u),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty {let bytes=entries.reduce(Int64(0)){$0+Int64(($1["bytes"] as? NSNumber)?.int64Value ?? 0)};let unknown=entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let uncertain=entries.filter{($0["provenance"] as? String)?.hasPrefix("Ersatzdatum")==true}.count;self.analysisStatus.stringValue="Analyse – Fotojahr \(y)\nMedien: \(entries.count) (unbekanntes Datum: \(unknown), Ersatzdatum: \(uncertain))\nAndere Jahre: \(obj["outside"] ?? 0); ignoriert: \(obj["ignored"] ?? 0)\nDatenvolumen: \(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))";self.analysisDone=true;self.refreshDesign();self.plan=u;self.confirmImport()} else if ok {self.analysisStatus.stringValue += "\nKeine importierbaren Medien; Import gesperrt.";try? self.fm.removeItem(at:u)}}}
- func confirmImport(){guard let p=plan,let y=selectedYear(),let data=try? Data(contentsOf:p),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],obj["year"] as? Int == y,let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty else{status.stringValue=fsText("Bitte zuerst das gewählte Jahr analysieren.", "Analyze the selected year first.");return};let a=NSAlert();a.messageText=fsText("Import starten?", "Start import?");a.informativeText=fsText("Ausgewählte Medien: \(entries.count)\nAndere Aufnahmejahre: \(obj["outside"] ?? 0)\nIgnoriert: \(obj["ignored"] ?? 0)\n\nQuelle:\n\(src?.path ?? "")\n\nZiel:\n\(dst?.path ?? "")\n\nFotojahr: \(y)\n\nOriginale bleiben unverändert.\nNoch keine Produktivfreigabe.", "Selected media: \(entries.count)\nOther capture years: \(obj["outside"] ?? 0)\nIgnored: \(obj["ignored"] ?? 0)\n\nSource:\n\(src?.path ?? "")\n\nDestination:\n\(dst?.path ?? "")\n\nPhoto year: \(y)\n\nOriginals remain unchanged.\nNot yet approved for production.");a.informativeText += "\n\n" + importDeduplicationHint;a.addButton(withTitle:fsText("Importieren", "Import"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(a) == .alertFirstButtonReturn else{plan=nil;try? fm.removeItem(at:p);return};importStatus.stringValue=fsText("Import läuft …", "Importing …");launch(["execute",p.path]){ok,out in self.importDone=ok;self.importStatus.textColor=ok ? .systemGreen : .systemOrange;self.importStatus.stringValue=ok ? fsText("Importergebnis: ", "Import result: ")+out : "Import beendet. Erneut starten und fortsetzen.\n"+out;self.plan=nil;try? self.fm.removeItem(at:p)}}
+ @objc func execute(){guard let s=src,let d=dst else{status.stringValue=fsText("Bitte Quelle und Ziel wählen.", "Choose source and destination.");return};if let period { saveSettings();plan=nil;runPeriodImport(period,source:s,destination:d);return };guard let y=selectedYear() else{return};saveSettings();diagnostic("Analyse Filterjahr=\(y) Quelle=\(s.path) Ziel=\(d.path)",file:"FotoSort.log");plan=nil;let u=fm.temporaryDirectory.appendingPathComponent("FotoSort-plan-\(UUID().uuidString).json");analysisStatus.stringValue=fsText("Analyse läuft …", "Analysis running …");resetImportProgress();launch(["analyze",s.path,d.path,String(y),u.path]){ok,out in self.analysisStatus.stringValue=out;if ok,let data=try? Data(contentsOf:u),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty {let bytes=entries.reduce(Int64(0)){$0+Int64(($1["bytes"] as? NSNumber)?.int64Value ?? 0)};let unknown=entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let uncertain=entries.filter{($0["provenance"] as? String)?.hasPrefix("Ersatzdatum")==true}.count;self.analysisStatus.stringValue="Analyse – Fotojahr \(y)\nMedien: \(entries.count) (unbekanntes Datum: \(unknown), Ersatzdatum: \(uncertain))\nAndere Jahre: \(obj["outside"] ?? 0); ignoriert: \(obj["ignored"] ?? 0)\nDatenvolumen: \(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))";self.analysisDone=true;self.refreshDesign();self.plan=u;self.confirmImport()} else if ok {self.analysisStatus.stringValue += "\nKeine importierbaren Medien; Import gesperrt.";try? self.fm.removeItem(at:u)}}}
+ func confirmImport(){guard let p=plan,let y=selectedYear(),let data=try? Data(contentsOf:p),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],obj["year"] as? Int == y,let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty else{status.stringValue=fsText("Bitte zuerst das gewählte Jahr analysieren.", "Analyze the selected year first.");return};let a=NSAlert();a.messageText=fsText("Import starten?", "Start import?");let outside = obj["outside"] as? Int ?? 0;let undated = entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let selected = entries.count - outside - undated
+  a.informativeText = fsText("Medien in der Quelle: \(entries.count), davon Fotojahr \(y): \(selected), andere Jahre: \(outside) (Ordner Andere-Jahre).", "Media in the source: \(entries.count), in photo year \(y): \(selected), other years: \(outside) (Other Years folder).")
+  if undated > 0 { a.informativeText += fsText("\nUnbekanntes Datum: \(undated)", "\nUnknown date: \(undated)") }
+  a.informativeText += fsText("\nIgnoriert: \(obj["ignored"] ?? 0)\n\nQuelle:\n\(src?.path ?? "")\nZiel:\n\(dst?.path ?? "")\n\nOriginale bleiben unverändert.", "\nIgnored: \(obj["ignored"] ?? 0)\n\nSource:\n\(src?.path ?? "")\nDestination:\n\(dst?.path ?? "")\n\nOriginals remain unchanged.");a.informativeText += "\n\n" + importDeduplicationHint;a.addButton(withTitle:fsText("Importieren", "Import"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(a) == .alertFirstButtonReturn else{plan=nil;try? fm.removeItem(at:p);return};importStatus.stringValue=fsText("Import läuft …", "Importing …");launch(["execute",p.path]){ok,out in self.importDone=ok;self.importStatus.textColor=ok ? .systemGreen : .systemOrange;self.importStatus.stringValue=ok ? fsText("Importergebnis: ", "Import result: ")+out : "Import beendet. Erneut starten und fortsetzen.\n"+out;self.plan=nil;try? self.fm.removeItem(at:p)}}
  @objc func cancel(){if let c=exportCancellation {c.cancel();cancelButton.isEnabled=false;return};guard activeOperation=="execute",let p=process,p.isRunning else{return};cancelButton.isEnabled=false;p.terminate()}
  var settingsWindow:NSWindow?
  func applyAppearance(){let i=UserDefaults.standard.integer(forKey:"appearanceMode");NSApp.appearance=i==1 ? NSAppearance(named:.aqua) : (i==2 ? NSAppearance(named:.darkAqua) : nil)}
@@ -432,10 +498,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  }
  @objc func showSettings(){
   if let w=settingsWindow {w.makeKeyAndOrderFront(nil);return}
-  let w=NSWindow(contentRect:NSRect(x:0,y:0,width:420,height:260),styleMask:[.titled,.closable],backing:.buffered,defer:false);w.title=fsText("FotoSort – Einstellungen", "FotoSort – Settings");w.isReleasedWhenClosed=false
+  let w=NSWindow(contentRect:NSRect(x:0,y:0,width:420,height:260),styleMask:[.titled,.closable],backing:.buffered,defer:false);w.title=fsText("Einstellungen", "Settings");w.standardWindowButton(.zoomButton)?.isEnabled=false;w.isReleasedWhenClosed=false
   let appearance=NSPopUpButton();appearance.addItems(withTitles:["System",fsText("Hell", "Light"),fsText("Dunkel", "Dark")]);appearance.selectItem(at:max(0,min(2,UserDefaults.standard.integer(forKey:"appearanceMode"))));appearance.target=self;appearance.action=#selector(changeAppearance(_:))
   let heading=NSTextField(labelWithString:fsText("Erscheinungsbild", "Appearance"));heading.font = .boldSystemFont(ofSize:16)
-  let description=NSTextField(wrappingLabelWithString:fsText("Wählen Sie die Darstellung von FotoSort. Die Einstellung wird gespeichert.", "Choose the appearance of FotoSort. Your preference is saved."))
+  let description=NSTextField(wrappingLabelWithString:fsText("Wähle die Darstellung von FotoSort. Die Einstellung wird gespeichert.", "Choose the appearance of FotoSort. Your preference is saved."))
   let language=NSPopUpButton();language.addItems(withTitles:["System","Deutsch","English"]);language.selectItem(at:["system","de","en"].firstIndex(of:fsLanguageMode) ?? 0);language.target=self;language.action=#selector(changeLanguage(_:))
   let languageHeading=NSTextField(labelWithString:fsText("Sprache (nach Neustart)","Language (after restart)"));languageHeading.font = .boldSystemFont(ofSize:16)
   let stack=NSStackView(views:[heading,appearance,description,languageHeading,language]);stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=false
@@ -450,9 +516,16 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let details=[src.map{$0.lastPathComponent+" · \(surveyTotal) \(fsText("Medien","media"))"} ?? fsText("Nicht gewählt", "Not selected"),dst.map{$0.lastPathComponent+" · "+selectionTitle} ?? fsText("Nicht gewählt", "Not selected"),activeOperation=="analyze" ? fsText("Läuft …", "Running …") : (analysisDone ? fsText("Abgeschlossen", "Completed") : fsText("Noch nicht ausgeführt", "Not yet performed")),activeOperation=="execute" ? fsText("Läuft …", "Running …") : (importDone ? fsText("Abgeschlossen", "Completed") : fsText("Bereit", "Ready")),viewerOpened ? fsText("Viewer gestartet", "Viewer opened") : fsText("Im Viewer prüfen", "Review in viewer")]
   let current=done.firstIndex(of:false) ?? 4
   for i in stepBadges.indices {let b=stepBadges[i];b.stringValue=done[i] ? "✓" : String(i+1);b.textColor=done[i] ? .white : (i==current ? .systemBlue : .secondaryLabelColor);b.layer?.backgroundColor=(done[i] ? NSColor.systemBlue : NSColor.clear).cgColor;b.layer?.borderWidth=1;b.layer?.borderColor=(done[i] || i==current ? NSColor.systemBlue : NSColor.separatorColor).cgColor;stepDetails[i].stringValue=details[i];stepLabels[i].textColor=i==current ? .systemBlue : .labelColor}
-  yearBar.isHidden = period != nil
-  let selected=surveyCounts[year.stringValue] ?? 0;yearBar.doubleValue=surveyTotal>0 ? Double(selected)/Double(surveyTotal) : 0
-  yearSummary.stringValue=surveyCounts.sorted{$0.key<$1.key}.map{"\($0.key): \($0.value)"}.joined(separator:" · ")
+  let hasYearSummary = period == nil && photoYear != nil && surveyTotal > 0
+  yearBar.isHidden = !hasYearSummary
+  yearSummary.isHidden = !hasYearSummary
+  if let photoYear, hasYearSummary {
+   let selected = surveyCounts[String(photoYear), default: 0]
+   let title = fsText("\(photoYear): \(selected) von \(surveyTotal) Medien", "\(photoYear): \(selected) of \(surveyTotal) media")
+   yearSummary.stringValue = title
+   yearBar.setAccessibilityLabel(title)
+   yearBar.doubleValue = Double(selected) / Double(surveyTotal)
+  }
  }
  private func activeViewer() -> NSRunningApplication? {
   viewers.removeAll { $0.isTerminated }

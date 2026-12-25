@@ -4,6 +4,8 @@ Aufruf: python3 scripts/release.py VERSION DMG --publish
 Ohne --publish nur Vorprüfung. Wiederaufnahme mit denselben Argumenten.
 """
 import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
+if sys.version_info < (3, 11):
+    sys.exit("ABBRUCH: Der Release-Lauf benötigt Python 3.11 oder neuer.")
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 from sparkle_package import signed_appcast
 from command_reference import STEMS
@@ -80,7 +82,7 @@ def verify_review_batching(viewer):
             f"Releaseprüfung zur Projektsicherung fehlt: {check}")
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('version'); ap.add_argument('image',type=pathlib.Path); ap.add_argument('--publish',action='store_true'); a=ap.parse_args(); req(re.fullmatch(r'\d+\.\d+\.\d+',a.version),'Version'); tag='v'+a.version; image=a.image.resolve(); checksum=image.with_name(image.name+'.sha256'); req(image.name==f'FotoSort-{a.version}-macOS-arm64.dmg','Dateiname'); req(checksum.read_text().split()[0]==sha(image),'Prüfsumme'); public_repository(); req(run('git','branch','--show-current')=='main','Branch'); req(not run('git','ls-files','--','Download','TestData'),'Private Pfade versioniert'); run('git','check-ignore','--no-index','Download/test'); req(run('git','remote','get-url','origin') in ('https://github.com/vfi64/FotoSort.git','https://github.com/vfi64/FotoSort','git@github.com:vfi64/FotoSort.git'),'Remote'); req(not run('git','status','--porcelain'),'Worktree nicht sauber'); head=run('git','rev-parse','HEAD'); remote=run('git','ls-remote','origin','refs/heads/main').split()[0]; req(remote==head,'Remote abweichend'); scan([n for n in run('git','ls-files').splitlines() if n!='scripts/release.py']); run('hdiutil','verify',image)
+    ap=argparse.ArgumentParser(); ap.add_argument('version'); ap.add_argument('image',type=pathlib.Path); ap.add_argument('--publish',action='store_true'); ap.add_argument('--notes-file',type=pathlib.Path); a=ap.parse_args(); req(re.fullmatch(r'\d+\.\d+\.\d+',a.version),'Version'); tag='v'+a.version; image=a.image.resolve(); checksum=image.with_name(image.name+'.sha256'); req(image.name==f'FotoSort-{a.version}-macOS-arm64.dmg','Dateiname'); req(checksum.read_text().split()[0]==sha(image),'Prüfsumme'); public_repository(); req(run('git','branch','--show-current')=='main','Branch'); req(not run('git','ls-files','--','Download','TestData'),'Private Pfade versioniert'); run('git','check-ignore','--no-index','Download/test'); req(run('git','remote','get-url','origin') in ('https://github.com/vfi64/FotoSort.git','https://github.com/vfi64/FotoSort','git@github.com:vfi64/FotoSort.git'),'Remote'); req(not run('git','status','--porcelain'),'Worktree nicht sauber'); head=run('git','rev-parse','HEAD'); remote=run('git','ls-remote','origin','refs/heads/main').split()[0]; req(remote==head,'Remote abweichend'); scan([n for n in run('git','ls-files').splitlines() if n!='scripts/release.py']); run('hdiutil','verify',image)
     facts = build_facts(ROOT)
     req(a.version == facts["APP_VERSION"], "Release-Version weicht vom Quellstand ab")
     print(run(sys.executable, ROOT / "scripts/generate_docs.py", "--check"), flush=True)
@@ -97,11 +99,18 @@ def main():
         finally: run('hdiutil','detach',mount)
     if not a.publish: print('PASS: Vorprüfung'); return
     with tempfile.TemporaryDirectory(prefix='FotoSort-release-') as scratch:
-        publish(a.version,tag,image,checksum,head,metadata,pathlib.Path(scratch))
+        publish(a.version,tag,image,checksum,head,metadata,pathlib.Path(scratch),
+                notes_file=a.notes_file, extra_files=tuple(ROOT / "docs" / (stem + ".pdf") for stem in STEMS.values()))
 
-def publish(version,tag,image,checksum,head,metadata,scratch):
+def publish(version,tag,image,checksum,head,metadata,scratch,*,notes_file=None,extra_files=()):
+    if notes_file is not None:
+        notes_file = notes_file.resolve(strict=True)
+        req(notes_file.is_file() and bool(notes_file.read_text(encoding="utf-8").strip()), "Release Notes fehlen")
+    for asset in extra_files:
+        req(asset.is_file(), f"Release-Datei fehlt: {asset.name}")
     updates = signed_appcast(image, version, scratch) if metadata.get("SUFeedURL") else ()
-    files = [image, checksum, *updates]
+    files = [image, checksum, *updates, *extra_files]
+    req(len({file.name for file in files}) == len(files), "Doppelte Release-Dateinamen")
     local=run('git','tag','-l',tag)
     if local: req(run('git','rev-list','-n','1',tag)==head,'Tag verweist auf anderen Commit')
     else: run('git','tag','-a',tag,'-m','FotoSort '+version)
@@ -113,7 +122,8 @@ def publish(version,tag,image,checksum,head,metadata,scratch):
     if p.returncode:
         # Only create if the API confirms absence; other failures stop.
         req('not found' in p.stderr.lower(),'Release-Abfrage fehlgeschlagen')
-        run('gh','release','create',tag,*files,'--repo',REPO,'--verify-tag','--title','FotoSort '+version,'--notes','Apple Silicon; macOS 27.0+. Ad-hoc-signiert, nicht notarisiert. FFmpeg enthalten.')
+        notes = ['--notes-file', notes_file] if notes_file else ['--notes', 'Apple Silicon. macOS 27.0 oder neuer. FFmpeg enthalten.']
+        run('gh','release','create',tag,*files,'--repo',REPO,'--verify-tag','--title','FotoSort '+version,*notes)
     else:
         assets={x['name'] for x in json.loads(p.stdout)['assets']}; missing=[x for x in files if x.name not in assets]
         if missing: run('gh','release','upload',tag,*missing,'--repo',REPO)

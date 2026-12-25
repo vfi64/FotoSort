@@ -88,8 +88,6 @@ extension Viewer {
                 let url = paths[index]
                 let source = CGImageSourceCreateWithURL(url as CFURL, nil)
                 let canConvert = source.map { CGImageSourceGetCount($0) == 1 } == true || url.pathExtension.lowercased() == "gif"
-                let previewOnly = fsText("Nur in FotoSort gedreht oder gespiegelt.", "Rotated or flipped only in FotoSort.")
-                notice = previewOnly + (canConvert ? fsText(" Für das Fotobuch mit U umwandeln.", " Press U to convert for your photo book.") : "")
                 switch action {
                 case .rotateLeft, .rotateRight:
                     let clockwise = action == .rotateRight
@@ -100,8 +98,15 @@ extension Viewer {
                     guard mirrorMedia(index, horizontal) else { return }
                     undo.append(.mirror(file, horizontal))
                 }
+                let turns = imageTurns(url), mirror = imageMirror(url)
+                if turns != 0 || mirror != 0 {
+                    let previewOnly = turns == 0 ? fsText("Nur in FotoSort gespiegelt.", "Flipped only in FotoSort.") :
+                        fsText("Nur in FotoSort gedreht oder gespiegelt.", "Rotated or flipped only in FotoSort.")
+                    notice = previewOnly + (canConvert ? fsText(" Für das Fotobuch mit U umwandeln.", " Press U to convert for your photo book.") : "")
+                }
             }
             redo.removeAll()
+            viewerStatusNotice = nil
             show()
             if let notice { reportViewerStatus(notice) }
         } catch {

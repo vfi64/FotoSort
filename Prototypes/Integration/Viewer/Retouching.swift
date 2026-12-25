@@ -10,11 +10,11 @@ enum RetouchError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidMask: return fsText("Die Auswahl konnte nicht gelesen werden.", "The selection could not be read.")
-        case .emptySelection: return fsText("Markieren Sie zuerst ein Objekt.", "Select an object first.")
-        case .noContext: return fsText("Lassen Sie etwas Hintergrund unmarkiert, damit die Fläche ergänzt werden kann.", "Leave some background unselected so the area can be filled.")
-        case .missingModel: return fsText("Das lokale Retuschemodell fehlt. Öffnen Sie FotoSort aus dem vollständigen App-Paket.", "The local retouch model is missing. Open FotoSort from the complete application bundle.")
+        case .emptySelection: return fsText("Markiere zuerst ein Objekt.", "Select an object first.")
+        case .noContext: return fsText("Lass etwas Hintergrund unmarkiert, damit die Fläche ergänzt werden kann.", "Leave some background unselected so the area can be filled.")
+        case .missingModel: return fsText("Das lokale Retuschemodell fehlt. Öffne FotoSort aus dem vollständigen App-Paket.", "The local retouch model is missing. Open FotoSort from the complete application bundle.")
         case .invalidModel: return fsText("Das lokale Retuschemodell liefert kein gültiges Bild.", "The local retouch model did not produce a valid image.")
-        case .sourceChanged: return fsText("Das Bild wurde inzwischen geändert. Öffnen Sie die Retusche erneut.", "The image has changed. Open the retouch tool again.")
+        case .sourceChanged: return fsText("Das Bild wurde inzwischen geändert. Öffne die Retusche erneut.", "The image has changed. Open the retouch tool again.")
         case .cancelled: return fsText("Retusche abgebrochen.", "Retouch cancelled.")
         }
     }

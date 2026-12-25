@@ -895,7 +895,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var valid: Bool { reviewCursorFolder == nil && navigation.position[index] != nil }
     var buttons: [String:NSButton] = [:]
     let commands: [(String,String,String)] = [
-      ("manageThemes","",fsText("Sonderverzeichnisse verwalten","Manage theme folders")),
+      ("manageThemes","",fsText("Sonderordner verwalten","Manage theme folders")),
       ("horizontal","",fsText("Horizontal spiegeln · X","Flip horizontally · X")),
 ("vertical","",fsText("Vertikal spiegeln · Y","Flip vertically · Y")),
 ("redeye","",fsText("Rote-Augen-Korrektur · E","Red-eye correction · E")),
@@ -1301,7 +1301,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 control.setAccessibilityLabel(title)
                 panel.addSubview(label);panel.addSubview(control)
             }
-            dialog.informativeText=fsText("Wählen Sie Seiten, Bildformat und Auflösung. Das Original bleibt unverändert.", "Choose pages, image format and resolution. The original remains unchanged.")
+            dialog.informativeText=fsText("Wähle Seiten, Bildformat und Auflösung. Das Original bleibt unverändert.", "Choose pages, image format and resolution. The original remains unchanged.")
             dialog.accessoryView=panel;dialog.addButton(withTitle:fsText("Exportieren", "Export"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return}
             guard pages.indexOfSelectedItem>=0, formats.indexOfSelectedItem>=0, (0..<3).contains(resolutions.indexOfSelectedItem) else{return}
             selectedKind=formats.indexOfSelectedItem==0 ? "png":"jpg";selectedPage=pages.indexOfSelectedItem==0 ? nil:pages.indexOfSelectedItem-1;selectedDPI=[150,300,600][resolutions.indexOfSelectedItem]
@@ -1361,7 +1361,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 if value == 2 && !fm.fileExists(atPath: red.path) {
                     let kind = folderKind(day, year: year)
                     guard kind == .day || kind == .theme else {
-                        return fail(fsText("Aussortieren ist hier nur in Tages- und Sonderverzeichnissen möglich.",
+                        return fail(fsText("Aussortieren ist hier nur in Tages- und Sonderordnern möglich.",
                                            "Rejecting here requires a day or theme folder."))
                     }
                     try fm.createDirectory(at: red, withIntermediateDirectories: false)
@@ -1545,11 +1545,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             workNameKey(themeDisplayName($0.lastPathComponent)) == workNameKey(name)
         }
         guard matches.count <= 1 else {
-            operationError(fsText("Mehrere Sonderverzeichnisse heißen „\(name)“.", "Several theme folders are named “\(name)”."))
+            operationError(fsText("Mehrere Sonderordner heißen „\(name)“.", "Several theme folders are named “\(name)”."))
             return
         }
         guard let folder = matches.first else {
-            operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderverzeichnisse verwalten …“ an.",
+            operationError(fsText("Lege das Sonderverzeichnis zuerst über „Sonderordner verwalten …“ an.",
                                   "Create the theme folder in “Manage theme folders …” first."))
             openThemeFolders(focusing: name)
             return
@@ -1841,21 +1841,25 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if target != index { selectIndex(target); show() }
         return true
     }
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=workingCommandBlock(.trash(permanent: false), target: workingTarget(for: .trash(permanent: false))) == nil}; if key=="switchState" {b.isEnabled=workingCommandBlock(.review(nil), target: workingTarget(for: .review(nil))) == nil}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
-    func layoutTools() {
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "rotateClockwise", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=workingCommandBlock(.trash(permanent: false), target: workingTarget(for: .trash(permanent: false))) == nil}; if key=="switchState" {b.isEnabled=workingCommandBlock(.review(nil), target: workingTarget(for: .review(nil))) == nil}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func layoutTools(refitWindow: Bool = true) {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
+            toolScroll.hasHorizontalScroller = separate
+            toolScroll.hasVerticalScroller = separate
             let host = separate ? panel.contentView! : dock
             host.addSubview(toolScroll)
-            toolConstraints=[toolScroll.leadingAnchor.constraint(equalTo:host.leadingAnchor),toolScroll.trailingAnchor.constraint(equalTo:host.trailingAnchor),toolScroll.topAnchor.constraint(equalTo:host.topAnchor),toolScroll.bottomAnchor.constraint(equalTo:host.bottomAnchor)]
+            toolConstraints=[toolScroll.leadingAnchor.constraint(equalTo:host.leadingAnchor,constant:Self.toolWindowInset),toolScroll.trailingAnchor.constraint(equalTo:host.trailingAnchor,constant:-Self.toolWindowInset),toolScroll.topAnchor.constraint(equalTo:host.topAnchor),toolScroll.bottomAnchor.constraint(equalTo:host.bottomAnchor)]
             NSLayoutConstraint.activate(toolConstraints)
             if separate { panel.orderFront(nil) }
         }
         buttons["detach"]?.title = showCaptions ? (separate ? fsText("Integrieren", "Dock") : fsText("Separieren", "Detach")) : ""
         buttons["detach"]?.toolTip = separate ? fsText("Werkzeuge integrieren", "Dock tools") : fsText("Werkzeuge in separates Fenster verschieben", "Move tools to separate window")
         resizeCanvas()
-        fitViewerWindow()
+        if refitWindow { fitViewerWindow() }
+        else { synchronizeWindows(from: window) }
     }
+    static let toolWindowInset: CGFloat = 8
     var dockHeight:NSLayoutConstraint?
     var toolConstraints: [NSLayoutConstraint] = []
     let toolScroll = NSScrollView()
@@ -1871,7 +1875,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func storeLayout() {
         let d=UserDefaults.standard; d.set(groupOrder,forKey:"sharedGroupOrder"); d.set(positions.mapValues { [Double($0.x),Double($0.y)] },forKey:layoutKey+"Positions"); d.set(Array(hiddenGroups),forKey:"sharedHidden"); d.set(showCaptions,forKey:"sharedCaptions")
     }
-    private static let standardHiddenGroups: Set<String> = ["Vorschauqualität"]
+    static let standardHiddenGroups: Set<String> = ["Vorschauqualität", "Zoom"]
 
     func loadLayout() {
         let defaults = UserDefaults.standard
@@ -1889,9 +1893,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 positions[name] = NSPoint(x: point[0], y: point[1])
             }
         }
-        hiddenGroups = Set(defaults.stringArray(forKey: "sharedHidden") ?? legacy?.stringArray(forKey: "sharedHidden") ?? [])
+        hiddenGroups = Set(defaults.stringArray(forKey: "sharedHidden") ?? legacy?.stringArray(forKey: "sharedHidden") ?? Array(Self.standardHiddenGroups))
         if !defaults.bool(forKey: "previewQualityHiddenByDefault") {
-            hiddenGroups.formUnion(Self.standardHiddenGroups)
+            hiddenGroups.insert("Vorschauqualität")
             defaults.set(Array(hiddenGroups).sorted(), forKey: "sharedHidden")
             defaults.set(true, forKey: "previewQualityHiddenByDefault")
         }
@@ -1902,7 +1906,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func resizeCanvas() {
         let w=boxes.values.map{$0.frame.maxX}.max() ?? 0;let h=boxes.values.map{$0.frame.maxY}.max() ?? 40
         toolDocument.frame.size=NSSize(width:max(40,w+8),height:max(40,h+8))
-        dockHeight?.constant=hidden || separate ? 0 : min(max(80,window.contentRect(forFrameRect:window.frame).height-180),h+8)
+        dockHeight?.constant=hidden || separate ? 0 : min(integratedDockHeightLimit(),h+8)
         if separate && !hidden {let screen=(window.screen ?? NSScreen.main)?.visibleFrame;let desired=NSSize(width:min(w+8,screen?.width ?? w+8),height:min(h+8,screen?.height ?? h+8));panel.setContentSize(desired);synchronizeWindows(from:window)}
     }
     func drag(_ name:String,_ event:NSEvent,_ phase:Int) {
@@ -1922,13 +1926,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     let groups: [(String,[String])] = [
         ("Navigation",["first","back10","back","next","forward10","last"]),
         ("Dateioperationen",["switchState","convert","trash","undo","redo"]),
-        ("Bildbearbeitung",["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","hdr","retouch","smudge","date","qualityCheck","frame","videoEdit"]),
+        ("Bildbearbeitung",["rotate","rotateClockwise","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","hdr","retouch","smudge","date","qualityCheck","frame","videoEdit"]),
         ("Anzeigen",["all","keep","red","openFolders"]),
         ("Zoom",["minus","fit","plus","actual"]),
         ("Vorschauqualität",["q1","q2","q3"]),
         ("Fenster und Hilfe",["detach","toggle","full","metadata","manageThemes","help"])]
-    let icons: [String:String] = ["videoEdit":"scissors","hdr":"square.stack","manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"xmark.circle","rotate":"rotate.left","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","openFolders":"line.3.horizontal.decrease.circle","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"arrow.up.left.and.arrow.down.right","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
-    let captions: [String:String] = ["videoEdit":fsText("Videoschnitt", "Video editing"),"hdr":"HDR","manageThemes":fsText("Sonderverzeichnisse verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Licht und Farbe","Light and color"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"openFolders":fsText("Verriegelte Ordner ausblenden", "Hide locked folders"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
+    let icons: [String:String] = ["videoEdit":"scissors","hdr":"square.stack","manageThemes":"folder.badge.gearshape","horizontal":"arrow.left.and.right","vertical":"arrow.up.and.down","redeye":"eye","perspective":"perspective","filter":"camera.filters","retouch":"eraser","smudge":"hand.draw","color":"slider.horizontal.3","sharpen":"scope","horizon":"level","date":"calendar","qualityCheck":"checkmark.seal","frame":"film","first":"backward.end.fill","back10":"backward.fill","back":"chevron.left","next":"chevron.right","forward10":"forward.fill","last":"forward.end.fill","switchState":"xmark.circle","rotate":"rotate.left","rotateClockwise":"rotate.right","convert":"arrow.triangle.2.circlepath","trash":"trash","reject":"xmark.circle.fill","restore":"arrow.uturn.backward.circle","undo":"arrow.uturn.backward","redo":"arrow.uturn.forward","all":"square.grid.2x2","openFolders":"line.3.horizontal.decrease.circle","keep":"circle.fill","red":"circle.fill","minus":"minus.magnifyingglass","fit":"arrow.up.left.and.arrow.down.right","plus":"plus.magnifyingglass","actual":"1.magnifyingglass","left":"arrow.left","right":"arrow.right","up":"arrow.up","down":"arrow.down","q1":"hare","q2":"photo","q3":"photo.on.rectangle","play":"playpause.fill","full":"macwindow","toggle":"rectangle.bottomthird.inset.filled","detach":"macwindow.on.rectangle","help":"questionmark.circle","metadata":"info.circle"]
+    let captions: [String:String] = ["videoEdit":fsText("Videoschnitt", "Video editing"),"hdr":"HDR","manageThemes":fsText("Sonderordner verwalten","Manage theme folders"),"horizontal":fsText("Horizontal spiegeln","Flip horizontally"),"vertical":fsText("Vertikal spiegeln","Flip vertically"),"redeye":fsText("Rote-Augen-Korrektur","Red-eye correction"),"perspective":fsText("Perspektivkorrektur","Perspective correction"),"filter":fsText("Bildfilter","Image filters"),"retouch":fsText("Objekte entfernen · O","Remove objects · O"),"smudge":fsText("Wischfinger · W","Smudge · W"),"color":fsText("Licht und Farbe","Light and color"),"sharpen":fsText("Bild schärfen","Sharpen image"),"horizon":fsText("Horizontkorrektur","Horizon correction"),"date":fsText("Aufnahmedatum korrigieren","Correct capture date"),"qualityCheck":fsText("Druckqualität prüfen","Check print quality"),"frame":fsText("Videostandbild","Capture video frame"),"first":fsText("Anfang", "First"),"back10":fsText("Tag zurück", "Previous day"),"back":fsText("Zurück", "Back"),"next":fsText("Weiter", "Next"),"forward10":fsText("Tag vor", "Next day"),"last":fsText("Ende", "Last"),"switchState":fsText("Status wechseln", "Toggle status"),"rotate":fsText("Rotieren", "Rotate"),"convert":fsText("Umwandeln", "Convert"),"trash":fsText("Papierkorb", "Trash"),"reject":fsText("Aussortieren", "Reject"),"restore":fsText("Zurücklegen", "Restore"),"undo":fsText("Rückgängig", "Undo"),"redo":fsText("Wiederholen", "Redo"),"all":fsText("Alle", "All"),"openFolders":fsText("Verriegelte Ordner ausblenden", "Hide locked folders"),"keep":fsText("Behalten", "Keep"),"red":fsText("Aussortiert", "Rejected"),"minus":fsText("Kleiner", "Zoom out"),"fit":fsText("Einpassen", "Fit"),"plus":fsText("Größer", "Zoom in"),"actual":"100 %","left":fsText("Links", "Left"),"right":fsText("Rechts", "Right"),"up":fsText("Oben", "Up"),"down":fsText("Unten", "Down"),"q1":fsText("Schnell", "Fast"),"q2":"Standard","q3":"Detail","play":"Play / Pause","full":fsText("Vollbild", "Full screen"),"toggle":fsText("Ausblenden", "Hide"),"detach":fsText("Separieren", "Detach"),"help":fsText("Hilfe", "Help"),"metadata":fsText("Metadaten", "Metadata")]
     func makeGroup(_ title:String,_ keys:[String]) -> NSView {
         let box=GroupBox(); box.groupName=title; box.titlePosition = .noTitle; box.boxType = .custom
         box.borderWidth=1.5; box.cornerRadius=7; box.borderColor = .separatorColor
@@ -1945,7 +1949,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             guard let command=commands.first(where:{$0.0==key}) else {continue}
             let b=NSButton(title:captions[key] ?? key,target:self,action:#selector(clicked(_:)))
             b.identifier=NSUserInterfaceItemIdentifier(key); b.bezelStyle = .rounded; b.controlSize = .regular
-            b.font = NSFont.systemFont(ofSize:11); b.imagePosition = showCaptions ? .imageAbove : .imageOnly; if !showCaptions { b.title = "" }
+            b.font = NSFont.systemFont(ofSize:11); b.imagePosition = displayedToolCaptions ? .imageAbove : .imageOnly; if !displayedToolCaptions { b.title = "" }
             b.image=NSImage(systemSymbolName:icons[key] ?? "questionmark",accessibilityDescription:command.2)
             b.toolTip=command.2; b.setAccessibilityLabel(command.2)
             if ["keep","red","reject"].contains(key) {
@@ -1956,27 +1960,67 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             b.setButtonType(["all","keep","red","openFolders","q1","q2","q3"].contains(key) ? .pushOnPushOff : .momentaryPushIn)
             buttons[key]=b; row.addArrangedSubview(b)
-            b.heightAnchor.constraint(greaterThanOrEqualToConstant:showCaptions ? 48 : 32).isActive=true
-            if !showCaptions {b.widthAnchor.constraint(equalToConstant:30).isActive=true}
+            b.heightAnchor.constraint(greaterThanOrEqualToConstant:displayedToolCaptions ? 48 : 32).isActive=true
+            if !displayedToolCaptions {b.widthAnchor.constraint(equalToConstant:30).isActive=true}
         }
         NSLayoutConstraint.activate([row.leadingAnchor.constraint(equalTo:host.leadingAnchor,constant:6),row.trailingAnchor.constraint(equalTo:host.trailingAnchor,constant:-6),row.topAnchor.constraint(equalTo:header.bottomAnchor,constant:5),row.bottomAnchor.constraint(equalTo:host.bottomAnchor,constant:-3)])
         return box
     }
 
 
+    var integratedToolsWidth: CGFloat = 0
+    var preferredIntegratedGroup: String?
+    var displayedToolCaptions = false
+
+    func toolGroupWidth(_ name: String, _ keys: [String], captions: Bool) -> CGFloat {
+        let titleWidth = (name as NSString).size(withAttributes: [.font: NSFont.boldSystemFont(ofSize: 12)]).width + 74
+        return max(titleWidth, CGFloat(keys.count) * (captions ? 160 : 32) + 20)
+    }
+
     func rebuildGroups() {
-        for v in toolDocument.subviews { v.removeFromSuperview() }; boxes.removeAll(); buttons.removeAll()
-        var x:CGFloat=8
-        for name in groupOrder where !hiddenGroups.contains(name) {
-            guard let g=groups.first(where:{$0.0==name}) else{continue}
-            let box=makeGroup(g.0,g.1)
-            let titleWidth=(name as NSString).size(withAttributes:[.font:NSFont.boldSystemFont(ofSize:12)]).width+62
-            let width=max(titleWidth+12,CGFloat(g.1.count)*(showCaptions ? 160:32)+20)
-            let r=NSRect(x:x,y:8,width:width,height:showCaptions ? 88:72)
-            box.frame=r;toolDocument.addSubview(box);boxes[name]=box;positions[name]=r.origin;x=r.maxX+8
+        for view in toolDocument.subviews { view.removeFromSuperview() }
+        boxes.removeAll(); buttons.removeAll()
+        let visible = groupOrder.compactMap { name in
+            hiddenGroups.contains(name) ? nil : groups.first { $0.0 == name }
+        }
+        integratedToolsWidth = window.contentRect(forFrameRect: window.frame).width
+        let available = integratedToolsWidth - 2 * Self.toolWindowInset
+        displayedToolCaptions = showCaptions && (separate ||
+            visible.allSatisfy { toolGroupWidth($0.0, $0.1, captions: true) + 16 <= available })
+        var rows: [[(String, [String])]] = [visible]
+        if !separate {
+            let help = "Fenster und Hilfe"
+            let priority = preferredIntegratedGroup ?? help
+            let ordered = visible.filter { $0.0 == priority }
+                + visible.filter { $0.0 == help && $0.0 != priority }
+                + visible.filter { $0.0 != priority && $0.0 != help }
+            let rowCount = preferredIntegratedGroup == nil ? 1 : 2
+            var remaining = Array(repeating: available - 8, count: rowCount)
+            var placements: [String: Int] = [:]
+            for (name, keys) in ordered {
+                let width = toolGroupWidth(name, keys, captions: displayedToolCaptions) + 8
+                if let row = remaining.firstIndex(where: { $0 >= width }) {
+                    placements[name] = row
+                    remaining[row] -= width
+                }
+            }
+            rows = (0..<rowCount).map { row in visible.filter { placements[$0.0] == row } }
+        }
+        let height: CGFloat = displayedToolCaptions ? 88 : 72
+        for (row, groups) in rows.enumerated() {
+            var x: CGFloat = 8
+            for (name, keys) in groups {
+                let box = makeGroup(name, keys)
+                let width = toolGroupWidth(name, keys, captions: displayedToolCaptions)
+                box.frame = NSRect(x: x, y: 8 + CGFloat(row) * (height + 8), width: width, height: height)
+                toolDocument.addSubview(box); boxes[name] = box
+                positions[name] = box.frame.origin
+                x = box.frame.maxX + 8
+            }
         }
         resizeCanvas(); refreshButtons(); storeLayout()
     }
+
     @objc func openCustomization(_ sender: Any?) {
         let menu=NSMenu(title:fsText("Werkzeuge anpassen", "Customize tools"))
         func item(_ title:String,_ action:Selector,_ value:String="") -> NSMenuItem {
@@ -1986,7 +2030,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         menu.addItem(.separator())
         for name in groupOrder {
             let group=NSMenuItem(title:fsGroup(name),action:nil,keyEquivalent:""); let sub=NSMenu(title:fsGroup(name)); group.submenu=sub
-            let visible=item(fsText("Gruppe anzeigen", "Show group"),#selector(toggleGroup(_:)),name); visible.state=hiddenGroups.contains(name) ? .off : .on; sub.addItem(visible)
+            let visible=item(fsText("Gruppe anzeigen", "Show group"),#selector(toggleGroup(_:)),name); visible.state=(separate || hidden ? !hiddenGroups.contains(name) : boxes[name] != nil) ? .on : .off; sub.addItem(visible)
             sub.autoenablesItems=false
             menu.addItem(group)
         }
@@ -1994,11 +2038,22 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         menu.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
     }
     @objc func hideGroup(_ sender:NSButton) { if let name=sender.identifier?.rawValue { hiddenGroups.insert(name); updateGroups() } }
-    func updateGroups() { rebuildGroups(); layoutTools() }
+    func updateGroups() { rebuildGroups(); layoutTools(refitWindow: separate) }
     @objc func toggleCaptions() { showCaptions.toggle(); updateGroups() }
-    @objc func toggleGroup(_ sender:NSMenuItem) { guard let name=sender.representedObject as? String else{return}; if hiddenGroups.contains(name) { hiddenGroups.remove(name) } else { hiddenGroups.insert(name) }; updateGroups() }
+    @objc func toggleGroup(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        let visible = separate || hidden ? !hiddenGroups.contains(name) : boxes[name] != nil
+        if visible {
+            hiddenGroups.insert(name)
+            if preferredIntegratedGroup == name { preferredIntegratedGroup = nil }
+        } else {
+            hiddenGroups.remove(name)
+            preferredIntegratedGroup = name
+        }
+        updateGroups()
+    }
     @objc func moveGroup(_ sender:NSMenuItem) { guard let value=sender.representedObject as? String, let i=groupOrder.firstIndex(of:String(value.dropFirst())) else{return}; let j=i+(value.hasPrefix("-") ? -1 : 1); guard groupOrder.indices.contains(j) else{return}; groupOrder.swapAt(i,j); updateGroups() }
-    @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; positions.removeAll(); showCaptions=false; updateGroups() }
+    @objc func resetGroups() { groupOrder=["Navigation","Dateioperationen","Bildbearbeitung","Anzeigen","Zoom","Vorschauqualität","Fenster und Hilfe"]; hiddenGroups=Self.standardHiddenGroups; preferredIntegratedGroup=nil; positions.removeAll(); showCaptions=false; updateGroups() }
 
     let status = NSTextField(labelWithString: "")
     var viewerPositionHistory = ViewerPositionHistory()
@@ -2271,8 +2326,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             self.selectTreeRows([id], anchor: id, preview: id, scroll: false)
         }
         NSApp.mainMenu = menu
-        let themeItem=appMenu.addItem(withTitle:fsText("Sonderverzeichnisse verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
-        appMenu.addItem(withTitle: fsText("Sonderverzeichnisse auf SD- umstellen …", "Rename theme folders to SD- …"),
+        let themeItem=appMenu.addItem(withTitle:fsText("Sonderordner verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
+        appMenu.addItem(withTitle: fsText("Präfix „SD-“ für Sonderordner ergänzen …", "Rename theme folders to SD- …"),
                         action: #selector(migrateThemeFolders), keyEquivalent: "").target = self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
         NSApp.windowsMenu = windowMenu
@@ -2342,7 +2397,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         status.translatesAutoresizingMaskIntoConstraints = false
         status.alignment = .center
         root.addSubview(picture); root.addSubview(status)
-        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=true;sidebar.scrollerStyle = .legacy;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.allowsMultipleSelection=true;tree.registerForDraggedTypes([.fileURL]);tree.setDraggingSourceOperationMask([.copy,.move],forLocal:true);tree.contextProvider={[weak self] event in self?.treeContext(event)};tree.target=self;tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
+        sidebar.translatesAutoresizingMaskIntoConstraints=false;sidebar.hasVerticalScroller=true;sidebar.hasHorizontalScroller=false;tree.rowHeight=max(tree.rowHeight, 22);sidebar.scrollerStyle = .legacy;tree.headerView=nil;let column=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("file"));column.width=250;tree.addTableColumn(column);tree.outlineTableColumn=column;tree.delegate=self;tree.dataSource=self;tree.allowsMultipleSelection=true;tree.registerForDraggedTypes([.fileURL]);tree.setDraggingSourceOperationMask([.copy,.move],forLocal:true);tree.contextProvider={[weak self] event in self?.treeContext(event)};tree.target=self;tree.doubleAction=#selector(treeDoubleClick(_:));tree.selectionHighlightStyle = .regular;sidebar.documentView=tree;treeHost.translatesAutoresizingMaskIntoConstraints=false;treeSlot.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(treeSlot);treeHost.addSubview(sidebar);treeModes.translatesAutoresizingMaskIntoConstraints=false;treeHost.addSubview(treeModes);treeMode=max(0,min(2,defaults.object(forKey:"treeMode") as? Int ?? 1));treeModes.selectedSegment=treeMode;treeModes.target=self;treeModes.action=#selector(setTreeMode(_:));let width=treeSlot.widthAnchor.constraint(equalToConstant:260);treeHostWidth=width;NSLayoutConstraint.activate([width,treeSlot.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:8),treeSlot.topAnchor.constraint(equalTo:picture.topAnchor),treeSlot.bottomAnchor.constraint(equalTo:picture.bottomAnchor),sidebar.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),sidebar.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor),sidebar.topAnchor.constraint(equalTo:treeModes.bottomAnchor,constant:4),sidebar.bottomAnchor.constraint(equalTo:treeHost.bottomAnchor),treeModes.topAnchor.constraint(equalTo:treeHost.topAnchor),treeModes.leadingAnchor.constraint(equalTo:treeHost.leadingAnchor),treeModes.trailingAnchor.constraint(equalTo:treeHost.trailingAnchor)]);let sideItem=viewMenu.addItem(withTitle:fsText("Dateibaum: Darstellung wechseln","File tree: change layout"),action:#selector(toggleSidebar),keyEquivalent:"");sideItem.target=self
         metadataSide.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(metadataSide)
         let mw=metadataSide.widthAnchor.constraint(equalToConstant:0);metadataWidth=mw
         let ms=NSSegmentedControl(labels:[fsText("Übersicht", "Overview"),fsText("Alle", "All")],trackingMode:.selectOne,target:self,action:#selector(metadataMode(_:)));metadataSideModes=ms;ms.selectedSegment=metadataAll ? 1 : 0;ms.translatesAutoresizingMaskIntoConstraints=false;metadataSide.addSubview(ms)
@@ -2593,6 +2648,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     @objc func toggleAutoplay(_ sender:NSMenuItem) { autoplay.toggle(); UserDefaults.standard.set(autoplay,forKey:"autoplay"); sender.state=autoplay ? .on : .off }
     // AppKit owns the fullscreen frame; auxiliary panels reserve viewport slots.
     var fullScreenTransition = false
+    func integratedDockHeightLimit() -> CGFloat {
+        let minimumCanvas: CGFloat = boxes.values.contains { $0.frame.minY > 8 } ? 96 : 180
+        return max(80, window.contentRect(forFrameRect: window.frame).height - minimumCanvas)
+    }
+
     func updateViewportReservations() {
         let full=window.styleMask.contains(.fullScreen)
         // A hidden bezel tab view otherwise retains alignment margins.
@@ -2601,7 +2661,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         metadataWidth?.constant=metadataDisplay==1 || (full && metadataDisplay==2) ? 300:0
         helpWidth?.constant=helpDisplay==1 || (full && helpDisplay==2) ? 300:0
         let available=max(80,window.contentRect(forFrameRect:window.frame).height-180)
-        dockHeight?.constant=hidden ? 0:(separate ? (full ? min(available,panel.frame.height+4):0):min(available,toolDocument.frame.height))
+        dockHeight?.constant=hidden ? 0:(separate ? (full ? min(available,panel.frame.height+4):0):min(integratedDockHeightLimit(),toolDocument.frame.height))
     }
     func synchronizeFullscreenPanels(_ full:Bool) {
         let entries:[(NSPanel?,NSView,Bool)]=[(treePanel,treeSlot,treeDisplay==2),
@@ -2652,6 +2712,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func synchronizeWindows(from source: NSWindow) {
         guard !synchronizingWindows,!fullScreenTransition else{return};synchronizingWindows=true;defer{synchronizingWindows=false}
         let full=window.styleMask.contains(.fullScreen)
+        if !separate && !hidden && integratedToolsWidth != window.contentRect(forFrameRect: window.frame).width {
+            rebuildGroups()
+        }
         updateViewportReservations();window.contentView?.layoutSubtreeIfNeeded()
         synchronizeFullscreenPanels(full)
         if full {return}
@@ -2916,7 +2979,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         alert.accessoryView=label
     }
     if fsSnapshotDirectory() != nil {
-        let stable=[fsText("Aufnahmedatum der neuen Kopie","Capture date of new copy"):"date",fsText("Sonderverzeichnisse verwalten","Manage theme folders"):"themes",fsText("Fotobuch-Druckqualität","Photo book print quality"):"quality"]
+        let stable=[fsText("Aufnahmedatum der neuen Kopie","Capture date of new copy"):"date",fsText("Sonderordner verwalten","Manage theme folders"):"themes",fsText("Fotobuch-Druckqualität","Photo book print quality"):"quality"]
         let name=stable[alert.messageText] ?? alert.messageText.replacingOccurrences(of:"[^a-zA-Z0-9]+",with:"-",options:.regularExpression)
         alert.layout()
         let w=alert.window;w.center()

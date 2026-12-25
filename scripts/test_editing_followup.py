@@ -33,6 +33,7 @@ def main():
     report = {"status":"FAIL", "target":builder.TARGET,
               "scope":"Production sources; temporary preference/log isolation; synthetic media",
               "source_sha256":{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}}
+    registered_app = None
     try:
         for source in sources:
             text = source.read_text()
@@ -53,6 +54,7 @@ def main():
         argv = [str(executable),str(folder)] if args.smudge or args.fullscreen else [str(executable),str(args.model.resolve()),str(folder)]
         if args.smudge or args.fullscreen:
             stdout = folder/"app.stdout"; stderr = folder/"app.stderr"
+            registered_app = application
             launched = subprocess.run(["/usr/bin/open","-n","-W","--stdout",str(stdout),"--stderr",str(stderr),str(application),"--args",*argv[1:]],capture_output=True,text=True,timeout=180)
             result = subprocess.CompletedProcess(argv,launched.returncode,stdout.read_text() if stdout.exists() else launched.stdout,stderr.read_text() if stderr.exists() else launched.stderr)
         else:
@@ -68,6 +70,11 @@ def main():
         report.update(status="PASS",cases=expected,binary_sha256=hashlib.sha256(executable.read_bytes()).hexdigest())
     finally:
         (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n")
+        if registered_app is not None:
+            lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+            cleaned = subprocess.run([lsregister, "-u", registered_app], capture_output=True, text=True, timeout=30)
+            (folder/"launchservices-cleanup.log").write_text(
+                f"lsregister -u exit {cleaned.returncode}\n" + cleaned.stdout + cleaned.stderr)
         for domain in domains:
             subprocess.run(["/usr/bin/defaults","delete",domain],capture_output=True)
 

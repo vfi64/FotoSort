@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
-APP_VERSION = "1.3.12"
-APP_BUILD = "51"
+APP_VERSION = "1.4.0"
+APP_BUILD = "53"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -65,6 +65,18 @@ def retouch_regression(viewer_sources, temporary, model, env=None):
     return result
 
 def main():
+    commit = run("git", "rev-parse", "HEAD").strip()
+    changes = run("git", "status", "--porcelain").strip()
+    print(f"Quellstand: {commit} · Arbeitsbaum: {'unsauber' if changes else 'sauber'}")
+    if changes:
+        print(changes)
+    pdfinfo = shutil.which("pdfinfo")
+    require(pdfinfo, "Paketlauf benötigt pdfinfo im PATH (Poppler), um beide Befehls-PDFs zu prüfen.")
+    for stem in STEMS.values():
+        reference = ROOT / "docs" / (stem + ".pdf")
+        require(reference.is_file(), f"Befehls-PDF fehlt: {reference.name}")
+        info = run(pdfinfo, reference)
+        require(re.search(r"^Pages:\s+2\s*$", info, re.M), f"Befehls-PDF muss zwei Seiten haben: {reference.name}")
     run(sys.executable,ROOT/'scripts/generate_docs.py','--check')
     require(not out.exists(),'Ausgabe existiert bereits'); out.mkdir(parents=True)
     icon=ROOT/'Prototypes/Integration/AppIcon.icns'

@@ -187,11 +187,12 @@ extension Viewer: NSMenuItemValidation {
         if node.kind == .separator {
             let rule = NSBox()
             rule.boxType = .separator
-            rule.setAccessibilityLabel(fsText("Trennlinie nach Sonderverzeichnissen", "Separator after theme folders"))
+            rule.setAccessibilityLabel(fsText("Trennlinie nach Sonderordnern", "Separator after theme folders"))
             return rule
         }
         let label = NSTextField(labelWithString: node.displayTitle)
         label.lineBreakMode = .byTruncatingMiddle
+        label.toolTip = node.displayTitle
         guard let folder = treeFolder(node) else { return label }
         let button = FolderLockButton()
         let title = lockTitle(folder)
@@ -204,6 +205,7 @@ extension Viewer: NSMenuItemValidation {
         button.action = #selector(lockButtonClicked(_:))
         button.translatesAutoresizingMaskIntoConstraints = false
         button.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 20).isActive = true
         var cells: [NSView] = [button]
         if let (symbol, description) = node.kind?.icon {
             let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)

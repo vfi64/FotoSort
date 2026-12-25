@@ -31,7 +31,7 @@ extension Controller {
     }
 
     var selectionTitle: String {
-        period?.descriptionForDisplay ?? fsText("Fotojahr \(year.stringValue)", "Photo year \(year.stringValue)")
+        period?.descriptionForDisplay ?? fsText("Fotojahr \(photoYear.map(String.init) ?? "–")", "Photo year \(photoYear.map(String.init) ?? "–")")
     }
 
     func selectedOutputRoot() -> URL? {
@@ -107,6 +107,7 @@ extension Controller {
         panel.directoryURL = period == nil ? dst : dst?.deletingLastPathComponent()
         panel.message = create ? fsText("Wähle den übergeordneten Ordner für das neue Projekt.", "Choose the parent folder for the new project.") : fsText("Wähle direkt den bestehenden Projektordner.", "Select the existing project folder itself.")
         guard panel.runModal() == .OK, let chosen = panel.url?.resolvingSymlinksInPath() else { return }
+        guard create || CapturePeriod.hasMarker(in: chosen) || confirmTargetFolder(chosen) else { return }
         openPeriodProject(chosen, create: create)
     }
 
@@ -144,7 +145,7 @@ extension Controller {
 
     private func configurePeriod(existingName: String?) -> CapturePeriod? {
         let formatter = CapturePeriod.fieldFormatter()
-        let defaultYear = Int(year.stringValue).map(String.init) ?? String(Calendar.current.component(.year, from: Date()))
+        let defaultYear = photoYear.map(String.init) ?? String(Calendar.current.component(.year, from: Date()))
         let name = NSTextField(string: existingName ?? "")
         name.isEditable = existingName == nil
         name.placeholderString = fsText("z. B. Sommerreise oder Studium", "e.g. Summer trip or university")
@@ -193,7 +194,7 @@ extension Controller {
         guard let data = try? JSONEncoder().encode(selection), let argument = String(data: data, encoding: .utf8) else { return }
         let url = fm.temporaryDirectory.appendingPathComponent("FotoSort-plan-\(UUID().uuidString).json")
         analysisStatus.stringValue = fsText("Zeitraumanalyse läuft …", "Analyzing date range …")
-        importStatus.stringValue = fsText("Noch kein Import für diesen Durchlauf.", "No import for this run yet.")
+        resetImportProgress()
         launch(["analyze-period", source.path, destination.path, argument, url.path]) { ok, output in
             let clean = { try? self.fm.removeItem(at: url) }
             guard ok, let data = try? Data(contentsOf: url),
