@@ -1,6 +1,6 @@
 schema_version: 2
 kind: external_kit_rule_mechanism_inventory
-kit_version: 1.4.1
+kit_version: 1.4.2
 mechanisms:
 - id: workspace-contract
   status: active
@@ -26,10 +26,19 @@ mechanisms:
     path: .agentic/rules/README.md
     required_anchor: Workspace Rules
     anchor_sha256: 1eaeec154065c8dceb552a0b35ad55e28de66dc2631574ada977f6d96a0b8949
-excluded:
 - id: command-authority
-  reason: missing-direct-source-or-declared-surface-evidence
-  surface: docs/reference/agentic-kit-commands.json
+  status: active
+  evidence_scope: installed-kit-source-and-workspace-surface
+  source:
+    package: agentic_project_kit
+    module: command_manifest.py
+    symbol: evaluate_command_manifest
+    sha256: 56f89c0a355d8213df18f780626557792ae50e0fa1eb626d194c169ada866924
+  surface:
+    path: docs/reference/agentic-kit-commands.json
+    required_anchor: agentic_kit_command_reference
+    anchor_sha256: 28dadecd42d69859f1e275f6f53f131af23ebf379a036832a053eb015c2ed8df
+excluded:
 - id: project-rule-capsules
   reason: no-project-registration-semantics-inferred-from-prose-or-empty-registry
-projection_sha256: 750bc06cdb858a3f0843c7b568c4c345954c0caa3bdceecd000748e0e03bd143
+projection_sha256: b9c49eda3f8bbcc475f2cb15298411ec4b57b11b00fdd4d979aff032fcedf177

@@ -17,12 +17,12 @@ agentic-kit doctor --root .
 ```json
 {
   "command_reference": {
-    "ack": "COMMAND_MANIFEST_ACK 6e810d7d8fe3",
+    "ack": "COMMAND_MANIFEST_ACK d7b0524c4bde",
     "json": "@kit/agentic-kit-commands.json",
-    "manifest_sha": "6e810d7d8fe3",
+    "manifest_sha": "d7b0524c4bde",
     "must_not_reconstruct_commands_from_memory": true,
     "source_hashes": {
-      "@kit/agentic-kit-commands.json": "0fc0b3e5ff7a52eec69f1225bb0c2a1a99f7bca86046ace3239af670065448da"
+      "@kit/agentic-kit-commands.json": "dea5f06ce58e3a18f99d7dcf195c6bd29038a82c881ab80cb97c54b0b71b4831"
     }
   },
   "current_state_contract": {
@@ -413,7 +413,7 @@ agentic-kit doctor --root .
   ],
   "schema_version": 1,
   "source_hashes": {
-    "@kit/agentic-kit-commands.json": "0fc0b3e5ff7a52eec69f1225bb0c2a1a99f7bca86046ace3239af670065448da"
+    "@kit/agentic-kit-commands.json": "dea5f06ce58e3a18f99d7dcf195c6bd29038a82c881ab80cb97c54b0b71b4831"
   },
   "validation": {
     "path": ".agentic/successor_handoff_package/validation_report.json",

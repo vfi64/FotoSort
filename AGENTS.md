@@ -1,3 +1,7 @@
+<!-- command-manifest-entrypoint:start -->
+MANDATORY FIRST READ: docs/reference/agentic-kit-commands.json (manifest_sha: d7b0524c4bde). Every reply containing commands MUST start with: COMMAND_MANIFEST_ACK d7b0524c4bde. Consult `agentic-kit command-for` before proposing commands and choose the most specific available Kit workflow command.
+<!-- command-manifest-entrypoint:end -->
+
 # Entwicklungsregeln für FotoSort
 
 - Aktuellen Git-Zustand, Kit-Version und Projektplanung prüfen; nicht aus Chat-Erinnerungen ableiten. Einstieg: README und verlinkte Projektdokumente.
