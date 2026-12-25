@@ -554,7 +554,7 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
             if perspective && canvas.guidedCorner != nil {apply.isEnabled=false}
             status.stringValue=filtering ? fsText("Filtervorschau · Original bleibt unverändert","Filter preview · original remains unchanged") : coloring ? fsText("RGB / Luminanz · Vorschau","RGB / luminance · preview") : sharpening ? String(format:"%.2f · %.1f px · %.2f · %.3f",amount.doubleValue,detailRadius.doubleValue,luminance.doubleValue,noise.doubleValue) : horizon ? fsText("\(String(format:"%.1f",angle.doubleValue))° · Zwei Punkte auf dem Horizont wählen · automatischer Beschnitt", "\(String(format:"%.1f",angle.doubleValue))° · Select two horizon points · automatic crop") : perspective ? fsText("Ecken ziehen · ⌥ ziehen zum Verschieben","Drag corners · Option-drag to pan") : fsText("Pupillen: \(canvas.correction.points.count) · Anklicken zum Hinzufügen/Entfernen","Pupils: \(canvas.correction.points.count) · Click to add/remove")
             if perspective, canvas.guidedCorner == nil, canvas.correction.points == Correction.fullImagePerspective.points {
-                status.stringValue = fsText("Kein eindeutiger Vorschlag. Setzen Sie die vier Ecken manuell.",
+                status.stringValue = fsText("Kein eindeutiger Vorschlag. Setze die vier Ecken manuell.",
                                             "No clear suggestion. Set the four corners manually.")
             }
         } else {result.preview=im;apply.isEnabled=false;status.stringValue=fsText("Ungültige Auswahl","Invalid selection")}

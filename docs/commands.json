@@ -26,7 +26,7 @@
     },
     {
       "id": "FOLDERS",
-      "de": "Zeiträume & Sonderverzeichnisse",
+      "de": "Zeiträume & Sonderordner",
       "en": "Date ranges & theme folders",
       "tab": "basics"
     },
@@ -393,7 +393,7 @@
       "group": "FOLDERS",
       "keys_de": "<kbd class=\"\">⌥</kbd> + Buchstabe",
       "keys_en": "<kbd class=\"\">⌥</kbd> + letter",
-      "de": "Ins Sonderverzeichnis mit diesem Kürzel",
+      "de": "In den Sonderordner mit diesem Kürzel",
       "en": "Move to the theme folder with this shortcut",
       "category": "neutral",
       "binding": []
@@ -413,7 +413,7 @@
       "group": "FOLDERS",
       "keys_de": "FotoSort-Menü",
       "keys_en": "FotoSort menu",
-      "de": "Sonderverzeichnisse verwalten …",
+      "de": "Sonderordner verwalten …",
       "en": "Manage theme folders …",
       "category": "neutral",
       "binding": []

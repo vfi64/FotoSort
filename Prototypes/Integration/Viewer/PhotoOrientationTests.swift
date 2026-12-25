@@ -251,6 +251,13 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     try check(imageTurns(gif) == 3, "Redo restores counterclockwise preview rotation")
     try press(15, "R", .shift)
     try check(imageTurns(gif) == 0, "Shift-R and R cancel a preview-only rotation")
+    try check(viewer.viewerStatusNotice?.contains(fsText("Nur in FotoSort gespiegelt.", "Flipped only in FotoSort.")) == true,
+              "only the remaining mirror is announced when rotations cancel")
+    try press(7, "x")
+    for _ in 0..<4 { try press(15, "r") }
+    try check(imageTurns(gif) == 0 && viewer.viewerStatusNotice == nil,
+              "four preview rotations clear the orientation notice")
+    try press(7, "x")
     try press(15, "R", .shift)
     try check(try Data(contentsOf: gif) == gifBytes && imageTurns(gif) == 1 && imageMirror(gif) == 1,
               "unsupported GIF keeps its file bytes while preview orientation changes")

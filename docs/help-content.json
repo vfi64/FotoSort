@@ -39,8 +39,8 @@
           "Beim wiederholten Import überspringt FotoSort Inhalte, die im Arbeitsprojekt vorhanden oder als abgeschlossen im Importjournal erfasst sind. Das gilt auch nach Löschen, Verschieben, Drehen oder Bearbeiten. Der Bericht zählt getrennt: neu, bereits vorhanden und früher importiert."
         ],
         "items": [
-          "Für einen Zeitraum wählst du „Neuen Ordner anlegen …“, suchst den übergeordneten Ordner aus und gibst einen Projektnamen ein. Bei „Bestehenden Ordner wählen …“ wählst du den Projektordner selbst. FotoSort stellt die gespeicherten Daten wieder her. Für ein bestehendes Verzeichnis ohne Projektdaten gibst du den Zeitraum einmal an.",
-          "„Import starten“ zeigt zuerst eine Analyse. Im Zeitraum gelten Anfangs- und Endtag einschließlich. Die Analyse weist Ersatzdaten, Aufnahmen außerhalb des Zeitraums und Dateien ohne verwertbares Datum aus.",
+          "Für einen Zeitraum wählst du „Neuen Ordner anlegen …“, suchst den übergeordneten Ordner aus und gibst einen Projektnamen ein. Bei „Bestehenden Ordner wählen …“ wählst du den Projektordner selbst. FotoSort stellt die gespeicherten Daten wieder her. Für einen bestehenden Ordner ohne Projektdaten gibst du den Zeitraum einmal an.",
+          "„Import prüfen …“ zeigt zuerst eine Analyse. Erst nach deiner Bestätigung werden Medien kopiert. Im Zeitraum gelten Anfangs- und Endtag einschließlich. Die Analyse weist Ersatzdaten, Aufnahmen außerhalb des Zeitraums und Dateien ohne verwertbares Datum aus.",
           "Für die Vorschau wählst du bei einem Zeitraumprojekt das „Sichtungsjahr“. „Export …“ berücksichtigt alle Jahre des gewählten Projekts und bewahrt die Jahres- und Tagesordner.",
           "Analyse- und Importbericht getrennt prüfen. Bei Bedarf „Abbrechen“ während des Kopierens verwenden."
         ],
@@ -143,7 +143,7 @@
             "title": "Symbole im Dateibaum",
             "intro": "An Symbolen und Statusfarben erkennst du Ordnerarten und den Zustand der Medien.",
             "notes": [
-              "Über der Trennlinie stehen Sonderverzeichnisse. Gleich darunter erscheinen leere Zeitraumverzeichnisse alphabetisch. Die Standardreihenfolge ordnet Tagesordner und gefüllte Zeitraumverzeichnisse nach Datum ein. Für einen gefüllten Zeitraum zählt sein frühester Tag.",
+              "Über der Trennlinie stehen Sonderordner. Gleich darunter erscheinen leere Zeitraumordner alphabetisch. Die Standardreihenfolge ordnet Tagesordner und gefüllte Zeitraumordner nach Datum ein. Für einen gefüllten Zeitraum zählt sein frühester Tag.",
               "Dateibaum und Tooltips: Weißer Punkt = ungesichtet, grüner Punkt = gesichtet, roter Punkt = aussortiert. Haken = gewünschtes Zielformat vorhanden; Kreuz = anderes Format, Konvertierung oder PDF-Export erforderlich. Die Zeichen stehen direkt vor dem Dateinamen. Mit dem Mauszeiger über einem Symbol erscheint dessen Erklärung; über dem Dateinamen erscheint der vollständige Name."
             ],
             "image": "tree",
@@ -165,11 +165,11 @@
                   ],
                   [
                     "Kalender / Kalender mit Uhr",
-                    "Tagesordner / Zeitraumverzeichnis"
+                    "Tagesordner / Zeitraumordner"
                   ],
                   [
                     "Etikett / Ablage / Kreis mit Minus",
-                    "Sonderverzeichnis / Systemordner / aussortiert"
+                    "Sonderordner / Systemordner / aussortiert"
                   ],
                   [
                     "Offenes oder geschlossenes Schloss",
@@ -185,7 +185,7 @@
             "intro": "Der helle Strich links zeigt die Arbeitsposition. Blau markiert die Auswahl. Die vollständigen Pfeilregeln stehen unter „Tastatursteuerung“ bei „Arbeitsposition und Auswahl“.",
             "notes": [
               "Die Standardreihenfolge sortiert Medien nur innerhalb ihres jeweiligen Ordners nach zuverlässig gespeicherter Aufnahmezeit. Bei gleichem Zeitpunkt und innerhalb der Gruppe ohne Zeitpunkt entscheidet der Name. Dateien ohne Aufnahmezeit stehen nach datierten Dateien. Beim Blättern folgt die blaue Auswahl dem vollständig aufgeklappten Baum und bleibt im Fenster sichtbar.",
-              "Vom ersten Tag gelangst du mit ↑ zu den Dateien in Andere-Jahre und danach in die Sonderverzeichnisse. Ein Zeitraum bleibt zusammen, auch wenn ein einzelner Tag dazwischenliegt. Filter und Sperren gelten in beiden Richtungen. Unter „Ansicht → Dateibaum sortieren“ kannst du die Namenssortierung des Baums und die Sperrgruppierung wählen.",
+              "Vom ersten Tag gelangst du mit ↑ zu den Dateien in Andere-Jahre und danach in die Sonderordner. Ein Zeitraum bleibt zusammen, auch wenn ein einzelner Tag dazwischenliegt. Filter und Sperren gelten in beiden Richtungen. Unter „Ansicht → Dateibaum sortieren“ kannst du die Namenssortierung des Baums und die Sperrgruppierung wählen.",
               "Nach versehentlichem Weiterblättern kehrst du unter „Ansicht → Zurück“ (⌘[) zur letzten Arbeitsposition zurück. „Vorwärts“ (⌘]) führt wieder in die andere Richtung. Auf der deutschen Tastatur verwendest du ⌘⌥5 und ⌘⌥6. Hältst du eine Pfeiltaste gedrückt, zählt der gesamte Lauf als ein Schritt.",
               "Fehlende, verriegelte und ausgefilterte Dateien werden übersprungen."
             ]
@@ -329,24 +329,24 @@
             "title": "Zeiträume bilden",
             "intro": "Fasse mehrere Tage als Ereignis zusammen. Im Export steht die Datumsspanne vor der Bezeichnung.",
             "notes": [
-              "Wähle im Viewer „Bearbeiten → Neues Zeitraumverzeichnis …“. Derselbe Eintrag steht im Kontextmenü der Jahreszeile, das du per Rechtsklick oder Ctrl-Klick öffnest. Der Dialog zeigt das Zieljahr. Bei einem umbenannten Tagesverzeichnis bleibt das Datum vorn stehen, etwa 05-29-Himmelfahrt. ⇧⌘N legt einen Tag im Jahr oder Zeitraum der Arbeitsposition an. ⌘D dupliziert den ausgewählten Tagesordner und wählt einen freien Kopienamen.",
+              "Wähle im Viewer „Bearbeiten → Neuer Zeitraumordner …“. Derselbe Eintrag steht im Kontextmenü der Jahreszeile, das du per Rechtsklick oder Ctrl-Klick öffnest. Der Dialog zeigt das Zieljahr. Bei einem umbenannten Tagesordner bleibt das Datum vorn stehen, etwa 05-29-Himmelfahrt. ⇧⌘N legt einen Tag im Jahr oder Zeitraum der Arbeitsposition an. ⌘D dupliziert den ausgewählten Tagesordner und wählt einen freien Kopienamen.",
               "Bei deutscher Sprache verwenden Dateibaum und Export denselben Zeitraum, zum Beispiel 07-02-bis-07-06-Sommerferien. Der Name im Arbeitsordner bleibt beim Hinzufügen und Entfernen von Tagen bestehen. Verwende den Exportordner als Ausgangspunkt für CEWE.",
-              "Lege für Weihnachtsferien über den Jahreswechsel in beiden Jahren je ein Zeitraumverzeichnis an. Import und Export berücksichtigen verschobene und beschriftete Tage.",
+              "Lege für Weihnachtsferien über den Jahreswechsel in beiden Jahren je einen Zeitraumordner an. Import und Export berücksichtigen verschobene und beschriftete Tage.",
               "Mit „Tage gruppieren …“ kannst du Tage auch unter einem gemeinsamen Namen im Dateibaum anzeigen. Diese Ansicht behält die Ablage auf dem Datenträger bei.",
-              "Im Kontextmenü legt „Zeitraum aus Auswahl anlegen …“ einen Ordner an und verschiebt die markierten Tage hinein. Gib die Beschreibung ein. Datumsspanne, Kalendersymbol und Schloss erscheinen im Dateibaum. „Neues Tagesverzeichnis …“ steht für Jahres- und Zeitraumordner zur Verfügung.",
+              "Im Kontextmenü legt „Zeitraum aus Auswahl anlegen …“ einen Ordner an und verschiebt die markierten Tage hinein. Gib die Beschreibung ein. Datumsspanne, Kalendersymbol und Schloss erscheinen im Dateibaum. „Neuer Tagesordner …“ steht für Jahres- und Zeitraumordner zur Verfügung.",
               "Am selben Tag brauchen weitere Ordner einen eigenen Namenszusatz. Benenne Dateien und Ordner direkt in der Zeile um. Öffne das Feld per Doppelklick, Eingabetaste oder über „Umbenennen“. Die Eingabetaste übernimmt, Esc bricht ab.",
               "Dateiendung und Tagesdatum bleiben erhalten. Bei einem ungültigen oder belegten Namen bleibt das Feld geöffnet. Mit ⌘⌫ legst du markierte Dateien ohne Rückfrage in den Papierkorb. Eine zusätzlich markierte Ordnerzeile bewirkt keine Auswahl ihres Inhalts. ⌘Z stellt sie wieder her. ⌥⌘⌫ löscht endgültig nach einer Bestätigung.",
-              "Die Leertaste wendet Aussortieren oder Zurücklegen auf die markierten Medien an. Für Dateien in Sonderverzeichnissen verwendest du „In Tagesverzeichnis zurücklegen“ oder die Wahltaste mit Rücktaste."
+              "Die Leertaste wendet Aussortieren oder Zurücklegen auf die markierten Medien an. Für Dateien in Sonderordnern verwendest du „In Tagesordner zurücklegen“ oder die Wahltaste mit Rücktaste."
             ]
           },
           {
             "id": "organize-themes",
-            "title": "Sonderverzeichnisse",
-            "intro": "Sammle Motive unabhängig vom Datum in einem Sonderverzeichnis.",
+            "title": "Sonderordner",
+            "intro": "Sammle Motive unabhängig vom Datum in einem Sonderordner.",
             "notes": [
-              "Im FotoSort-Menü des Viewers öffnest du „Sonderverzeichnisse verwalten …“. Du kannst jedem Sonderverzeichnis einen freien Buchstaben von A bis Z als ⌥-Kürzel zuweisen. Ergänze Zeilen oder markiere Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr.",
-              "Neue Sonderverzeichnisse erhalten auf der Platte und beim Export die Vorsilbe SD-, etwa SD-Familie. In FotoSort siehst du weiter Familie. Beim ersten Öffnen eines Arbeitsjahres mit alten Sonderverzeichnissen kannst du diese umstellen oder „Später“ wählen. „Sonderverzeichnisse auf SD- umstellen …“ steht auch im FotoSort-Menü.",
-              "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderverzeichnis. ⌥⌫ legt markierte Dateien aus Sonderverzeichnissen in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei."
+              "Im FotoSort-Menü des Viewers öffnest du „Sonderordner verwalten …“. Du kannst jedem Sonderordner einen freien Buchstaben von A bis Z als ⌥-Kürzel zuweisen. Ergänze Zeilen oder markiere Einträge zum Entfernen. Änderungen der Tasten gelten global, Dateiänderungen nur im geöffneten Jahr.",
+              "Neue Sonderordner erhalten auf der Platte und beim Export die Vorsilbe SD-, etwa SD-Familie. In FotoSort siehst du weiter Familie. Beim ersten Öffnen eines Arbeitsjahres mit alten Sonderordnern kannst du diese umstellen oder „Später“ wählen. „Ältere Sonderordner mit „SD-“ kennzeichnen …“ steht auch im FotoSort-Menü.",
+              "⌥ mit einem Buchstaben verschiebt die markierten Dateien ins gewählte Sonderordner. ⌥⌫ legt markierte Dateien aus Sonderordnern in ihre Tagesordner zurück. Ist die Vorschau aktiv, gilt jeweils die angezeigte Datei."
             ],
             "image": "themes"
           },
@@ -355,18 +355,18 @@
             "title": "Verschieben, kopieren und Konflikte lösen",
             "intro": "Mit Dateifokus lassen sich markierte Dateien oder passende Ordner übertragen. Prüfe vor dem Vorgang die Auswahl und das Ziel.",
             "notes": [
-              "Klicke auf die Tageszeile, um den Ordner zu markieren. Mit Umschalt-Klick wählst du einen Bereich und mit ⌘-Klick einzelne Zeilen. Zieh die markierten Tage in ein Zeitraumverzeichnis desselben Jahres. Halt beim Ziehen die Wahltaste zum Kopieren.",
+              "Klicke auf die Tageszeile, um den Ordner zu markieren. Mit Umschalt-Klick wählst du einen Bereich und mit ⌘-Klick einzelne Zeilen. Zieh die markierten Tage in einen Zeitraumordner desselben Jahres. Halt beim Ziehen die Wahltaste zum Kopieren.",
               "Das Menü „Bearbeiten“ bietet Ausschneiden, Kopieren und Einsetzen (⌘X, ⌘C, ⌘V).",
-              "Nach dem Verschieben oder Kopieren klappt FotoSort das Ziel auf und markiert die eingefügten Tage. Ein Zug auf die Jahreszeile bringt Tagesordner auf die Jahresebene zurück. Mit den Schloss-Symbolen verriegelst du Ordner. Sonderverzeichnisse werden über „Sonderverzeichnisse verwalten …“ angelegt, umbenannt oder leer gelöscht.",
+              "Nach dem Verschieben oder Kopieren klappt FotoSort das Ziel auf und markiert die eingefügten Tage. Ein Zug auf die Jahreszeile bringt Tagesordner auf die Jahresebene zurück. Mit den Schloss-Symbolen verriegelst du Ordner. Sonderordner werden über „Sonderordner verwalten …“ angelegt, umbenannt oder leer gelöscht.",
               "Gleichnamige Ordner werden zusammengeführt. Bei Dateinamenskonflikten kannst du beide Dateien behalten, überschreiben oder den Vorgang abbrechen. Die Auswahl lässt sich auf alle Namenskonflikte desselben Vorgangs anwenden. FotoSort prüft Datumszuordnung, Pfade und Sperren vorab. ⌘Z macht den Vorgang rückgängig, solange die betroffenen Dateien und Ordner noch zum geprüften Zustand passen.",
-              "Die Kontextmenübefehle „In Sonderverzeichnis legen“ und „In Tagesverzeichnis zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein."
+              "Die Kontextmenübefehle „In Sonderordner legen“ und „In Tagesordner zurücklegen“ verwenden dieselbe Cursorregel. Beim Verschieben und Zurücklegen können sichtbare aussortierte Dateien die nächste Auswahl sein."
             ]
           }
         ]
       },
       {
         "id": "folder-types",
-        "title": "Verzeichnisse im Beispielprojekt",
+        "title": "Ordner im Beispielprojekt",
         "tree": [
           "Fotoprojekt/",
           "└── 2025/",
@@ -396,9 +396,9 @@
         ],
         "tables": [
           {
-            "caption": "Die sechs Verzeichnisarten",
+            "caption": "Die sechs Ordnertypen",
             "columns": [
-              "Verzeichnis",
+              "Ordner",
               "Ort und Inhalt"
             ],
             "rows": [
@@ -416,10 +416,10 @@
               ],
               [
                 "Aussortiert · aussortiert",
-                "Liegt unter einem Tages- oder Sonderverzeichnis und enthält aussortierte Medien."
+                "Liegt unter einem Tages- oder Sonderordner und enthält aussortierte Medien."
               ],
               [
-                "Sonderverzeichnis · Familie",
+                "Sonderordner · Familie",
                 "Liegt direkt unter dem Jahr. Enthält einzelne thematisch zugeordnete Dateien und bei Bedarf aussortiert. Die Verwaltung bietet Anlegen, Umbenennen und das Löschen leerer Ordner. Der Dateibaum bietet ebenfalls Umbenennen."
               ],
               [
@@ -429,24 +429,24 @@
             ]
           }
         ],
-        "intro": "Das Beispiel zeigt, wie FotoSort Tage, Zeiträume und Sonderverzeichnisse in einem Arbeitsjahr ablegt.",
+        "intro": "Das Beispiel zeigt, wie FotoSort Tage, Zeiträume und Sonderordner in einem Arbeitsjahr ablegt.",
         "subsections": [
           {
             "id": "folder-types-details",
             "title": "Ablage im Beispiel lesen",
-            "intro": "Vergleiche die aufgeführten Verzeichnisarten mit deinem Arbeitsjahr.",
+            "intro": "Vergleiche die aufgeführten Ordnertypen mit deinem Arbeitsjahr.",
             "notes": [
-              "Das Schema zeigt die Reihenfolge im Dateibaum des Viewers. Sonderverzeichnisse wie Familie und Natur stehen über der Trennlinie. Darunter folgen leere Zeitraumverzeichnisse, Andere-Jahre und die chronologisch sortierten Tages- und Zeitraumordner. Datum_unbekannt steht am Ende.",
+              "Das Schema zeigt die Reihenfolge im Dateibaum des Viewers. Sonderordner wie Familie und Natur stehen über der Trennlinie. Darunter folgen leere Zeitraumordner, Andere-Jahre und die chronologisch sortierten Tages- und Zeitraumordner. Datum_unbekannt steht am Ende.",
               "Beim Export in deutscher Sprache lautet der Name des Sommerferienordners 07-02-bis-07-06-Sommerferien.",
-              "Für Weihnachtsferien über den Jahreswechsel legst du den Zeitraumordner in beiden Jahresverzeichnissen an. Jeder Teil enthält die Tage seines Jahres.",
+              "Für Weihnachtsferien über den Jahreswechsel legst du den Zeitraumordner in beiden Jahresordnern an. Jeder Teil enthält die Tage seines Jahres.",
               "Zieh eine oder mehrere Arbeitsdateien auf die Jahreszeile. Alternativ wählst du im Menü „Bearbeiten“ „Kopieren“ oder „Ausschneiden“ und am Jahresordner „Einsetzen“. Beim Ziehen mit gedrückter Wahltaste wird kopiert. FotoSort verwendet pro Datei den passenden Tagesordner. Es bevorzugt einen passenden Ordner direkt im Jahr, nutzt sonst einen eindeutigen Tag in einem Zeitraum und legt bei Bedarf den Tag direkt im Jahr an.",
               "Medien aus anderen Aufnahmejahren kommen nach Andere-Jahre, Medien ohne ermittelbares Datum nach Datum_unbekannt. Bei einer Namenskollision bleibt die gesamte Auswahl unverändert. In einem Projekt mit festem Datumsbereich müssen Aufnahmetage des geöffneten Jahres im Projektzeitraum liegen.",
               "Beim Öffnen des Viewers entfernt FotoSort bereits leere Tagesordner im geöffneten Arbeitsjahr. Verriegelte und in FotoSort manuell angelegte Tagesordner bleiben erhalten, auch wenn sie wieder leer werden. Die Finder-Datei .DS_Store darf dabei als einziger Dateiinhalt vorliegen. Andere versteckte Dateien schützen den Ordner vor der Bereinigung.",
-              "Sobald ein Tagesordner durch Verschieben oder den Papierkorb leer wird, räumt FotoSort ihn auf, sofern er weder verriegelt noch manuell angelegt ist. Leere Zeitraumverzeichnisse bleiben verfügbar. Du kannst einen leeren Zeitraumordner im Kontextmenü entfernen. Beim Blättern mit den Pfeiltasten im Modus „Aktuell“ klappt der Viewer den verlassenen Tagesordner zu und den nächsten auf.",
+              "Sobald ein Tagesordner durch Verschieben oder den Papierkorb leer wird, räumt FotoSort ihn auf, sofern er weder verriegelt noch manuell angelegt ist. Leere Zeitraumordner bleiben verfügbar. Du kannst einen leeren Zeitraumordner im Kontextmenü entfernen. Beim Blättern mit den Pfeiltasten im Modus „Aktuell“ klappt der Viewer den verlassenen Tagesordner zu und den nächsten auf.",
               "Pfeil hoch und Pfeil runter funktionieren auch bei vollständig eingeklapptem Dateibaum.",
               "Markiere Tagesordner. ⌃⌘N legt einen Zeitraum aus der Auswahl an. „Zu Zeitraum hinzufügen“ im Kontextmenü verschiebt die Auswahl in einen vorhandenen Zeitraum.",
               "↩ oder Doppelklick bearbeitet den Ordnernamen in der Zeile. Bei Tagesordnern bleibt das Datum fest. ↩ übernimmt, Esc bricht ab.",
-              "„In Sonderverzeichnis legen“ zeigt Ziele für markierte Dateien und ihre verfügbaren Wahltasten-Kürzel. Ein Rahmen zeigt den aktiven Arbeitsbereich. ⌘A markiert sichtbare Dateizeilen. ⌘W schließt das Fenster, ⌘M minimiert es und ⌘H blendet FotoSort aus."
+              "„In Sonderordner legen“ zeigt Ziele für markierte Dateien und ihre verfügbaren Wahltasten-Kürzel. Ein Rahmen zeigt den aktiven Arbeitsbereich. ⌘A markiert sichtbare Dateizeilen. ⌘W schließt das Fenster, ⌘M minimiert es und ⌘H blendet FotoSort aus."
             ]
           }
         ]
@@ -877,11 +877,11 @@
     "captions": {
       "tools": "Werkzeugleiste",
       "metadata": "Metadaten und EXIF",
-      "themes": "Sonderverzeichnisse (Beispiel, anonymisiert)",
+      "themes": "Sonderordner (Beispiel, anonymisiert)",
       "settings": "Einstellungen",
       "controller": "Steuerprogramm: Import vorbereiten",
       "viewer": "Viewer-Gesamtansicht mit Bild, Dateibaum, Metadaten, Tastaturhilfe und Symbolleiste",
-      "tree": "Beispiel mit Sonderverzeichnissen, Zeiträumen und einzelnen Tagen",
+      "tree": "Beispiel mit Sonderordnern, Zeiträumen und einzelnen Tagen",
       "retouch": "Objektretusche: Auswahl und lokal berechnete Ergebnisvorschau",
       "smudge": "Wischfinger: In der Vorschau rechts ist die Felskante unten links verwischt",
       "redeye": "Rote-Augen-Korrektur",
@@ -950,7 +950,7 @@
         ],
         "items": [
           "For a date range, choose “Create a folder …”, select the parent folder and enter a project name. With “Select an existing folder …”, choose the project folder itself. FotoSort reloads its saved dates. For an existing folder with no project settings, enter the date range once.",
-          "“Start import” shows an analysis first. Both dates are inclusive. The analysis shows fallback dates, photos outside the range and files without a usable date.",
+          "“Review import…” shows an analysis first. FotoSort copies media after you confirm. Both dates are inclusive. The analysis shows fallback dates, photos outside the range and files without a usable date.",
           "To review a date-range project, select a “Review year”. “Export …” includes all years in the selected project and keeps the year and day folder layout.",
           "Review the analysis and import reports separately. Use “Cancel” during copying if needed."
         ],
@@ -1255,7 +1255,7 @@
             "intro": "Group related photos regardless of capture date in a theme folder.",
             "notes": [
               "In the viewer’s FotoSort menu, open “Manage theme folders …”. Assign an unused letter from A to Z as an Option shortcut. Add rows or mark entries for removal. Key changes apply globally; file changes apply only to the open year.",
-              "New folders use the SD- prefix on disk and in exports, for example SD-Family. FotoSort still displays Family. When you first open a work year with older theme folders, you can rename them or choose “Later”. “Rename theme folders to SD- …” is also available in the FotoSort menu.",
+              "New folders use the SD- prefix on disk and in exports, for example SD-Family. FotoSort still displays Family. When you first open a work year with older theme folders, you can rename them or choose “Later”. “Add SD- Prefix to Older Theme Folders …” is also available in the FotoSort menu.",
               "Option plus a letter moves selected files into the corresponding theme folder. Option plus Backspace returns selected files from theme folders to their day folders. When the preview is active, both shortcuts act on the displayed file."
             ],
             "image": "themes"

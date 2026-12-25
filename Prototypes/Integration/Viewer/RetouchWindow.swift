@@ -80,7 +80,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
         native.toolTip = fsText("Lädt bei Bedarf Apple-Modelle. Fotos bleiben auf diesem Mac.",
                                 "Downloads Apple models if needed. Photos stay on this Mac.")
         let info = NSTextField(wrappingLabelWithString: fsText(
-            "Die Retusche arbeitet lokal. Schwierige Strukturen bitte genau prüfen. Mit ⌥ ziehen Sie den Ausschnitt.",
+            "Die Retusche arbeitet lokal. Schwierige Strukturen bitte genau prüfen. Ziehe den Ausschnitt mit ⌥.",
             "Retouching runs locally. Check difficult structures carefully. Option-drag to pan."))
         info.textColor = .secondaryLabelColor
         func pane(_ title: String, _ canvas: NSView) -> NSStackView {
@@ -128,8 +128,8 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
     private func changed() {
         revision += 1; renderedRevision = nil; renderedImage = nil; applyButton.isEnabled = false
         preview.displayed = nil; preview.needsDisplay = true
-        status.stringValue = original.mask.selectedCount == 0 ? fsText("Markieren Sie das zu entfernende Objekt.", "Select the object to remove.") :
-            fsText("Auswahl geändert. Erstellen Sie eine neue Vorschau.", "Selection changed. Create a new preview.")
+        status.stringValue = original.mask.selectedCount == 0 ? fsText("Markiere das zu entfernende Objekt.", "Select the object to remove.") :
+            fsText("Auswahl geändert. Erstelle eine neue Vorschau.", "Selection changed. Create a new preview.")
         undoButton.isEnabled = !undoMasks.isEmpty; redoButton.isEnabled = !redoMasks.isEmpty
     }
     private func busy(_ value: Bool, _ message: String) {
@@ -168,7 +168,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
             do {
                 try await self.selector.prepare()
                 guard !self.closed else { return }
-                self.busy(false, fsText("Präzise Erkennung bereit. Klicken Sie auf ein Objekt.", "Precise detection ready. Click an object."))
+                self.busy(false, fsText("Präzise Erkennung bereit. Klicke auf ein Objekt.", "Precise detection ready. Click an object."))
             } catch { if !self.closed { self.busy(false, error.localizedDescription) } }
         }
     }
@@ -183,7 +183,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
                 self.busy(false, fsText("Auswahl prüfen. Fehlende Teile und Schatten mit dem Pinsel ergänzen.",
                                         "Check the selection. Add missing parts and shadows with the brush."))
             } catch {
-                if !self.closed { self.busy(false, fsText("Hier kein Objekt erkannt. Bereiten Sie die präzise Erkennung vor oder verwenden Sie den Pinsel.",
+                if !self.closed { self.busy(false, fsText("Hier kein Objekt erkannt. Bereite die präzise Erkennung vor oder verwende den Pinsel.",
                     "No object detected here. Prepare precise detection or use the brush.")) }
             }
         }
@@ -202,7 +202,7 @@ final class RetouchWindow: NSObject, NSWindowDelegate {
                 case .success(let image):
                     self.renderedImage = image; self.preview.displayed = image
                     self.preview.needsDisplay = true; self.renderedRevision = current
-                    self.busy(false, fsText("Prüfen Sie Kanten, Muster und Schatten. Das Original bleibt unverändert.",
+                    self.busy(false, fsText("Prüfe Kanten, Muster und Schatten. Das Original bleibt unverändert.",
                         "Check edges, patterns and shadows. The original remains unchanged."))
                 case .failure(let error): self.busy(false, error.localizedDescription)
                 }

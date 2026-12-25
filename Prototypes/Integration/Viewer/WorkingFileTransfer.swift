@@ -106,7 +106,7 @@ extension Viewer {
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return nil};defer{close(fd)}
         let outward=isThemeMedia(requested,in:year), inward=isThemeMedia(from,in:year)
         guard outward || inward else {
-            operationError(fsText("Quelle und Ziel liegen außerhalb eines Sonderverzeichnisses.",
+            operationError(fsText("Quelle und Ziel liegen außerhalb eines Sonderordners.",
                                   "Neither the source nor the destination is in a theme folder."))
             return nil
         }

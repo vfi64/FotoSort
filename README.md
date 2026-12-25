@@ -24,6 +24,10 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.4.0 (Build 53)
+
+Refined import workflow and a single-row viewer toolbar by default.
+
 ## New in 1.3.12 (Build 51)
 
 - R rotates photos, videos and the displayed PDF page 90° counterclockwise. Shift-R rotates clockwise. Undo and redo retain the direction of each rotation.

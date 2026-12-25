@@ -53,7 +53,7 @@ extension Viewer {
     private func runVideoExport(_ session: AVAssetExportSession) throws -> Bool {
         let alert = NSAlert()
         alert.messageText = fsText("Video wird gespeichert …", "Saving video…")
-        alert.informativeText = fsText("Bitte warten. Sie können den Export abbrechen.", "Please wait. You can cancel the export.")
+        alert.informativeText = fsText("Bitte warten. Du kannst den Export abbrechen.", "Please wait. You can cancel the export.")
         alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
         let progress = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 400, height: 20))
         progress.isIndeterminate = false

@@ -65,6 +65,10 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.4.0 (Build 53)
+
+Überarbeiteter Importablauf und standardmäßig einzeilige Werkzeugleiste im Viewer.
+
 ## Neu in 1.3.12 (Build 51)
 
 - R dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. ⇧R dreht im Uhrzeigersinn. Rückgängig und Wiederholen berücksichtigen die jeweilige Drehrichtung.

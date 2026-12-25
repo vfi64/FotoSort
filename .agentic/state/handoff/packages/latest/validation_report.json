@@ -1,9 +1,9 @@
 {
   "findings": [],
   "generator_version": 2,
-  "input_digest": "d345cd20f8df58cfcf895e219c3ddad2f987c1f24a1648a8026ec8a196495902",
+  "input_digest": "978e1f1877b602d8396e33e6b0709d2d3b8ac34217fdb00e444f8aa4d73d1703",
   "input_hashes": {
-    "execution_contract": "265450265ae7d5989d665b72029a910f9caf9edff460760d120a7f0b47fb6978",
+    "execution_contract": "9eab4affadc3a094ac345e04c00b80760a053401abe2727899c1d46be1f959db",
     "file:.agentic/DOC_LIFECYCLE.md": "f9b0efb64385107edf4916e2292647b2043649643e4f5d07fcc0977f882e22e2",
     "file:.agentic/INITIAL_LLM_PROMPT.md": "1c9040f806fbc112b55d7d9fd1f97e26e7883132e1bc5d965d36ecb0506a4ad5",
     "file:.agentic/config.yaml": "6c502ad12605abbdc5448e59aee7f0be99318b813649be81ae50b7c41e1b5230",
@@ -12,13 +12,13 @@
     "file:.agentic/rules/README.md": "e7876e41a93724ff85431cf09867572cc2d6a59afc3fe445192ce4aa8054e1ee",
     "file:.agentic/state/handoff/README.md": "74829e38164942eb6bde9cc980ce03625d06361e9546f8a4ed28c0991e28c625",
     "file:.agentic/state/status.md": "819d3f21a4a98d14c8c89367de6bbf9ac12afb8fc537b9866de7f57d864035ed",
-    "file:@kit/agentic-kit-commands.json": "0fc0b3e5ff7a52eec69f1225bb0c2a1a99f7bca86046ace3239af670065448da",
+    "file:@kit/agentic-kit-commands.json": "dea5f06ce58e3a18f99d7dcf195c6bd29038a82c881ab80cb97c54b0b71b4831",
     "file:docs/planning/PROJECT_DIRECTION.yaml": null,
     "generator_version": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
     "handoff_root": "aaea53ce9093d931d70505f4fb5fc838f5a273826b5cc41ee047da42456c828d",
     "mandatory_source_paths": "d1db30ded53256972bf2dd615d932753d04b02abcb560964d1e46c61d22849ec",
     "package_root": "b3ff216fc999cd89443380da7a309b611805d00ec739182eae0925b25c0ba194",
-    "package_version": "e22d3ac5668a6700d50feb14ab2a9b1d468778d55000955c27929b9af5429f96",
+    "package_version": "f34cfce947327841c6486c10c2d4dcca75e1bd682a967b1614761cfd67329b77",
     "repository_name": "3cb4c82ed30d9ad8bc8024871f5f7395aee141ca2104489a16adac0e1f649084"
   },
   "kind": "successor_handoff_validation_report",

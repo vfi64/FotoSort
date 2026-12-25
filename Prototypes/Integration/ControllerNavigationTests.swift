@@ -88,6 +88,17 @@ func navigationSelfTest() throws {
     _ = try PhotoYearProject.update(in: year, initial: PhotoYearProject(themes: ["Portable"])) { _ in }
     let afterMigration = try identities(yearMedia(year))
     try check(afterMigration.contains(portablePhoto.standardizedFileURL.path), "C11", "controller reads portable theme names")
+    let controller = Controller()
+    let renamedYear = base.appendingPathComponent("Archiv")
+    try fm.createDirectory(at: renamedYear.appendingPathComponent("Andere-Jahre"), withIntermediateDirectories: true)
+    try check(controller.isAnnualDestination(year) && controller.isAnnualDestination(renamedYear)
+              && !controller.isAnnualDestination(base), "A04", "warn for a year name or existing year structure, but not its parent")
+    controller.importDone = true
+    controller.analysisDone = true
+    controller.resetImportProgress()
+    try check(!controller.importDone && controller.analysisDone, "A05", "new import attempt clears prior completion")
+    controller.year.stringValue = "2018 · 107"
+    try check(controller.photoYear == 2018, "A06", "photo year is independent from the displayed count")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 
