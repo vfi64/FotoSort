@@ -166,7 +166,7 @@ extension Viewer {
     }
 
     func writeBookmark(_ selected: Int, expected: Bool, value: Bool) -> Bool {
-        guard !conversionInProgress, paths.indices.contains(selected) else { return false }
+        guard directFolder == nil, !conversionInProgress, paths.indices.contains(selected) else { return false }
         let url = paths[selected]
         let lock = mediaLock()
         guard lock >= 0 else {

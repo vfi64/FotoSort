@@ -88,7 +88,7 @@ private final class PhotoCopyNameView: NSView {
 }
 
 func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, preview: NSView? = nil, note: String? = nil,
-                           copyFormats: [PhotoCopyFormat] = []) -> EditDestination? {
+                           copyFormats: [PhotoCopyFormat] = [], allowOverwritingCopy: Bool = true) -> EditDestination? {
     let dialog = NSAlert()
     dialog.messageText = fsText("Bearbeitung speichern", "Save edit")
     dialog.informativeText = fsText("Eine Kopie erhält die Arbeitsdatei. Beim Ersetzen wird nur diese Arbeitsdatei geändert.", "A copy keeps the working file. Replacing changes only this working file.")
@@ -131,6 +131,7 @@ func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, pre
         guard url != source else { name.informativeText = fsText("Zum Ersetzen bitte „Arbeitsdatei ersetzen“ wählen.", "Use Replace working file to replace the source."); continue }
         var st = stat()
         if lstat(url.path, &st) == 0 {
+            guard allowOverwritingCopy else { name.informativeText = WorkingNameError.occupied.localizedDescription; continue }
             guard let id = try? EditFileIdentity(url) else { name.informativeText = fsText("Dieses Ziel kann nicht ersetzt werden.", "This destination cannot be replaced."); continue }
             let conflict = NSAlert(); conflict.alertStyle = .warning; conflict.messageText = WorkingNameError.occupied.localizedDescription; conflict.informativeText = text
             conflict.addButton(withTitle: fsText("Abbrechen", "Cancel")); conflict.addButton(withTitle: fsText("Überschreiben", "Replace"))

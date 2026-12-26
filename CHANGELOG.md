@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.5.0 – Build 54
+
+- Animierte GIFs spielen direkt im Viewer ab.
+- Überlappende Fotos automatisch ausrichten, überblenden und als PNG oder JPEG speichern.
+- Einen Ordner ohne Import im Viewer öffnen und bearbeitete Bilder als neue Dateien speichern.
+
 ## 1.4.0 – Build 53 (rekonstruiert)
 
 - Die integrierte Werkzeugleiste bleibt standardmäßig einzeilig. Zoom lässt sich über „Werkzeuge anpassen“ einblenden.

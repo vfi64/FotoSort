@@ -1,4 +1,6 @@
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
 // Linked into the viewer: every function under test is the production function.
 func navigationSelfTest() throws {
@@ -205,5 +207,55 @@ func navigationSelfTest() throws {
     try check(fits && viewer.buttons["fit"] != nil && viewer.buttons["help"] != nil &&
               viewer.boxes.values.contains { $0.frame.minY > 8 }, "B03",
               "one row at 1488 and 650 points by default, two allowed after Zoom is shown")
+    let canvas = CGContext(data: nil, width: 480, height: 220, bitsPerComponent: 8, bytesPerRow: 0,
+                           space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    canvas.setFillColor(red: 0.2, green: 0.25, blue: 0.3, alpha: 1)
+    canvas.fill(CGRect(x: 0, y: 0, width: 480, height: 220))
+    var seed: UInt64 = 452
+    func random(_ bound: Int) -> Int {
+        seed = seed &* 6364136223846793005 &+ 1
+        return Int((seed >> 32) % UInt64(bound))
+    }
+    for _ in 0..<140 {
+        canvas.setFillColor(red: CGFloat(random(100))/100, green: CGFloat(random(100))/100,
+                            blue: CGFloat(random(100))/100, alpha: 1)
+        canvas.fillEllipse(in: CGRect(x: random(480), y: random(220), width: 6 + random(34), height: 6 + random(34)))
+    }
+    let scene = canvas.makeImage()!
+    let leftImage = scene.cropping(to: CGRect(x: 0, y: 0, width: 330, height: 220))!
+    let rightImage = scene.cropping(to: CGRect(x: 150, y: 0, width: 330, height: 220))!
+    func write(_ images: [CGImage], format: UTType, to url: URL) throws {
+        guard let output = CGImageDestinationCreateWithURL(url as CFURL, format.identifier as CFString, images.count, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let timing = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.15]] as CFDictionary
+        for image in images { CGImageDestinationAddImage(output, image, format == .gif ? timing : nil) }
+        guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
+    }
+    let leftURL = base.appendingPathComponent("left.png")
+    let rightURL = base.appendingPathComponent("right.png")
+    let gifURL = base.appendingPathComponent("animation.gif")
+    try write([leftImage], format: .png, to: leftURL)
+    try write([rightImage], format: .png, to: rightURL)
+    try write([leftImage, rightImage], format: .gif, to: gifURL)
+    let animation = GIFPlayback(gifURL)
+    let firstFrame = animation?.next(maxSize: 200)
+    let secondFrame = animation?.next(maxSize: 200)
+    let repeatFrame = animation?.next(maxSize: 200)
+    try check(animation?.frameCount == 2 && abs((firstFrame?.1 ?? 0) - 0.15) < 0.01 &&
+              (firstFrame?.0.dataProvider?.data as Data?) != (secondFrame?.0.dataProvider?.data as Data?) &&
+              (firstFrame?.0.dataProvider?.data as Data?) == (repeatFrame?.0.dataProvider?.data as Data?),
+              "B04", "GIF plays distinct timed frames and loops")
+    let stitched = try PhotoStitch.render([rightURL, leftURL])
+    try check(abs(stitched.width - 480) <= 8 && abs(stitched.height - 220) <= 8,
+              "B05", "overlapping images stitch in reversed selection order")
+    viewer.directFolder = base
+    let aliasFile = base.appendingPathComponent("linked.png")
+    try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
+    let lock = viewer.mediaLock()
+    if lock >= 0 { close(lock) }
+    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && !viewer.checkedMedia(first) &&
+              lock >= 0 && !fm.fileExists(atPath: base.appendingPathComponent(".fotosort-import.lock").path),
+              "B06", "direct editing accepts only non-linked files in the chosen folder and leaves no project lock")
     print("NAVIGATION VIEWER PASS \(count)")
 }
