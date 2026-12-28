@@ -1,5 +1,21 @@
 # Testplan
 
+## 1.5.1, Build 61
+
+- Ein synthetisches MOV in beiden Öffnungswegen in beide Richtungen drehen. Rückgängig, Wiederholen und unveränderte Videodaten prüfen. Zusätzlich dieselbe Prüfung mit synthetischen Clips für alle unterstützten Endungen ausführen: MOV, MP4, M4V, MPG, MPEG, AVI, MKV, WebM, WMV und 3GP.
+
+## 1.5.1, Build 60
+
+- Im direkt geöffneten Ordner JPEG drehen und spiegeln, die Drehung rückgängig machen und wiederholen, ein HEIC mit abgelehnter verlustfreier Speicherung drehen und einen PNG-Zuschnitt nach Bestätigung in der ausgewählten Datei speichern.
+
+## 1.5.1, Build 59
+
+- Den HEIC-Fehler von ImageIO mit einem synthetischen Testbild nachstellen. Beide Drehrichtungen, beide Spiegelachsen, Rückgängig, Wiederholen, unveränderte Bilddaten und die exportierte JPEG-Ausrichtung prüfen.
+
+## 1.5.1, Build 58
+
+- Trennlinie, Moduswechsel und Pipette mit synthetischen Bildern prüfen. Beim Hochskalieren Kopplung, Größenlimit, Pixelausgabe, neue Kopie und Druckqualität prüfen.
+
 ## 1.3.9, Build 42
 
 - In „Alle“ und „Aktuell“ die Arbeitsposition mit ⇧+↑/↓, ⌘+Klick, Rechtsklick, ⌘A und Esc prüfen. Der helle Strich, die blaue Auswahl und die Vorschau folgen ihren jeweiligen Regeln. Nach dem Neuladen bleiben die konkret ausgewählten Zeilen erhalten.

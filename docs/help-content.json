@@ -487,7 +487,7 @@
           {
             "id": "edit-direct-and-stitch",
             "title": "Ordner direkt öffnen und Bilder zusammensetzen",
-            "intro": "Wähle im Menü „FotoSort“ den Eintrag „Ordner im Viewer öffnen …“, um die Medien im gewählten Ordner ohne Import zu öffnen. Bearbeitete Bilder speicherst du als neue Datei. Mit „Unterordner einbeziehen“ zeigt der Viewer den Projektbaum. Animierte GIFs spielen automatisch. Pausiere zum Durchblättern und speichere das angezeigte Bild über „Bild exportieren …“ als JPEG oder PNG.",
+            "intro": "Wähle im Menü „FotoSort“ den Eintrag „Ordner im Viewer öffnen …“, um die Medien im gewählten Ordner ohne Import zu öffnen. Für die Bildbearbeitung gelten dieselben Speicheroptionen wie im Zielprojekt. Du kannst eine Kopie erstellen oder die ausgewählte Datei ersetzen, wenn das Format und die Bearbeitung es erlauben. Videos kannst du auch hier mit [[R]] oder [[⇧R]] für die Wiedergabe drehen. Mit „Unterordner einbeziehen“ zeigt der Viewer den Projektbaum. Animierte GIFs spielen automatisch. Pausiere zum Durchblättern und speichere das angezeigte Bild über „Bild exportieren …“ als JPEG oder PNG.",
             "notes": [
               "Markiere zwei bis acht Bilder mit überlappenden Bereichen und wähle nach einem Rechtsklick „Überlappende Fotos zusammensetzen …“. Prüfe die Übergänge in der Vorschau und speichere das Ergebnis als PNG oder JPEG. Wenn die Ausrichtung unsicher ist, bricht FotoSort das Zusammensetzen ab."
             ]
@@ -497,7 +497,7 @@
             "title": "Drehen und Spiegeln",
             "intro": "Korrigiere zuerst die Bildausrichtung.",
             "notes": [
-              "[[R]] dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. [[⇧R]] dreht im Uhrzeigersinn. [[X]] spiegelt Bilder waagerecht und [[Y]] senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann.",
+              "[[R]] dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. [[⇧R]] dreht im Uhrzeigersinn. [[X]] spiegelt Bilder waagerecht und [[Y]] senkrecht. Die Vorschau zeigt die Änderung sofort. Bei JPEG, PNG, TIFF und HEIC mit einem Bild versucht FotoSort, die Ausrichtung verlustfrei in der Arbeitsdatei zu speichern. Lehnt macOS die Änderung bei einem HEIC ab, speichert FotoSort die Ausrichtung für den Viewer. Das gilt auch für RAW, GIF, BMP und weitere Formate ohne passende Metadaten. Mit U übernimmst du diese Ausrichtung in eine umgewandelte Kopie, sofern das Format umgewandelt werden kann.",
               "Die Statuszeile weist darauf hin. ⌘Z macht die Änderung rückgängig."
             ]
           },
@@ -530,13 +530,32 @@
             "steps": [
               "Öffne die Schärfung mit [[S]] und passe Stärke und Radius an.",
               "Prüfe Kanten in der Vorschau. Wähle „Übernehmen“, wenn das Ergebnis stimmt."
+            ],
+            "notes": [
+              "Der Umschalter funktioniert wie bei Licht und Farbe. Die Vorschau ist verkleinert. Nutze „Detailvergleich 100 %“ für das genaue Urteil."
+            ]
+          },
+          {
+            "id": "edit-upscale",
+            "title": "Bild hochskalieren",
+            "intro": "Vergrößere kleine Messenger-Fotos, alte Digitalfotos oder starke Ausschnitte.",
+            "image": "upscale",
+            "steps": [
+              "Öffne „Bild hochskalieren“ mit [[L]]. Stelle Faktor, Pixelmaß oder Druckbreite ein.",
+              "Vergleiche beide Verfahren und speichere mit „Übernehmen“ eine neue Kopie."
+            ],
+            "notes": [
+              "Das Hochskalieren erzeugt keine neuen Details. [[Q]] bewertet die effektive Auflösung vor dem Hochskalieren."
             ]
           },
           {
             "id": "edit-color",
             "title": "Licht und Farbe anpassen",
             "intro": "Korrigiere Belichtung, Tonwerte und bei Bedarf den Weißabgleich.",
-            "image": "color",
+            "image": [
+              "color",
+              "color-split"
+            ],
             "steps": [
               "Öffne „Licht und Farbe“ mit [[C]]. Wähle „Automatisch optimieren“ für einen Vorschlag und passe seine Stärke an.",
               "Regle Tiefen, Mitteltöne und Lichter. Bei 0 bleibt der jeweilige Bereich neutral.",
@@ -544,7 +563,8 @@
             ],
             "notes": [
               "Unter „Licht und Farbe“ zeigt „Automatisch optimieren“ einen Vorschlag für die Belichtung und Zeichnung in hellen und dunklen Bereichen. Mit „Stärke der Automatik“ dosierst du die Wirkung. „Weißabgleich mitoptimieren“ ist verfügbar, wenn FotoSort ausreichend neutrale Bildpartien findet. Klicke zum Vergleich auf „Automatik ausschalten“.",
-              "PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds."
+              "PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds.",
+              "Wechsle über „Nebeneinander / Trennlinie“ zum Vergleich auf einer Bildfläche. Ziehe die Linie über das Bild. Für die Pipette erscheint vorübergehend „Nebeneinander“."
             ]
           },
           {
@@ -580,7 +600,8 @@
               "Prüfe die Vorschau. FotoSort speichert das Ergebnis als PNG-Kopie."
             ],
             "notes": [
-              "Auch bereits bearbeitete PNGs kannst du erneut filtern."
+              "Auch bereits bearbeitete PNGs kannst du erneut filtern.",
+              "Die Trennlinie funktioniert wie bei Licht und Farbe."
             ]
           },
           {
@@ -731,7 +752,8 @@
             "notes": [
               "Bearbeitungstasten funktionieren im Bildbereich und im Dateibaum. Im Bildbereich gilt das angezeigte Medium. Im Dateibaum muss genau eine Datei markiert sein. FotoSort zeigt diese Datei vor der Bearbeitung an.",
               "Bei mehreren Dateien oder einem Ordner sind Einzeldateibearbeitungen deaktiviert. Funktionen gelten nur für passende Formate. Während einer Texteingabe bleiben die Buchstaben Textzeichen.",
-              "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp."
+              "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp.",
+              "Bei einer hochskalierten Kopie zeigt [[Q]] zusätzlich die effektive Auflösung vor dem Hochskalieren."
             ],
             "image": [
               "date",
@@ -897,6 +919,8 @@
       "perspective": "Perspektivkorrektur",
       "horizon": "Manuelle Horizontkorrektur mit Winkel und Hilfslinienraster",
       "sharpen": "Bildschärfung",
+      "color-split": "Licht und Farbe mit Trennlinie",
+      "upscale": "Bild hochskalieren",
       "color": "Licht und Farbe mit Automatik, Tiefen, Mitteltönen und Lichtern",
       "curve-red": "Rotkanal",
       "curve-green": "Grünkanal",
@@ -1407,7 +1431,7 @@
           {
             "id": "edit-direct-and-stitch",
             "title": "Open a folder directly and stitch images",
-            "intro": "Choose “Open folder in viewer …” from the FotoSort menu to open the media in that folder without importing. Save edited images as new files. Choose “Include subfolders” to show the project tree. Animated GIFs play automatically. Pause to browse the frames and use “Export frame …” to save the current frame as JPEG or PNG.",
+            "intro": "Choose “Open folder in viewer …” from the FotoSort menu to open the media in that folder without importing. Image editing uses the same save options as a destination project. Create a copy or replace the selected file when the format and edit allow it. Press [[R]] or [[⇧R]] to rotate video playback here as well. Choose “Include subfolders” to show the project tree. Animated GIFs play automatically. Pause to browse the frames and use “Export frame …” to save the current frame as JPEG or PNG.",
             "notes": [
               "Select two to eight overlapping images and choose “Stitch overlapping photos …” from the right-click menu. Check the seams in the preview and save the result as PNG or JPEG. FotoSort stops if it cannot align the images reliably."
             ]
@@ -1417,8 +1441,8 @@
             "title": "Rotate and flip",
             "intro": "Correct the image orientation first.",
             "notes": [
-              "[[R]] rotates photos, videos and the displayed PDF page 90° counterclockwise. [[⇧R]] rotates clockwise. [[X]] flips images horizontally and [[Y]] flips vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file.",
-              "For RAW, GIF, BMP and other formats without suitable metadata, FotoSort keeps the orientation in the viewer and applies it to the converted copy when you press U on a supported format. The status line explains this. Press ⌘Z to undo."
+              "[[R]] rotates photos, videos and the displayed PDF page 90° counterclockwise. [[⇧R]] rotates clockwise. [[X]] flips images horizontally and [[Y]] flips vertically. The preview updates immediately. For single-image JPEG, PNG, TIFF and HEIC files, FotoSort tries to save the orientation losslessly in the working file.",
+              "If macOS rejects the orientation change for a HEIC file, FotoSort saves the orientation for the viewer. This also applies to RAW, GIF, BMP and other formats without suitable metadata. Press U on a supported format to apply this orientation to a converted copy. The status line explains this. Press ⌘Z to undo."
             ]
           },
           {
@@ -1450,13 +1474,32 @@
             "steps": [
               "Press [[S]] to open sharpening and adjust the amount and radius.",
               "Check edges in the preview and choose Apply when satisfied."
+            ],
+            "notes": [
+              "The switch works as in Light and color. The preview is reduced in size. Use “100% detail comparison” to judge fine details."
+            ]
+          },
+          {
+            "id": "edit-upscale",
+            "title": "Upscale an image",
+            "intro": "Enlarge small messenger photos, older digital photos, or tight crops.",
+            "image": "upscale",
+            "steps": [
+              "Open “Upscale image” with [[L]]. Set the factor, pixel dimensions or print width.",
+              "Compare both methods and choose “Apply” to save a new copy."
+            ],
+            "notes": [
+              "Upscaling adds no new detail. [[Q]] rates the effective resolution before upscaling."
             ]
           },
           {
             "id": "edit-color",
             "title": "Adjust light and color",
             "intro": "Adjust exposure, tonal ranges and white balance.",
-            "image": "color",
+            "image": [
+              "color",
+              "color-split"
+            ],
             "steps": [
               "Press [[C]] for Light and color. Choose Auto enhance for a starting point and adjust its strength.",
               "Adjust Shadows, Midtones and Highlights. Zero leaves the corresponding range neutral.",
@@ -1464,7 +1507,8 @@
             ],
             "notes": [
               "In Light and color, Auto enhance proposes an exposure and adjusts detail in bright and dark areas. Use Auto enhancement strength to control the amount. Include white balance is available when FotoSort finds enough neutral areas. Use Turn off auto enhancement to compare the preview.",
-              "PNG copies retain the source image’s RGB profile."
+              "PNG copies retain the source image’s RGB profile.",
+              "Use “Side by side / Split view” to compare in one image area. Drag the divider across the image. The eyedropper temporarily switches to side-by-side view."
             ]
           },
           {
@@ -1500,7 +1544,8 @@
               "Check the preview. FotoSort saves the result as a PNG copy."
             ],
             "notes": [
-              "You can also apply filters to previously edited PNG files."
+              "You can also apply filters to previously edited PNG files.",
+              "The divider works as in Light and color."
             ]
           },
           {
@@ -1651,7 +1696,8 @@
             "notes": [
               "Editing keys work in the picture area and in the file tree. Picture focus targets the displayed media. File-tree focus requires exactly one selected file, which is displayed before editing. Selecting multiple files or a folder disables single-file edits.",
               "Functions apply only to supported formats. Letters remain text characters while entering text.",
-              "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type."
+              "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type.",
+              "For an upscaled copy, [[Q]] also shows the effective resolution before upscaling."
             ],
             "image": [
               "date",
@@ -1817,6 +1863,8 @@
       "perspective": "Perspective correction",
       "horizon": "Manual horizon correction with rotation and alignment grid",
       "sharpen": "Sharpening",
+      "color-split": "Light and color with a comparison divider",
+      "upscale": "Upscale image",
       "color": "Light and color with auto enhancement, shadows, midtones and highlights",
       "curve-red": "Red channel",
       "curve-green": "Green channel",

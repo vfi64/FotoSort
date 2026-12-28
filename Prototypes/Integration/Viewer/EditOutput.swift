@@ -103,7 +103,7 @@ func chooseEditDestination(source: URL, suggested: String, canReplace: Bool, pre
     if answer == .alertThirdButtonReturn && canReplace {
         let confirm = NSAlert(); confirm.alertStyle = .warning
         confirm.messageText = fsText("Arbeitsdatei ersetzen?", "Replace working file?")
-        confirm.informativeText = source.lastPathComponent + "\n" + fsText("Die bisherige Arbeitsdatei wird ersetzt. Das Originalarchiv bleibt erhalten. Dies lässt sich hier nicht rückgängig machen.", "The previous working file will be replaced. The original archive is preserved. This cannot be undone here.")
+        confirm.informativeText = source.lastPathComponent + "\n" + fsText("Die bisherige Version dieser Datei wird überschrieben. Dies lässt sich hier nicht rückgängig machen.", "The previous version of this file will be overwritten. This cannot be undone here.")
         confirm.addButton(withTitle: fsText("Abbrechen", "Cancel")); confirm.addButton(withTitle: fsText("Ersetzen", "Replace"))
         guard fsReadableAlert(confirm) == .alertSecondButtonReturn, let id = try? EditFileIdentity(source) else { return nil }
         return EditDestination(url: source, existing: id, replacesSource: true)

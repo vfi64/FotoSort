@@ -65,6 +65,22 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.5.1 (Build 61)
+
+- Videos in direkt geöffneten Ordnern drehen und die Drehung rückgängig machen oder wiederholen.
+
+## Build 60
+
+- Für direkt geöffnete Ordner gelten beim Bearbeiten und Ersetzen der ausgewählten Bilddatei dieselben Regeln wie im Zielprojekt.
+
+## Build 59
+
+- HEIC-Bilder lassen sich im Viewer drehen und spiegeln, wenn macOS die Ausrichtung nicht verlustfrei einbetten kann.
+
+## Build 58
+
+- Ziehbare Trennlinie bei Licht und Farbe, Filtern und Schärfen. Einzelbilder mit Lanczos oder bikubisch hochskalieren und als Kopie sichern.
+
 ## Neu in 1.5.0 (Build 57)
 
 - Animierte GIF-Vorschau, überlappende Fotos zusammensetzen und Bilder ohne Import als neue Dateien speichern.

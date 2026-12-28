@@ -1,5 +1,21 @@
 # Entwicklungsplan
 
+## 1.5.1, Build 61
+
+- Release-Stand der Version 1.5.1. Die Videodrehung ist in direkt geöffneten Ordnern und im Zielprojekt für dieselben Formate verfügbar.
+
+## 1.5.1, Build 60
+
+- Dieselben Regeln für Drehen, Spiegeln und Ersetzen der ausgewählten Bilddatei im Zielprojekt und im direkt geöffneten Ordner anwenden.
+
+## 1.5.1, Build 59
+
+- HEIC-Ausrichtung für den Viewer speichern, wenn ImageIO das verlustfreie Einbetten ablehnt.
+
+## 1.5.1, Build 58
+
+- Ziehbare Trennlinie für Licht und Farbe, Bildfilter und Schärfen. Hochskalieren eines Standbilds mit Lanczos oder bikubischer Interpolation.
+
 ## FotoSort 1.3.11 – Builds 47 und 48
 
 - **Build 47:** Standbilder am Videoende, Tagesverzeichnisse anlegen und duplizieren, Pfeilnavigation nach einer Mehrfachauswahl.

@@ -238,8 +238,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let ext=u.pathExtension.lowercased()
             let image=imageRotationExtensions.contains(ext), movie=videoRotationExtensions.contains(ext)
             let rotations = ["rotate", "rotateClockwise"]
-            let actions = image ? rotations + ["horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge","date","qualityCheck"] : movie ? rotations + ["videoEdit","frame","play"] : ext == "pdf" ? rotations : []
+            let actions = image ? rotations + ["horizontal","vertical","redeye","perspective","horizon","sharpen","upscale","color","filter","retouch","smudge","date","qualityCheck"] : movie ? rotations + ["videoEdit","frame","play"] : ext == "pdf" ? rotations : []
             for key in actions + (conversionKind(u) != nil ? ["convert"] : []) {
+                if key == "upscale", CGImageSourceCreateWithURL(u as CFURL, nil).map({ CGImageSourceGetCount($0) == 1 }) != true { continue }
                 if let command=commands.first(where:{$0.0==key}) {
                     let item=NSMenuItem(title:command.2,action:#selector(treeEdit(_:)),keyEquivalent:"")
                     item.target=self;item.representedObject=["url":u,"action":key] as [String:Any];menu.addItem(item)
@@ -918,6 +919,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 ("retouch","",fsText("Objekte entfernen · O","Remove objects · O")),
 ("smudge","",fsText("Manuelle Retusche – Wischfinger · W","Manual retouching – Smudge · W")),
 ("sharpen","",fsText("Bild schärfen · S","Sharpen image · S")),
+("upscale","",fsText("Bild hochskalieren · L","Upscale image · L")),
 ("horizon","",fsText("Horizontkorrektur · H","Horizon correction · H")),
 ("date","",fsText("Aufnahmedatum korrigieren · A","Correct capture date · A")),
 ("qualityCheck","",fsText("Druckqualität prüfen · Q","Check print quality · Q")),
@@ -930,7 +932,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     // Stable bindings independent of translated labels.
     static let plainBindings: [(String,String)] = [
         ("g","paintBucket"),("k","selectSubject"),("r","rotate"),("u","convert"),("t","play"),("f","full"),
-        ("e","redeye"),("p","perspective"),("h","horizon"),("s","sharpen"),("c","color"),
+        ("e","redeye"),("p","perspective"),("h","horizon"),("s","sharpen"),("l","upscale"),("c","color"),
         ("b","filter"),("o","retouch"),("w","smudge"),("a","date"),("q","qualityCheck"),("z","videoEdit"),("v","frame"),("x","horizontal"),("y","vertical"),
         ("+","plus"),("=","plus"),("-","minus"),("0","fit"),("1","q1"),("2","q2"),("3","q3"),
         ("?","help"),("i","toggle"),("m","metadata"),("d","tree")]
@@ -1066,6 +1068,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let file = u.standardizedFileURL
             let rootPath = comparisonPath(root)
             guard comparisonPath(file).hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
+                  file.resolvingSymlinksInPath().path == file.path,
                   let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
             return values.isRegularFile == true && values.isSymbolicLink != true
         }
@@ -1090,8 +1093,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func rotateMedia(_ i:Int,_ clockwise:Bool,_ page:Int?=nil)->Bool {
-        guard directFolder == nil, paths.indices.contains(i) else{return false}
+        guard paths.indices.contains(i) else{return false}
         let u=paths[i], fm=FileManager.default, ext=u.pathExtension.lowercased()
+        guard directFolder == nil || ext != "pdf" else { return false }
         guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
         func fail(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
@@ -1118,7 +1122,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }catch{show();operationError(error.localizedDescription);return false}
     }
     func mirrorMedia(_ i:Int,_ horizontal:Bool)->Bool {
-        guard directFolder == nil, paths.indices.contains(i) else{return false}
+        guard paths.indices.contains(i) else{return false}
         let u=paths[i]
         guard imageRotationExtensions.contains(u.pathExtension.lowercased()),checkedMedia(u) else{return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return false};defer{close(fd)}
@@ -1148,9 +1152,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         for (label,field) in [(fsText("Breite (cm)","Width (cm)"),wf),(fsText("Höhe (cm)","Height (cm)"),hf)] {let row=NSStackView(views:[NSTextField(labelWithString:label),field]);field.widthAnchor.constraint(equalToConstant:90).isActive=true;box.addArrangedSubview(row)}
         box.frame=NSRect(x:0,y:0,width:300,height:80);dialog.accessoryView=box;dialog.addButton(withTitle:fsText("Berechnen", "Calculate"));dialog.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(dialog) == .alertFirstButtonReturn else{return}
         guard let a=Double(wf.stringValue.replacingOccurrences(of:",",with:".")),let b=Double(hf.stringValue.replacingOccurrences(of:",",with:".")),a.isFinite,b.isFinite,a>0,b>0 else{operationError(fsText("Ungültige Bildgröße", "Invalid image size"));return}
-        let ppi=printResolution(width,height,a,b);guard ppi.isFinite else{return}
+        let displayedPPI = printResolution(width,height,a,b)
+        let factor = UpscaleProvenance.factor(at: u)
+        let ppi = displayedPPI / (factor ?? 1)
+        guard ppi.isFinite else { return }
+        let provenance = factor.map { String(format: fsText("%.0f ppi, hochskaliert auf %.0f %%. Echte Auflösung: %.0f ppi.\n", "%.0f ppi, upscaled to %.0f %%. Effective resolution: %.0f ppi.\n"), displayedPPI, $0 * 100, ppi) } ?? ""
         let rating=ppi>=300 ? fsText("Sehr gut", "Very good"):(ppi>=200 ? fsText("Gut", "Good"):(ppi>=150 ? fsText("Eingeschränkt", "Limited"):fsText("Niedrig", "Low")))
-        let result=NSAlert();result.messageText=rating+" · "+String(format:"%.0f ppi",ppi);result.informativeText=fsText("Bei 300 ppi: ","At 300 ppi: ")+String(format:"%.1f × %.1f cm",width*2.54/300,height*2.54/300)+"\n"+fsText("Richtwerte: 300 / 200 / 150 ppi. Beschnitt, Druckverfahren und Bildschärfe können das Ergebnis beeinflussen.", "Guidelines: 300 / 200 / 150 ppi. Cropping, printing process and image sharpness may affect results.");fsReadableAlert(result)
+        let result=NSAlert();result.messageText=rating+" · "+String(format:"%.0f ppi",ppi);result.informativeText=provenance+fsText("Bei 300 ppi: ","At 300 ppi: ")+String(format:"%.1f × %.1f cm",width*2.54/300/(factor ?? 1),height*2.54/300/(factor ?? 1))+"\n"+fsText("Richtwerte: 300 / 200 / 150 ppi. Beschnitt, Druckverfahren und Bildschärfe können das Ergebnis beeinflussen.", "Guidelines: 300 / 200 / 150 ppi. Cropping, printing process and image sharpness may affect results.");fsReadableAlert(result)
     }
     func captureDate(_ u:URL) -> Double? {
             let dialog=brandedAlert();dialog.messageText=fsText("Aufnahmedatum der neuen Kopie", "Capture date of new copy")
@@ -1169,7 +1177,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let time=video.player?.currentTime().seconds ?? 0
         var seconds=time.isFinite ? max(0,time):0
         video.player?.pause();playing=false
-        let modes = movie ? ["videoEdit","frame"] : ["horizontal","vertical","rotateLeft","rotateRight","date","quality","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge"]
+        let modes = movie ? ["videoEdit","frame"] : ["horizontal","vertical","rotateLeft","rotateRight","date","quality","redeye","perspective","horizon","sharpen","upscale","color","filter","retouch","smudge"]
         let mode:String
         if let requested=requested {
             guard modes.contains(requested) || (photoEdit?.name == requested && photoEdit?.source.url == u && !movie) else { return }
@@ -1177,12 +1185,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         else {
             let choose=NSAlert();choose.messageText=fsText("Medium bearbeiten","Edit media")
-            let options = movie ? [fsText("Video kürzen und zuschneiden", "Trim and crop video"),fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("90° gegen den Uhrzeigersinn", "90° counterclockwise"),fsText("90° im Uhrzeigersinn", "90° clockwise"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Licht und Farbe","Light and color"),fsText("Bildfilter","Image filters"),fsText("Objekte entfernen","Remove objects"),fsText("Manuelle Retusche – Wischfinger","Manual retouching – Smudge")]
+            let options = movie ? [fsText("Video kürzen und zuschneiden", "Trim and crop video"),fsText("Standbild","Capture frame")] : [fsText("Horizontal spiegeln","Flip horizontally"),fsText("Vertikal spiegeln","Flip vertically"),fsText("90° gegen den Uhrzeigersinn", "90° counterclockwise"),fsText("90° im Uhrzeigersinn", "90° clockwise"),fsText("Aufnahmedatum korrigieren","Correct capture date"),fsText("Druckqualität prüfen","Check print quality"),fsText("Rote Augen korrigieren","Correct red eyes"),fsText("Perspektive korrigieren","Correct perspective"),fsText("Horizont korrigieren","Correct horizon"),fsText("Bild schärfen","Sharpen image"),fsText("Bild hochskalieren","Upscale image"),fsText("Licht und Farbe","Light and color"),fsText("Bildfilter","Image filters"),fsText("Objekte entfernen","Remove objects"),fsText("Manuelle Retusche – Wischfinger","Manual retouching – Smudge")]
             let picker=NSPopUpButton(frame:NSRect(x:0,y:0,width:320,height:32),pullsDown:false);picker.addItems(withTitles:options);choose.accessoryView=picker
             choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(choose) == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
         }
+        if mode == "upscale", photoEdit == nil {
+            guard let input = CGImageSourceCreateWithURL(u as CFURL, nil),
+                  let source = PhotoRegionSource(u, image: input, identity: try? EditFileIdentity(u)),
+                  let settings = chooseImageUpscale(source, parent: window) else { return }
+            editMedia("upscale", photoEdit: .upscale(source, settings))
+            return
+        }
         if mode=="videoEdit" { if directFolder == nil { editVideo() }; return }
-        if directFolder == nil, let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
+        if let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
         guard let sourceIdentity = photoEdit?.source.identity ?? (try? EditFileIdentity(u)) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
@@ -1209,7 +1224,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let result: Result<(EditedPhoto?, VideoStill?, Bool), Error> = Result {
                 if let photoEdit {
                     let photo = try EditedPhoto(photoEdit)
-                    return (photo, nil, photo.prepareReplacement(at: replacement))
+                    return (photo, nil, photoEdit.name != "upscale" && photo.prepareReplacement(at: replacement))
                 }
                 if mode == "frame" {
                     let still = try captureVideoStill(u, at: editSeconds, staging: staging,
@@ -1251,7 +1266,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     } ?? tmp.lastPathComponent
                 } catch { self.operationError(error.localizedDescription); return }
                 let note: String?
-                if photo?.hasTransparency == true {
+                if mode == "upscale" {
+                    note = fsText("Die Kopie enthält die bearbeitete SDR-Ansicht.", "The copy contains the edited SDR image.")
+                } else if photo?.hasTransparency == true {
                     note = fsText("PNG und HEIC erhalten transparente Bereiche. Beim Speichern als JPEG werden transparente Bereiche weiß.",
                                   "PNG and HEIC preserve transparent areas. When saved as JPEG, transparent areas turn white.")
                 } else if canReplace && PhotoCopyFormat(extension: u.pathExtension) == .jpeg && photo != nil {
@@ -1261,7 +1278,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                   "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
                 } else { note = nil }
                 guard let destination = chooseEditDestination(source: u, suggested: suggested,
-                    canReplace: canReplace && self.directFolder == nil, preview: view, note: note, copyFormats: formats, allowOverwritingCopy: self.directFolder == nil), self.checkedMedia(u),
+                    canReplace: canReplace, preview: view, note: note, copyFormats: formats, allowOverwritingCopy: self.directFolder == nil), self.checkedMedia(u),
                     photoEdit == nil || !self.folderLocks.skips(u) else { return }
                 let dest=destination.url
                 do {
@@ -1282,6 +1299,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     guard sourceIdentity.matches(u) else {throw editOutputError("Quelldatei geändert", "Source file changed")}
                     if photoEdit != nil { try self.preserveCropAttributes(from: u, to: output) }
                     else { try preserveEditedAttributes(from:u,to:output) }
+                    if case .upscale(_, let settings)? = photoEdit {
+                        try UpscaleProvenance.write((UpscaleProvenance.factor(at: u) ?? 1) * settings.factor, to: output)
+                    } else if photoEdit != nil, let factor = UpscaleProvenance.factor(at: u) {
+                        try UpscaleProvenance.write(factor, to: output)
+                    }
                     if let date = still?.capturedAt {
                         try fm.setAttributes([.creationDate: date], ofItemAtPath: output.path)
                     }
@@ -1774,7 +1796,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "manageThemes": if !repeatKey {manageThemes()}
         case let key where key.hasPrefix("theme:"): if !repeatKey {assignTheme(String(key.dropFirst(6)))}
         case "rotate", "rotateClockwise":
-            guard valid, directFolder == nil || !isVideo && paths[index].pathExtension.lowercased() != "pdf" else { return }
+            guard valid else { return }
             let clockwise = c == "rotateClockwise"
             let ext = paths[index].pathExtension.lowercased()
             if ext == "pdf" {
@@ -1796,6 +1818,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "retouch": if !repeatKey && editingAvailable(c) {editMedia("retouch")}
         case "smudge": if !repeatKey && editingAvailable(c) {editMedia("smudge")}
         case "color": if !repeatKey && editingAvailable(c) {editMedia("color")}
+        case "upscale": if !repeatKey && editingAvailable(c) {editMedia("upscale")}
         case "sharpen": if !repeatKey && editingAvailable(c) {editMedia("sharpen")}
         case "horizon": if !repeatKey && editingAvailable(c) {editMedia("horizon")}
         case "date": if !repeatKey && editingAvailable(c) {editMedia("date")}
@@ -1837,7 +1860,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             || (tree.selectedRowIndexes.count == 1 && selectedWorkingFiles() == [paths[index]])
     }
 
-    static let singleMediaEditingCommands: Set<String> = ["rotate", "rotateClockwise", "horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "convert", "editCopy"]
+    static let singleMediaEditingCommands: Set<String> = ["rotate", "rotateClockwise", "horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "upscale", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "convert", "editCopy"]
 
     var editingTargetIndex: Int? {
         guard !conversionInProgress else { return nil }
@@ -1856,9 +1879,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard Self.singleMediaEditingCommands.contains(key), let i = editingTargetIndex else { return false }
         let ext = paths[i].pathExtension.lowercased()
         if directFolder != nil && key == "videoEdit" { return false }
-        if directFolder != nil && ["rotate", "rotateClockwise"].contains(key) { return imageRotationExtensions.contains(ext) }
         if key == "convert" { return conversionKind(paths[i]) != nil }
-        if key == "rotate" || key == "rotateClockwise" { return ext == "pdf" || imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext) }
+        if key == "rotate" || key == "rotateClockwise" {
+            return (ext == "pdf" && directFolder == nil) || imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext)
+        }
+        if key == "upscale" {
+            return imageRotationExtensions.contains(ext) &&
+                CGImageSourceCreateWithURL(paths[i] as CFURL, nil).map { CGImageSourceGetCount($0) == 1 } == true
+        }
         if key == "editCopy" { return imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext) }
         return ["frame", "videoEdit"].contains(key) ? videoRotationExtensions.contains(ext) : imageRotationExtensions.contains(ext)
     }
@@ -1869,7 +1897,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if target != index { selectIndex(target); show() }
         return true
     }
-    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "rotateClockwise", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=workingCommandBlock(.trash(permanent: false), target: workingTarget(for: .trash(permanent: false))) == nil}; if key=="switchState" {b.isEnabled=workingCommandBlock(.review(nil), target: workingTarget(for: .review(nil))) == nil}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
+    func refreshButtons() { for (key,b) in buttons { b.state = ((key == "openFolders" && treePresentation.onlyOpen) || (key == ["all","keep","red","unreviewed","bookmarked"][mode]) || (key == (quality==512 ? "q1":quality==1600 ? "q2":"q3"))) ? .on : .off; b.isEnabled = !(["switchState","next","play"].contains(key) && !valid) && !(key=="play" && !isVideo); if key=="convert" {b.isEnabled=valid && conversionKind(paths[index]) != nil};if ["horizontal", "vertical", "redeye", "perspective", "horizon", "sharpen", "upscale", "color", "filter", "retouch", "smudge", "date", "qualityCheck", "frame", "videoEdit", "rotate", "rotateClockwise", "convert", "editCopy"].contains(key) {b.isEnabled=editingAvailable(key)};if key=="trash" {b.isEnabled=workingCommandBlock(.trash(permanent: false), target: workingTarget(for: .trash(permanent: false))) == nil}; if key=="switchState" {b.isEnabled=workingCommandBlock(.review(nil), target: workingTarget(for: .review(nil))) == nil}; if key=="hdr" {b.isEnabled=canMergeHDRSelection}; if key=="switchState",valid {b.contentTintColor=reviewStatus(paths[index]) != .rejected ? .systemRed:.systemGreen;b.toolTip=(reviewStatus(paths[index]) != .rejected ? fsText("Aussortieren · Leertaste", "Reject · Space"):fsText("Zurücklegen · Leertaste", "Restore · Space"))} } }
     func layoutTools(refitWindow: Bool = true) {
         NSLayoutConstraint.deactivate(toolConstraints); toolScroll.removeFromSuperview(); panel.orderOut(nil); dock.isHidden=hidden || separate
         if !hidden {
@@ -2641,6 +2669,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     let u=self.paths[self.index]
                     for mode in ["redeye","perspective","horizon","sharpen","color","filter"] {
                         _ = chooseCorrection(u,mode=="perspective",horizon:mode=="horizon",sharpening:mode=="sharpen",coloring:mode=="color",filtering:mode=="filter")
+                    }
+                    if let image = CGImageSourceCreateWithURL(u as CFURL, nil),
+                       let source = PhotoRegionSource(u, image: image, identity: try? EditFileIdentity(u)) {
+                        _ = chooseImageUpscale(source, parent: self.window)
                     }
                     self.printQuality(u)
                     _ = self.captureDate(u)
