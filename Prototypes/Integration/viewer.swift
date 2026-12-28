@@ -1068,6 +1068,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let file = u.standardizedFileURL
             let rootPath = comparisonPath(root)
             guard comparisonPath(file).hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
+                  file.resolvingSymlinksInPath().path == file.path,
                   let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
             return values.isRegularFile == true && values.isSymbolicLink != true
         }
@@ -1092,8 +1093,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func rotateMedia(_ i:Int,_ clockwise:Bool,_ page:Int?=nil)->Bool {
-        guard directFolder == nil, paths.indices.contains(i) else{return false}
+        guard paths.indices.contains(i) else{return false}
         let u=paths[i], fm=FileManager.default, ext=u.pathExtension.lowercased()
+        guard directFolder == nil || imageRotationExtensions.contains(ext) else { return false }
         guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
         func fail(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
@@ -1120,7 +1122,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }catch{show();operationError(error.localizedDescription);return false}
     }
     func mirrorMedia(_ i:Int,_ horizontal:Bool)->Bool {
-        guard directFolder == nil, paths.indices.contains(i) else{return false}
+        guard paths.indices.contains(i) else{return false}
         let u=paths[i]
         guard imageRotationExtensions.contains(u.pathExtension.lowercased()),checkedMedia(u) else{return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return false};defer{close(fd)}
@@ -1195,7 +1197,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             return
         }
         if mode=="videoEdit" { if directFolder == nil { editVideo() }; return }
-        if directFolder == nil, let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
+        if let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
         guard let sourceIdentity = photoEdit?.source.identity ?? (try? EditFileIdentity(u)) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
@@ -1276,7 +1278,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                   "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
                 } else { note = nil }
                 guard let destination = chooseEditDestination(source: u, suggested: suggested,
-                    canReplace: canReplace && self.directFolder == nil, preview: view, note: note, copyFormats: formats, allowOverwritingCopy: self.directFolder == nil), self.checkedMedia(u),
+                    canReplace: canReplace, preview: view, note: note, copyFormats: formats, allowOverwritingCopy: self.directFolder == nil), self.checkedMedia(u),
                     photoEdit == nil || !self.folderLocks.skips(u) else { return }
                 let dest=destination.url
                 do {

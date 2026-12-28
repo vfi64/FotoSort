@@ -54,6 +54,14 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     let original = try Data(contentsOf: archive)
     try storeOrigin(jpeg, "2025/01-02")
 
+    let directJPEGFile = try make("Direct.jpg", .jpeg)
+    let cropPNG = folder.appendingPathComponent("DirectCrop.png")
+    let cropBitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4,
+                                      bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+                                      colorSpaceName: .calibratedRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    let cropWriter = CGImageDestinationCreateWithURL(cropPNG as CFURL, UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(cropWriter, cropBitmap.cgImage!, [:] as CFDictionary)
+    try check(CGImageDestinationFinalize(cropWriter), "Create compatible PNG for a direct-folder replacement")
     let viewer = Viewer([jpeg, png, tiff, heic, gif, depthHEIC, pdf] + (video.map { [$0] } ?? []))
     viewer.window.contentView?.addSubview(viewer.picture)
     viewer.index = 0
@@ -61,7 +69,8 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     viewer.show()
     try check(viewer.window.makeFirstResponder(viewer.picture), "activate image focus")
 
-    func press(_ code: UInt16, _ key: String, _ flags: NSEvent.ModifierFlags = []) throws {
+    func press(_ code: UInt16, _ key: String, _ flags: NSEvent.ModifierFlags = [], using target: Viewer? = nil) throws {
+        let activeViewer = target ?? viewer
         var alert = false
         let closeAlert = Timer(timeInterval: 0.02, repeats: true) { _ in
             if app.modalWindow != nil { alert = true; app.stopModal(withCode: .alertSecondButtonReturn) }
@@ -69,10 +78,10 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
         RunLoop.current.add(closeAlert, forMode: .modalPanel)
         defer { closeAlert.invalidate() }
         let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
-                                     windowNumber: viewer.window.windowNumber, context: nil,
+                                     windowNumber: activeViewer.window.windowNumber, context: nil,
                                      characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!
-        let consumed = viewer.handleViewerKey(event, responder: viewer.window.firstResponder) == nil
-        try check(consumed && !alert && !viewer.conversionInProgress && viewer.window.attachedSheet == nil,
+        let consumed = activeViewer.handleViewerKey(event, responder: activeViewer.window.firstResponder) == nil
+        try check(consumed && !alert && !activeViewer.conversionInProgress && activeViewer.window.attachedSheet == nil,
                   "\(key.uppercased()) must apply immediately without opening an edit or save dialog")
     }
     func imageSource(_ file: URL) -> CGImageSource { CGImageSourceCreateWithURL(file as CFURL, nil)! }
@@ -342,5 +351,62 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
         viewer.stopVideo()
         print("VIDEO ORIENTATION PASS")
     }
+    let directViewer = Viewer([directJPEGFile, png, heic, cropPNG])
+    directViewer.directFolder = folder.resolvingSymlinksInPath()
+    directViewer.dayURL = directViewer.directFolder
+    directViewer.folderLocks = FolderLocks(root: directViewer.directFolder)
+    directViewer.window.contentView?.addSubview(directViewer.picture)
+    directViewer.selectIndex(0)
+    directViewer.lastWorkingAreaWasTree = false
+    directViewer.show()
+    try check(directViewer.window.makeFirstResponder(directViewer.picture), "activate direct-folder image focus")
+    try check(directViewer.checkedMedia(directJPEGFile),
+              "Direct fixture is a safe edit path: \(directJPEGFile.path) / \(comparisonPath(directJPEGFile))")
+    try check(directViewer.valid, "Direct fixture is visible: \(directViewer.visible)")
+    try check(directViewer.editingTargetIndex == 0, "Direct JPEG is the selected edit target")
+    let directJPEG = sample(photoThumbnail(directJPEGFile, maxSize: 64)!)
+    try press(15, "r", using: directViewer)
+    try expect(directJPEGFile, 8)
+    try press(6, "z", .command, using: directViewer)
+    try expect(directJPEGFile, 1)
+    try press(6, "z", [.command, .shift], using: directViewer)
+    try press(7, "x", using: directViewer)
+    try check(matches(sample(photoThumbnail(directJPEGFile, maxSize: 64)!), pixels(pixels(directJPEG, 8), 2)),
+              "Direct folder rotation can be redone and mirrored")
+    directViewer.selectIndex(1)
+    let directPNG = sample(photoThumbnail(png, maxSize: 64)!)
+    try press(16, "y", using: directViewer)
+    try check(matches(sample(photoThumbnail(png, maxSize: 64)!), pixels(directPNG, 4)),
+              "Direct folder PNG mirrors through the same command")
+    directViewer.selectIndex(2)
+    let directHEIC = sample(photoThumbnail(heic, maxSize: 64)!)
+    directViewer.orientPhoto(.rotateRight, copyImage: refuseHEIC)
+    try check(matches(sample(photoThumbnail(heic, maxSize: 64)!), pixels(directHEIC, 6)) &&
+              (try Data(contentsOf: heic)) == refusedBytes,
+              "Direct folder HEIC fallback preserves container bytes")
+    directViewer.selectIndex(3)
+    let cropSource = PhotoRegionSource(cropPNG, image: imageSource(cropPNG), identity: try EditFileIdentity(cropPNG))!
+    let fullImage = CGRect(origin: .zero, size: cropSource.pixelSize)
+    let halfSize = CGPoint(x: fullImage.midX, y: fullImage.midY)
+    let cropRegion = PhotoRegion(from: .zero, to: halfSize, in: fullImage)!
+    let preparedCrop = folder.appendingPathComponent("PreparedCrop.png")
+    let candidate = try EditedPhoto(cropSource, region: cropRegion)
+    try check(candidate.prepareReplacementPNG(at: preparedCrop), "Direct test PNG meets the replacement checks")
+    var responses: [NSApplication.ModalResponse] = [.alertThirdButtonReturn, .alertSecondButtonReturn]
+    let confirmReplacement = Timer(timeInterval: 0.025, repeats: true) { _ in
+        guard app.modalWindow != nil else { return }
+        app.stopModal(withCode: responses.isEmpty ? .alertSecondButtonReturn : responses.removeFirst())
+    }
+    RunLoop.main.add(confirmReplacement, forMode: .modalPanel)
+    defer { confirmReplacement.invalidate() }
+    directViewer.editMedia("crop", photoEdit: .crop(cropSource, cropRegion))
+    let saveDeadline = Date().addingTimeInterval(5)
+    while directViewer.conversionInProgress, Date() < saveDeadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    }
+    let cropped = photoThumbnail(cropPNG, maxSize: 64)
+    try check(!directViewer.conversionInProgress && responses.isEmpty &&
+              cropped?.width == Int(halfSize.x) && cropped?.height == Int(halfSize.y),
+              "Direct PNG crop must replace the selected file. Remaining dialogs: \(responses.count); result: \(cropped?.width ?? 0) × \(cropped?.height ?? 0)")
     print("PHOTO_ORIENTATION_PASS")
 }
