@@ -65,7 +65,11 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.1 (Build 58)
+## Neu in 1.5.1 (Build 59)
+
+- HEIC-Bilder lassen sich im Viewer drehen und spiegeln, wenn macOS die Ausrichtung nicht verlustfrei einbetten kann.
+
+## Build 58
 
 - Ziehbare Trennlinie bei Licht und Farbe, Filtern und Schärfen. Einzelbilder mit Lanczos oder bikubisch hochskalieren und als Kopie sichern.
 

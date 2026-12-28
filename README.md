@@ -24,7 +24,11 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
-## New in 1.5.1 (Build 58)
+## New in 1.5.1 (Build 59)
+
+- Rotate and flip HEIC images in the viewer when macOS cannot embed the orientation losslessly.
+
+## Build 58
 
 - Split comparison in Light and Color, Image Filters, and Sharpen. Upscale a single photo with Lanczos or bicubic interpolation and save a new copy.
 

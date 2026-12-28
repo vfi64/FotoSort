@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.1, Build 59
+
+- HEIC-Ausrichtung für den Viewer speichern, wenn ImageIO das verlustfreie Einbetten ablehnt.
+
 ## 1.5.1, Build 58
 
 - Ziehbare Trennlinie für Licht und Farbe, Bildfilter und Schärfen. Hochskalieren eines Standbilds mit Lanczos oder bikubischer Interpolation.

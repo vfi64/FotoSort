@@ -1,6 +1,10 @@
 # Änderungsverzeichnis
 
-## 1.5.1 – Build 58
+## 1.5.1 – Build 59
+
+- Drehen und Spiegeln funktionieren im Viewer auch bei HEIC-Dateien, bei denen macOS das verlustfreie Einbetten der Ausrichtung ablehnt.
+
+### Build 58
 
 - Licht und Farbe, Bildfilter und Schärfen bieten einen Vergleich mit ziehbarer Trennlinie.
 - Bild hochskalieren (L): Faktor oder Pixelmaße wählen und eine neue Kopie speichern. Die Druckqualitätsprüfung berücksichtigt die native Auflösung.

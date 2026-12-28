@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.1, Build 59
+
+- Den HEIC-Fehler von ImageIO mit einem synthetischen Testbild nachstellen. Beide Drehrichtungen, beide Spiegelachsen, Rückgängig, Wiederholen, unveränderte Bilddaten und die exportierte JPEG-Ausrichtung prüfen.
+
 ## 1.5.1, Build 58
 
 - Trennlinie, Moduswechsel und Pipette mit synthetischen Bildern prüfen. Beim Hochskalieren Kopplung, Größenlimit, Pixelausgabe, neue Kopie und Druckqualität prüfen.
