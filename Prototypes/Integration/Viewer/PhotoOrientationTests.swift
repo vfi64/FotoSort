@@ -280,6 +280,41 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     } else {
         try expect(depthHEIC, 6, preview: true)
     }
+    viewer.selectIndex(3)
+    let refusedBytes = try Data(contentsOf: heic)
+    let beforeRefusal = sample(photoThumbnail(heic, maxSize: 64)!)
+    let refuseHEIC: OrientationImageCopy = { _, _, _, error in
+        let info = [kCFErrorDescriptionKey as String: "modifyHEIC failed"] as CFDictionary
+        error?.pointee = Unmanaged.passRetained(CFErrorCreate(nil, kCFErrorDomainOSStatus, 1, info))
+        return false
+    }
+    let closeRefusal = Timer(timeInterval: 0.02, repeats: true) { _ in
+        if app.modalWindow != nil { app.stopModal(withCode: .alertSecondButtonReturn) }
+    }
+    RunLoop.current.add(closeRefusal, forMode: .modalPanel)
+    defer { closeRefusal.invalidate() }
+    var expectedPixels = beforeRefusal
+    for (action, tag) in [(PhotoOrientationAction.rotateLeft, 8), (.horizontal, 2), (.vertical, 4), (.rotateRight, 6)] {
+        viewer.orientPhoto(action, copyImage: refuseHEIC)
+        expectedPixels = pixels(expectedPixels, tag)
+        try check(matches(sample(photoThumbnail(heic, maxSize: 64)!), expectedPixels),
+                  "HEIC orientation still applies after ImageIO refuses the lossless edit: \(action)")
+        try check(try Data(contentsOf: heic) == refusedBytes, "refused HEIC keeps every original byte")
+        try check(viewer.viewerStatusNotice?.contains(fsText("Nur in FotoSort", "only in FotoSort")) == true,
+                  "HEIC fallback is announced")
+    }
+    closeRefusal.invalidate()
+    try press(6, "z", .command)
+    try check(matches(sample(photoThumbnail(heic, maxSize: 64)!), pixels(expectedPixels, 8)),
+              "Undo reverses a restored HEIC fallback rotation")
+    try press(6, "z", [.command, .shift])
+    try check(matches(sample(photoThumbnail(heic, maxSize: 64)!), expectedPixels),
+              "Redo restores a HEIC fallback rotation")
+    try check(conversionKind(heic) == "jpg", "U offers JPEG for the rotated HEIC")
+    let convertedRefusal = try renderConversion(heic, folder, "jpg")[0]
+    let exportedPixels = sample(photoThumbnail(convertedRefusal, maxSize: 64)!)
+    try check(matches(exportedPixels, expectedPixels),
+              "HEIC fallback JPEG orientation: expected \(expectedPixels), got \(exportedPixels)")
     viewer.selectIndex(6)
     viewer.show()
     let pdfBytes = try Data(contentsOf: pdf)

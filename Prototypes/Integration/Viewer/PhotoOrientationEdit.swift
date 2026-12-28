@@ -77,12 +77,21 @@ private func preservesOrientationAuxiliaryData(_ source: CGImageSource, _ output
     }
 }
 
+private enum PhotoOrientationWrite {
+    case embedded(PhotoOrientationState, PhotoOrientationState)
+    case viewer
+}
+
+typealias OrientationImageCopy = (CGImageDestination, CGImageSource, CFDictionary?,
+                                  UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Bool
+
 extension Viewer {
-    func orientPhoto(_ action: PhotoOrientationAction) {
+    func orientPhoto(_ action: PhotoOrientationAction, copyImage: OrientationImageCopy = CGImageDestinationCopyImageSource) {
         let file = historyFile(index)
         do {
             var notice: String?
-            if let (before, after) = try writePhotoOrientation(at: index, action: action) {
+            let write = try writePhotoOrientation(at: index, action: action, copyImage: copyImage)
+            if case let .embedded(before, after) = write {
                 undo.append(.photoOrientation(file, before, after))
             } else {
                 let url = paths[index]
@@ -91,11 +100,11 @@ extension Viewer {
                 switch action {
                 case .rotateLeft, .rotateRight:
                     let clockwise = action == .rotateRight
-                    guard rotateMedia(index, clockwise) else { return }
+                    guard write != nil || rotateMedia(index, clockwise) else { return }
                     undo.append(.rotation(file, clockwise))
                 case .horizontal, .vertical:
                     let horizontal = action == .horizontal
-                    guard mirrorMedia(index, horizontal) else { return }
+                    guard write != nil || mirrorMedia(index, horizontal) else { return }
                     undo.append(.mirror(file, horizontal))
                 }
                 let turns = imageTurns(url), mirror = imageMirror(url)
@@ -116,7 +125,7 @@ extension Viewer {
 
     func replayPhotoOrientation(_ index: Int, from: PhotoOrientationState, to: PhotoOrientationState) -> Bool {
         do {
-            guard try writePhotoOrientation(at: index, replay: (from, to)) != nil else {
+            guard case .embedded = try writePhotoOrientation(at: index, replay: (from, to)) else {
                 throw editOutputError("Die Ausrichtung lässt sich nicht verlustfrei wiederherstellen.",
                                       "The orientation cannot be restored losslessly.")
             }
@@ -125,8 +134,9 @@ extension Viewer {
     }
 
     private func writePhotoOrientation(at index: Int, action: PhotoOrientationAction? = nil,
-                                       replay: (PhotoOrientationState, PhotoOrientationState)? = nil)
-        throws -> (PhotoOrientationState, PhotoOrientationState)? {
+                                       replay: (PhotoOrientationState, PhotoOrientationState)? = nil,
+                                       copyImage: OrientationImageCopy = CGImageDestinationCopyImageSource)
+        throws -> PhotoOrientationWrite? {
         let url = paths[index]
         // Other formats and multi-image containers retain the existing preview metadata.
         guard editableImageTypes[url.pathExtension.lowercased()] != nil else { return nil }
@@ -163,10 +173,25 @@ extension Viewer {
         guard let writer = CGImageDestinationCreateWithURL(output as CFURL, type, 1, nil) else { throw failed }
         let options: [CFString: Any] = [kCGImageDestinationOrientation: after.tag, kCGImageDestinationMergeMetadata: true]
         var failure: Unmanaged<CFError>?
-        let copied = CGImageDestinationCopyImageSource(writer, source, options as CFDictionary, &failure)
+        let copied = copyImage(writer, source, options as CFDictionary, &failure)
         let imageError = failure?.takeRetainedValue()
         guard copied, let check = orientationSource(output) else {
             if let imageError { logSight("ORIENTATION ImageIO " + String(describing: imageError)) }
+            // ImageIO declines some valid HEIC containers. Store only FotoSort's
+            // orientation attributes while the verified working file is locked.
+            if !copied, let action, let imageError,
+               (type as String == "public.heic" || type as String == "public.heif"),
+               CFErrorGetDomain(imageError) as String == NSOSStatusErrorDomain, CFErrorGetCode(imageError) == 1,
+               checkedMedia(url), identity.matches(url) {
+                switch action {
+                case .rotateLeft: try setImageTurns(url, before.turns - 1)
+                case .rotateRight: try setImageTurns(url, before.turns + 1)
+                case .horizontal: try toggleImageMirror(url, true)
+                case .vertical: try toggleImageMirror(url, false)
+                }
+                invalidateOrientationPreview()
+                return .viewer
+            }
             throw failed
         }
         guard preservesOrientationAuxiliaryData(source, check) else { return nil }
@@ -198,9 +223,13 @@ extension Viewer {
         rebindHistoryIdentity(oldID, to: newID)
         rebindFolderHistory(priorEntry, to: stagedEntry)
         syncReviewBackups(adding: [url])
+        invalidateOrientationPreview()
+        return .embedded(before, after)
+    }
+
+    private func invalidateOrientationPreview() {
         generation += 1
         cache.removeAll()
         pending.removeAll()
-        return (before, after)
     }
 }

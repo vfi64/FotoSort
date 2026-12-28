@@ -497,7 +497,7 @@
             "title": "Drehen und Spiegeln",
             "intro": "Korrigiere zuerst die Bildausrichtung.",
             "notes": [
-              "[[R]] dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. [[⇧R]] dreht im Uhrzeigersinn. [[X]] spiegelt Bilder waagerecht und [[Y]] senkrecht. Die Vorschau zeigt die Änderung sofort. JPEG, PNG, TIFF und HEIC mit einem Bild speichern die Ausrichtung verlustfrei in der Arbeitsdatei. Bei RAW, GIF, BMP und anderen Formaten ohne passende Metadaten bleibt die Ausrichtung in FotoSort und wird mit U in die umgewandelte Kopie übernommen, sofern das Format umgewandelt werden kann.",
+              "[[R]] dreht Fotos, Videos und die angezeigte PDF-Seite um 90° gegen den Uhrzeigersinn. [[⇧R]] dreht im Uhrzeigersinn. [[X]] spiegelt Bilder waagerecht und [[Y]] senkrecht. Die Vorschau zeigt die Änderung sofort. Bei JPEG, PNG, TIFF und HEIC mit einem Bild versucht FotoSort, die Ausrichtung verlustfrei in der Arbeitsdatei zu speichern. Lehnt macOS die Änderung bei einem HEIC ab, speichert FotoSort die Ausrichtung für den Viewer. Das gilt auch für RAW, GIF, BMP und weitere Formate ohne passende Metadaten. Mit U übernimmst du diese Ausrichtung in eine umgewandelte Kopie, sofern das Format umgewandelt werden kann.",
               "Die Statuszeile weist darauf hin. ⌘Z macht die Änderung rückgängig."
             ]
           },
@@ -1441,8 +1441,8 @@
             "title": "Rotate and flip",
             "intro": "Correct the image orientation first.",
             "notes": [
-              "[[R]] rotates photos, videos and the displayed PDF page 90° counterclockwise. [[⇧R]] rotates clockwise. [[X]] flips images horizontally and [[Y]] flips vertically. The preview updates immediately. Single-image JPEG, PNG, TIFF and HEIC files save the orientation losslessly in the working file.",
-              "For RAW, GIF, BMP and other formats without suitable metadata, FotoSort keeps the orientation in the viewer and applies it to the converted copy when you press U on a supported format. The status line explains this. Press ⌘Z to undo."
+              "[[R]] rotates photos, videos and the displayed PDF page 90° counterclockwise. [[⇧R]] rotates clockwise. [[X]] flips images horizontally and [[Y]] flips vertically. The preview updates immediately. For single-image JPEG, PNG, TIFF and HEIC files, FotoSort tries to save the orientation losslessly in the working file.",
+              "If macOS rejects the orientation change for a HEIC file, FotoSort saves the orientation for the viewer. This also applies to RAW, GIF, BMP and other formats without suitable metadata. Press U on a supported format to apply this orientation to a converted copy. The status line explains this. Press ⌘Z to undo."
             ]
           },
           {
