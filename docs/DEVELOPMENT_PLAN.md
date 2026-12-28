@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.1, Build 61
+
+- Release-Stand der Version 1.5.1. Die Videodrehung ist in direkt geöffneten Ordnern und im Zielprojekt für dieselben Formate verfügbar.
+
 ## 1.5.1, Build 60
 
 - Dieselben Regeln für Drehen, Spiegeln und Ersetzen der ausgewählten Bilddatei im Zielprojekt und im direkt geöffneten Ordner anwenden.

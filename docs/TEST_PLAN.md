@@ -2,7 +2,7 @@
 
 ## 1.5.1, Build 61
 
-- Ein synthetisches MOV in beiden Öffnungswegen in beide Richtungen drehen. Rückgängig, Wiederholen und unveränderte Videodaten prüfen.
+- Ein synthetisches MOV in beiden Öffnungswegen in beide Richtungen drehen. Rückgängig, Wiederholen und unveränderte Videodaten prüfen. Zusätzlich dieselbe Prüfung mit synthetischen Clips für alle unterstützten Endungen ausführen: MOV, MP4, M4V, MPG, MPEG, AVI, MKV, WebM, WMV und 3GP.
 
 ## 1.5.1, Build 60
 
