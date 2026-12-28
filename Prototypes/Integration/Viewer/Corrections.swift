@@ -893,6 +893,14 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
             curveGraph.scrollToVisible(curveGraph.bounds)
             for (i,key) in ["rgb","red","green","blue"].enumerated() {curveChannel.selectItem(at:i);channelAction.changed(nil);_ = fsSnapshot(window,"curve-"+key)}
         }
+        if supportsSplit {
+            scroll.contentView.scroll(to: .zero)
+            scroll.reflectScrolledClipView(scroll.contentView)
+            comparisonMode = .split
+            comparisonLayout()
+            refresh()
+            _ = fsSnapshot(window, name + "-split")
+        }
         window.orderOut(nil);return nil
     }
     return withExtendedLifetime([comparisonAction,guideAction,filterAction,detailAction,warningAction,sampleAction,autoOptionsAction,channelAction,curveAction,colorAction,colorFieldAction,sharpAction,parameters,geometry,zoomAction,resetAction,autoAction,acceptAction,cancelAction,fieldAction,stepAction,gridAction,angleDelegate] as [NSObject]) {

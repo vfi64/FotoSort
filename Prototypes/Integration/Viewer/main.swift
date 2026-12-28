@@ -104,6 +104,83 @@ if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--conversion-sel
 }
 if (CommandLine.arguments.count==5 || CommandLine.arguments.count==6) && CommandLine.arguments[1]=="--edit-selftest" {try editCopy(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3]),CommandLine.arguments[4],CommandLine.arguments.count==6 ? Double(CommandLine.arguments[5])! : 0);exit(0)}
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--print-selftest" {guard abs(printResolution(3000,2400,25.4,20.32)-300)<0.0001,abs(printResolution(3000,2400,50.8,20.32)-150)<0.0001 else{exit(1)};print("PRINT PASS");exit(0)}
+if CommandLine.arguments.contains("--documentation-snapshots"),
+   let argument = CommandLine.arguments.firstIndex(of: "--editor-snapshot-only"),
+   CommandLine.arguments.indices.contains(argument + 1), fsSnapshotDirectory() != nil {
+    let sourceURL = URL(fileURLWithPath: CommandLine.arguments[argument + 1])
+    _ = NSApplication.shared
+    NSApp.setActivationPolicy(.regular)
+    NSApp.finishLaunching()
+    _ = chooseCorrection(sourceURL, false, coloring: true)
+    _ = chooseCorrection(sourceURL, false, sharpening: true)
+    if let input = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
+       let source = PhotoRegionSource(sourceURL, image: input, identity: try? EditFileIdentity(sourceURL)) {
+        let parent = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1000, height: 650),
+                             styleMask: [.titled], backing: .buffered, defer: false)
+        _ = chooseImageUpscale(source, parent: parent)
+    }
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--upscale-selftest") {
+    var edit = ImageUpscale(width: 1601, height: 1203)
+    _ = edit.set("3000", for: .width)
+    guard edit.width == 3000, edit.height == Int((1203.0 * 3000 / 1601).rounded()) else { exit(1) }
+    _ = edit.set("137,0", for: .percent)
+    guard edit.factor == 1.37 else { exit(1) }
+    let unchanged = edit
+    for invalid in ["", "-3", "abc", "inf"] { _ = edit.set(invalid, for: .width) }
+    guard edit == unchanged else { exit(1) }
+    _ = edit.set("25.4", for: .centimetres)
+    guard edit.width == 3000 else { exit(1) }
+    _ = edit.set("2406", for: .height)
+    guard edit.height == 2406, edit.width == 3202 else { exit(1) }
+    var large = ImageUpscale(width: 8000, height: 6000)
+    guard large.set("400", for: .percent), CompositeImageLimit.permits(width: large.width, height: large.height),
+          (1.36...1.37).contains(large.maximumFactor), ImageUpscale(width: 12000, height: 9000).maximumFactor == 1 else { exit(1) }
+    edit = ImageUpscale(width: 161, height: 123)
+    _ = edit.set("137", for: .percent)
+    edit.sharpening = 50
+    let context = CIContext()
+    let flat = CIImage(color: CIColor(red: 0.6, green: 0.6, blue: 0.6)).cropped(to: CGRect(x: 0, y: 0, width: 161, height: 123))
+    for method in UpscaleInterpolation.allCases {
+        edit.interpolation = method
+        let image = edit.render(flat)
+        guard image.extent == edit.extent, let pixels = context.createCGImage(image, from: edit.extent) else { exit(1) }
+        guard pixels.width == edit.width, pixels.height == edit.height else { exit(1) }
+        var a = [UInt8](repeating: 0, count: 4), b = a
+        let color = CGColorSpace(name: CGColorSpace.sRGB)
+        context.render(image, toBitmap: &a, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: color)
+        context.render(image, toBitmap: &b, rowBytes: 4, bounds: CGRect(x: edit.width/2, y: edit.height/2, width: 1, height: 1), format: .RGBA8, colorSpace: color)
+        guard a[3] == 255, zip(a,b).allSatisfy({ abs(Int($0.0)-Int($0.1)) <= 1 }) else { exit(1) }
+    }
+    do {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("upscale-test-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let source = folder.appendingPathComponent("source.png")
+        let output = folder.appendingPathComponent("output.png")
+        let profile = CGColorSpace(name: CGColorSpace.displayP3)!
+        let sourcePixels = context.createCGImage(flat, from: flat.extent, format: .RGBA8, colorSpace: profile)!
+        let writer = CGImageDestinationCreateWithURL(source as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(writer, sourcePixels, nil)
+        guard CGImageDestinationFinalize(writer),
+              let decoder = CGImageSourceCreateWithURL(source as CFURL, nil),
+              let identity = try? EditFileIdentity(source),
+              let region = PhotoRegionSource(source, image: decoder, identity: identity) else { exit(1) }
+        let original = try Data(contentsOf: source)
+        let rendered = try EditedPhoto(.upscale(region, edit))
+        try rendered.writeCopy(to: output, format: .png)
+        guard rendered.image.width == edit.width, rendered.image.height == edit.height,
+              original == (try Data(contentsOf: source)), UpscaleProvenance.factor(at: output) == nil else { exit(1) }
+        try UpscaleProvenance.write(2, to: output)
+        let doubled = (UpscaleProvenance.factor(at: output) ?? 1) * 2
+        try UpscaleProvenance.write(doubled, to: output)
+        guard UpscaleProvenance.factor(at: output) == 4 else { exit(1) }
+    } catch { print("UPSCALE FAIL: \(error)"); exit(1) }
+    print("UPSCALE PASS: coupled sizes, cap, both filters, dimensions and uniform edges")
+    exit(0)
+}
 if CommandLine.arguments.contains("--comparison-benchmark") {
     let context = CIContext()
     let extent = CGRect(x: 0, y: 0, width: 6000, height: 4000)

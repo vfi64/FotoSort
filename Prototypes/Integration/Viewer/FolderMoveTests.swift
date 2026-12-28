@@ -1204,6 +1204,12 @@ func treeOperationsSelfTest() throws {
 
     let displayedReview = try fixture("04-05/Vorschau.jpg", "displayed review")
     let selectedReview = try fixture("04-06/Auswahl.jpg", "selected review")
+    let testRGB = CGColorSpaceCreateDeviceRGB()
+    let testContext = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: testRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let testJPEG = CGImageDestinationCreateWithURL(selectedReview as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(testJPEG, testContext.makeImage()!, nil)
+    try check(CGImageDestinationFinalize(testJPEG), "write synthetic still image for the upscale availability check")
     let selectedSecond = try fixture("04-06/Auswahl2.jpg", "second selected review")
     viewer.paths.append(contentsOf: [displayedReview, selectedReview, selectedSecond])
     viewer.treeNeedsReload = true
@@ -1232,7 +1238,7 @@ func treeOperationsSelfTest() throws {
     viewer.index=viewer.paths.firstIndex(of:displayedReview)!
     try check(viewer.editingAvailable("horizontal") && viewer.editingAvailable("horizon"),
               "single tree file enables editing even when another image is displayed")
-    for action in ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","color","filter","retouch","smudge","date","qualityCheck"] {
+    for action in ["rotate","horizontal","vertical","redeye","perspective","horizon","sharpen","upscale","color","filter","retouch","smudge","date","qualityCheck"] {
         try check(viewer.editingAvailable(action),"single tree image enables " + action)
     }
     let selectedEditingIndex=viewer.treeSelectedNodes().first!.index!

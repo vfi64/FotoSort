@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## 1.5.1 – Build 58
+
+- Licht und Farbe, Bildfilter und Schärfen bieten einen Vergleich mit ziehbarer Trennlinie.
+- Bild hochskalieren (L): Faktor oder Pixelmaße wählen und eine neue Kopie speichern. Die Druckqualitätsprüfung berücksichtigt die native Auflösung.
+
 ## 1.5.0 – Build 57
 
 - Vorhandene Zielprojekte im Viewer öffnen und bearbeiten, wenn das gewählte Quelllaufwerk nicht erreichbar ist.

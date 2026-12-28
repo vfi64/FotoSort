@@ -532,6 +532,17 @@
       ]
     },
     {
+      "id": "upscale",
+      "group": "EDIT",
+      "keys_de": "<kbd class=\"edit\">L</kbd>",
+      "keys_en": "<kbd class=\"edit\">L</kbd>",
+      "de": "Bild hochska<u>l</u>ieren",
+      "en": "Upsca<u>l</u>e image",
+      "category": "edit",
+      "binding": ["plain:l"],
+      "caps": [{"key":"L","de":"Hochskalieren","en":"Upscale"}]
+    },
+    {
       "id": "color",
       "group": "EDIT",
       "keys_de": "<kbd class=\"edit\">C</kbd>",

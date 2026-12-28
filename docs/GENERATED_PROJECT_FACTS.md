@@ -2,7 +2,7 @@
 
 Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.
 
-- Build-Version / Build version: 1.5.0
+- Build-Version / Build version: 1.5.1
 - macOS minimum: 27.0
 - Lizenz / License: [Apache License 2.0](../LICENSE)
 - Lizenz-Prüfsumme / License SHA-256: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
@@ -76,12 +76,14 @@ flowchart TD
     unit50["EditWorkflowTests.swift"] --> executable
     unit51["Corrections.swift"] --> executable
     unit52["ComparisonSplit.swift"] --> executable
-    unit53["LightOptimization.swift"] --> executable
-    unit54["Retouching.swift"] --> executable
-    unit55["RetouchSelection.swift"] --> executable
-    unit56["RetouchCanvas.swift"] --> executable
-    unit57["RetouchWindow.swift"] --> executable
-    unit58["SmudgeEngine.swift"] --> executable
-    unit59["SmudgeWindow.swift"] --> executable
-    unit60["main.swift"] --> executable
+    unit53["ImageUpscale.swift"] --> executable
+    unit54["ImageUpscaleWindow.swift"] --> executable
+    unit55["LightOptimization.swift"] --> executable
+    unit56["Retouching.swift"] --> executable
+    unit57["RetouchSelection.swift"] --> executable
+    unit58["RetouchCanvas.swift"] --> executable
+    unit59["RetouchWindow.swift"] --> executable
+    unit60["SmudgeEngine.swift"] --> executable
+    unit61["SmudgeWindow.swift"] --> executable
+    unit62["main.swift"] --> executable
 ```

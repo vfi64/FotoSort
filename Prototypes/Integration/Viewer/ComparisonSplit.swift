@@ -40,7 +40,10 @@ struct ComparisonSplit {
         let visible = Self.visibleImage(frame, in: bounds)
         guard !visible.isEmpty else { return }
         let line = x(in: visible)
+        context.saveGState()
+        context.clip(to: CGRect(x: line, y: visible.minY, width: visible.maxX - line, height: visible.height))
         context.draw(after, in: frame)
+        context.restoreGState()
         context.saveGState()
         context.clip(to: CGRect(x: visible.minX, y: visible.minY, width: line - visible.minX, height: visible.height))
         context.draw(before, in: frame)

@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.1, Build 58
+
+- Trennlinie, Moduswechsel und Pipette mit synthetischen Bildern prüfen. Beim Hochskalieren Kopplung, Größenlimit, Pixelausgabe, neue Kopie und Druckqualität prüfen.
+
 ## 1.3.9, Build 42
 
 - In „Alle“ und „Aktuell“ die Arbeitsposition mit ⇧+↑/↓, ⌘+Klick, Rechtsklick, ⌘A und Esc prüfen. Der helle Strich, die blaue Auswahl und die Vorschau folgen ihren jeweiligen Regeln. Nach dem Neuladen bleiben die konkret ausgewählten Zeilen erhalten.

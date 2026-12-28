@@ -67,12 +67,13 @@ enum PhotoImageEdit {
     case crop(PhotoRegionSource, PhotoRegion)
     case paste(PhotoPaste)
     case session(PhotoRegionSource, CGImage)
+    case upscale(PhotoRegionSource, ImageUpscale)
 
     var source: PhotoRegionSource {
         switch self {
         case .crop(let source, _): return source
         case .paste(let paste): return paste.source
-        case .session(let source, _): return source
+        case .session(let source, _), .upscale(let source, _): return source
         }
     }
 
@@ -81,6 +82,7 @@ enum PhotoImageEdit {
         case .crop: return "crop"
         case .paste: return "paste"
         case .session: return "edit"
+        case .upscale: return "upscale"
         }
     }
 }
@@ -126,6 +128,7 @@ struct EditedPhoto {
     private let originalDepth: Int
     private let source: PhotoRegionSource
     private let isSession: Bool
+    private let isUpscale: Bool
     let hasTransparency: Bool
 
     init(_ source: PhotoRegionSource, region: PhotoRegion) throws {
@@ -169,6 +172,12 @@ struct EditedPhoto {
             result = renderedPhoto(composite, from: oriented.extent, profileOf: original)
         case .session(_, let pixels):
             result = pixels
+        case .upscale(_, let settings):
+            guard settings.sourceWidth == width, settings.sourceHeight == height, settings.isLarger,
+                  CompositeImageLimit.permits(width: settings.width, height: settings.height) else {
+                throw editOutputError("Ungültige Bildgröße.", "Invalid image size.")
+            }
+            result = renderedPhoto(settings.render(oriented), from: settings.extent, profileOf: original)
         }
         guard let result, source.identity.matches(url) else {
             throw editOutputError("Der Bildausschnitt konnte nicht verarbeitet werden.",
@@ -193,11 +202,17 @@ struct EditedPhoto {
         self.source = source
         if case .session = edit { self.isSession = true }
         else { self.isSession = false }
-        self.hasTransparency = isSession && PhotoEditSession.hasTransparency(result)
+        self.isUpscale = edit.name == "upscale"
+        self.hasTransparency = (isSession || isUpscale) && PhotoEditSession.hasTransparency(result)
     }
 
     var copyFormats: [PhotoCopyFormat] {
-        hasTransparency ? [.png, .heic, .jpeg] : PhotoCopyFormat.choices(for: source.url)
+        if isUpscale {
+            if hasTransparency { return [.png, .heic] }
+            let choices = PhotoCopyFormat.choices(for: source.url)
+            return choices == [.png] ? [.png, .jpeg] : choices
+        }
+        return hasTransparency ? [.png, .heic, .jpeg] : PhotoCopyFormat.choices(for: source.url)
     }
 
     func writeCopy(to url: URL, format: PhotoCopyFormat) throws {

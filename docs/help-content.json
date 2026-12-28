@@ -530,13 +530,32 @@
             "steps": [
               "Öffne die Schärfung mit [[S]] und passe Stärke und Radius an.",
               "Prüfe Kanten in der Vorschau. Wähle „Übernehmen“, wenn das Ergebnis stimmt."
+            ],
+            "notes": [
+              "Der Umschalter funktioniert wie bei Licht und Farbe. Die Vorschau ist verkleinert. Nutze „Detailvergleich 100 %“ für das genaue Urteil."
+            ]
+          },
+          {
+            "id": "edit-upscale",
+            "title": "Bild hochskalieren",
+            "intro": "Vergrößere kleine Messenger-Fotos, alte Digitalfotos oder starke Ausschnitte.",
+            "image": "upscale",
+            "steps": [
+              "Öffne „Bild hochskalieren“ mit [[L]]. Stelle Faktor, Pixelmaß oder Druckbreite ein.",
+              "Vergleiche beide Verfahren und speichere mit „Übernehmen“ eine neue Kopie."
+            ],
+            "notes": [
+              "Das Hochskalieren erzeugt keine neuen Details. [[Q]] bewertet die effektive Auflösung vor dem Hochskalieren."
             ]
           },
           {
             "id": "edit-color",
             "title": "Licht und Farbe anpassen",
             "intro": "Korrigiere Belichtung, Tonwerte und bei Bedarf den Weißabgleich.",
-            "image": "color",
+            "image": [
+              "color",
+              "color-split"
+            ],
             "steps": [
               "Öffne „Licht und Farbe“ mit [[C]]. Wähle „Automatisch optimieren“ für einen Vorschlag und passe seine Stärke an.",
               "Regle Tiefen, Mitteltöne und Lichter. Bei 0 bleibt der jeweilige Bereich neutral.",
@@ -544,7 +563,8 @@
             ],
             "notes": [
               "Unter „Licht und Farbe“ zeigt „Automatisch optimieren“ einen Vorschlag für die Belichtung und Zeichnung in hellen und dunklen Bereichen. Mit „Stärke der Automatik“ dosierst du die Wirkung. „Weißabgleich mitoptimieren“ ist verfügbar, wenn FotoSort ausreichend neutrale Bildpartien findet. Klicke zum Vergleich auf „Automatik ausschalten“.",
-              "PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds."
+              "PNG-Kopien behalten das RGB-Farbprofil des Ausgangsbilds.",
+              "Wechsle über „Nebeneinander / Trennlinie“ zum Vergleich auf einer Bildfläche. Ziehe die Linie über das Bild. Für die Pipette erscheint vorübergehend „Nebeneinander“."
             ]
           },
           {
@@ -580,7 +600,8 @@
               "Prüfe die Vorschau. FotoSort speichert das Ergebnis als PNG-Kopie."
             ],
             "notes": [
-              "Auch bereits bearbeitete PNGs kannst du erneut filtern."
+              "Auch bereits bearbeitete PNGs kannst du erneut filtern.",
+              "Die Trennlinie funktioniert wie bei Licht und Farbe."
             ]
           },
           {
@@ -731,7 +752,8 @@
             "notes": [
               "Bearbeitungstasten funktionieren im Bildbereich und im Dateibaum. Im Bildbereich gilt das angezeigte Medium. Im Dateibaum muss genau eine Datei markiert sein. FotoSort zeigt diese Datei vor der Bearbeitung an.",
               "Bei mehreren Dateien oder einem Ordner sind Einzeldateibearbeitungen deaktiviert. Funktionen gelten nur für passende Formate. Während einer Texteingabe bleiben die Buchstaben Textzeichen.",
-              "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp."
+              "Bearbeitungsfenster, HDR-Vorschau, Videoschnitt und Fotovergleich füllen beim ersten Öffnen die nutzbare Fläche des Viewer-Bildschirms. FotoSort merkt sich Größe und Lage je Fenstertyp.",
+              "Bei einer hochskalierten Kopie zeigt [[Q]] zusätzlich die effektive Auflösung vor dem Hochskalieren."
             ],
             "image": [
               "date",
@@ -897,6 +919,8 @@
       "perspective": "Perspektivkorrektur",
       "horizon": "Manuelle Horizontkorrektur mit Winkel und Hilfslinienraster",
       "sharpen": "Bildschärfung",
+      "color-split": "Licht und Farbe mit Trennlinie",
+      "upscale": "Bild hochskalieren",
       "color": "Licht und Farbe mit Automatik, Tiefen, Mitteltönen und Lichtern",
       "curve-red": "Rotkanal",
       "curve-green": "Grünkanal",
@@ -1450,13 +1474,32 @@
             "steps": [
               "Press [[S]] to open sharpening and adjust the amount and radius.",
               "Check edges in the preview and choose Apply when satisfied."
+            ],
+            "notes": [
+              "The switch works as in Light and color. The preview is reduced in size. Use “100% detail comparison” to judge fine details."
+            ]
+          },
+          {
+            "id": "edit-upscale",
+            "title": "Upscale an image",
+            "intro": "Enlarge small messenger photos, older digital photos, or tight crops.",
+            "image": "upscale",
+            "steps": [
+              "Open “Upscale image” with [[L]]. Set the factor, pixel dimensions or print width.",
+              "Compare both methods and choose “Apply” to save a new copy."
+            ],
+            "notes": [
+              "Upscaling adds no new detail. [[Q]] rates the effective resolution before upscaling."
             ]
           },
           {
             "id": "edit-color",
             "title": "Adjust light and color",
             "intro": "Adjust exposure, tonal ranges and white balance.",
-            "image": "color",
+            "image": [
+              "color",
+              "color-split"
+            ],
             "steps": [
               "Press [[C]] for Light and color. Choose Auto enhance for a starting point and adjust its strength.",
               "Adjust Shadows, Midtones and Highlights. Zero leaves the corresponding range neutral.",
@@ -1464,7 +1507,8 @@
             ],
             "notes": [
               "In Light and color, Auto enhance proposes an exposure and adjusts detail in bright and dark areas. Use Auto enhancement strength to control the amount. Include white balance is available when FotoSort finds enough neutral areas. Use Turn off auto enhancement to compare the preview.",
-              "PNG copies retain the source image’s RGB profile."
+              "PNG copies retain the source image’s RGB profile.",
+              "Use “Side by side / Split view” to compare in one image area. Drag the divider across the image. The eyedropper temporarily switches to side-by-side view."
             ]
           },
           {
@@ -1500,7 +1544,8 @@
               "Check the preview. FotoSort saves the result as a PNG copy."
             ],
             "notes": [
-              "You can also apply filters to previously edited PNG files."
+              "You can also apply filters to previously edited PNG files.",
+              "The divider works as in Light and color."
             ]
           },
           {
@@ -1651,7 +1696,8 @@
             "notes": [
               "Editing keys work in the picture area and in the file tree. Picture focus targets the displayed media. File-tree focus requires exactly one selected file, which is displayed before editing. Selecting multiple files or a folder disables single-file edits.",
               "Functions apply only to supported formats. Letters remain text characters while entering text.",
-              "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type."
+              "Editor windows, HDR preview, video editing and photo comparison first open across the usable area of the Viewer display. FotoSort remembers size and position for each window type.",
+              "For an upscaled copy, [[Q]] also shows the effective resolution before upscaling."
             ],
             "image": [
               "date",
@@ -1817,6 +1863,8 @@
       "perspective": "Perspective correction",
       "horizon": "Manual horizon correction with rotation and alignment grid",
       "sharpen": "Sharpening",
+      "color-split": "Light and color with a comparison divider",
+      "upscale": "Upscale image",
       "color": "Light and color with auto enhancement, shadows, midtones and highlights",
       "curve-red": "Red channel",
       "curve-green": "Green channel",

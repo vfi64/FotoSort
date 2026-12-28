@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.1, Build 58
+
+- Ziehbare Trennlinie für Licht und Farbe, Bildfilter und Schärfen. Hochskalieren eines Standbilds mit Lanczos oder bikubischer Interpolation.
+
 ## FotoSort 1.3.11 – Builds 47 und 48
 
 - **Build 47:** Standbilder am Videoende, Tagesverzeichnisse anlegen und duplizieren, Pfeilnavigation nach einer Mehrfachauswahl.

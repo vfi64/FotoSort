@@ -59,7 +59,7 @@ enum PhotoStitch {
             let matrix = scale(1 / target.scale) * transforms[index]! * scale(frame.scale)
             guard let placed = warp(frame.image, matrix) else { throw editOutputError("Ausrichtung ist instabil.", "Alignment is unstable.") }
             let extent = result.extent.union(placed.extent).integral
-            guard extent.width <= 24_000, extent.height <= 24_000, extent.width * extent.height <= 90_000_000 else {
+            guard CompositeImageLimit.permits(width: Int(extent.width), height: Int(extent.height)) else {
                 throw editOutputError("Das zusammengefügte Bild ist zu groß.", "The stitched image is too large.")
             }
             let overlap = result.extent.intersection(placed.extent)
