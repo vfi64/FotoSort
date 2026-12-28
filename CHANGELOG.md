@@ -1,6 +1,10 @@
 # Änderungsverzeichnis
 
-## 1.5.0 – Build 56
+## 1.5.0 – Build 57
+
+- Vorhandene Zielprojekte im Viewer öffnen und bearbeiten, wenn das gewählte Quelllaufwerk nicht erreichbar ist.
+
+### Build 56
 
 - Gespeicherte Panoramen und HDR-Ergebnisse erscheinen sofort im Dateibaum des Viewers.
 
