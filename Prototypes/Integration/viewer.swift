@@ -1065,8 +1065,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if let root = directFolder {
             let file = u.standardizedFileURL
             let rootPath = comparisonPath(root)
-            guard file.path.hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
-                  comparisonPath(file) == file.path,
+            guard comparisonPath(file).hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
                   let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
             return values.isRegularFile == true && values.isSymbolicLink != true
         }

@@ -254,7 +254,10 @@ func navigationSelfTest() throws {
     try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
     let lock = viewer.mediaLock()
     if lock >= 0 { close(lock) }
-    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && viewer.checkedMedia(first) &&
+    let nestedMedia = base.appendingPathComponent("nested/photo.png")
+    try fm.createDirectory(at: nestedMedia.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try write([leftImage], format: .png, to: nestedMedia)
+    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && viewer.checkedMedia(nestedMedia) &&
               lock >= 0 && !fm.fileExists(atPath: base.appendingPathComponent(".fotosort-import.lock").path),
               "B06", "direct editing accepts only non-linked files in the chosen folder and leaves no project lock")
     let partial = base.appendingPathComponent("partial.gif")
