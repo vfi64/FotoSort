@@ -65,7 +65,11 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.1 (Build 59)
+## Neu in 1.5.1 (Build 60)
+
+- Für direkt geöffnete Ordner gelten beim Bearbeiten und Ersetzen der ausgewählten Bilddatei dieselben Regeln wie im Zielprojekt.
+
+## Build 59
 
 - HEIC-Bilder lassen sich im Viewer drehen und spiegeln, wenn macOS die Ausrichtung nicht verlustfrei einbetten kann.
 

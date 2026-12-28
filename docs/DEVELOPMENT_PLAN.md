@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.1, Build 60
+
+- Dieselben Regeln für Drehen, Spiegeln und Ersetzen der ausgewählten Bilddatei im Zielprojekt und im direkt geöffneten Ordner anwenden.
+
 ## 1.5.1, Build 59
 
 - HEIC-Ausrichtung für den Viewer speichern, wenn ImageIO das verlustfreie Einbetten ablehnt.

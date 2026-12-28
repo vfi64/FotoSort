@@ -1,6 +1,10 @@
 # Änderungsverzeichnis
 
-## 1.5.1 – Build 59
+## 1.5.1 – Build 60
+
+- Direkt geöffnete Ordner unterstützen sofortiges Drehen und Spiegeln sowie das bestätigte Ersetzen der ausgewählten Bilddatei bei geeigneten Bearbeitungen.
+
+### Build 59
 
 - Drehen und Spiegeln funktionieren im Viewer auch bei HEIC-Dateien, bei denen macOS das verlustfreie Einbetten der Ausrichtung ablehnt.
 
