@@ -33,6 +33,7 @@
         "id": "import",
         "title": "Import vorbereiten",
         "paragraphs": [
+          "Wenn die zuletzt gewählte Quelle nicht erreichbar ist, öffne das vorhandene Zielprojekt mit „Viewer starten“. Sobald die Quelle wieder erreichbar ist, kannst du erneut importieren.",
           "Wähle unter QUELLE „Ändern …“. Unter ZIEL wählst du „Kalenderjahr“ oder „Zeitraum“. Die drei Beispiele zeigen, welche Auswahl zum jeweiligen Fotoprojekt passt.",
           "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Dateiformat und Auswahl sind unabhängige Filter. Als Auswahl stehen alle Dateien, gesichtete, aussortierte, ungesichtete und Dateien außerhalb von aussortiert für das Fotobuch zur Verfügung. Die Vorschau zeigt die Anzahl.",
           "FotoSort prüft Kopien per SHA-256 und unterstützt Abbruch. Schließe vorher den Viewer. Der Export übernimmt die vorhandenen Formate und erstellt einen neuen Zielordner.",
@@ -951,6 +952,7 @@
         "id": "import",
         "title": "Prepare import",
         "paragraphs": [
+          "If the last selected source is unavailable, choose “Open viewer” to work in the existing destination project. You can import again when the source becomes available.",
           "Choose “Change …” under SOURCE. Under DESTINATION choose Calendar year or Date range. The three examples show which selection fits each photo project.",
           "Export … copies the selected project to a new folder outside the source and working folders. Format and selection are independent filters. Choose all, reviewed, rejected, unreviewed, or the photo book selection of eligible files outside aussortiert. The preview shows the count.",
           "FotoSort verifies copies using SHA-256 and supports cancellation. Close the viewer first. Export retains existing file formats and creates a new destination folder.",

@@ -1,5 +1,26 @@
 import Foundation
 
+// A disconnected archive still has a protected location. Resolve its nearest
+// existing directory so a symlink in the surviving path cannot hide overlap.
+func workingArchiveLocation(_ archive: URL) -> (url: URL, available: Bool)? {
+    var directory = archive.standardizedFileURL
+    var missing: [String] = []
+    var attributes = stat()
+    while lstat(directory.path, &attributes) != 0 {
+        guard errno == ENOENT, directory.path != "/" else { return nil }
+        missing.append(directory.lastPathComponent)
+        directory.deleteLastPathComponent()
+    }
+    guard (attributes.st_mode & S_IFMT) == S_IFDIR,
+          let resolved = realpath(directory.path, nil) else { return nil }
+    defer { free(resolved) }
+    var location = URL(fileURLWithPath: String(cString: resolved), isDirectory: true).standardizedFileURL
+    for component in missing.reversed() {
+        location.appendPathComponent(component, isDirectory: true)
+    }
+    return (location, missing.isEmpty)
+}
+
 private func workingPathBelow(_ item: URL, _ folder: URL) -> [String]? {
     func relative(_ parts: [String], _ root: [String]) -> [String]? {
         guard parts.starts(with: root), parts.count > root.count else { return nil }

@@ -38,7 +38,17 @@ func navigationSelfTest() throws {
     let nextDay = day2.appendingPathComponent("c.jpg")
     let themed = topic.appendingPathComponent("family.jpg")
     for file in [first, second, rejected, nextDay, themed] { try Data([1]).write(to: file) }
-    try check(safeSightRoot(day, target, source), "T01", "valid sighting root")
+    let online = safeSightRoot(day, target, source)
+    let disconnected = base.appendingPathComponent("disconnected")
+    try fm.moveItem(at: source, to: disconnected)
+    let offline = safeWorkYear(year, target, source) && safeSightRoot(day, target, source)
+    let unsafeOffline = safeSightRoot(day, target, target.appendingPathComponent("missing"))
+    let linkedParent = base.appendingPathComponent("archive-alias")
+    try fm.createSymbolicLink(at: linkedParent, withDestinationURL: target)
+    let unsafeAlias = safeSightRoot(day, target, linkedParent.appendingPathComponent("missing"))
+    try fm.moveItem(at: disconnected, to: source)
+    try check(online && offline && !unsafeOffline && !unsafeAlias && safeSightRoot(day, target, source),
+              "T01", "working project remains safe with an offline source and after reconnection")
     try check(!safeSightRoot(day, target, target), "T02", "archive equals target rejected")
     try check(!safeSightRoot(day, base, source), "T03", "incorrect target ancestry rejected")
     try check(!safeSightRoot(day, source, target), "T04", "unrelated target rejected")
