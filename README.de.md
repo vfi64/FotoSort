@@ -65,7 +65,7 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.0 (Build 54)
+## Neu in 1.5.0 (Build 55)
 
 - Animierte GIF-Vorschau, überlappende Fotos zusammensetzen und Bilder ohne Import als neue Dateien speichern.
 

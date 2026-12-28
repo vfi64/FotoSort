@@ -390,8 +390,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if canMergeHDRSelection {
                 let hdr = menu.addItem(withTitle: fsText("Zu HDR zusammenführen …", "Merge to HDR …"), action: #selector(mergeSelectedHDR(_:)), keyEquivalent: "")
                 hdr.target = self
-                menu.addItem(.separator())
             }
+            if PhotoStitch.accepts(files) {
+                let stitch = menu.addItem(withTitle: fsText("Überlappende Fotos zusammensetzen …", "Stitch overlapping photos …"),
+                                          action: #selector(stitchPhotos(_:)), keyEquivalent: "")
+                stitch.target = self
+                stitch.representedObject = files
+            }
+            if canMergeHDRSelection || PhotoStitch.accepts(files) { menu.addItem(.separator()) }
             for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)}
             addTrashMenuItems(to: menu, files: files)
             return menu
@@ -764,6 +770,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1000,height:700), styleMask:[.titled,.closable,.resizable,.miniaturizable], backing:.buffered,defer:false)
     let picture = PreviewView()
     var gifTimer: Timer?
+    var gifPlayback: GIFPlayback?
+    var gifURL: URL?
+    var gifIndex = 0
+    var gifPlaying = true
+    let gifPlayButton = NSButton()
+    let gifExportButton = NSButton()
     let video = ContextVideoView()
     var isVideo: Bool { paths.indices.contains(index) && ["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains(paths[index].pathExtension.lowercased()) }
     let controls = NSStackView()
@@ -779,6 +791,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     @objc func pdfRotateButton(_ sender:NSButton) {rotatePDFCurrent(sender.tag==11)}
     @objc func pdfNavigate(_ sender:NSButton) {
+        if gifPlayback != nil { navigateGIF(sender.tag); return }
         guard pdfCount>0 else{return}
         switch sender.tag {case -2:pdfIndex=0;case 2:pdfIndex=pdfCount-1;default:pdfIndex=max(0,min(pdfCount-1,pdfIndex+sender.tag))}
         show()
@@ -791,9 +804,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let thumb=page.thumbnail(of:NSSize(width:quality,height:quality),for:.mediaBox)
         var rect=CGRect(origin:.zero,size:thumb.size)
         guard let im=thumb.cgImage(forProposedRect:&rect,context:nil,hints:nil).flatMap({turnedImage($0,pdfPageTurns(url,pdfIndex))}) else{return false}
-        pdfBar.isHidden=false;pdfHeight?.constant=30
-        pdfLabel.stringValue=fsText("Seite", "Page")+" \(pdfIndex+1) / \(pdfCount)"
-        for case let b as NSButton in pdfBar.arrangedSubviews {b.isEnabled=abs(b.tag)>2 || (b.tag<0 ? pdfIndex>0 : pdfIndex+1<pdfCount)}
+        updateSequenceBar(index: pdfIndex, count: pdfCount, gif: false)
         display(im,pdfLabel.stringValue);return true
     }
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:950,height:310),styleMask:[.titled,.utilityWindow,.resizable,.closable],backing:.buffered,defer:false)
@@ -1053,8 +1064,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func checkedMedia(_ u:URL)->Bool {
         if let root = directFolder {
             let file = u.standardizedFileURL
-            guard file.deletingLastPathComponent().path == root.path,
-                  file.resolvingSymlinksInPath().path == file.path,
+            let rootPath = comparisonPath(root)
+            guard file.path.hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
+                  comparisonPath(file) == file.path,
                   let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
             return values.isRegularFile == true && values.isSymbolicLink != true
         }
@@ -2346,9 +2358,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let themeItem=appMenu.addItem(withTitle:fsText("Sonderordner verwalten …", "Manage theme folders …"),action:#selector(manageThemes),keyEquivalent:"");themeItem.target=self
         appMenu.addItem(withTitle: fsText("Präfix „SD-“ für Sonderordner ergänzen …", "Rename theme folders to SD- …"),
                         action: #selector(migrateThemeFolders), keyEquivalent: "").target = self
-        menu.items.first { $0.submenu?.title == fsText("Bearbeiten", "Edit") }?.submenu?
-            .addItem(withTitle: fsText("Überlappende Fotos zusammensetzen …", "Stitch overlapping photos …"),
-                     action: #selector(stitchPhotos(_:)), keyEquivalent: "").target = self
         let viewItem=NSMenuItem(title:fsText("Ansicht", "View"),action:nil,keyEquivalent:""); menu.addItem(viewItem); let viewMenu=NSMenu(title:fsText("Ansicht", "View")); viewItem.submenu=viewMenu; menu.addItem(windowItem); menu.addItem(helpItem)
         NSApp.windowsMenu = windowMenu
         for (title,key,action) in [(fsText("Werkzeugleiste", "Toolbar"),"",#selector(toggleTools)),(fsText("Leiste integrieren/separieren", "Dock/undock toolbar"),"",#selector(detachTools))] { let item=viewMenu.addItem(withTitle:title,action:action,keyEquivalent:key); item.target=self }
@@ -2440,6 +2449,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         for (title,tag,de,en) in [("↶",10,"Aktuelle Seite links drehen","Rotate current page left"),("↷",11,"Aktuelle Seite rechts drehen","Rotate current page right")] {
             let b=NSButton(title:title,target:self,action:#selector(pdfRotateButton(_:)));b.tag=tag;b.toolTip=fsText(de,en);b.setAccessibilityLabel(fsText(de,en));pdfBar.addArrangedSubview(b)
+        }
+        for (button, action) in [(gifPlayButton, #selector(toggleGIFPlayback)), (gifExportButton, #selector(exportGIFFrame))] {
+            button.bezelStyle = .rounded
+            button.target = self
+            button.action = action
+            pdfBar.addArrangedSubview(button)
         }
         let ph=pdfBar.heightAnchor.constraint(equalToConstant:0);pdfHeight=ph;pdfBar.isHidden=true
         NSLayoutConstraint.activate([ph,pdfBar.centerXAnchor.constraint(equalTo:picture.centerXAnchor),pdfBar.bottomAnchor.constraint(equalTo:status.topAnchor)])
@@ -2906,6 +2921,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 return
             }
         }
+        if !valid || paths[index] != gifURL { gifPlayback = nil; gifURL = nil }
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
         if !valid || paths[index].pathExtension.lowercased() != "pdf" {pdfURL=nil;pdfIndex=0}
         syncTree(revealingRejection: revealingRejection)
@@ -2940,10 +2956,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
     func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
-    func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil) {
-        guard valid, video.isHidden, photoSession == nil, gifTimer == nil || text == fsText("Animiertes GIF", "Animated GIF") else { return }
+    func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil, gifFrame: Bool = false) {
+        guard valid, video.isHidden, photoSession == nil, gifPlayback == nil || gifFrame else { return }
         picture.regionSource = regionSource
-        picture.drawPhotoTransparency = regionSource != nil && [.first, .last, .premultipliedFirst, .premultipliedLast].contains(im.alphaInfo)
+        picture.drawPhotoTransparency = (regionSource != nil || gifFrame) && [.first, .last, .premultipliedFirst, .premultipliedLast].contains(im.alphaInfo)
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)
     }
     func request(_ i:Int) {

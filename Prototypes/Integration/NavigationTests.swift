@@ -254,8 +254,28 @@ func navigationSelfTest() throws {
     try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
     let lock = viewer.mediaLock()
     if lock >= 0 { close(lock) }
-    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && !viewer.checkedMedia(first) &&
+    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && viewer.checkedMedia(first) &&
               lock >= 0 && !fm.fileExists(atPath: base.appendingPathComponent(".fotosort-import.lock").path),
               "B06", "direct editing accepts only non-linked files in the chosen folder and leaves no project lock")
+    let partial = base.appendingPathComponent("partial.gif")
+    // Three by two red canvas, then one green pixel at a nonzero offset.
+    try Data(base64Encoded: "R0lGODlhAwACAIAAAP8AAAD/ACH5BAQKAAAALAAAAAADAAIAAAIFBEEQBFEAIfkEBAoAAAAsAQABAAEAAQAAAgJMAQA7")!.write(to: partial)
+    let png = base.appendingPathComponent("frame.png")
+    let jpg = base.appendingPathComponent("frame.jpg")
+    let frames = GIFPlayback(partial)!
+    try frames.exportFrame(at: 1, to: png)
+    try frames.exportFrame(at: 1, to: jpg)
+    let pngFrame = CGImageSourceCreateWithURL(png as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    let jpgFrame = CGImageSourceCreateWithURL(jpg as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    let pixelContext = CGContext(data: nil, width: 3, height: 2, bitsPerComponent: 8, bytesPerRow: 12,
+                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    if let pngFrame { pixelContext.draw(pngFrame, in: CGRect(x: 0, y: 0, width: 3, height: 2)) }
+    let bytes = Data(bytes: pixelContext.data!, count: 24)
+    try check(pngFrame?.width == 3 && pngFrame?.height == 2 && jpgFrame?.width == 3 && jpgFrame?.height == 2 &&
+              bytes[0] > 200 && bytes[1] < 40 && bytes[16] < 40 && bytes[17] > 200,
+              "B07", "GIF export reconstructs the whole frame at native size")
+    try check(PhotoStitch.accepts([leftURL, rightURL]) && !PhotoStitch.accepts([leftURL]) &&
+              !PhotoStitch.accepts([leftURL, base.appendingPathComponent("document.pdf")]),
+              "B08", "stitch context action requires multiple image files")
     print("NAVIGATION VIEWER PASS \(count)")
 }

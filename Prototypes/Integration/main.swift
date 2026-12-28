@@ -36,6 +36,27 @@ func validThemeName(_ n:String)->Bool {
 }
 func validThemeKey(_ k:String)->Bool { k.count==1 && "abcdefghijklmnopqrstuvwxyz".contains(k) && !"rulpimd".contains(k) }
 
+func directFolderMedia(_ folder: URL, recursively: Bool) throws -> [URL] {
+ let fm = FileManager.default
+ let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
+ var result: [URL] = []
+ var pending = [folder]
+ while let directory = pending.popLast() {
+  let children = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
+  for url in children {
+   let values = try url.resourceValues(forKeys: keys)
+   guard values.isSymbolicLink != true, values.isPackage != true,
+         canonicalExisting(url)?.path == url.standardizedFileURL.path else { continue }
+   if values.isRegularFile == true, workMediaExtensions.contains(url.pathExtension.lowercased()) {
+    result.append(url.standardizedFileURL)
+   } else if recursively, values.isDirectory == true {
+    pending.append(url)
+   }
+  }
+ }
+ return result.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+}
+
 func yearMedia(_ input: URL, period: CapturePeriod? = nil, includeSystem: Bool = false) throws -> [URL] {
  guard let root=canonicalExisting(input) else{return []}
  guard let original=try? input.resourceValues(forKeys:[.isSymbolicLinkKey]), original.isSymbolicLink != true else{return []}
@@ -560,15 +581,13 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let panel = NSOpenPanel()
   panel.canChooseDirectories = true
   panel.canChooseFiles = false
+  let includeSubfolders = NSButton(checkboxWithTitle: fsText("Unterordner einbeziehen", "Include subfolders"), target: nil, action: nil)
+  includeSubfolders.sizeToFit()
+  panel.accessoryView = includeSubfolders
+  panel.isAccessoryViewDisclosed = true
   guard panel.runModal() == .OK, let chosen = panel.url, let folder = canonicalExisting(chosen) else { return }
   do {
-   let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
-   let files = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: .skipsHiddenFiles)
-       .filter { url in
-        guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return false }
-        return values.isRegularFile == true && values.isSymbolicLink != true &&
-            workMediaExtensions.contains(url.pathExtension.lowercased())
-       }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+   let files = try directFolderMedia(folder, recursively: includeSubfolders.state == .on)
    launchViewer(files, day: folder, targetRoot: folder, sourceRoot: folder, direct: true)
   } catch { status.stringValue = error.localizedDescription }
  }

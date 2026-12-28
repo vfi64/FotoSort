@@ -7,6 +7,12 @@ import Vision
 import simd
 
 enum PhotoStitch {
+    static func accepts(_ files: [URL]) -> Bool {
+        (2...8).contains(files.count) && files.allSatisfy {
+            UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true
+        }
+    }
+
     struct Frame {
         let image: CIImage
         let preview: CGImage
@@ -270,20 +276,14 @@ enum PhotoStitch {
 
 extension Viewer {
     @objc func stitchPhotos(_ sender: Any?) {
-        guard !conversionInProgress, window.attachedSheet == nil,
-              resolvePhotoPasteBeforeLeaving({ [weak self] in self?.stitchPhotos(nil) }) else { return }
-        let selection = selectedWorkingFiles()
-        let files: [URL]
-        if selection.count >= 2 {
-            files = selection
-        } else {
-            let open = NSOpenPanel()
-            open.allowsMultipleSelection = true
-            open.allowedContentTypes = [.image]
-            open.directoryURL = valid ? paths[index].deletingLastPathComponent() : dayURL
-            guard open.runModal() == .OK else { return }
-            files = open.urls
-        }
+        guard let files = (sender as? NSMenuItem)?.representedObject as? [URL] else { return }
+        stitchSelectedPhotos(files)
+    }
+
+    private func stitchSelectedPhotos(_ files: [URL]) {
+        guard PhotoStitch.accepts(files), files.allSatisfy({ paths.contains($0) && checkedMedia($0) }),
+              !conversionInProgress, window.attachedSheet == nil,
+              resolvePhotoPasteBeforeLeaving({ [weak self] in self?.stitchSelectedPhotos(files) }) else { return }
         let alert = NSAlert()
         alert.messageText = fsText("Bilder werden ausgerichtet …", "Aligning images …")
         conversionInProgress = true

@@ -486,9 +486,9 @@
           {
             "id": "edit-direct-and-stitch",
             "title": "Ordner direkt öffnen und Bilder zusammensetzen",
-            "intro": "Wähle im Menü „FotoSort“ den Eintrag „Ordner im Viewer öffnen …“, um die Medien im gewählten Ordner ohne Import zu öffnen. Bearbeitete Bilder speicherst du als neue Datei. Animierte GIFs spielen im Bildbereich automatisch.",
+            "intro": "Wähle im Menü „FotoSort“ den Eintrag „Ordner im Viewer öffnen …“, um die Medien im gewählten Ordner ohne Import zu öffnen. Bearbeitete Bilder speicherst du als neue Datei. Mit „Unterordner einbeziehen“ zeigt der Viewer den Projektbaum. Animierte GIFs spielen automatisch. Pausiere zum Durchblättern und speichere das angezeigte Bild über „Bild exportieren …“ als JPEG oder PNG.",
             "notes": [
-              "Markiere zwei bis acht Bilder mit überlappenden Bereichen und wähle „Bearbeiten → Überlappende Fotos zusammensetzen …“. Prüfe die Übergänge in der Vorschau und speichere das Ergebnis als PNG oder JPEG. Wenn die Ausrichtung unsicher ist, bricht FotoSort das Zusammensetzen ab."
+              "Markiere zwei bis acht Bilder mit überlappenden Bereichen und wähle nach einem Rechtsklick „Überlappende Fotos zusammensetzen …“. Prüfe die Übergänge in der Vorschau und speichere das Ergebnis als PNG oder JPEG. Wenn die Ausrichtung unsicher ist, bricht FotoSort das Zusammensetzen ab."
             ]
           },
           {
@@ -1405,9 +1405,9 @@
           {
             "id": "edit-direct-and-stitch",
             "title": "Open a folder directly and stitch images",
-            "intro": "Choose “Open folder in viewer …” from the FotoSort menu to open the media in that folder without importing. Save edited images as new files. Animated GIFs play automatically in the image area.",
+            "intro": "Choose “Open folder in viewer …” from the FotoSort menu to open the media in that folder without importing. Save edited images as new files. Choose “Include subfolders” to show the project tree. Animated GIFs play automatically. Pause to browse the frames and use “Export frame …” to save the current frame as JPEG or PNG.",
             "notes": [
-              "Select two to eight overlapping images and choose “Edit → Stitch overlapping photos …”. Check the seams in the preview and save the result as PNG or JPEG. FotoSort stops if it cannot align the images reliably."
+              "Select two to eight overlapping images and choose “Stitch overlapping photos …” from the right-click menu. Check the seams in the preview and save the result as PNG or JPEG. FotoSort stops if it cannot align the images reliably."
             ]
           },
           {

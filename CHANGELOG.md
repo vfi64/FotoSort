@@ -1,6 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.5.0 – Build 54
+## 1.5.0 – Build 55
+
+- Animierte GIFs pausieren, wie PDF-Seiten durchblättern und einzelne Bilder als JPEG oder PNG exportieren.
+- Überlappende Fotos direkt über das Kontextmenü der markierten Dateien zusammensetzen.
+- Projektordner mit Unterordnern ohne Import im Viewer öffnen.
+
+### Build 54
 
 - Animierte GIFs spielen direkt im Viewer ab.
 - Überlappende Fotos automatisch ausrichten, überblenden und als PNG oder JPEG speichern.
