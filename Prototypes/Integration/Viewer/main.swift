@@ -104,7 +104,78 @@ if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--conversion-sel
 }
 if (CommandLine.arguments.count==5 || CommandLine.arguments.count==6) && CommandLine.arguments[1]=="--edit-selftest" {try editCopy(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3]),CommandLine.arguments[4],CommandLine.arguments.count==6 ? Double(CommandLine.arguments[5])! : 0);exit(0)}
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--print-selftest" {guard abs(printResolution(3000,2400,25.4,20.32)-300)<0.0001,abs(printResolution(3000,2400,50.8,20.32)-150)<0.0001 else{exit(1)};print("PRINT PASS");exit(0)}
+if CommandLine.arguments.contains("--comparison-benchmark") {
+    let context = CIContext()
+    let extent = CGRect(x: 0, y: 0, width: 6000, height: 4000)
+    let fixture = CIFilter(name: "CICheckerboardGenerator", parameters: [kCIInputWidthKey: 23])!.outputImage!.cropped(to: extent)
+    let full = context.createCGImage(fixture, from: extent)!
+    for edge in [1200, CorrectionComparisonMode.maximumPreviewEdge] {
+        let factor = CGFloat(edge) / extent.width
+        let reduced = CIImage(cgImage: full).transformed(by: .init(scaleX: factor, y: factor))
+        let input = context.createCGImage(reduced, from: reduced.extent.integral)!
+        for (name, initial) in [("C", Correction(coloring: true)), ("B", Correction(filterIndex: 2, filtering: true)),
+                                ("S", Correction(sharpening: true))] {
+            var timings: [Double] = []
+            for index in 0..<31 {
+                let elapsed = autoreleasepool {
+                    var correction = initial
+                    correction.colorValues[0] = Double(index) / 30
+                    correction.filterIntensity = Double(index + 1) / 31
+                    correction.previewScale = factor
+                    let start = ProcessInfo.processInfo.systemUptime
+                    guard let output = correction.render(CIImage(cgImage: input)),
+                          correction.outputImage(output, source: input, context: context) != nil else { exit(1) }
+                    return (ProcessInfo.processInfo.systemUptime - start) * 1000
+                }
+                if index > 0 { timings.append(elapsed) }
+            }
+            print("COMPARISON \(name) \(edge) median_ms=\(timings.sorted()[15])")
+        }
+    }
+    exit(0)
+}
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--correction-selftest" {
+    for image in [CGRect(x: 0, y: 30, width: 120, height: 60),
+                  CGRect(x: 40, y: 0, width: 40, height: 120),
+                  CGRect(x: -72, y: -54, width: 240, height: 240)] {
+        let visible = ComparisonSplit.visibleImage(image, in: CGRect(x: 0, y: 0, width: 120, height: 120))
+        for fraction: CGFloat in [0, 0.25, 0.5, 0.75, 1] {
+            var split = ComparisonSplit()
+            let x = visible.minX + visible.width * fraction
+            split.move(to: x, in: visible)
+            guard abs(split.fraction - fraction) < 0.001,
+                  split.hits(CGPoint(x: x, y: visible.midY), in: visible) else {
+                print("CORRECTION FAIL split geometry"); exit(1)
+            }
+        }
+    }
+    do {
+        let rect = CGRect(x: 0, y: 0, width: 120, height: 40)
+        let ci = CIContext()
+        let red = ci.createCGImage(CIImage(color: .red).cropped(to: rect), from: rect)!
+        let blue = ci.createCGImage(CIImage(color: .blue).cropped(to: rect), from: rect)!
+        for fraction: CGFloat in [0.25, 0.5, 0.75] {
+            let buffer = CGContext(data: nil, width: 120, height: 40, bitsPerComponent: 8, bytesPerRow: 480,
+                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: buffer, flipped: false)
+            ComparisonSplit(fraction: fraction).draw(before: red, after: blue, frame: rect, bounds: rect,
+                                                      in: buffer, labels: ("", ""))
+            NSGraphicsContext.restoreGraphicsState()
+            let pixels = buffer.data!.assumingMemoryBound(to: UInt8.self)
+            let left = (Int(120*fraction) - 8) * 4
+            let right = (Int(120*fraction) + 8) * 4
+            guard pixels[left] >= 254, pixels[left+2] <= 1, pixels[right] <= 1, pixels[right+2] >= 254 else {
+                print("CORRECTION FAIL split pixels"); exit(1)
+            }
+        }
+    }
+    let defaults = UserDefaults(suiteName: "local.fotosort.split-test." + UUID().uuidString)!
+    defaults.set(100, forKey: CorrectionComparisonMode.key)
+    guard CorrectionComparisonMode.saved(in: defaults) == .sideBySide else { exit(1) }
+    CorrectionComparisonMode.split.save(in: defaults)
+    guard CorrectionComparisonMode.saved(in: defaults) == .split else { exit(1) }
+    defaults.removeObject(forKey: CorrectionComparisonMode.key)
     let bounds=CGRect(x:0,y:0,width:100,height:100)
     // Use whole 8-bit levels for exact before/after comparison across Core Image renderers.
     let background = CIImage(color: CIColor(red: 178.0/255, green: 131.0/255, blue: 102.0/255)).cropped(to: bounds)

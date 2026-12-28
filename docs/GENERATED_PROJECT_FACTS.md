@@ -75,12 +75,13 @@ flowchart TD
     unit49["EditWorkflowUI.swift"] --> executable
     unit50["EditWorkflowTests.swift"] --> executable
     unit51["Corrections.swift"] --> executable
-    unit52["LightOptimization.swift"] --> executable
-    unit53["Retouching.swift"] --> executable
-    unit54["RetouchSelection.swift"] --> executable
-    unit55["RetouchCanvas.swift"] --> executable
-    unit56["RetouchWindow.swift"] --> executable
-    unit57["SmudgeEngine.swift"] --> executable
-    unit58["SmudgeWindow.swift"] --> executable
-    unit59["main.swift"] --> executable
+    unit52["ComparisonSplit.swift"] --> executable
+    unit53["LightOptimization.swift"] --> executable
+    unit54["Retouching.swift"] --> executable
+    unit55["RetouchSelection.swift"] --> executable
+    unit56["RetouchCanvas.swift"] --> executable
+    unit57["RetouchWindow.swift"] --> executable
+    unit58["SmudgeEngine.swift"] --> executable
+    unit59["SmudgeWindow.swift"] --> executable
+    unit60["main.swift"] --> executable
 ```

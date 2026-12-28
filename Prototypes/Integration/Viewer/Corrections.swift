@@ -219,6 +219,10 @@ final class CorrectionCanvas: NSView {
     let source: CGImage
     var correction: Correction
     var preview: CGImage?
+    var comparisonBefore: CGImage?
+    var split = ComparisonSplit()
+    private var draggingDivider = false
+    var visibleImage: CGRect { ComparisonSplit.visibleImage(rect, in: bounds) }
     var dragIndex: Int?
     var guidedCorner: Int?
     var grid = false
@@ -254,6 +258,11 @@ final class CorrectionCanvas: NSView {
         ctx.saveGState()
         defer { ctx.restoreGState() }
         ctx.clip(to: bounds)
+        if let before = comparisonBefore, let after = preview {
+            split.draw(before: before, after: after, frame: rect, bounds: bounds, in: ctx,
+                       labels: (fsText("Original","Original"), fsText("Vorschau","Preview")))
+            return
+        }
         if let im=preview {let s=min(bounds.width/CGFloat(im.width),bounds.height/CGFloat(im.height));let w=CGFloat(im.width)*s*zoom,h=CGFloat(im.height)*s*zoom;let frame=CGRect(x:(bounds.width-w)/2+pan.x*bounds.width,y:(bounds.height-h)/2+pan.y*bounds.height,width:w,height:h);ctx.draw(im,in:frame);drawGrid(ctx,frame);return}
         ctx.draw(source,in:rect);drawGrid(ctx,rect);ctx.setStrokeColor(NSColor.systemYellow.cgColor);ctx.setLineWidth(2)
         let p=correction.points.map(screen)
@@ -284,8 +293,60 @@ final class CorrectionCanvas: NSView {
         onPan?()
     }
 
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        guard comparisonBefore != nil, !visibleImage.isEmpty else { return }
+        let visible = visibleImage
+        addCursorRect(CGRect(x: split.x(in: visible) - 8, y: visible.minY,
+                             width: 16, height: visible.height).intersection(bounds), cursor: .resizeLeftRight)
+    }
+
+    override func isAccessibilityElement() -> Bool {
+        comparisonBefore != nil || super.isAccessibilityElement()
+    }
+
+    override func accessibilityRole() -> NSAccessibility.Role? {
+        comparisonBefore != nil ? .splitter : super.accessibilityRole()
+    }
+
+    override func accessibilityLabel() -> String? {
+        comparisonBefore != nil ? fsText("Trennlinie", "Comparison divider") : super.accessibilityLabel()
+    }
+
+    override func accessibilityValue() -> Any? {
+        comparisonBefore != nil ? "\(Int((split.fraction * 100).rounded())) %" : super.accessibilityValue()
+    }
+
+    override func accessibilityPerformIncrement() -> Bool {
+        moveDivider(by: 0.05)
+    }
+
+    override func accessibilityPerformDecrement() -> Bool {
+        moveDivider(by: -0.05)
+    }
+
+    private func moveDivider(by amount: CGFloat) -> Bool {
+        guard comparisonBefore != nil else { return false }
+        let visible = visibleImage
+        split.move(to: split.x(in: visible) + visible.width * amount, in: visible)
+        dividerChanged()
+        return true
+    }
+
+    private func dividerChanged() {
+        needsDisplay = true
+        window?.invalidateCursorRects(for: self)
+        NSAccessibility.post(element: self, notification: .valueChanged)
+    }
+
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if comparisonBefore != nil, !event.modifierFlags.contains(.option), split.hits(point, in: visibleImage) {
+            if event.clickCount == 2 { split.fraction = 0.5 }
+            else { draggingDivider = true }
+            dividerChanged()
+            return
+        }
         let panning = event.modifierFlags.contains(.option)
             || (onSample == nil && (correction.coloring || correction.filtering || correction.sharpening))
             || preview != nil
@@ -334,7 +395,10 @@ final class CorrectionCanvas: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        if let start = panStart {
+        if draggingDivider {
+            split.move(to: convert(event.locationInWindow, from: nil).x, in: visibleImage)
+            dividerChanged()
+        } else if let start = panStart {
             let point = convert(event.locationInWindow, from: nil)
             panStart = point
             apply(.pan(CGPoint(x: point.x - start.x, y: point.y - start.y)))
@@ -345,7 +409,7 @@ final class CorrectionCanvas: NSView {
         }
     }
 
-    override func mouseUp(with event: NSEvent) { dragIndex = nil; panStart = nil }
+    override func mouseUp(with event: NSEvent) { dragIndex = nil; panStart = nil; draggingDivider = false }
     override func scrollWheel(with event: NSEvent) { apply(.scroll(event)) }
     override func magnify(with event: NSEvent) { apply(.zoom(1 + event.magnification)) }
 }
@@ -525,11 +589,61 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     apply.keyEquivalent="\r";cancel.keyEquivalent="\u{1b}"
     let left=label(fsText("Original · Bearbeitung","Original · Edit")),right=label(fsText("Korrigierte Vorschau","Corrected preview"))
     for v in [canvas,result,scroll,left,right,footer] as [NSView] {v.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(v)}
-    NSLayoutConstraint.activate([
+    let sideConstraints = [result.leadingAnchor.constraint(equalTo: canvas.trailingAnchor, constant: 8),
+                           result.widthAnchor.constraint(equalTo: canvas.widthAnchor)]
+    NSLayoutConstraint.activate(sideConstraints + [
         scroll.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-16),scroll.topAnchor.constraint(equalTo:root.topAnchor,constant:16),scroll.widthAnchor.constraint(equalToConstant:panelWidth),scroll.bottomAnchor.constraint(equalTo:footer.topAnchor,constant:-8),footer.leadingAnchor.constraint(equalTo:scroll.leadingAnchor),footer.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-12),
         left.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:12),left.topAnchor.constraint(equalTo:root.topAnchor,constant:12),right.leadingAnchor.constraint(equalTo:result.leadingAnchor),right.topAnchor.constraint(equalTo:left.topAnchor),
         canvas.leadingAnchor.constraint(equalTo:left.leadingAnchor),canvas.topAnchor.constraint(equalTo:left.bottomAnchor,constant:8),canvas.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-12),
-        result.leadingAnchor.constraint(equalTo:canvas.trailingAnchor,constant:8),result.trailingAnchor.constraint(equalTo:scroll.leadingAnchor,constant:-16),result.topAnchor.constraint(equalTo:canvas.topAnchor),result.bottomAnchor.constraint(equalTo:canvas.bottomAnchor),result.widthAnchor.constraint(equalTo:canvas.widthAnchor)])
+        result.trailingAnchor.constraint(equalTo:scroll.leadingAnchor,constant:-16),result.topAnchor.constraint(equalTo:canvas.topAnchor),result.bottomAnchor.constraint(equalTo:canvas.bottomAnchor)])
+    let supportsSplit = coloring || filtering || sharpening
+    let comparison = NSSegmentedControl(labels: [fsText("Nebeneinander","Side by side"), fsText("Trennlinie","Split view")],
+                                       trackingMode: .selectOne, target: nil, action: nil)
+    var comparisonMode = fsSnapshotDirectory() == nil ? CorrectionComparisonMode.saved() : .sideBySide
+    var inSplit = false
+    var splitInput: CGImage?
+    var neutralSplit: CGImage?
+    let splitLeading = result.leadingAnchor.constraint(equalTo: canvas.leadingAnchor)
+    if supportsSplit {
+        comparison.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(comparison)
+        root.constraints.first { $0.firstItem === scroll && $0.firstAttribute == .top }?.isActive = false
+        NSLayoutConstraint.activate([
+            comparison.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
+            comparison.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            scroll.topAnchor.constraint(equalTo: comparison.bottomAnchor, constant: 8)
+        ])
+    }
+    func comparisonLayout() {
+        guard supportsSplit else { return }
+        let next = comparisonMode == .split && sampleButton.state != .on && sideConstraints.count == 2
+        comparison.selectedSegment = next ? 1 : 0
+        guard next != inSplit else { return }
+        root.layoutSubtreeIfNeeded()
+        let from = inSplit ? result : canvas
+        let oldSize = from.bounds.size
+        let media = CGSize(width: im.width, height: im.height)
+        let oldFit = fittedMediaSize(media, in: from.bounds)
+        let oldPan = from.pan, oldZoom = from.zoom
+        inSplit = next
+        if next {
+            NSLayoutConstraint.deactivate(sideConstraints)
+            splitLeading.isActive = true
+            canvas.isHidden = true
+        } else {
+            splitLeading.isActive = false
+            NSLayoutConstraint.activate(sideConstraints)
+            canvas.isHidden = false
+        }
+        left.isHidden = next
+        right.isHidden = next
+        root.layoutSubtreeIfNeeded()
+        let to = next ? result : canvas
+        to.zoom = oldZoom
+        to.pan = ComparisonSplit.transferPan(oldPan, fitFrom: oldFit, boundsFrom: oldSize,
+                                           fitTo: fittedMediaSize(media, in: to.bounds), boundsTo: to.bounds.size)
+        if !next { result.zoom = to.zoom; result.pan = to.pan }
+    }
     let syncAngle = {
         guard horizon else { return }
         let value=Double(canvas.correction.horizon ?? 0)*180/Double.pi
@@ -548,8 +662,23 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         }
         curveGraph.values=selectedCurve();curveGraph.needsDisplay=true
         var previewCorrection=canvas.correction
-        if sharpening {previewCorrection.previewScale=CGFloat(Double(max(im.width,im.height))/max(1,fullMax))}
-        if let output=previewCorrection.render(CIImage(cgImage:im)),let rendered=previewCorrection.outputImage(output, source: im, context: context) {
+        if inSplit, splitInput == nil {
+            if let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: CorrectionComparisonMode.maximumPreviewEdge
+            ] as CFDictionary) {
+                splitInput = orientedPhoto(thumb, u, preserveRGBProfile: coloring)
+            }
+        }
+        let input = inSplit ? splitInput ?? im : im
+        if sharpening {previewCorrection.previewScale=CGFloat(Double(max(input.width,input.height))/max(1,fullMax))}
+        if inSplit, neutralSplit == nil {
+            neutralSplit = previewCorrection.outputImage(CIImage(cgImage: input), source: input, context: context)
+        }
+        result.comparisonBefore = inSplit ? neutralSplit : nil
+        window.invalidateCursorRects(for: result)
+        if let output=previewCorrection.render(CIImage(cgImage:input)),let rendered=previewCorrection.outputImage(output, source: input, context: context) {
             result.preview=coloring ? warningImage(rendered) : rendered;if coloring {histogram.update(rendered);let bins=histogram.bins[3];let total=max(1,bins.reduce(0,+));clipping.stringValue=String(format:fsText("Schwarz: %.1f%% · Weiß: %.1f%%","Black: %.1f%% · White: %.1f%%"),100*Double(bins[0])/Double(total),100*Double(bins[255])/Double(total))};apply.isEnabled=(filtering && canvas.correction.filterIndex != 0 && canvas.correction.filterIntensity > 0) || coloring || sharpening || horizon || perspective || !canvas.correction.points.isEmpty
             if perspective && canvas.guidedCorner != nil {apply.isEnabled=false}
             status.stringValue=filtering ? fsText("Filtervorschau · Original bleibt unverändert","Filter preview · original remains unchanged") : coloring ? fsText("RGB / Luminanz · Vorschau","RGB / luminance · preview") : sharpening ? String(format:"%.2f · %.1f px · %.2f · %.3f",amount.doubleValue,detailRadius.doubleValue,luminance.doubleValue,noise.doubleValue) : horizon ? fsText("\(String(format:"%.1f",angle.doubleValue))° · Zwei Punkte auf dem Horizont wählen · automatischer Beschnitt", "\(String(format:"%.1f",angle.doubleValue))° · Select two horizon points · automatic crop") : perspective ? fsText("Ecken ziehen · ⌥ ziehen zum Verschieben","Drag corners · Option-drag to pan") : fsText("Pupillen: \(canvas.correction.points.count) · Anklicken zum Hinzufügen/Entfernen","Pupils: \(canvas.correction.points.count) · Click to add/remove")
@@ -560,6 +689,14 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         } else {result.preview=im;apply.isEnabled=false;status.stringValue=fsText("Ungültige Auswahl","Invalid selection")}
         canvas.needsDisplay=true;result.needsDisplay=true
     }
+    let comparisonAction = CorrectionActions {
+        comparisonMode = CorrectionComparisonMode(rawValue: comparison.selectedSegment) ?? .sideBySide
+        comparisonMode.save()
+        comparisonLayout()
+        refresh()
+    }
+    comparison.target = comparisonAction
+    comparison.action = #selector(CorrectionActions.changed(_:))
     let curveAction=CorrectionActions {let i=curveChannel.indexOfSelectedItem;let values=curveSliders.map{$0.doubleValue};if i <= 0 {canvas.correction.toneCurve=values} else {canvas.correction.channelCurves[i-1]=values};refresh()}
     let channelAction=CorrectionActions {let values=selectedCurve();for i in curveSliders.indices {curveSliders[i].doubleValue=values[i]};refresh()}
     curveChannel.target=channelAction;curveChannel.action=#selector(CorrectionActions.changed(_:))
@@ -570,10 +707,13 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     let warningAction=CorrectionActions {refresh()}
     for button in [highWarning,lowWarning] {button.target=warningAction;button.action=#selector(CorrectionActions.changed(_:))}
     let sampleAction=CorrectionActions {
+        comparisonLayout()
+        refresh()
         if sampleButton.state != .on {canvas.onSample=nil;return}
         status.stringValue=fsText("Neutrale Fläche im Original anklicken","Click a neutral area in the original")
         canvas.onSample={ point in
             sampleButton.state = .off;canvas.onSample=nil
+            defer { comparisonLayout(); refresh() }
             let input=CIImage(cgImage:im), extent=input.extent
             let area=CGRect(x:point.x*extent.width-5,y:point.y*extent.height-5,width:11,height:11).intersection(extent)
             guard !area.isEmpty,let average=CIFilter(name:"CIAreaAverage",parameters:[kCIInputImageKey:input,kCIInputExtentKey:CIVector(cgRect:area)])?.outputImage else {return}
@@ -694,13 +834,19 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         to.needsDisplay = true
         zoom.doubleValue = Double(from.zoom)
     }
-    canvas.onPan = { synchronizeViewport(canvas, result) }
-    result.onPan = { synchronizeViewport(result, canvas) }
+    canvas.onPan = { if !inSplit { synchronizeViewport(canvas, result) } }
+    result.onPan = {
+        if inSplit {
+            zoom.doubleValue = Double(result.zoom)
+            window.invalidateCursorRects(for: result)
+        } else { synchronizeViewport(result, canvas) }
+    }
     defer {canvas.onChange=nil;canvas.onPan=nil;result.onPan=nil;window.orderOut(nil)}
     defer {withExtendedLifetime(resetHandlers) {}}
     let kind = filtering ? "filter" : coloring ? "color" : sharpening ? "sharpen" : horizon ? "horizon" : perspective ? "perspective" : "red-eye"
     let placement = EditorWindowFrame(window, kind: kind, parent: parent)
     defer { placement.save(window) }
+    comparisonLayout()
     refresh()
     root.layoutSubtreeIfNeeded()
     scroll.contentView.scroll(to: .zero)
@@ -708,7 +854,10 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
     let shortcut = filtering ? "b" : coloring ? "c" : sharpening ? "s" : horizon ? "h" : perspective ? "p" : "e"
     let toggleMonitor=NSEvent.addLocalMonitorForEvents(matching:[.keyDown]) {event in
         guard NSApp.modalWindow === window else { return event }
-        if imageViewportKey(event, in: window, apply: canvas.apply) { return nil }
+        if imageViewportKey(event, in: window, apply: inSplit ? result.apply : canvas.apply) {
+            window.invalidateCursorRects(for: result)
+            return nil
+        }
         guard event.modifierFlags.intersection([.control,.command,.shift,.option]).isEmpty,
               event.charactersIgnoringModifiers?.lowercased() == shortcut else {return event}
         if event.isARepeat {return nil}
@@ -746,7 +895,7 @@ func chooseCorrection(_ u:URL,_ perspective:Bool, horizon:Bool = false, sharpeni
         }
         window.orderOut(nil);return nil
     }
-    return withExtendedLifetime([guideAction,filterAction,detailAction,warningAction,sampleAction,autoOptionsAction,channelAction,curveAction,colorAction,colorFieldAction,sharpAction,parameters,geometry,zoomAction,resetAction,autoAction,acceptAction,cancelAction,fieldAction,stepAction,gridAction,angleDelegate] as [NSObject]) {
+    return withExtendedLifetime([comparisonAction,guideAction,filterAction,detailAction,warningAction,sampleAction,autoOptionsAction,channelAction,curveAction,colorAction,colorFieldAction,sharpAction,parameters,geometry,zoomAction,resetAction,autoAction,acceptAction,cancelAction,fieldAction,stepAction,gridAction,angleDelegate] as [NSObject]) {
         withDialogKeyboard(window: window, actions: [reset, cancel, apply]) {
             NSApp.runModal(for: window)
         } == .OK ? canvas.correction : nil
