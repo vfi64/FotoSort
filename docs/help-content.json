@@ -33,6 +33,7 @@
         "id": "import",
         "title": "Import vorbereiten",
         "paragraphs": [
+          "Wenn die zuletzt gewählte Quelle nicht erreichbar ist, öffne das vorhandene Zielprojekt mit „Viewer starten“. Sobald die Quelle wieder erreichbar ist, kannst du erneut importieren.",
           "Wähle unter QUELLE „Ändern …“. Unter ZIEL wählst du „Kalenderjahr“ oder „Zeitraum“. Die drei Beispiele zeigen, welche Auswahl zum jeweiligen Fotoprojekt passt.",
           "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Dateiformat und Auswahl sind unabhängige Filter. Als Auswahl stehen alle Dateien, gesichtete, aussortierte, ungesichtete und Dateien außerhalb von aussortiert für das Fotobuch zur Verfügung. Die Vorschau zeigt die Anzahl.",
           "FotoSort prüft Kopien per SHA-256 und unterstützt Abbruch. Schließe vorher den Viewer. Der Export übernimmt die vorhandenen Formate und erstellt einen neuen Zielordner.",
@@ -483,6 +484,14 @@
         "title": "Medien bearbeiten",
         "intro": "Bearbeite ein einzelnes Medium im Bildbereich oder öffne ein passendes Werkzeug. Die Tabelle zeigt, welches Ergebnis du erwarten kannst.",
         "subsections": [
+          {
+            "id": "edit-direct-and-stitch",
+            "title": "Ordner direkt öffnen und Bilder zusammensetzen",
+            "intro": "Wähle im Menü „FotoSort“ den Eintrag „Ordner im Viewer öffnen …“, um die Medien im gewählten Ordner ohne Import zu öffnen. Bearbeitete Bilder speicherst du als neue Datei. Mit „Unterordner einbeziehen“ zeigt der Viewer den Projektbaum. Animierte GIFs spielen automatisch. Pausiere zum Durchblättern und speichere das angezeigte Bild über „Bild exportieren …“ als JPEG oder PNG.",
+            "notes": [
+              "Markiere zwei bis acht Bilder mit überlappenden Bereichen und wähle nach einem Rechtsklick „Überlappende Fotos zusammensetzen …“. Prüfe die Übergänge in der Vorschau und speichere das Ergebnis als PNG oder JPEG. Wenn die Ausrichtung unsicher ist, bricht FotoSort das Zusammensetzen ab."
+            ]
+          },
           {
             "id": "edit-orient",
             "title": "Drehen und Spiegeln",
@@ -943,6 +952,7 @@
         "id": "import",
         "title": "Prepare import",
         "paragraphs": [
+          "If the last selected source is unavailable, choose “Open viewer” to work in the existing destination project. You can import again when the source becomes available.",
           "Choose “Change …” under SOURCE. Under DESTINATION choose Calendar year or Date range. The three examples show which selection fits each photo project.",
           "Export … copies the selected project to a new folder outside the source and working folders. Format and selection are independent filters. Choose all, reviewed, rejected, unreviewed, or the photo book selection of eligible files outside aussortiert. The preview shows the count.",
           "FotoSort verifies copies using SHA-256 and supports cancellation. Close the viewer first. Export retains existing file formats and creates a new destination folder.",
@@ -1394,6 +1404,14 @@
         "title": "Edit media",
         "intro": "Edit one item in the picture area or open the appropriate tool. The table shows what each tool produces.",
         "subsections": [
+          {
+            "id": "edit-direct-and-stitch",
+            "title": "Open a folder directly and stitch images",
+            "intro": "Choose “Open folder in viewer …” from the FotoSort menu to open the media in that folder without importing. Save edited images as new files. Choose “Include subfolders” to show the project tree. Animated GIFs play automatically. Pause to browse the frames and use “Export frame …” to save the current frame as JPEG or PNG.",
+            "notes": [
+              "Select two to eight overlapping images and choose “Stitch overlapping photos …” from the right-click menu. Check the seams in the preview and save the result as PNG or JPEG. FotoSort stops if it cannot align the images reliably."
+            ]
+          },
           {
             "id": "edit-orient",
             "title": "Rotate and flip",

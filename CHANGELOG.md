@@ -1,5 +1,25 @@
 # Änderungsverzeichnis
 
+## 1.5.0 – Build 57
+
+- Vorhandene Zielprojekte im Viewer öffnen und bearbeiten, wenn das gewählte Quelllaufwerk nicht erreichbar ist.
+
+### Build 56
+
+- Gespeicherte Panoramen und HDR-Ergebnisse erscheinen sofort im Dateibaum des Viewers.
+
+### Build 55
+
+- Animierte GIFs pausieren, wie PDF-Seiten durchblättern und einzelne Bilder als JPEG oder PNG exportieren.
+- Überlappende Fotos direkt über das Kontextmenü der markierten Dateien zusammensetzen.
+- Projektordner mit Unterordnern ohne Import im Viewer öffnen.
+
+### Build 54
+
+- Animierte GIFs spielen direkt im Viewer ab.
+- Überlappende Fotos automatisch ausrichten, überblenden und als PNG oder JPEG speichern.
+- Einen Ordner ohne Import im Viewer öffnen und bearbeitete Bilder als neue Dateien speichern.
+
 ## 1.4.0 – Build 53 (rekonstruiert)
 
 - Die integrierte Werkzeugleiste bleibt standardmäßig einzeilig. Zoom lässt sich über „Werkzeuge anpassen“ einblenden.

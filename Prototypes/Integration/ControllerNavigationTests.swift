@@ -99,6 +99,17 @@ func navigationSelfTest() throws {
     try check(!controller.importDone && controller.analysisDone, "A05", "new import attempt clears prior completion")
     controller.year.stringValue = "2018 · 107"
     try check(controller.photoYear == 2018, "A06", "photo year is independent from the displayed count")
+    let project = base.appendingPathComponent("direct-project")
+    let dayFolder = project.appendingPathComponent("2026/10-31")
+    try FileManager.default.createDirectory(at: dayFolder, withIntermediateDirectories: true)
+    let directImage = dayFolder.appendingPathComponent("photo.png")
+    try Data().write(to: directImage)
+    let directLink = project.appendingPathComponent("linked")
+    try FileManager.default.createSymbolicLink(at: directLink, withDestinationURL: dayFolder)
+    let flat = try directFolderMedia(project, recursively: false)
+    let recursive = try directFolderMedia(project, recursively: true)
+    try check(flat.isEmpty && recursive.map(\.path) == [directImage.path], "A07",
+              "direct folder optionally opens nested media and skips folder links")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

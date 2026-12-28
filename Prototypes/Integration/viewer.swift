@@ -390,8 +390,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if canMergeHDRSelection {
                 let hdr = menu.addItem(withTitle: fsText("Zu HDR zusammenführen …", "Merge to HDR …"), action: #selector(mergeSelectedHDR(_:)), keyEquivalent: "")
                 hdr.target = self
-                menu.addItem(.separator())
             }
+            if PhotoStitch.accepts(files) {
+                let stitch = menu.addItem(withTitle: fsText("Überlappende Fotos zusammensetzen …", "Stitch overlapping photos …"),
+                                          action: #selector(stitchPhotos(_:)), keyEquivalent: "")
+                stitch.target = self
+                stitch.representedObject = files
+            }
+            if canMergeHDRSelection || PhotoStitch.accepts(files) { menu.addItem(.separator()) }
             for (title,key) in [(fsText("Auswahl ausschneiden","Cut selection"),"x"),(fsText("Auswahl kopieren","Copy selection"),"c"),(fsText("Auswahl duplizieren","Duplicate selection"),"d")] {let m=NSMenuItem(title:title,action:#selector(batchMenu(_:)),keyEquivalent:"");m.target=self;m.representedObject=key;menu.addItem(m)}
             addTrashMenuItems(to: menu, files: files)
             return menu
@@ -763,6 +769,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1000,height:700), styleMask:[.titled,.closable,.resizable,.miniaturizable], backing:.buffered,defer:false)
     let picture = PreviewView()
+    var gifTimer: Timer?
+    var gifPlayback: GIFPlayback?
+    var gifURL: URL?
+    var gifIndex = 0
+    var gifPlaying = true
+    let gifPlayButton = NSButton()
+    let gifExportButton = NSButton()
     let video = ContextVideoView()
     var isVideo: Bool { paths.indices.contains(index) && ["mov","mp4","m4v","mpg","mpeg","avi","mkv","webm","wmv","3gp"].contains(paths[index].pathExtension.lowercased()) }
     let controls = NSStackView()
@@ -778,6 +791,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     @objc func pdfRotateButton(_ sender:NSButton) {rotatePDFCurrent(sender.tag==11)}
     @objc func pdfNavigate(_ sender:NSButton) {
+        if gifPlayback != nil { navigateGIF(sender.tag); return }
         guard pdfCount>0 else{return}
         switch sender.tag {case -2:pdfIndex=0;case 2:pdfIndex=pdfCount-1;default:pdfIndex=max(0,min(pdfCount-1,pdfIndex+sender.tag))}
         show()
@@ -790,9 +804,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         let thumb=page.thumbnail(of:NSSize(width:quality,height:quality),for:.mediaBox)
         var rect=CGRect(origin:.zero,size:thumb.size)
         guard let im=thumb.cgImage(forProposedRect:&rect,context:nil,hints:nil).flatMap({turnedImage($0,pdfPageTurns(url,pdfIndex))}) else{return false}
-        pdfBar.isHidden=false;pdfHeight?.constant=30
-        pdfLabel.stringValue=fsText("Seite", "Page")+" \(pdfIndex+1) / \(pdfCount)"
-        for case let b as NSButton in pdfBar.arrangedSubviews {b.isEnabled=abs(b.tag)>2 || (b.tag<0 ? pdfIndex>0 : pdfIndex+1<pdfCount)}
+        updateSequenceBar(index: pdfIndex, count: pdfCount, gif: false)
         display(im,pdfLabel.stringValue);return true
     }
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:950,height:310),styleMask:[.titled,.utilityWindow,.resizable,.closable],backing:.buffered,defer:false)
@@ -1001,6 +1013,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var metadataText:NSTextView?
     var metadataAll=false
     @objc func metadataMode(_ sender:NSSegmentedControl){metadataAll=sender.selectedSegment==1;metadataSideModes?.selectedSegment=sender.selectedSegment;metadataPanelModes?.selectedSegment=sender.selectedSegment;updateMetadata()}
+    lazy var directFolder = manifestURL("direct-folder")
     lazy var dayURL: URL? = manifestURL("day")
     func manifestURL(_ name:String)->URL? {guard let u=Bundle.main.url(forResource:name,withExtension:"json"),let data=try? Data(contentsOf:u),let p=try? JSONDecoder().decode(String.self,from:data) else{return nil};return URL(fileURLWithPath:p)}
     var diagnosticSession: [String]?
@@ -1049,6 +1062,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func operationError(_ message:String) {logSight("FEHLER "+message);let a=NSAlert();a.messageText=message;fsReadableAlert(a)}
     func checkedMedia(_ u:URL)->Bool {
+        if let root = directFolder {
+            let file = u.standardizedFileURL
+            let rootPath = comparisonPath(root)
+            guard comparisonPath(file).hasPrefix(rootPath.hasSuffix("/") ? rootPath : rootPath + "/"),
+                  let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
+            return values.isRegularFile == true && values.isSymbolicLink != true
+        }
         guard let year=dayURL,let target=manifestURL("target"),let source=manifestURL("source") else{return false}
         let file = u.standardizedFileURL
         let parent = file.deletingLastPathComponent()
@@ -1059,13 +1079,18 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return true
     }
     func mediaLock()->Int32 {
-        guard let t=manifestURL("target") else{return -1}
-        let fd=open(t.appendingPathComponent(".fotosort-import.lock").path,O_CREAT|O_RDWR|O_NOFOLLOW,0o600)
+        let fd: Int32
+        if let directFolder {
+            fd = open(directFolder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        } else {
+            guard let t=manifestURL("target") else{return -1}
+            fd = open(t.appendingPathComponent(".fotosort-import.lock").path, O_CREAT | O_RDWR | O_NOFOLLOW, 0o600)
+        }
         guard fd>=0 else{return -1};if flock(fd,LOCK_EX|LOCK_NB) != 0 {close(fd);return -1};return fd
     }
 
     func rotateMedia(_ i:Int,_ clockwise:Bool,_ page:Int?=nil)->Bool {
-        guard paths.indices.contains(i) else{return false}
+        guard directFolder == nil, paths.indices.contains(i) else{return false}
         let u=paths[i], fm=FileManager.default, ext=u.pathExtension.lowercased()
         guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
@@ -1093,7 +1118,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }catch{show();operationError(error.localizedDescription);return false}
     }
     func mirrorMedia(_ i:Int,_ horizontal:Bool)->Bool {
-        guard paths.indices.contains(i) else{return false}
+        guard directFolder == nil, paths.indices.contains(i) else{return false}
         let u=paths[i]
         guard imageRotationExtensions.contains(u.pathExtension.lowercased()),checkedMedia(u) else{return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt","Destination locked"));return false};defer{close(fd)}
@@ -1156,8 +1181,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             let picker=NSPopUpButton(frame:NSRect(x:0,y:0,width:320,height:32),pullsDown:false);picker.addItems(withTitles:options);choose.accessoryView=picker
             choose.addButton(withTitle:fsText("Weiter","Continue"));choose.addButton(withTitle:fsText("Abbrechen","Cancel"));guard fsReadableAlert(choose) == .alertFirstButtonReturn,modes.indices.contains(picker.indexOfSelectedItem) else{return};mode=modes[picker.indexOfSelectedItem]
         }
-        if mode=="videoEdit" { editVideo();return }
-        if let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
+        if mode=="videoEdit" { if directFolder == nil { editVideo() }; return }
+        if directFolder == nil, let action = PhotoOrientationAction(rawValue: mode) { orientPhoto(action); return }
         guard let sourceIdentity = photoEdit?.source.identity ?? (try? EditFileIdentity(u)) else {operationError(fsText("Unsichere Arbeitsdatei", "Unsafe working file"));return}
         if mode=="quality" {printQuality(u);return}
         let correctionMode=["redeye","perspective","horizon","sharpen","color","filter"].contains(mode)
@@ -1236,7 +1261,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                   "Choose JPEG or HEIC when naming the copy. The copy contains the edited SDR image.")
                 } else { note = nil }
                 guard let destination = chooseEditDestination(source: u, suggested: suggested,
-                    canReplace: canReplace, preview: view, note: note, copyFormats: formats), self.checkedMedia(u),
+                    canReplace: canReplace && self.directFolder == nil, preview: view, note: note, copyFormats: formats, allowOverwritingCopy: self.directFolder == nil), self.checkedMedia(u),
                     photoEdit == nil || !self.folderLocks.skips(u) else { return }
                 let dest=destination.url
                 do {
@@ -1264,7 +1289,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                     try commitEditOutput(output,source:u,identity:sourceIdentity,destination:destination)
                     self.logSight("EDIT SAVED "+dest.path)
                     if photoEdit != nil {
-                        self.syncReviewBackups(adding: [dest])
+                        if self.directFolder == nil { self.syncReviewBackups(adding: [dest]) }
                         self.discardPhotoSession(redraw: false)
                     }
                     saved = true
@@ -1331,6 +1356,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func transition(_ i:Int,_ value:Int)->Bool {
+        guard directFolder == nil else { return false }
         let fm=FileManager.default;let from=paths[i].standardizedFileURL
         guard let requested = ReviewStatus(rawValue:value),
               let year=dayURL, let area=workingArea(from,in:year) else{return false};let day=mediaDay(from)
@@ -1501,7 +1527,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
 
     func commitFileRename(_ i: Int, to dest: URL, expected: EditFileIdentity? = nil) throws {
-        guard paths.indices.contains(i), let year = dayURL else { throw FolderMoveError.changed }
+        guard directFolder == nil, paths.indices.contains(i), let year = dayURL else { throw FolderMoveError.changed }
         let from = paths[i]
         guard checkedMedia(from), dest.deletingLastPathComponent().path == from.deletingLastPathComponent().path,
               dest.pathExtension == from.pathExtension, !folderLocks.skips(from) else { throw FolderMoveError.unsafe }
@@ -1748,7 +1774,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "manageThemes": if !repeatKey {manageThemes()}
         case let key where key.hasPrefix("theme:"): if !repeatKey {assignTheme(String(key.dropFirst(6)))}
         case "rotate", "rotateClockwise":
-            guard valid else { return }
+            guard valid, directFolder == nil || !isVideo && paths[index].pathExtension.lowercased() != "pdf" else { return }
             let clockwise = c == "rotateClockwise"
             let ext = paths[index].pathExtension.lowercased()
             if ext == "pdf" {
@@ -1829,6 +1855,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func editingAvailable(_ key: String) -> Bool {
         guard Self.singleMediaEditingCommands.contains(key), let i = editingTargetIndex else { return false }
         let ext = paths[i].pathExtension.lowercased()
+        if directFolder != nil && key == "videoEdit" { return false }
+        if directFolder != nil && ["rotate", "rotateClockwise"].contains(key) { return imageRotationExtensions.contains(ext) }
         if key == "convert" { return conversionKind(paths[i]) != nil }
         if key == "rotate" || key == "rotateClockwise" { return ext == "pdf" || imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext) }
         if key == "editCopy" { return imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext) }
@@ -2421,6 +2449,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         for (title,tag,de,en) in [("↶",10,"Aktuelle Seite links drehen","Rotate current page left"),("↷",11,"Aktuelle Seite rechts drehen","Rotate current page right")] {
             let b=NSButton(title:title,target:self,action:#selector(pdfRotateButton(_:)));b.tag=tag;b.toolTip=fsText(de,en);b.setAccessibilityLabel(fsText(de,en));pdfBar.addArrangedSubview(b)
         }
+        for (button, action) in [(gifPlayButton, #selector(toggleGIFPlayback)), (gifExportButton, #selector(exportGIFFrame))] {
+            button.bezelStyle = .rounded
+            button.target = self
+            button.action = action
+            pdfBar.addArrangedSubview(button)
+        }
         let ph=pdfBar.heightAnchor.constraint(equalToConstant:0);pdfHeight=ph;pdfBar.isHidden=true
         NSLayoutConstraint.activate([ph,pdfBar.centerXAnchor.constraint(equalTo:picture.centerXAnchor),pdfBar.bottomAnchor.constraint(equalTo:status.topAnchor)])
         video.translatesAutoresizingMaskIntoConstraints = false
@@ -2865,6 +2899,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         } else if treeDisplay != 0 { syncTree() }
     }
     func show(revealingRejection: URL? = nil) {
+        stopAnimatedGIF()
         // Commands that select a new image outside the usual browsing paths
         // still give the pending paste a chance to be saved or discarded.
         if let source = photoWorkSource, !valid || paths[index] != source.url {
@@ -2885,6 +2920,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                 return
             }
         }
+        if !valid || paths[index] != gifURL { gifPlayback = nil; gifURL = nil }
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
         if !valid || paths[index].pathExtension.lowercased() != "pdf" {pdfURL=nil;pdfIndex=0}
         syncTree(revealingRejection: revealingRejection)
@@ -2912,16 +2948,17 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         stopVideo()
         video.isHidden=true; picture.isHidden=false
         if paths[index].pathExtension.lowercased()=="pdf" {if !showPDF(paths[index]) {label(fsText("PDF nicht lesbar", "PDF unreadable"))};return}
+        if showAnimatedGIF(at: paths[index]) { return }
         if isVideo && autoplay { if let frame=cache[index] {display(frame.image,"RAM-Cache", regionSource: frame.regionSource)} else {request(index)};startVideo(); return }
         if let source = cache[index]?.regionSource, !source.identity.matches(source.url) { cache[index] = nil }
         if let frame = cache[index] { display(frame.image, "RAM-Cache", regionSource: frame.regionSource) } else { label(fsText("Lädt …", "Loading …")); request(index) }
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
     func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
-    func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil) {
-        guard valid, video.isHidden, photoSession == nil else { return }
+    func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil, gifFrame: Bool = false) {
+        guard valid, video.isHidden, photoSession == nil, gifPlayback == nil || gifFrame else { return }
         picture.regionSource = regionSource
-        picture.drawPhotoTransparency = regionSource != nil && [.first, .last, .premultipliedFirst, .premultipliedLast].contains(im.alphaInfo)
+        picture.drawPhotoTransparency = (regionSource != nil || gifFrame) && [.first, .last, .premultipliedFirst, .premultipliedLast].contains(im.alphaInfo)
         picture.image = NSImage(cgImage:im,size:NSSize(width:im.width,height:im.height)); label(text)
     }
     func request(_ i:Int) {

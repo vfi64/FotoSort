@@ -45,10 +45,14 @@ func safeWorkYear(_ year: URL, _ target: URL, _ source: URL) -> Bool {
 
 private func safeWorkRoot(_ root: URL, _ target: URL, _ source: URL, containingYear: Bool) -> Bool {
     let d = root.standardizedFileURL, t = target.standardizedFileURL, s = source.standardizedFileURL
-    let a = s.path, b = t.path
+    guard let archive = workingArchiveLocation(s) else { return false }
+    let b = t.path
     let parent = d.deletingLastPathComponent()
     let destination = containingYear ? parent : parent.deletingLastPathComponent()
-    guard a != b, !a.hasPrefix(b+"/"), !b.hasPrefix(a+"/"), b != "/", destination.path == b else { return false }
-    for u in [d,t,s] {guard u.resolvingSymlinksInPath().path == u.path, let r=try? u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]),r.isDirectory==true,r.isSymbolicLink != true else{return false}}
+    guard b != "/", destination.path == b else { return false }
+    for a in [s.path, archive.url.path] {
+        guard a != "/", a != b, !a.hasPrefix(b+"/"), !b.hasPrefix(a+"/") else { return false }
+    }
+    for u in [d,t] {guard u.resolvingSymlinksInPath().path == u.path, let r=try? u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]),r.isDirectory==true,r.isSymbolicLink != true else{return false}}
     return true
 }

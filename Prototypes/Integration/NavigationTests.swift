@@ -1,4 +1,6 @@
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
 // Linked into the viewer: every function under test is the production function.
 func navigationSelfTest() throws {
@@ -36,7 +38,17 @@ func navigationSelfTest() throws {
     let nextDay = day2.appendingPathComponent("c.jpg")
     let themed = topic.appendingPathComponent("family.jpg")
     for file in [first, second, rejected, nextDay, themed] { try Data([1]).write(to: file) }
-    try check(safeSightRoot(day, target, source), "T01", "valid sighting root")
+    let online = safeSightRoot(day, target, source)
+    let disconnected = base.appendingPathComponent("disconnected")
+    try fm.moveItem(at: source, to: disconnected)
+    let offline = safeWorkYear(year, target, source) && safeSightRoot(day, target, source)
+    let unsafeOffline = safeSightRoot(day, target, target.appendingPathComponent("missing"))
+    let linkedParent = base.appendingPathComponent("archive-alias")
+    try fm.createSymbolicLink(at: linkedParent, withDestinationURL: target)
+    let unsafeAlias = safeSightRoot(day, target, linkedParent.appendingPathComponent("missing"))
+    try fm.moveItem(at: disconnected, to: source)
+    try check(online && offline && !unsafeOffline && !unsafeAlias && safeSightRoot(day, target, source),
+              "T01", "working project remains safe with an offline source and after reconnection")
     try check(!safeSightRoot(day, target, target), "T02", "archive equals target rejected")
     try check(!safeSightRoot(day, base, source), "T03", "incorrect target ancestry rejected")
     try check(!safeSightRoot(day, source, target), "T04", "unrelated target rejected")
@@ -205,5 +217,98 @@ func navigationSelfTest() throws {
     try check(fits && viewer.buttons["fit"] != nil && viewer.buttons["help"] != nil &&
               viewer.boxes.values.contains { $0.frame.minY > 8 }, "B03",
               "one row at 1488 and 650 points by default, two allowed after Zoom is shown")
+    let canvas = CGContext(data: nil, width: 480, height: 220, bitsPerComponent: 8, bytesPerRow: 0,
+                           space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    canvas.setFillColor(red: 0.2, green: 0.25, blue: 0.3, alpha: 1)
+    canvas.fill(CGRect(x: 0, y: 0, width: 480, height: 220))
+    var seed: UInt64 = 452
+    func random(_ bound: Int) -> Int {
+        seed = seed &* 6364136223846793005 &+ 1
+        return Int((seed >> 32) % UInt64(bound))
+    }
+    for _ in 0..<140 {
+        canvas.setFillColor(red: CGFloat(random(100))/100, green: CGFloat(random(100))/100,
+                            blue: CGFloat(random(100))/100, alpha: 1)
+        canvas.fillEllipse(in: CGRect(x: random(480), y: random(220), width: 6 + random(34), height: 6 + random(34)))
+    }
+    let scene = canvas.makeImage()!
+    let leftImage = scene.cropping(to: CGRect(x: 0, y: 0, width: 330, height: 220))!
+    let rightImage = scene.cropping(to: CGRect(x: 150, y: 0, width: 330, height: 220))!
+    func write(_ images: [CGImage], format: UTType, to url: URL) throws {
+        guard let output = CGImageDestinationCreateWithURL(url as CFURL, format.identifier as CFString, images.count, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let timing = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.15]] as CFDictionary
+        for image in images { CGImageDestinationAddImage(output, image, format == .gif ? timing : nil) }
+        guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
+    }
+    let leftURL = base.appendingPathComponent("left.png")
+    let rightURL = base.appendingPathComponent("right.png")
+    let gifURL = base.appendingPathComponent("animation.gif")
+    try write([leftImage], format: .png, to: leftURL)
+    try write([rightImage], format: .png, to: rightURL)
+    try write([leftImage, rightImage], format: .gif, to: gifURL)
+    let animation = GIFPlayback(gifURL)
+    let firstFrame = animation?.next(maxSize: 200)
+    let secondFrame = animation?.next(maxSize: 200)
+    let repeatFrame = animation?.next(maxSize: 200)
+    try check(animation?.frameCount == 2 && abs((firstFrame?.1 ?? 0) - 0.15) < 0.01 &&
+              (firstFrame?.0.dataProvider?.data as Data?) != (secondFrame?.0.dataProvider?.data as Data?) &&
+              (firstFrame?.0.dataProvider?.data as Data?) == (repeatFrame?.0.dataProvider?.data as Data?),
+              "B04", "GIF plays distinct timed frames and loops")
+    let stitched = try PhotoStitch.render([rightURL, leftURL])
+    viewer.directFolder = base
+    viewer.dayURL = base
+    let panorama = base.appendingPathComponent("panorama.png")
+    viewer.mode = 1 // Only reviewed media. The newly saved file must still be revealed.
+    try viewer.saveStitchedImage(stitched, to: panorama)
+    try check(abs(stitched.width - 480) <= 8 && abs(stitched.height - 220) <= 8 &&
+              viewer.paths.map(\.path) == [panorama.path] && viewer.window.representedURL?.path == panorama.path &&
+              viewer.nodes[viewer.index] != nil,
+              "B05", "stitch saves and reveals a new panorama immediately")
+    let hdrOutput = base.appendingPathComponent("merged.heic")
+    let hdrCopy = base.appendingPathComponent("merged.jpg")
+    try write([leftImage], format: .heic, to: hdrOutput)
+    try write([rightImage], format: .jpeg, to: hdrCopy)
+    viewer.mode = 1
+    viewer.formatFilter = 1
+    viewer.revealMergedPhotos([hdrOutput, hdrCopy])
+    viewer.revealMergedPhotos([hdrOutput, hdrCopy])
+    guard viewer.paths.map(\.path) == [panorama.path, hdrOutput.path, hdrCopy.path] &&
+              viewer.window.representedURL?.path == hdrOutput.path && viewer.nodes[1] != nil && viewer.nodes[2] != nil else {
+        throw NSError(domain: "NavigationSelfTest", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "B05 both HDR outputs must be revealed despite active filters, without duplicates"
+        ])
+    }
+    let aliasFile = base.appendingPathComponent("linked.png")
+    try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
+    let lock = viewer.mediaLock()
+    if lock >= 0 { close(lock) }
+    let nestedMedia = base.appendingPathComponent("nested/photo.png")
+    try fm.createDirectory(at: nestedMedia.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try write([leftImage], format: .png, to: nestedMedia)
+    try check(viewer.checkedMedia(leftURL) && !viewer.checkedMedia(aliasFile) && viewer.checkedMedia(nestedMedia) &&
+              lock >= 0 && !fm.fileExists(atPath: base.appendingPathComponent(".fotosort-import.lock").path),
+              "B06", "direct editing accepts only non-linked files in the chosen folder and leaves no project lock")
+    let partial = base.appendingPathComponent("partial.gif")
+    // Three by two red canvas, then one green pixel at a nonzero offset.
+    try Data(base64Encoded: "R0lGODlhAwACAIAAAP8AAAD/ACH5BAQKAAAALAAAAAADAAIAAAIFBEEQBFEAIfkEBAoAAAAsAQABAAEAAQAAAgJMAQA7")!.write(to: partial)
+    let png = base.appendingPathComponent("frame.png")
+    let jpg = base.appendingPathComponent("frame.jpg")
+    let frames = GIFPlayback(partial)!
+    try frames.exportFrame(at: 1, to: png)
+    try frames.exportFrame(at: 1, to: jpg)
+    let pngFrame = CGImageSourceCreateWithURL(png as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    let jpgFrame = CGImageSourceCreateWithURL(jpg as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    let pixelContext = CGContext(data: nil, width: 3, height: 2, bitsPerComponent: 8, bytesPerRow: 12,
+                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    if let pngFrame { pixelContext.draw(pngFrame, in: CGRect(x: 0, y: 0, width: 3, height: 2)) }
+    let bytes = Data(bytes: pixelContext.data!, count: 24)
+    try check(pngFrame?.width == 3 && pngFrame?.height == 2 && jpgFrame?.width == 3 && jpgFrame?.height == 2 &&
+              bytes[0] > 200 && bytes[1] < 40 && bytes[16] < 40 && bytes[17] > 200,
+              "B07", "GIF export reconstructs the whole frame at native size")
+    try check(PhotoStitch.accepts([leftURL, rightURL]) && !PhotoStitch.accepts([leftURL]) &&
+              !PhotoStitch.accepts([leftURL, base.appendingPathComponent("document.pdf")]),
+              "B08", "stitch context action requires multiple image files")
     print("NAVIGATION VIEWER PASS \(count)")
 }

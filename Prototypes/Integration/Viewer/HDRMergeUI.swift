@@ -166,7 +166,7 @@ extension Viewer {
                 throw error
             }
         } catch { operationError(error.localizedDescription) }
-        if let first = outputs.first { refreshAfterFolderMove(paths: paths + outputs, selected: first, reveal: folder) }
+        revealMergedPhotos(outputs)
     }
 }
 

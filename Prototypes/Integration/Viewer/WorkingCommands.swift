@@ -66,6 +66,7 @@ extension Viewer {
     }
 
     func workingCommandBlock(_ command: WorkingCommand, target: WorkingTarget?) -> String? {
+        guard directFolder == nil else { return fsText("Dateiverwaltung ist im Direktmodus deaktiviert.", "File management is disabled in direct mode.") }
         guard !conversionInProgress else { return fsText("FotoSort bearbeitet gerade eine Datei.", "FotoSort is processing a file.") }
         guard let target else { return fsText("Wähle passende Arbeitsdateien oder einen Ordner aus.", "Select eligible working files or a folder.") }
         switch (command, target) {
