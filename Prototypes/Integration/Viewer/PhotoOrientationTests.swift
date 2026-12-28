@@ -335,23 +335,25 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     try press(15, "R", .shift)
     try check(pdfPageTurns(pdf, 0) == 0 && (try Data(contentsOf: pdf)) == pdfBytes,
               "Shift-R cancels the redone PDF rotation while retaining file bytes")
-    if let video {
-        viewer.selectIndex(7)
-        viewer.show()
+    func checkVideoRotation(_ video: URL, using target: Viewer) throws {
+        target.selectIndex(target.paths.firstIndex(of: video)!)
+        target.show()
+        defer { target.stopVideo() }
+        try check(target.editingAvailable("rotate") && target.editingAvailable("rotateClockwise"),
+                  "Both video rotations are available in the active viewer")
         let videoBytes = try Data(contentsOf: video)
-        try press(15, "r")
+        try press(15, "r", using: target)
         try check(imageTurns(video) == 3, "R rotates MOV playback counterclockwise")
-        try press(6, "z", .command)
+        try press(6, "z", .command, using: target)
         try check(imageTurns(video) == 0, "Undo restores original MOV playback orientation")
-        try press(6, "z", [.command, .shift])
+        try press(6, "z", [.command, .shift], using: target)
         try check(imageTurns(video) == 3, "Redo restores counterclockwise MOV playback")
-        try press(15, "R", .shift)
+        try press(15, "R", .shift, using: target)
         try check(imageTurns(video) == 0 && (try Data(contentsOf: video)) == videoBytes,
-                  "Shift-R cancels the MOV rotation while retaining file bytes")
-        viewer.stopVideo()
-        print("VIDEO ORIENTATION PASS")
+                  "Shift-R cancels the redone MOV rotation while retaining file bytes")
     }
-    let directViewer = Viewer([directJPEGFile, png, heic, cropPNG])
+    if let video { try checkVideoRotation(video, using: viewer) }
+    let directViewer = Viewer([directJPEGFile, png, heic, cropPNG] + (video.map { [$0] } ?? []))
     directViewer.directFolder = folder.resolvingSymlinksInPath()
     directViewer.dayURL = directViewer.directFolder
     directViewer.folderLocks = FolderLocks(root: directViewer.directFolder)
@@ -408,5 +410,9 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
     try check(!directViewer.conversionInProgress && responses.isEmpty &&
               cropped?.width == Int(halfSize.x) && cropped?.height == Int(halfSize.y),
               "Direct PNG crop must replace the selected file. Remaining dialogs: \(responses.count); result: \(cropped?.width ?? 0) × \(cropped?.height ?? 0)")
+    if let video {
+        try checkVideoRotation(video, using: directViewer)
+        print("VIDEO ORIENTATION PASS")
+    }
     print("PHOTO_ORIENTATION_PASS")
 }

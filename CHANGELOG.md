@@ -1,6 +1,10 @@
 # Änderungsverzeichnis
 
-## 1.5.1 – Build 60
+## 1.5.1 – Build 61
+
+- Direkt geöffnete Ordner unterstützen die Videodrehung mit R und ⇧R wie Zielprojekte.
+
+### Build 60
 
 - Direkt geöffnete Ordner unterstützen sofortiges Drehen und Spiegeln sowie das bestätigte Ersetzen der ausgewählten Bilddatei bei geeigneten Bearbeitungen.
 

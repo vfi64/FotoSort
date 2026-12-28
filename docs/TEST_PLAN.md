@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.1, Build 61
+
+- Ein synthetisches MOV in beiden Öffnungswegen in beide Richtungen drehen. Rückgängig, Wiederholen und unveränderte Videodaten prüfen.
+
 ## 1.5.1, Build 60
 
 - Im direkt geöffneten Ordner JPEG drehen und spiegeln, die Drehung rückgängig machen und wiederholen, ein HEIC mit abgelehnter verlustfreier Speicherung drehen und einen PNG-Zuschnitt nach Bestätigung in der ausgewählten Datei speichern.

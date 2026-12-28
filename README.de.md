@@ -65,7 +65,11 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.1 (Build 60)
+## Neu in 1.5.1 (Build 61)
+
+- Videos in direkt geöffneten Ordnern drehen und die Drehung rückgängig machen oder wiederholen.
+
+## Build 60
 
 - Für direkt geöffnete Ordner gelten beim Bearbeiten und Ersetzen der ausgewählten Bilddatei dieselben Regeln wie im Zielprojekt.
 

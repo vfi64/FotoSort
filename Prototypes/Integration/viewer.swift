@@ -1095,7 +1095,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     func rotateMedia(_ i:Int,_ clockwise:Bool,_ page:Int?=nil)->Bool {
         guard paths.indices.contains(i) else{return false}
         let u=paths[i], fm=FileManager.default, ext=u.pathExtension.lowercased()
-        guard directFolder == nil || imageRotationExtensions.contains(ext) else { return false }
+        guard directFolder == nil || ext != "pdf" else { return false }
         guard checkedMedia(u) else{operationError(fsText("Unsicherer Zielpfad", "Unsafe destination path"));return false}
         let fd=mediaLock();guard fd>=0 else{operationError(fsText("Ziel gesperrt", "Destination locked"));return false};defer{close(fd)}
         func fail(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
@@ -1796,7 +1796,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         case "manageThemes": if !repeatKey {manageThemes()}
         case let key where key.hasPrefix("theme:"): if !repeatKey {assignTheme(String(key.dropFirst(6)))}
         case "rotate", "rotateClockwise":
-            guard valid, directFolder == nil || !isVideo && paths[index].pathExtension.lowercased() != "pdf" else { return }
+            guard valid else { return }
             let clockwise = c == "rotateClockwise"
             let ext = paths[index].pathExtension.lowercased()
             if ext == "pdf" {
@@ -1879,9 +1879,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         guard Self.singleMediaEditingCommands.contains(key), let i = editingTargetIndex else { return false }
         let ext = paths[i].pathExtension.lowercased()
         if directFolder != nil && key == "videoEdit" { return false }
-        if directFolder != nil && ["rotate", "rotateClockwise"].contains(key) { return imageRotationExtensions.contains(ext) }
         if key == "convert" { return conversionKind(paths[i]) != nil }
-        if key == "rotate" || key == "rotateClockwise" { return ext == "pdf" || imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext) }
+        if key == "rotate" || key == "rotateClockwise" {
+            return (ext == "pdf" && directFolder == nil) || imageRotationExtensions.contains(ext) || videoRotationExtensions.contains(ext)
+        }
         if key == "upscale" {
             return imageRotationExtensions.contains(ext) &&
                 CGImageSourceCreateWithURL(paths[i] as CFURL, nil).map { CGImageSourceGetCount($0) == 1 } == true
