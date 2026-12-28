@@ -331,26 +331,35 @@ extension Viewer {
         }
         try (data as Data).write(to: url, options: .withoutOverwriting)
 
-        let file = url.standardizedFileURL
-        guard checkedMedia(file) else { return }
-        let position: Int
-        if let existing = paths.firstIndex(where: { comparisonPath($0) == comparisonPath(file) }) {
-            position = existing
-        } else {
-            position = paths.count
-            paths.append(file)
+        revealMergedPhotos([url])
+    }
+
+    func revealMergedPhotos(_ outputs: [URL]) {
+        var positions: [Int] = []
+        for url in outputs {
+            let file = url.standardizedFileURL
+            guard checkedMedia(file) else { continue }
+            let canonicalPath = comparisonPath(file)
+            if let existing = paths.firstIndex(where: { comparisonPath($0) == canonicalPath }) {
+                positions.append(existing)
+            } else {
+                positions.append(paths.count)
+                paths.append(file)
+            }
         }
+        guard !positions.isEmpty else { return }
         prepareCaptureTimes()
         treeNeedsReload = true
-        if !visible.contains(position) {
+        let visibleBeforeReset = visible
+        if !positions.allSatisfy(visibleBeforeReset.contains) {
             mode = 0
             formatFilter = 0
         }
-        guard visible.contains(position) else { show(); return }
-        index = position
-        preserveTreeSelection = false
-        reviewCursorFolder = nil
-        revealFolder(file.deletingLastPathComponent(), expand: true, scroll: false)
+        if let position = positions.first(where: visible.contains) {
+            index = position
+            preserveTreeSelection = false
+            reviewCursorFolder = nil
+        }
         show()
     }
 }

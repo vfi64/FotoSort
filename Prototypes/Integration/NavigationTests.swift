@@ -256,6 +256,20 @@ func navigationSelfTest() throws {
               viewer.paths.map(\.path) == [panorama.path] && viewer.window.representedURL?.path == panorama.path &&
               viewer.nodes[viewer.index] != nil,
               "B05", "stitch saves and reveals a new panorama immediately")
+    let hdrOutput = base.appendingPathComponent("merged.heic")
+    let hdrCopy = base.appendingPathComponent("merged.jpg")
+    try write([leftImage], format: .heic, to: hdrOutput)
+    try write([rightImage], format: .jpeg, to: hdrCopy)
+    viewer.mode = 1
+    viewer.formatFilter = 1
+    viewer.revealMergedPhotos([hdrOutput, hdrCopy])
+    viewer.revealMergedPhotos([hdrOutput, hdrCopy])
+    guard viewer.paths.map(\.path) == [panorama.path, hdrOutput.path, hdrCopy.path] &&
+              viewer.window.representedURL?.path == hdrOutput.path && viewer.nodes[1] != nil && viewer.nodes[2] != nil else {
+        throw NSError(domain: "NavigationSelfTest", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "B05 both HDR outputs must be revealed despite active filters, without duplicates"
+        ])
+    }
     let aliasFile = base.appendingPathComponent("linked.png")
     try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
     let lock = viewer.mediaLock()
