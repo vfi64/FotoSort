@@ -316,6 +316,10 @@ extension Viewer {
         save.allowedContentTypes = [.png, .jpeg]
         save.nameFieldStringValue = "FotoSort-Panorama.png"
         guard save.runModal() == .OK, let url = save.url else { return }
+        try saveStitchedImage(image, to: url)
+    }
+
+    func saveStitchedImage(_ image: CGImage, to url: URL) throws {
         let format: UTType = ["jpeg", "jpg"].contains(url.pathExtension.lowercased()) ? .jpeg : .png
         let data = NSMutableData()
         guard let output = CGImageDestinationCreateWithData(data, format.identifier as CFString, 1, nil) else {
@@ -326,5 +330,27 @@ extension Viewer {
             throw editOutputError("Das Bild konnte nicht gespeichert werden.", "Could not save the image.")
         }
         try (data as Data).write(to: url, options: .withoutOverwriting)
+
+        let file = url.standardizedFileURL
+        guard checkedMedia(file) else { return }
+        let position: Int
+        if let existing = paths.firstIndex(where: { comparisonPath($0) == comparisonPath(file) }) {
+            position = existing
+        } else {
+            position = paths.count
+            paths.append(file)
+        }
+        prepareCaptureTimes()
+        treeNeedsReload = true
+        if !visible.contains(position) {
+            mode = 0
+            formatFilter = 0
+        }
+        guard visible.contains(position) else { show(); return }
+        index = position
+        preserveTreeSelection = false
+        reviewCursorFolder = nil
+        revealFolder(file.deletingLastPathComponent(), expand: true, scroll: false)
+        show()
     }
 }

@@ -247,9 +247,15 @@ func navigationSelfTest() throws {
               (firstFrame?.0.dataProvider?.data as Data?) == (repeatFrame?.0.dataProvider?.data as Data?),
               "B04", "GIF plays distinct timed frames and loops")
     let stitched = try PhotoStitch.render([rightURL, leftURL])
-    try check(abs(stitched.width - 480) <= 8 && abs(stitched.height - 220) <= 8,
-              "B05", "overlapping images stitch in reversed selection order")
     viewer.directFolder = base
+    viewer.dayURL = base
+    let panorama = base.appendingPathComponent("panorama.png")
+    viewer.mode = 1 // Only reviewed media. The newly saved file must still be revealed.
+    try viewer.saveStitchedImage(stitched, to: panorama)
+    try check(abs(stitched.width - 480) <= 8 && abs(stitched.height - 220) <= 8 &&
+              viewer.paths.map(\.path) == [panorama.path] && viewer.window.representedURL?.path == panorama.path &&
+              viewer.nodes[viewer.index] != nil,
+              "B05", "stitch saves and reveals a new panorama immediately")
     let aliasFile = base.appendingPathComponent("linked.png")
     try fm.createSymbolicLink(at: aliasFile, withDestinationURL: leftURL)
     let lock = viewer.mediaLock()
