@@ -1,6 +1,10 @@
 # Änderungsverzeichnis
 
-## 1.5.0 – Build 55
+## 1.5.0 – Build 56
+
+- Gespeicherte Panoramen und HDR-Ergebnisse erscheinen sofort im Dateibaum des Viewers.
+
+### Build 55
 
 - Animierte GIFs pausieren, wie PDF-Seiten durchblättern und einzelne Bilder als JPEG oder PNG exportieren.
 - Überlappende Fotos direkt über das Kontextmenü der markierten Dateien zusammensetzen.
