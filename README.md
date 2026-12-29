@@ -24,6 +24,10 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## Local test build 1.5.1 (Build 62)
+
+- MP4 conversion retains readable audio tracks when an additional track has no decoder. FotoSort reports the omitted track.
+
 ## New in 1.5.1 (Build 61)
 
 - Video rotation and its undo and redo work in directly opened folders.

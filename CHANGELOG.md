@@ -1,5 +1,9 @@
 # Änderungsverzeichnis
 
+## 1.5.1 – Build 62 (lokaler Testbuild)
+
+- Beim MP4-Export werden lesbare Tonspuren erhalten und ausgelassene Spuren gemeldet. Bei ausschließlich unlesbaren Tonspuren bricht der Export ab.
+
 ## 1.5.1 – Build 61
 
 - Direkt geöffnete Ordner unterstützen die Videodrehung mit R und ⇧R wie Zielprojekte.

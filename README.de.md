@@ -65,6 +65,10 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Lokaler Testbuild 1.5.1 (Build 62)
+
+- Beim MP4-Export bleiben lesbare Tonspuren erhalten, wenn für eine zusätzliche Tonspur ein Decoder fehlt. FotoSort meldet die ausgelassene Spur.
+
 ## Neu in 1.5.1 (Build 61)
 
 - Videos in direkt geöffneten Ordnern drehen und die Drehung rückgängig machen oder wiederholen.

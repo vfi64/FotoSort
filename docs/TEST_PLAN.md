@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.1, Build 62
+
+- Für den MP4-Export mehrere lesbare Tonspuren, eine zusätzliche APAC-Spur ohne Decoder und eine einzige unlesbare Tonspur mit synthetischen Testclips prüfen. Anzahl und Lesbarkeit der ausgegebenen Spuren sowie unveränderte Quellbytes prüfen.
+
 ## 1.5.1, Build 61
 
 - Ein synthetisches MOV in beiden Öffnungswegen in beide Richtungen drehen. Rückgängig, Wiederholen und unveränderte Videodaten prüfen. Zusätzlich dieselbe Prüfung mit synthetischen Clips für alle unterstützten Endungen ausführen: MOV, MP4, M4V, MPG, MPEG, AVI, MKV, WebM, WMV und 3GP.
