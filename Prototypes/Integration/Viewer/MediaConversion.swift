@@ -42,7 +42,79 @@ func ffmpegFrame(_ u:URL,maxSize:Int?=nil)->CGImage? {
     guard p.terminationStatus==0,let data=try? Data(contentsOf:output),let decoded=CGImageSourceCreateWithData(data as CFData,nil) else{return nil}
     return CGImageSourceCreateImageAtIndex(decoded,0,[kCGImageSourceShouldCacheImmediately:true] as CFDictionary)
 }
-func renderConversion(_ u:URL,_ staging:URL,_ kind:String,pdfPage:Int?=nil,pdfDPI:Int=300)throws->[URL] {
+// Read FFmpeg's input inventory only when it reports a missing audio decoder.
+private func audioDecoderFailure(_ log: String) -> (readable: Int, skipped: [(index: Int, codec: String)])? {
+    guard log.contains("Decoding requested, but no decoder found for: none") else { return nil }
+    let stream = #/^\s*Stream #0:(\d+)[^:\r\n]*:\s+Audio:\s+([^\s,]+)(?: \(([a-zA-Z0-9 ]{4}) \/ [^)]*\))?/#
+    var readable = 0
+    var skipped = [(index: Int, codec: String)]()
+    for line in log.split(whereSeparator: \.isNewline) {
+        guard let match = line.firstMatch(of: stream), let index = Int(match.1) else { continue }
+        if match.2 == "none" {
+            skipped.append((index, match.3.map(String.init) ?? ""))
+        } else {
+            readable += 1
+        }
+    }
+    guard skipped.contains(where: { log.contains("[aist#0:\($0.index)/none @ ") }) else { return nil }
+    return (readable, skipped)
+}
+
+private func renderMP4(_ source: URL, to destination: URL,
+                       onSkippedAudio: (([String]) -> Void)?) throws {
+    let fm = FileManager.default
+    guard let ffmpeg = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("ffmpeg"),
+          fm.isExecutableFile(atPath: ffmpeg.path) else {
+        throw editOutputError("FFmpeg nicht installiert. Videokonvertierung nicht verfügbar.",
+                              "FFmpeg is missing. Video conversion is unavailable.")
+    }
+    let turns = imageTurns(source)
+    let rotation = turns == 0 ? [] : ["-vf", ["", "transpose=clock", "hflip,vflip", "transpose=cclock"][turns]]
+    func encode(excluding indices: [Int], logName: String) throws -> (Int32, String) {
+        let process = Process()
+        process.executableURL = ffmpeg
+        let exclusions = indices.flatMap { ["-map", "-0:\($0)"] }
+        process.arguments = ["-nostdin", "-n", "-i", source.path, "-map", "0:v:0", "-map", "0:a?"] + exclusions + rotation
+            + ["-c:v", "h264_videotoolbox", "-q:v", "65", "-pix_fmt", "yuv420p", "-c:a", "aac",
+               "-b:a", "192k", "-movflags", "+faststart", destination.path]
+        let log = destination.deletingLastPathComponent().appendingPathComponent(logName)
+        guard fm.createFile(atPath: log.path, contents: nil) else {
+            throw editOutputError("FFmpeg-Protokoll nicht verfügbar.", "FFmpeg log is unavailable.")
+        }
+        let handle = try FileHandle(forWritingTo: log)
+        defer { try? handle.close() }
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = handle
+        try process.run()
+        process.waitUntilExit()
+        return (process.terminationStatus, (try? String(contentsOf: log, encoding: .utf8)) ?? "")
+    }
+
+    var (status, log) = try encode(excluding: [], logName: "ffmpeg.stderr")
+    var skipped = [String]()
+    var requiredAudioCount: Int?
+    if status != 0, onSkippedAudio != nil, let failure = audioDecoderFailure(log) {
+        guard failure.readable > 0 else {
+            throw editOutputError("Keine Tonspur ist lesbar. Es wurde keine MP4-Kopie erstellt.",
+                                  "No audio track can be read. No MP4 copy was created.")
+        }
+        // A missing decoder is reported before FFmpeg opens the output.
+        if !fm.fileExists(atPath: destination.path) {
+            (status, log) = try encode(excluding: failure.skipped.map(\.index), logName: "ffmpeg-audio-retry.stderr")
+            requiredAudioCount = failure.readable
+            skipped = failure.skipped.map { $0.codec.isEmpty ? "0:\($0.index)" : "0:\($0.index) (\($0.codec))" }
+        }
+    }
+    let output = AVURLAsset(url: destination)
+    guard status == 0, !output.tracks(withMediaType: .video).isEmpty,
+          requiredAudioCount.map({ output.tracks(withMediaType: .audio).count == $0 }) ?? true else {
+        throw editOutputError("Videokonvertierung fehlgeschlagen (\(status)): " + String(log.suffix(2000)),
+                              "Video conversion failed (\(status)): " + String(log.suffix(2000)))
+    }
+    if !skipped.isEmpty { onSkippedAudio?(skipped) }
+}
+
+func renderConversion(_ u:URL,_ staging:URL,_ kind:String,pdfPage:Int?=nil,pdfDPI:Int=300, onSkippedAudio: (([String]) -> Void)? = nil)throws->[URL] {
  let fm=FileManager.default;let stem=u.deletingPathExtension().lastPathComponent;var temporary=[URL]()
                 func problem(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
                 func writeImage(_ image:CGImage,_ dest:URL,_ type:UTType,_ props:[CFString:Any]) throws {
@@ -50,9 +122,8 @@ func renderConversion(_ u:URL,_ staging:URL,_ kind:String,pdfPage:Int?=nil,pdfDP
                 }
                 if kind=="mp4" {
                     let turns=imageTurns(u);let dest=staging.appendingPathComponent(stem+(turns != 0 ? "-rotiert":"")+".mp4")
-                    let candidates=[Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("ffmpeg").path ?? ""]
-                    guard let ff=candidates.first(where:{fm.isExecutableFile(atPath:$0)}) else{throw problem("FFmpeg nicht installiert; Videokonvertierung nicht verfügbar")}
-                    let p=Process();p.executableURL=URL(fileURLWithPath:ff);p.arguments=["-nostdin","-n","-i",u.path,"-map","0:v:0","-map","0:a?"] + (turns == 0 ? [] : ["-vf",["","transpose=clock","hflip,vflip","transpose=cclock"][turns]]) + ["-c:v","h264_videotoolbox","-q:v","65","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",dest.path];p.standardOutput=FileHandle.nullDevice;let err=staging.appendingPathComponent("ffmpeg.stderr");guard fm.createFile(atPath:err.path,contents:nil) else{throw problem("FFmpeg-Protokoll nicht verfügbar")};let handle=try FileHandle(forWritingTo:err);defer{try? handle.close()};p.standardError=handle;try p.run();p.waitUntilExit();guard p.terminationStatus==0,AVURLAsset(url:dest).tracks(withMediaType:.video).count>0 else{let detail=(try? String(contentsOf:err,encoding:.utf8)) ?? "";throw problem("Videokonvertierung fehlgeschlagen (\(p.terminationStatus)): "+String(detail.suffix(2000)))};temporary=[dest]
+                    try renderMP4(u, to: dest, onSkippedAudio: onSkippedAudio)
+                    temporary = [dest]
                 } else if u.pathExtension.lowercased()=="pdf" {
                     guard let doc=PDFDocument(url:u),!doc.isLocked,doc.pageCount>0 else{throw problem(fsText("PDF nicht lesbar", "PDF unreadable"))}
                     guard [150,300,600].contains(pdfDPI), pdfPage.map({(0..<doc.pageCount).contains($0)}) ?? true else{throw problem("Invalid PDF export options")}; for i in (pdfPage.map{[$0]} ?? Array(0..<doc.pageCount)) {guard let page=doc.page(at:i) else{throw problem(fsText("PDF-Seite fehlt", "PDF page missing"))};let b=page.bounds(for:.mediaBox);let w=Int(ceil(b.width*CGFloat(pdfDPI)/72)),h=Int(ceil(b.height*CGFloat(pdfDPI)/72));guard w>0,h>0,w<=16000,h<=16000,w*h<=80000000,let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{throw problem("PDF-Seite zu groß")};ctx.setFillColor(CGColor(gray:1,alpha:1));ctx.fill(CGRect(x:0,y:0,width:w,height:h));ctx.scaleBy(x:CGFloat(w)/b.width,y:CGFloat(h)/b.height);ctx.translateBy(x:-b.minX,y:-b.minY);page.draw(with:.mediaBox,to:ctx);guard let im=ctx.makeImage() else{throw problem("PDF-Rendering fehlgeschlagen")};let dest=staging.appendingPathComponent(stem+String(format:"-Seite-%03d",i+1)+"."+kind);guard let rotated=turnedImage(im,pdfPageTurns(u,i)) else{throw problem("PDF rotation failed")};try writeImage(rotated,dest,kind=="jpg" ? .jpeg:.png,[kCGImagePropertyDPIWidth:pdfDPI,kCGImagePropertyDPIHeight:pdfDPI,kCGImageDestinationLossyCompressionQuality:1.0]);temporary.append(dest)}

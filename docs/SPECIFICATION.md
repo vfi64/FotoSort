@@ -24,6 +24,10 @@ Videos erhalten ein separates Fenster für Zeitbereich und Bildbeschnitt. Vorsch
 
 Die Reihenfolge der Medien entspricht dem vollständig aufgeklappten Dateibaum mit aktiven Filtern und ohne verriegelte Medien. Die Auswahl folgt dem Bild, auch beim automatischen Aufklappen. ↑ und ↓ sowie die entsprechenden Schaltflächen markieren beim Wechsel das verlassene ungesichtete Medium grün. Wiederholungen und erfolglose Schritte am Rand belassen den Status. Die Fotobuch-Auswahl berücksichtigt geeignete Dateien außerhalb von `aussortiert`.
 
+## Praxisstand für 1.5.2
+
+Der Maintainer nutzt FotoSort erfolgreich auf zwei Macs und mit CEWE. Die folgenden datierten Abschnitte halten den damaligen Stand fest.
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.

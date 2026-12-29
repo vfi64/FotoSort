@@ -1363,9 +1363,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         alert.addButton(withTitle:"Bitte warten").isEnabled=false;alert.beginSheetModal(for:window,completionHandler:nil)
         DispatchQueue.global(qos:.userInitiated).async {
             var published=[URL]();var failure:String?;var temporary=[URL]()
+            var skippedAudio = [String]()
             do {
                 func problem(_ s:String)->NSError {NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:s])}
-                temporary=try renderConversion(u,staging,kind,pdfPage:pdfPage,pdfDPI:pdfDPI)
+                temporary = try renderConversion(u, staging, kind, pdfPage: pdfPage, pdfDPI: pdfDPI) {
+                    skippedAudio = $0
+                }
                 DispatchQueue.main.async {alert.informativeText=fsText("Ausgabe wird geprüft und gespeichert …", "Validating and saving output …");spinner.isIndeterminate=false;spinner.minValue=0;spinner.maxValue=Double(temporary.count);spinner.doubleValue=0}
                 let attrs=try fm.attributesOfItem(atPath:u.path);var dates=[FileAttributeKey:Any]();dates[.creationDate]=attrs[.creationDate];dates[.modificationDate]=attrs[.modificationDate]
                 for tmp in temporary {try fm.setAttributes(dates,ofItemAtPath:tmp.path);let dest=parent.appendingPathComponent(tmp.lastPathComponent);guard !fm.fileExists(atPath:dest.path) else{throw problem("Zieldatei existiert bereits: "+dest.lastPathComponent)}}
@@ -1373,7 +1376,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }catch{failure=error.localizedDescription}
             // Only our private staging directory is removed; published files are never deleted.
             try? fm.removeItem(at:staging);close(fd)
-            DispatchQueue.main.async {self.window.endSheet(alert.window);self.conversionInProgress=false;self.paths.append(contentsOf:published);self.generation+=1;self.cache.removeAll();self.pending.removeAll();for dest in published{self.logSight("CONVERT \(u.path) -> \(dest.path)")};if let first=published.first,let i=self.paths.firstIndex(of:first){self.index=i};self.show();if let failure=failure{self.operationError(failure)}}
+            DispatchQueue.main.async {self.window.endSheet(alert.window);self.conversionInProgress=false;self.paths.append(contentsOf:published);self.generation+=1;self.cache.removeAll();self.pending.removeAll();for dest in published{self.logSight("CONVERT \(u.path) -> \(dest.path)")};if let first=published.first,let i=self.paths.firstIndex(of:first){self.index=i};self.show();if let failure=failure{self.operationError(failure)}
+                else if !skippedAudio.isEmpty {
+                    let notice = NSAlert()
+                    notice.messageText = fsText("MP4-Kopie mit lesbaren Tonspuren gespeichert", "MP4 copy saved with readable audio tracks")
+                    notice.informativeText = fsText("Nicht lesbare Tonspuren ausgelassen", "Unreadable audio tracks omitted") + ": " + skippedAudio.joined(separator: ", ")
+                    _ = fsReadableAlert(notice)
+                }
+            }
         }
     }
 

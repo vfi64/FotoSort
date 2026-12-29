@@ -99,8 +99,20 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--navigation
     do { try navigationSelfTest(); exit(0) }
     catch { fputs("NAVIGATION FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
 }
-if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--conversion-selftest" {
-    let input=URL(fileURLWithPath:CommandLine.arguments[2]), output=URL(fileURLWithPath:CommandLine.arguments[3]);guard let kind=conversionKind(input) else{fatalError("Kein Zielformat")};let files=try renderConversion(input,output,kind);print("PASS: Viewer-Konvertierung \(files.map{$0.lastPathComponent})");exit(0)
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--conversion-selftest" {
+    let input = URL(fileURLWithPath: CommandLine.arguments[2])
+    let output = URL(fileURLWithPath: CommandLine.arguments[3])
+    guard let kind = conversionKind(input) else { exit(1) }
+    do {
+        let files = try renderConversion(input, output, kind) {
+            print("SKIPPED AUDIO: " + $0.joined(separator: ", "))
+        }
+        print("PASS: Viewer-Konvertierung \(files.map(\.lastPathComponent))")
+        exit(0)
+    } catch {
+        fputs(error.localizedDescription + "\n", stderr)
+        exit(1)
+    }
 }
 if (CommandLine.arguments.count==5 || CommandLine.arguments.count==6) && CommandLine.arguments[1]=="--edit-selftest" {try editCopy(URL(fileURLWithPath:CommandLine.arguments[2]),URL(fileURLWithPath:CommandLine.arguments[3]),CommandLine.arguments[4],CommandLine.arguments.count==6 ? Double(CommandLine.arguments[5])! : 0);exit(0)}
 if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--print-selftest" {guard abs(printResolution(3000,2400,25.4,20.32)-300)<0.0001,abs(printResolution(3000,2400,50.8,20.32)-150)<0.0001 else{exit(1)};print("PRINT PASS");exit(0)}

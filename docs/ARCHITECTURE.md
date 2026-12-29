@@ -39,6 +39,10 @@ innerhalb eines Ordners. Der Vergleich benutzt die vorhandene Darstellung der
 Vorschaubilder und überträgt Zoomfaktor und normierten Ausschnitt zwischen
 zwei schreibgeschützten Ansichten.
 
+## Praxisstand für 1.5.2
+
+Der Maintainer nutzt FotoSort erfolgreich auf zwei Macs und mit CEWE. Die folgenden datierten Abschnitte halten den damaligen Stand fest.
+
 ## Ist-Stand 1.3.0, Build 7 (13.12.2026)
 
 Die implementierte Oberfläche verwendet Swift/AppKit. Das Repository ist öffentlich.
