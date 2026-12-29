@@ -12,7 +12,7 @@ Englisch ist die initiale Sprache. Deutsch und Systemmodus sind in den Einstellu
 
 [Letzte veröffentlichte Version und DMG](https://github.com/vfi64/FotoSort/releases/latest) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html) · [English](https://vfi64.github.io/FotoSort/)
 
-Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. CEWE-Kompatibilität und weitere Macs sind noch nicht vollständig geprüft.
+Apple Silicon, macOS 27.0+, ad-hoc-signiert, nicht notarisiert. Build mit Python 3.12+ und Xcode: `python3 scripts/build.py Download/<neues-build-verzeichnis>`. DMG öffnen und App nach Applications ziehen. Keine globale Sicherheitsabschaltung. Der Entwickler nutzt FotoSort erfolgreich auf zwei Macs und mit CEWE.
 
 ## Steuerprogramm und Viewer
 
@@ -65,7 +65,7 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Lokaler Testbuild 1.5.1 (Build 62)
+## Neu in 1.5.2 (Build 63)
 
 - Beim MP4-Export bleiben lesbare Tonspuren erhalten, wenn für eine zusätzliche Tonspur ein Decoder fehlt. FotoSort meldet die ausgelassene Spur.
 

@@ -281,7 +281,7 @@
                   ],
                   [
                     "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
-                    "Konvertierung nach MP4. Bei Bedarf verwendet die Vorschau eine temporäre MP4-Datei. Wiedergabe und Konvertierung hängen vom Codec ab."
+                    "Konvertierung nach MP4. Fehlt für eine zusätzliche Tonspur ein Decoder, übernimmt FotoSort die lesbaren Tonspuren und meldet die ausgelassenen Spuren. Sind Tonspuren vorhanden und ist keine davon lesbar, bricht der Export ab. Bei Bedarf verwendet die Vorschau eine temporäre MP4-Datei. Wiedergabe und Konvertierung hängen vom Codec ab."
                   ]
                 ]
               }
@@ -1224,7 +1224,7 @@
                   ],
                   [
                     "MOV, M4V, MPG, MPEG, AVI, MKV, WMV, 3GP, WebM",
-                    "Convert to MP4. Preview uses a temporary MP4 when needed. Playback and conversion depend on the codec."
+                    "Convert to MP4. If an additional audio track has no decoder, FotoSort keeps the readable tracks and reports which tracks it omitted. If audio tracks are present and none can be read, export stops. Preview uses a temporary MP4 when needed. Playback and conversion depend on the codec."
                   ]
                 ]
               }

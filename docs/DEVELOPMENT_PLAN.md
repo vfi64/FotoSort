@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.2, Build 63
+
+- Den in Build 62 praktisch bestätigten MP4-Tonspur-Fix für 1.5.2 paketieren.
+
 ## 1.5.1, Build 61
 
 - Release-Stand der Version 1.5.1. Die Videodrehung ist in direkt geöffneten Ordnern und im Zielprojekt für dieselben Formate verfügbar.

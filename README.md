@@ -10,7 +10,7 @@ FotoSort is a native macOS app written in Swift for Apple silicon. The interface
 
 [Download the latest released DMG](https://github.com/vfi64/FotoSort/releases/latest) · [Changelog](CHANGELOG.md) · [English website and help](https://vfi64.github.io/FotoSort/) · [Deutsche Hilfe und Webseite](https://vfi64.github.io/FotoSort/de.html)
 
-FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. Wider testing on additional Macs and with CEWE remains open.
+FotoSort requires Apple silicon and macOS 27.0 or later. Open the DMG and drag FotoSort to Applications. The app is ad hoc signed. Verify the download source if macOS asks you to approve it. The maintainer uses FotoSort successfully on two Macs and with CEWE.
 
 ## Import and review
 
@@ -24,7 +24,7 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
-## Local test build 1.5.1 (Build 62)
+## New in 1.5.2 (Build 63)
 
 - MP4 conversion retains readable audio tracks when an additional track has no decoder. FotoSort reports the omitted track.
 

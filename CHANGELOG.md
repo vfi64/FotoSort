@@ -1,6 +1,6 @@
 # Änderungsverzeichnis
 
-## 1.5.1 – Build 62 (lokaler Testbuild)
+## 1.5.2 – Build 63
 
 - Beim MP4-Export werden lesbare Tonspuren erhalten und ausgelassene Spuren gemeldet. Bei ausschließlich unlesbaren Tonspuren bricht der Export ab.
 
