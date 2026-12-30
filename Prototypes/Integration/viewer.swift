@@ -629,7 +629,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     }
     let treeSlot=NSView()
     @objc func setTreeMode(_ sender:NSSegmentedControl){treeMode=sender.selectedSegment;UserDefaults.standard.set(treeMode,forKey:"treeMode");syncTree()}
-    func syncTree(revealingRejection: URL? = nil) {
+    func syncTree(revealingRejection: URL? = nil, rememberPosition: Bool = true) {
         syncing = true
         let origin = tree.scrollOrigin
         var itemToReveal: TreeNode?
@@ -663,13 +663,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             }
             let year = navigation.root
             nodes = navigation.nodes
-            treeRoots = [year]
+            treeRoots = formatFilter == LiveVideo.filterTag && active.isEmpty ? [] : [year]
             treeNeedsReload = false
             func restore(_ branch: TreeNode) {
                 if branch.folder.map({ opened.contains($0.path) }) == true || branch.group.map(openedGroups.contains) == true { tree.expandItem(branch) }
                 for child in branch.children where child.index == nil { restore(child) }
             }
-            tree.reloadData(); tree.expandItem(year)
+            tree.reloadData()
+            if !treeRoots.isEmpty { tree.expandItem(year) }
             if treeMode == 2 { restore(year) }
             if preserveTreeSelection {
                 if let anchor = pinnedSelectionAnchor { _ = rowsForSelection([anchor]) }
@@ -718,7 +719,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             tree.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             itemToReveal = n
         }
-        if !restoringViewerPosition { scheduleLastMedia(paths[index]) }
+        if rememberPosition, !restoringViewerPosition { scheduleLastMedia(paths[index]) }
     }
 
     var paths: [URL] {
@@ -872,9 +873,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     private var navigationCache: ViewerNavigation?
     var captureTimes: [URL: Date] = [:]
     var inspectedCaptureTimes = Set<URL>()
+    let readCaptureMedia: (URL, Bool) async -> LiveVideo
     var captureTimeWork: Task<Void, Never>?
     var captureTimeGeneration = 0
     var captureTimeStarted = false
+    var liveVideos: [String: LiveVideo] = [:]
+    var searchingLiveVideos = false
     var navigation: ViewerNavigation {
         if let navigationCache { return navigationCache }
         let prepared = makeNavigation(mode: mode, allFormats: false)
@@ -882,11 +886,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return prepared
     }
     func makeNavigation(mode: Int, allFormats: Bool) -> ViewerNavigation {
-        ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
-            allFormats || formatFilter == 0 || targetReady(url) == (formatFilter == 1)
+        let liveOnly = !allFormats && formatFilter == LiveVideo.filterTag
+        return ViewerNavigation(paths: paths, year: dayURL, mode: mode, includes: { url in
+            if liveOnly { return isLiveVideo(url) }
+            return allFormats || formatFilter == 0 || targetReady(url) == (formatFilter == 1)
         }, isLocked: folderLocks.skips, review: reviewFlags, themes: knownThemes, captureTimes: captureTimes,
            presentation: treePresentation, groups: dayGroups(), lockedFolder: folderLocks.isLocked,
-           classify: folderKind, populate: populateTreeFolders)
+           classify: folderKind, omitEmptyFolders: liveOnly, populate: populateTreeFolders)
     }
     func invalidateNavigation() {
         treeNeedsReload = true
@@ -896,11 +902,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if sender.tag != formatFilter, !resolvePhotoPasteBeforeLeaving({ [weak self] in self?.chooseFormatFilter(sender) }) {
             return
         }
-        let before = captureWorkingPosition(complete: true)
+        let changesLiveFilter = formatFilter == LiveVideo.filterTag || sender.tag == LiveVideo.filterTag
+        let before = changesLiveFilter ? nil : captureWorkingPosition(complete: true)
         formatFilter = sender.tag
+        if formatFilter == LiveVideo.filterTag {
+            invalidateNavigation()
+            if !searchingLiveVideos { prepareCaptureTimes() }
+        }
         for item in sender.menu?.items ?? [] { item.state = item.tag == formatFilter ? .on : .off }
-        if !valid { applyWorkingPosition(before, affected: [], advances: true) }
-        show()
+        if !valid {
+            if let before { applyWorkingPosition(before, affected: [], advances: true) }
+            else if let first = visible.first { selectReviewCursor(.file(first)) }
+        }
+        show(rememberPosition: !changesLiveFilter)
     }
     var visible: [Int] { navigation.visible }
     func selectIndex(_ i:Int) {guard paths.indices.contains(i) else{return};index=i}
@@ -1015,9 +1029,10 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var metadataText:NSTextView?
     var metadataAll=false
     @objc func metadataMode(_ sender:NSSegmentedControl){metadataAll=sender.selectedSegment==1;metadataSideModes?.selectedSegment=sender.selectedSegment;metadataPanelModes?.selectedSegment=sender.selectedSegment;updateMetadata()}
+    private let manifestBundle: Bundle
     lazy var directFolder = manifestURL("direct-folder")
     lazy var dayURL: URL? = manifestURL("day")
-    func manifestURL(_ name:String)->URL? {guard let u=Bundle.main.url(forResource:name,withExtension:"json"),let data=try? Data(contentsOf:u),let p=try? JSONDecoder().decode(String.self,from:data) else{return nil};return URL(fileURLWithPath:p)}
+    func manifestURL(_ name:String)->URL? {guard let u=manifestBundle.url(forResource:name,withExtension:"json"),let data=try? Data(contentsOf:u),let p=try? JSONDecoder().decode(String.self,from:data) else{return nil};return URL(fileURLWithPath:p)}
     var diagnosticSession: [String]?
 
     @objc func startManualDiagnostics() {
@@ -1477,7 +1492,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         group(fsText("Standort", "Location"),[(fsText("Breite", "Latitude"),unit(gps["Latitude"],"° "+(value(gps["LatitudeRef"]) ?? ""))),(fsText("Länge", "Longitude"),unit(gps["Longitude"],"° "+(value(gps["LongitudeRef"]) ?? ""))),(fsText("Höhe", "Altitude"),unit(gps["Altitude"]," m"))])
 
         if u.pathExtension.lowercased()=="pdf",let pdf=PDFDocument(url:u){group("PDF",[(fsText("Seiten", "Pages"),String(pdf.pageCount))])}
-        group("FotoSort",[("Status",reviewStatus(u).title),(fsText("Zielformat", "Target format"),conversionKind(u))])
+        group("FotoSort",[("Status",reviewStatus(u).title),
+                           (fsText("Zielformat", "Target format"),conversionKind(u)),
+                           (fsText("Live-Video", "Live Photo video"),isLiveVideo(u) ? fsText("ja", "yes") : nil)])
         return result
     }
     func mapURL(_ u:URL)->URL? {
@@ -2152,8 +2169,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var pending: Set<Int> = []
     let queue = DispatchQueue(label:"FotoSort.preview", qos:.userInitiated)
     var monitor: Any?
-    init(_ paths: [URL]) {
+    init(_ paths: [URL], manifestBundle: Bundle = .main,
+         readCaptureMedia: @escaping (URL, Bool) async -> LiveVideo = RecordedCaptureTime.media) {
         self.paths = paths
+        self.manifestBundle = manifestBundle
+        self.readCaptureMedia = readCaptureMedia
         super.init()
         picture.onPhotoPasteOutsideClick = { [weak self] in _ = self?.applyPhotoPaste() }
         openYearProject()
@@ -2424,7 +2444,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
                                        action: #selector(compareSelectedPhotos), keyEquivalent: "")
         compare.target = self
         let formatItem=NSMenuItem(title:fsText("Zielformat filtern","Filter target format"),action:nil,keyEquivalent:"");let formatMenu=NSMenu();formatItem.submenu=formatMenu;viewMenu.addItem(formatItem)
-        for (i,title) in [fsText("Alle Formate","All formats"),fsText("Zielformat vorhanden","Target format ready"),fsText("Konvertierung erforderlich","Conversion required")].enumerated(){let item=formatMenu.addItem(withTitle:title,action:#selector(chooseFormatFilter(_:)),keyEquivalent:"");item.target=self;item.tag=i;item.state=i==0 ? .on : .off}
+        for (i,title) in [fsText("Alle Formate","All formats"),fsText("Zielformat vorhanden","Target format ready"),fsText("Konvertierung erforderlich","Conversion required"),fsText("Nur Live-Videos (iPhone)","Live Photo videos only (iPhone)")].enumerated(){let item=formatMenu.addItem(withTitle:title,action:#selector(chooseFormatFilter(_:)),keyEquivalent:"");item.target=self;item.tag=i;item.state=i==0 ? .on : .off}
         viewMenu.addItem(.separator())
         let sorting = NSMenuItem(title: fsText("Dateibaum sortieren", "Sort file tree"), action: nil, keyEquivalent: "")
         sorting.submenu = fileTreeSortMenu()
@@ -2940,7 +2960,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             show()
         } else if treeDisplay != 0 { syncTree() }
     }
-    func show(revealingRejection: URL? = nil) {
+    func show(revealingRejection: URL? = nil, rememberPosition: Bool = true) {
         stopAnimatedGIF()
         // Commands that select a new image outside the usual browsing paths
         // still give the pending paste a chance to be saved or discarded.
@@ -2965,7 +2985,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if !valid || paths[index] != gifURL { gifPlayback = nil; gifURL = nil }
         pdfBar.isHidden=true;pdfHeight?.constant=0;pdfCount=0
         if !valid || paths[index].pathExtension.lowercased() != "pdf" {pdfURL=nil;pdfIndex=0}
-        syncTree(revealingRejection: revealingRejection)
+        syncTree(revealingRejection: revealingRejection, rememberPosition: rememberPosition)
         updateComparisonButtons()
         updateMetadata()
         refreshButtons()
@@ -2974,7 +2994,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             photoVisionRequest = nil
             picture.regionSource = nil
         }
-        if !valid { picture.image=nil; stopVideo(); video.isHidden=true; picture.isHidden=false; window.title="FotoSort"; window.representedURL=nil; pathField.stringValue=""; pathField.toolTip=nil; status.stringValue=fsText("Keine passenden Medien", "No matching media"); return }
+        if !valid { picture.image=nil; stopVideo(); video.isHidden=true; picture.isHidden=false; window.title="FotoSort"; window.representedURL=nil; pathField.stringValue=""; pathField.toolTip=nil; status.stringValue=liveVideoFilterNotice ?? fsText("Keine passenden Medien", "No matching media"); return }
         window.title = "FotoSort – " + paths[index].lastPathComponent
         window.representedURL = paths[index]
         pathField.stringValue = paths[index].path
@@ -2996,7 +3016,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         if let frame = cache[index] { display(frame.image, "RAM-Cache", regionSource: frame.regionSource) } else { label(fsText("Lädt …", "Loading …")); request(index) }
         let v=visible; if let pos=navigation.position[index] { for d in [1,-1,2,-2] where v.indices.contains(pos+d) { request(v[pos+d]) } }
     }
-    func label(_ text:String) { status.stringValue = viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
+    func label(_ text:String) { status.stringValue = liveVideoFilterNotice ?? viewerStatusNotice ?? "\(reviewStatus(paths[index]).symbol) \(reviewStatus(paths[index]).title) · \(mediaDay(paths[index]).lastPathComponent) · \(fsText("Gesamt","Total")) \((navigation.position[index] ?? 0)+1)/\(visible.count) · \(paths[index].pathExtension.uppercased()) · \(text) · \(fsText("Leertaste","Space")): \(fsText("Aussortieren / zurücklegen","Reject / restore"))" }
     func display(_ im:CGImage,_ text:String, regionSource: PhotoRegionSource? = nil, gifFrame: Bool = false) {
         guard valid, video.isHidden, photoSession == nil, gifPlayback == nil || gifFrame else { return }
         picture.regionSource = regionSource

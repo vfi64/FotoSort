@@ -2,7 +2,7 @@
 
 Automatisch erzeugt; nicht manuell bearbeiten. / Generated; do not edit.
 
-- Build-Version / Build version: 1.5.2
+- Build-Version / Build version: 1.5.3
 - macOS minimum: 27.0
 - Lizenz / License: [Apache License 2.0](../LICENSE)
 - Lizenz-Prüfsumme / License SHA-256: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
@@ -45,45 +45,46 @@ flowchart TD
     unit19["ReviewUI.swift"] --> executable
     unit20["PhotoYearProjectUI.swift"] --> executable
     unit21["CaptureTimes.swift"] --> executable
-    unit22["PhotoComparison.swift"] --> executable
-    unit23["FolderLocks.swift"] --> executable
-    unit24["FileTreePresentation.swift"] --> executable
-    unit25["DayGroups.swift"] --> executable
-    unit26["WorkingFolders.swift"] --> executable
-    unit27["WorkingNames.swift"] --> executable
-    unit28["WorkingTrash.swift"] --> executable
-    unit29["WorkingPosition.swift"] --> executable
-    unit30["TreeSelection.swift"] --> executable
-    unit31["WorkingCommands.swift"] --> executable
-    unit32["WorkingFileTransfer.swift"] --> executable
-    unit33["FolderMove.swift"] --> executable
-    unit34["FolderMoveUI.swift"] --> executable
-    unit35["FolderTreeUI.swift"] --> executable
-    unit36["YearFilePlacement.swift"] --> executable
-    unit37["FolderMoveTests.swift"] --> executable
-    unit38["HDRMerge.swift"] --> executable
-    unit39["HDRMergeUI.swift"] --> executable
-    unit40["HDRMergeTests.swift"] --> executable
-    unit41["MediaConversion.swift"] --> executable
-    unit42["EditOutput.swift"] --> executable
-    unit43["EditorWindowFrame.swift"] --> executable
-    unit44["ViewportInput.swift"] --> executable
-    unit45["VideoEditing.swift"] --> executable
-    unit46["VideoStill.swift"] --> executable
-    unit47["VideoHDRTests.swift"] --> executable
-    unit48["VideoEditor.swift"] --> executable
-    unit49["EditWorkflowUI.swift"] --> executable
-    unit50["EditWorkflowTests.swift"] --> executable
-    unit51["Corrections.swift"] --> executable
-    unit52["ComparisonSplit.swift"] --> executable
-    unit53["ImageUpscale.swift"] --> executable
-    unit54["ImageUpscaleWindow.swift"] --> executable
-    unit55["LightOptimization.swift"] --> executable
-    unit56["Retouching.swift"] --> executable
-    unit57["RetouchSelection.swift"] --> executable
-    unit58["RetouchCanvas.swift"] --> executable
-    unit59["RetouchWindow.swift"] --> executable
-    unit60["SmudgeEngine.swift"] --> executable
-    unit61["SmudgeWindow.swift"] --> executable
-    unit62["main.swift"] --> executable
+    unit22["LiveVideos.swift"] --> executable
+    unit23["PhotoComparison.swift"] --> executable
+    unit24["FolderLocks.swift"] --> executable
+    unit25["FileTreePresentation.swift"] --> executable
+    unit26["DayGroups.swift"] --> executable
+    unit27["WorkingFolders.swift"] --> executable
+    unit28["WorkingNames.swift"] --> executable
+    unit29["WorkingTrash.swift"] --> executable
+    unit30["WorkingPosition.swift"] --> executable
+    unit31["TreeSelection.swift"] --> executable
+    unit32["WorkingCommands.swift"] --> executable
+    unit33["WorkingFileTransfer.swift"] --> executable
+    unit34["FolderMove.swift"] --> executable
+    unit35["FolderMoveUI.swift"] --> executable
+    unit36["FolderTreeUI.swift"] --> executable
+    unit37["YearFilePlacement.swift"] --> executable
+    unit38["FolderMoveTests.swift"] --> executable
+    unit39["HDRMerge.swift"] --> executable
+    unit40["HDRMergeUI.swift"] --> executable
+    unit41["HDRMergeTests.swift"] --> executable
+    unit42["MediaConversion.swift"] --> executable
+    unit43["EditOutput.swift"] --> executable
+    unit44["EditorWindowFrame.swift"] --> executable
+    unit45["ViewportInput.swift"] --> executable
+    unit46["VideoEditing.swift"] --> executable
+    unit47["VideoStill.swift"] --> executable
+    unit48["VideoHDRTests.swift"] --> executable
+    unit49["VideoEditor.swift"] --> executable
+    unit50["EditWorkflowUI.swift"] --> executable
+    unit51["EditWorkflowTests.swift"] --> executable
+    unit52["Corrections.swift"] --> executable
+    unit53["ComparisonSplit.swift"] --> executable
+    unit54["ImageUpscale.swift"] --> executable
+    unit55["ImageUpscaleWindow.swift"] --> executable
+    unit56["LightOptimization.swift"] --> executable
+    unit57["Retouching.swift"] --> executable
+    unit58["RetouchSelection.swift"] --> executable
+    unit59["RetouchCanvas.swift"] --> executable
+    unit60["RetouchWindow.swift"] --> executable
+    unit61["SmudgeEngine.swift"] --> executable
+    unit62["SmudgeWindow.swift"] --> executable
+    unit63["main.swift"] --> executable
 ```

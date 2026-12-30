@@ -1,5 +1,10 @@
 # Änderungsverzeichnis
 
+## 1.5.3 – Build 64
+
+- „Nur Live-Videos (iPhone)“ filtert MOV-Dateien anhand der QuickTime-Inhaltskennung und lässt sich mit dem Sichtungsstatus kombinieren. Die Videos können gesammelt aussortiert und in einem Schritt zurückgelegt werden. Die zugehörigen Fotos bleiben erhalten.
+- Die Spezifikation beschreibt den vorhandenen HDR-Videoexport mit HEVC, 10 Bit, BT.2020 und Prüfung der Tonspuren.
+
 ## 1.5.2 – Build 63
 
 - Beim MP4-Export werden lesbare Tonspuren erhalten und ausgelassene Spuren gemeldet. Bei ausschließlich unlesbaren Tonspuren bricht der Export ab.

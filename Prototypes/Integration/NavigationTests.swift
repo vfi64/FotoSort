@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -180,6 +181,13 @@ func navigationSelfTest() throws {
                                    populate: { node in _ = node(day); _ = node(alias.appendingPathComponent("02-06")) })
     try check(aliased.root.children.map(\.title) == ["02-06"] && aliased.visible.count == 2 &&
               aliased.nodes[0]?.parent === aliased.nodes[1]?.parent, "V20", "aliased paths share the day branch below the year")
+    let liveFilterViewer = Viewer([first])
+    liveFilterViewer.formatFilter = 3
+    let ordinaryMovie = day.appendingPathComponent("ordinary.mov")
+    try Data([1]).write(to: ordinaryMovie)
+    liveFilterViewer.paths = [first, ordinaryMovie]
+    try check(liveFilterViewer.visible.isEmpty, "L01", "the Live Photo filter excludes ordinary movies")
+    try liveVideoFilterSelfTest(in: base, check: check)
     let viewer = Viewer([])
     let tools = viewer.groups.flatMap { $0.1 }
     let visuals = tools.map { key in
@@ -311,4 +319,195 @@ func navigationSelfTest() throws {
               !PhotoStitch.accepts([leftURL, base.appendingPathComponent("document.pdf")]),
               "B08", "stitch context action requires multiple image files")
     print("NAVIGATION VIEWER PASS \(count)")
+}
+
+private func writeLiveVideoFixture(_ url: URL, type: AVFileType, identifier: String? = nil) throws {
+    let writer = try AVAssetWriter(outputURL: url, fileType: type)
+    if let identifier {
+        let item = AVMutableMetadataItem()
+        item.identifier = .quickTimeMetadataContentIdentifier
+        item.value = identifier as NSString
+        item.dataType = kCMMetadataBaseDataType_UTF8 as String
+        writer.metadata = [item]
+    }
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        AVVideoCodecKey: AVVideoCodecType.h264,
+        AVVideoWidthKey: 64,
+        AVVideoHeightKey: 48
+    ])
+    let adapter = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferWidthKey as String: 64,
+        kCVPixelBufferHeightKey as String: 48
+    ])
+    writer.add(input)
+    guard writer.startWriting() else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+    writer.startSession(atSourceTime: .zero)
+    let deadline = Date(timeIntervalSinceNow: 3)
+    while !input.isReadyForMoreMediaData && writer.status == .writing && Date() < deadline {
+        Thread.sleep(forTimeInterval: 0.002)
+    }
+    var buffer: CVPixelBuffer?
+    guard input.isReadyForMoreMediaData, let pool = adapter.pixelBufferPool,
+          CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+          let buffer else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+    CVPixelBufferLockBaseAddress(buffer, [])
+    if let memory = CVPixelBufferGetBaseAddress(buffer) { memset(memory, 96, CVPixelBufferGetDataSize(buffer)) }
+    CVPixelBufferUnlockBaseAddress(buffer, [])
+    guard adapter.append(buffer, withPresentationTime: .zero) else {
+        throw writer.error ?? CocoaError(.fileWriteUnknown)
+    }
+    input.markAsFinished()
+    writer.endSession(atSourceTime: CMTime(value: 1, timescale: 2))
+    let complete = DispatchSemaphore(value: 0)
+    writer.finishWriting { complete.signal() }
+    guard complete.wait(timeout: .now() + 5) == .success, writer.status == .completed else {
+        throw writer.error ?? CocoaError(.fileWriteUnknown)
+    }
+}
+
+private final class LiveVideoReadCount {
+    private let lock = NSLock()
+    private var reads = 0
+
+    func record() { lock.withLock { reads += 1 } }
+    var value: Int { lock.withLock { reads } }
+}
+
+private func liveVideoFilterSelfTest(in base: URL, check: (Bool, String, String) throws -> Void) throws {
+    let fm = FileManager.default
+    let fixture = base.appendingPathComponent("live-filter")
+    let source = fixture.appendingPathComponent("source")
+    let target = fixture.appendingPathComponent("target")
+    let year = target.appendingPathComponent("2020")
+    let days = ["01-02", "01-03", "01-04", "01-05"].map { year.appendingPathComponent($0) }
+    let info = fixture.appendingPathComponent("Manifest.bundle/Contents")
+    let resources = info.appendingPathComponent("Resources")
+    for folder in days + [source, resources] {
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+    try PropertyListEncoder().encode(["CFBundleIdentifier": "org.fotosort.livefilter-fixture"])
+        .write(to: info.appendingPathComponent("Info.plist"))
+    for (name, folder) in [("source", source), ("target", target), ("day", year)] {
+        try JSONEncoder().encode(folder.path).write(to: resources.appendingPathComponent(name + ".json"))
+    }
+    guard let bundle = Bundle(url: info.deletingLastPathComponent()) else { throw CocoaError(.fileReadUnknown) }
+
+    let live = days.enumerated().map { $0.element.appendingPathComponent("clip-\($0.offset).mov") }
+    for file in live { try writeLiveVideoFixture(file, type: .mov, identifier: UUID().uuidString) }
+    let ordinary = days[0].appendingPathComponent("normal.mov")
+    let mp4 = days[0].appendingPathComponent("normal.mp4")
+    let broken = days[0].appendingPathComponent("broken.MOV")
+    let photo = days[0].appendingPathComponent("photo.jpg")
+    try writeLiveVideoFixture(ordinary, type: .mov)
+    try writeLiveVideoFixture(mp4, type: .mp4)
+    try Data("invalid MOV".utf8).write(to: broken)
+    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8,
+                                  bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+                                  colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+    guard let bitmap, let pixels = bitmap.bitmapData else { throw CocoaError(.fileWriteUnknown) }
+    memset(pixels, 150, bitmap.bytesPerRow * bitmap.pixelsHigh)
+    guard let jpeg = bitmap.representation(using: .jpeg, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+    try jpeg.write(to: photo)
+
+    let files = live + [ordinary, mp4, broken, photo]
+    let counter = LiveVideoReadCount()
+    let viewer = Viewer(files, manifestBundle: bundle) { url, checkLive in
+        if checkLive { counter.record() }
+        return await RecordedCaptureTime.media(url, checkLiveVideo: checkLive)
+    }
+    defer { viewer.stopVideo(); viewer.projectWriteTimer?.invalidate() }
+    viewer.tree.addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("Media")))
+    viewer.tree.outlineTableColumn = viewer.tree.tableColumns.first
+    viewer.tree.dataSource = viewer
+    viewer.tree.allowsMultipleSelection = true
+    viewer.tree.selectMediaRows = { [weak viewer] in viewer?.selectVisibleMedia(nil) }
+    viewer.treeMode = 2
+    let manifest = year.appendingPathComponent(PhotoYearProject.markerName)
+    let originalProject = try Data(contentsOf: manifest)
+    let filter = NSMenuItem()
+    filter.tag = LiveVideo.filterTag
+    let all = NSMenuItem()
+
+    func shown() -> Set<URL> { Set(viewer.visible.map { viewer.paths[$0] }) }
+    func waitForScan() {
+        let deadline = Date(timeIntervalSinceNow: 8)
+        while viewer.captureTimeWork != nil && Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
+    }
+
+    viewer.captureTimeStarted = true
+    viewer.prepareCaptureTimes()
+    viewer.chooseFormatFilter(filter)
+    try check(viewer.searchingLiveVideos && !viewer.status.stringValue.isEmpty && shown().isEmpty,
+              "L02", "selecting the filter during the shared scan shows a pending state")
+    waitForScan()
+    let currentProject = try Data(contentsOf: manifest)
+    try check(viewer.captureTimeWork == nil && shown() == Set(live) && viewer.valid && counter.value == 6 &&
+              viewer.pendingLastMedia == nil && currentProject == originalProject,
+              "L03", "the scan recognizes only marked MOVs, refreshes the tree and does not write the project")
+    viewer.chooseFormatFilter(all)
+    let allShown = shown()
+    viewer.formatFilter = 1
+    let ready = shown()
+    viewer.formatFilter = 2
+    try check(allShown == Set(files) && ready == [mp4, photo] && shown() == Set(live + [ordinary, broken]),
+              "L04", "the three original format filters retain their selections")
+    viewer.chooseFormatFilter(filter)
+    viewer.mode = ReviewFilter.unreviewed.rawValue
+    try check(shown() == Set(live), "L05", "the live filter combines with unreviewed status")
+
+    viewer.folderLocks.toggle(days[3])
+    viewer.invalidateNavigation()
+    viewer.show(rememberPosition: false)
+    guard let last = viewer.paths.firstIndex(of: live[2]), let collapsed = viewer.nodes[last]?.parent else {
+        throw CocoaError(.fileReadUnknown)
+    }
+    viewer.tree.collapseItem(collapsed)
+    let wasCollapsed = !viewer.tree.isItemExpanded(collapsed)
+    viewer.tree.selectAll(nil)
+    try check(wasCollapsed && Set(viewer.selectedWorkingFiles()) == Set(live.prefix(3)),
+              "L06", "Select All includes collapsed days and skips a locked day")
+    viewer.runWorkingCommand(.review(nil), treeFocused: true)
+    let moved = zip(days, live).prefix(3).map { day, file in
+        day.appendingPathComponent("aussortiert").appendingPathComponent(file.lastPathComponent)
+    }
+    try check(moved.allSatisfy { fm.fileExists(atPath: $0.path) } &&
+              Array(live.prefix(3)).allSatisfy { !fm.fileExists(atPath: $0.path) } &&
+              [live[3], photo, ordinary, mp4, broken].allSatisfy { fm.fileExists(atPath: $0.path) } &&
+              viewer.undo.count == 1 && viewer.captureTimeWork == nil && counter.value == 6,
+              "L07", "one review action rejects exactly the three unlocked live videos without rereading")
+    viewer.mode = ReviewFilter.rejected.rawValue
+    try check(shown() == Set(moved), "L08", "the live filter combines with rejected status")
+    viewer.mode = ReviewFilter.all.rawValue
+    viewer.history(true)
+    try check(shown() == Set(live.prefix(3)) && live.allSatisfy { fm.fileExists(atPath: $0.path) } &&
+              viewer.undo.isEmpty && viewer.captureTimeWork == nil && counter.value == 6,
+              "L09", "one Undo restores and immediately filters the same videos without rereading")
+
+    let renamed = days[0].appendingPathComponent("renamed.mov")
+    let relocated = days[1].appendingPathComponent(renamed.lastPathComponent)
+    guard let index = viewer.paths.firstIndex(of: live[0]) else { throw CocoaError(.fileReadUnknown) }
+    try viewer.commitFileRename(index, to: renamed)
+    try fm.moveItem(at: renamed, to: relocated)
+    viewer.paths[index] = relocated
+    let immediatelyVisible = shown().contains(relocated)
+    waitForScan()
+    try check(immediatelyVisible && shown().contains(relocated) && counter.value == 6,
+              "L10", "same-volume rename and move use the existing file identity")
+
+    try Data(contentsOf: ordinary).write(to: relocated, options: .atomic)
+    viewer.chooseFormatFilter(filter)
+    waitForScan()
+    try check(!shown().contains(relocated) && counter.value == 7,
+              "L11", "a replacement at the same path is scanned as a new ordinary movie")
+    viewer.mode = ReviewFilter.rejected.rawValue
+    viewer.chooseFormatFilter(filter)
+    let empty = shown().isEmpty && viewer.tree.numberOfRows == 0 &&
+        viewer.status.stringValue == fsText("Keine passenden Live-Videos gefunden", "No matching Live Photo videos found")
+    viewer.mode = ReviewFilter.all.rawValue
+    viewer.chooseFormatFilter(all)
+    try check(empty && shown().contains(photo) && shown().contains(ordinary),
+              "L12", "an empty live filter explains the empty tree and All formats restores other media")
 }

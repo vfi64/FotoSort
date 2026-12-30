@@ -17,7 +17,7 @@ Beim Videoschnitt dürfen nachgeladene Bilder die Fenstergröße nicht veränder
 
 Gerenderte Bildbearbeitungen besitzen die Abschlüsse Abbrechen, Kopie erstellen und Arbeitsdatei ersetzen. Die Kopie erhält einen wählbaren PNG-Namen im geprüften Arbeitsordner. Namenskonflikte benötigen eine gesonderte Entscheidung. PNG, JPEG, TIFF und HEIC können formatgetreu ersetzt werden. RAW und andere nicht kodierbare Formate erlauben ausschließlich Kopien. Ersetzen ist ausdrücklich bestätigt und nicht über die Viewer-Historie rückgängig zu machen. Originalarchive dürfen nicht verändert werden.
 
-Videos erhalten ein separates Fenster für Zeitbereich und Bildbeschnitt. Vorschau, Zeitleiste, Seitenverhältnisse, genaue Zeiten und Einzelbildschritte unterstützen die Auswahl. Abbruch verändert die Quelle nicht. Der Export erhält Tonspuren und Orientierung und wird vor dem abschließenden Umbenennen geprüft. Farbtreuer HDR-Videoexport ist noch nicht implementiert und wird ausdrücklich abgewiesen.
+Videos erhalten ein separates Fenster für Zeitbereich und Bildbeschnitt. Vorschau, Zeitleiste, Seitenverhältnisse, genaue Zeiten und Einzelbildschritte unterstützen die Auswahl. Abbruch verändert die Quelle nicht. Der Export erhält Tonspuren und Orientierung und wird vor dem abschließenden Umbenennen geprüft. HDR-Videos (HLG und PQ) werden als HEVC mit 10 Bit und BT.2020 exportiert. Übertragungsfunktion, Bittiefe und Tonspuren werden vor dem Speichern geprüft.
 
 
 ## Sichtung in 1.3.5
@@ -51,7 +51,7 @@ Historischer Anforderungsstand: 2026-12-08. Funktionale Anforderungen einschlie�
 - Freien Speicher, Zielidentität und Quell-/Zielüberschneidung prüfen. Systemdateien (.DS_Store, ._*, @eaDir) ignorieren, Symlinks nicht verfolgen. Kopien durch Größe und Prüfsumme verifizieren; unvollständige Kopien nicht als fertige Medien anzeigen. Unterbrechungen sicher behandeln.
 
 ## Medien
-Priorität: HEIC/HEIF, JPG/JPEG, Sony ARW, MOV, MP4, PNG. Weiter: TIFF, DNG, WebP, GIF, BMP, AVI, MTS, M4V und weitere RAW-Formate soweit unterstützt. AAE/XMP als Begleitdateien. Live Photos gemeinsam behandeln; RAW-JPEG-Gruppierung optional; Zuordnung nur bei verlässlicher Evidenz, nicht allein anhand gleicher Namen aus verschiedenen Quellen. Gruppen gemeinsam verschieben und wiederherstellen. Nicht unterstützte Dateien melden. EXIF-Orientierung, Farbprofile, HDR soweit nativ unterstützt; Originale unverändert.
+Priorität: HEIC/HEIF, JPG/JPEG, Sony ARW, MOV, MP4, PNG. Weiter: TIFF, DNG, WebP, GIF, BMP, AVI, MTS, M4V und weitere RAW-Formate soweit unterstützt. AAE/XMP als Begleitdateien. Live-Videos anhand ihrer QuickTime-Inhaltskennung erkennen und filtern. Die Foto- und Videodateien eines Live Photo bleiben bei Dateioperationen eigenständig. RAW-JPEG-Gruppierung optional; Zuordnung nur bei verlässlicher Evidenz, nicht allein anhand gleicher Namen aus verschiedenen Quellen. Gruppen gemeinsam verschieben und wiederherstellen. Nicht unterstützte Dateien melden. EXIF-Orientierung, Farbprofile, HDR soweit nativ unterstützt; Originale unverändert.
 
 ## Oberfläche
 Deutsch, eigenständige macOS-App für Apple Silicon, ohne Konto, Cloud, KI, API oder Internetpflicht. Bereiche Import, Sichtung, Vergleich, Übersicht. Sichtung: Tagesbaum, chronologische Dateiliste, große Vorschau, Metadaten, Fortschritt; verstellbare gespeicherte Spaltenbreiten. Mehrfachauswahl. Finder-Anzeige und Öffnen in externen Programmen.

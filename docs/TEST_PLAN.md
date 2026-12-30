@@ -1,5 +1,11 @@
 # Testplan
 
+## 1.5.3, Build 64
+
+- Der native Navigationstest erzeugt synthetische MOV-Dateien mit und ohne QuickTime-Inhaltskennung sowie MP4, JPEG und ein defektes MOV. Er prüft die vier Formatfilter, beide Kombinationen mit dem Sichtungsstatus und die Aktualisierung nach dem Hintergrundlauf.
+- Über zugeklappte Tagesordner hinweg alle sichtbaren Live-Videos markieren, aussortieren und mit einem Rückgängig wiederherstellen. Verriegelte Ordner und andere Medien bleiben bei der Aktion an ihrem Platz. Die Zahl der Metadaten-Lesevorgänge nach Rückgängig, Umbenennen, Verschieben und Dateiersatz prüfen.
+- Fotojahr 2026 in der Praxis prüfen. Den Formatfilter mit Gesichteten, Ungesichteten und Aussortierten kombinieren und bei einer gemischten Auswahl den Dialog „Aussortieren“ bestätigen. Danach ⌘Z und „Alle Formate“ prüfen.
+
 ## 1.5.2, Build 63
 
 - Der Paketlauf für Testbuild 62 war erfolgreich. Der Maintainer hat den MP4-Fix praktisch bestätigt und berichtet vom erfolgreichen Einsatz auf zwei Macs und mit CEWE.
