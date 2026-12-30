@@ -52,13 +52,17 @@ enum RecordedCaptureTime {
         return result
     }
 
-    static func media(_ url: URL) async -> Date? {
-        if videoExtensions.contains(url.pathExtension.lowercased()) {
-            let asset = AVURLAsset(url: url)
-            guard let item = try? await asset.load(.creationDate) else { return nil }
-            return try? await item.load(.dateValue)
+    static func media(_ url: URL, checkLiveVideo: Bool) async -> LiveVideo {
+        guard videoExtensions.contains(url.pathExtension.lowercased()) else {
+            return LiveVideo(captureTime: autoreleasepool { photo(url) }, isLive: false)
         }
-        return autoreleasepool { photo(url) }
+        let asset = AVURLAsset(url: url)
+        var date: Date?
+        if let item = try? await asset.load(.creationDate) {
+            date = try? await item.load(.dateValue)
+        }
+        let isLive = checkLiveVideo ? await LiveVideo.recognizes(asset) : false
+        return LiveVideo(captureTime: date, isLive: isLive)
     }
 
     static let videoExtensions: Set<String> = ["mov", "mp4", "m4v", "mpg", "mpeg", "avi", "mkv", "webm", "wmv", "3gp"]
@@ -69,32 +73,86 @@ extension Viewer {
         let current = Set(paths)
         captureTimes = captureTimes.filter { current.contains($0.key) }
         inspectedCaptureTimes.formIntersection(current)
-        let missing = paths.filter { !inspectedCaptureTimes.contains($0) }
-        guard !missing.isEmpty else { return }
+        var missing: [(file: URL, identity: String?)] = []
+        for file in paths {
+            if let identity = LiveVideo.identity(of: file) {
+                if let record = liveVideos[identity] {
+                    captureTimes[file] = record.captureTime
+                } else {
+                    captureTimes.removeValue(forKey: file)
+                    missing.append((file, identity))
+                }
+            } else if !inspectedCaptureTimes.contains(file) {
+                missing.append((file, nil))
+            }
+        }
+
         captureTimeWork?.cancel()
         captureTimeGeneration += 1
+        captureTimeWork = nil
+        searchingLiveVideos = missing.contains { $0.identity != nil }
+        guard !missing.isEmpty else { return }
+        let inputs = missing
+        let readMedia = readCaptureMedia
         let generation = captureTimeGeneration
         captureTimeWork = Task.detached(priority: .utility) { [weak self] in
-            var times: [URL: Date] = [:]
-            for file in missing {
+            var results: [(URL, String?, LiveVideo)] = []
+            for (file, identity) in inputs {
                 guard !Task.isCancelled else { return }
-                if let date = await RecordedCaptureTime.media(file) { times[file] = date }
+                let record = await readMedia(file, identity != nil)
+                results.append((file, identity, record))
             }
             guard !Task.isCancelled else { return }
-            let results = times
+            let inspected = results
             await MainActor.run { [weak self] in
                 guard let self, self.captureTimeGeneration == generation else { return }
-                self.inspectedCaptureTimes.formUnion(missing)
-                self.captureTimes.merge(results, uniquingKeysWith: { _, latest in latest })
-                self.refreshCaptureOrdering()
+                let foundLiveVideos = self.searchingLiveVideos
+                self.captureTimeWork = nil
+                self.searchingLiveVideos = false
+                for (file, identity, record) in inspected {
+                    if let identity {
+                        guard LiveVideo.identity(of: file) == identity else { continue }
+                        self.liveVideos[identity] = record
+                    } else {
+                        self.inspectedCaptureTimes.insert(file)
+                    }
+                    self.captureTimes[file] = record.captureTime
+                }
+                self.refreshCaptureOrdering(completedLiveSearch: foundLiveVideos)
             }
         }
     }
 
-    func refreshCaptureOrdering() {
+    func isLiveVideo(_ url: URL) -> Bool {
+        guard let identity = LiveVideo.identity(of: url) else { return false }
+        return liveVideos[identity]?.isLive == true
+    }
+
+    var liveVideoFilterNotice: String? {
+        guard formatFilter == LiveVideo.filterTag else { return nil }
+        if searchingLiveVideos {
+            return fsText("Live-Videos werden gesucht …", "Looking for Live Photo videos …")
+        }
+        if treeFiles.isEmpty {
+            return fsText("Keine passenden Live-Videos gefunden", "No matching Live Photo videos found")
+        }
+        return nil
+    }
+
+    func refreshCaptureOrdering(completedLiveSearch: Bool) {
         invalidateNavigation()
-        // The current selection and zoom stay in place. Only the ordering changes.
-        syncTree()
-        if valid, !isVideo && pdfCount == 0 { label(fsText("Vorschau", "Preview")) }
+        if completedLiveSearch, formatFilter == LiveVideo.filterTag, !valid {
+            if let first = visible.first { selectReviewCursor(.file(first)) }
+            show(rememberPosition: false)
+            return
+        }
+        // Keep the current selection and zoom while the ordering changes.
+        syncTree(rememberPosition: false)
+        if valid, isVideo {
+            if completedLiveSearch, isLiveVideo(paths[index]) { updateMetadata() }
+            if formatFilter == LiveVideo.filterTag { label(fsText("Video", "Video")) }
+        } else if valid, pdfCount == 0 {
+            label(fsText("Vorschau", "Preview"))
+        }
     }
 }

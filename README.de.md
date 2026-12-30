@@ -65,6 +65,10 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.5.3 (Build 64)
+
+- „Ansicht → Zielformat filtern → Nur Live-Videos (iPhone)“ zeigt die Videodateien von Live Photos. Klicke in den Dateibaum, drücke ⌘A und dann die Leertaste, um sie gesammelt auszusortieren. Einmal ⌘Z holt sie zurück. Die zugehörigen Fotos bleiben erhalten.
+
 ## Neu in 1.5.2 (Build 63)
 
 - Beim MP4-Export bleiben lesbare Tonspuren erhalten, wenn für eine zusätzliche Tonspur ein Decoder fehlt. FotoSort meldet die ausgelassene Spur.

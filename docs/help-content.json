@@ -197,6 +197,8 @@
             "intro": "Filter zeigen passende Medien. Im Vergleich beurteilst du zwei Bilder im gleichen Ausschnitt.",
             "notes": [
               "Ansicht → Sichtungsstatus filtern und Ansicht → Zielformat filtern lassen sich kombinieren. Die Filter für Sichtungsstatus sind auch über F1–F4 erreichbar.",
+              "Wähle Ansicht → Zielformat filtern → Nur Live-Videos (iPhone). Klicke in den Dateibaum und drücke ⌘A. Drücke die Leertaste zum Aussortieren. Enthält die Auswahl bereits aussortierte Dateien, fragt FotoSort nach. Wähle dann „Aussortieren“.",
+              "Die zugehörigen Fotos bleiben erhalten. Einmal ⌘Z holt alle mit dieser Aktion aussortierten Live-Videos zurück. Mit „Alle Formate“ siehst du wieder Fotos und gewöhnliche Videos.",
               "Wähle zwei Fotos im Dateibaum und öffne „Zwei Fotos vergleichen …“ im Kontextmenü oder unter „Ansicht“. Zoom und Bildausschnitt laufen synchron. Mit dem Regler oder per Zoomgeste vergrößerst du beide Fotos. Ziehen bewegt beide Ausschnitte.",
               "Mit „← Zurück“, „Weiter →“ oder den Pfeiltasten ← und → blätterst du bei offenem Vergleich durch benachbarte Fotos außerhalb von „aussortiert“. Der Dateibaum markiert das linke Foto. Sortierst du dieses Foto im Dateibaum aus, rückt das rechte nach links und das nächste zulässige Foto erscheint rechts. Entferne den Haken bei „Am Ordnerende stoppen“, um über Ordnergrenzen hinweg zu blättern.",
               "⌘F öffnet die Datumssuche. F und ⌃⌘F schalten Vollbild. ⌘1 bis ⌘4 oder F1 bis F4 wählen Alle, Gesichtete, Aussortierte und Ungesichtete. Die Fotobuch-Auswahl umfasst geeignete Dateien außerhalb von aussortiert. Die Exportvorschau zeigt an, wie viele davon ungesichtet sind."
@@ -1139,6 +1141,8 @@
             "intro": "Filters narrow the results. Compare two photos to see the same portion of each image.",
             "notes": [
               "View → Filter review status and View → Filter target format can be combined. F1–F4 also switch review filters.",
+              "Choose View → Filter target format → Live Photo videos only (iPhone). Click the file tree and press ⌘A. Press Space to reject the selected videos. If the selection includes already rejected files, choose “Reject” when FotoSort asks.",
+              "The associated photos stay in place. Press ⌘Z once to restore all Live Photo videos rejected by this action. Choose “All formats” to see photos and regular videos again.",
               "Select two photos in the file tree and choose “Compare two photos …” from the context menu or View. Zoom and pan are synchronized. Use the slider or a zoom gesture to enlarge both photos and drag to pan. Use “← Previous”, “Next →”, or the Left and Right arrow keys to browse adjacent photos outside rejected folders while the comparison stays open.",
               "The file tree highlights the left photo. Rejecting that photo in the file tree shifts the right photo to the left and loads the next eligible photo on the right. Clear “Stop at folder boundary” to browse across folders.",
               "Command-F opens the date search. F and Control-Command-F toggle full screen. Command-1 through Command-4 or F1 through F4 filter all, reviewed, rejected and unreviewed media. The photo book selection includes eligible files outside rejected folders.",

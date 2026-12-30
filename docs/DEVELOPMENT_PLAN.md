@@ -1,5 +1,10 @@
 # Entwicklungsplan
 
+## 1.5.3, Build 64
+
+- „Nur Live-Videos (iPhone)“ lässt sich mit dem Sichtungsstatus kombinieren. Die bestehende Ermittlung der Aufnahmezeiten liest bei MOV-Dateien auch die QuickTime-Inhaltskennung.
+- Den Ablauf vom Filtern bis zum gemeinsamen Rückgängigmachen mit synthetischen Testdateien prüfen. Die Praxisabnahme erfolgt im Fotojahr 2026.
+
 ## 1.5.2, Build 63
 
 - Den in Build 62 praktisch bestätigten MP4-Tonspur-Fix für 1.5.2 paketieren.
@@ -61,13 +66,13 @@ Build 39 behält die Cursorregel aus Build 37 für Papierkorb-Aktionen. Ab Build
 
 - Der gemeinsame Befehlsweg bestimmt das Ziel aus Dateibaum, Bildfokus oder ausdrücklichem Kontext- und Ablageziel. Vorhandene Prüfungen für verriegelte und unsichere Pfade gelten weiter.
 - Die Arbeitsposition orientiert sich an der sichtbaren Reihenfolge vor dem Vorgang. Dateibefehle behalten eine unbetroffene sichtbare Position. Muss die Auswahl weiterwandern, sucht FotoSort von dort nach unten und dann nach oben. Der Filter bleibt aktiv. Bei verschobenen Tagesordnern werden die Ziele markiert und die Vorschau folgt der weiterhin vorhandenen Arbeitsdatei.
-- Offene Abnahme aus Build 40: echte iPhone-HEIC beim Drehen und im Fotobuch-Export, iPhone-HDR-Video in Fotos und QuickTime. Der Bericht vom CoreMedia-Absturz in Build 39 zeigt einen Fehler in Apples Wiedergabe-Routing. Ein Wiederauftreten mit dem Arbeitsjahr ist weiterhin praktisch zu prüfen.
+- Offene Abnahme aus Build 40: echte iPhone-HEIC beim Drehen und im Fotobuch-Export, iPhone-HDR-Video bei Ausschnitt und Drehung sowie die Ansicht in QuickTime. Der Bericht vom CoreMedia-Absturz in Build 39 zeigt einen Fehler in Apples Wiedergabe-Routing. Ein Wiederauftreten mit dem Arbeitsjahr ist weiterhin praktisch zu prüfen.
 
 ### Build 40
 
 - Der Papierkorb verarbeitet bei gemischter Auswahl die ausdrücklich markierten Dateien. Ordnerzeilen beziehen ihre Inhalte dabei nicht in die Auswahl ein. Das endgültige Löschen setzt eine reine Dateiauswahl voraus.
 - HDR-Schnitte nutzen auch beim reinen Kürzen die geprüfte HEVC-Neukodierung mit 10 Bit. Die bildgenaue Wiedergabe in QuickTime für beliebige Schnittpunkte innerhalb einer Bildgruppe ist für Passthrough noch nicht belegt. HLG bzw. PQ und die BT.2020-Farbangaben bleiben erhalten. Die ursprünglichen Tonspuren werden ohne Neukodierung eingesetzt.
-- Praktische Abnahme mit einer Kopie eines iPhone-HDR-Videos in Fotos und QuickTime. Kürzen, beschneiden und drehen. Außerdem eine gemischte Papierkorbauswahl und die Zoomgesten im Viewer und in den Bearbeitungsfenstern prüfen.
+- Beim Kürzen eines echten iPhone-HDR-Videos am 30.12.2026 lag die mittlere Farbabweichung bei 0,18 von 1023 Stufen. Der Schnitt war bildgenau. Ausschnitt, Drehung und Ansicht in QuickTime bleiben offen. Außerdem eine gemischte Papierkorbauswahl und die Zoomgesten im Viewer und in den Bearbeitungsfenstern prüfen.
 
 ## Build 38 – FotoSort 1.3.8
 
@@ -187,9 +192,7 @@ datierte Ordnerstruktur im Export bleiben maßgeblich.
 - Vier Fotos vergleichen oder Aktionen direkt im Vergleich ausführen.
   Diese Erweiterungen anhand eines realen Serien-Workflows priorisieren.
 - Sichtungsfortschritt und vorgemerkte Buchauswahl je Tag und Projekt anzeigen.
-- Live Photos anhand verlässlicher Paarinformationen erkennen und die
-  zugehörigen Dateien bei Verschieben, Aussortieren, Rückgängig und Export als
-  Einheit behandeln. Begleitdateien und RAW/JPEG getrennt bewerten.
+- Die gemeinsame Behandlung von Live-Photo-Paaren ist zurückgestellt. Bei der Zählung am 30.12.2026 waren 34 von 63 MOV-Dateien Live-Videos bei 2586 Fotos. Der Filter deckt den Hauptbedarf ab, einzelne Live-Videos gesammelt auszusortieren. Begleitdateien und RAW/JPEG getrennt bewerten.
 - Virtuelle Tagesgruppen und echte Zeitraumverzeichnisse verständlicher erklären.
   Mehrjahresansicht sowie übersetzte Anzeigenamen für Systemordner ohne
   physische Umbenennung anhand realer Nutzung bewerten.
@@ -227,7 +230,7 @@ Abnahmekriterien gelten weiter. Reales Fotojahr, CEWE und weitere Macs bleiben o
 5. Swift-Prototyp: Metadaten, HEIC/JPEG/ARW/MOV/MP4/PNG, Vorschau und Messung mit lokalen Testmedien.
 6. Sicherer Import, Zielstruktur, Duplikate, Journal und Wiederaufnahme.
 7. Dateibrowser, Bild-/Videovorschau, Tastaturhilfe, Zustände, Undo/Redo.
-8. Live Photos, Begleitdateien, RAW-JPEG, vorhandene Ordner, manuelle Zuordnung und Filter.
+8. Begleitdateien, RAW-JPEG, vorhandene Ordner und manuelle Zuordnung. Gemeinsame Behandlung von Live-Photo-Paaren zurückgestellt.
 9. Vergleich, Fotobuch-Vormerkung, Optimierung und Wiederherstellung.
 10. Abnahmetests, App-Paket, Installation und Bedienungsanleitung.
 

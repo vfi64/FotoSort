@@ -34,6 +34,7 @@ struct ViewerNavigation {
          captureTimes: [URL: Date] = [:], presentation: FileTreePresentation = FileTreePresentation(),
          groups: DayGroups = DayGroups(), lockedFolder: (URL) -> Bool = { _ in false },
          classify: ((URL, URL) -> FolderRowKind?)? = nil,
+         omitEmptyFolders: Bool = false,
          populate: ((_ folderNode: (URL) -> TreeNode) -> Void) = { _ in }) {
         let root = TreeNode(year?.lastPathComponent ?? "Fotojahr", kind: .year)
         let rootPath = year.map(comparisonPath)
@@ -122,7 +123,9 @@ struct ViewerNavigation {
                     if locked.contains(i) { return false }
                     nodes[i] = child
                 } else {
+                    let countBefore = ordered.count
                     visit(child)
+                    if omitEmptyFolders && ordered.count == countBefore { return false }
                     if presentation.onlyOpen && lockedRow(child) { return false }
                 }
                 return true
