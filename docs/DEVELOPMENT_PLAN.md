@@ -1,5 +1,10 @@
 # Entwicklungsplan
 
+## 1.5.4, Build 65
+
+- Die Viewer-Korrekturen aus PR #58 paketieren. Aufnahmedaten bleiben bei Umbenennungen und Änderungen an Themenordnern erhalten. Beim Verschieben in den Papierkorb bleiben die Aufnahmedaten der übrigen Dateien verfügbar.
+- Nach einem leeren Live-Video-Filter zur vorherigen verfügbaren Arbeitsposition zurückkehren. Im Modus „Manuell“ den Aufklappzustand der vorübergehend ausgeblendeten Ordner wiederherstellen.
+
 ## 1.5.3, Build 64
 
 - „Nur Live-Videos (iPhone)“ lässt sich mit dem Sichtungsstatus kombinieren. Die bestehende Ermittlung der Aufnahmezeiten liest bei MOV-Dateien auch die QuickTime-Inhaltskennung.

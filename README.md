@@ -24,6 +24,12 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.5.4 (Build 65)
+
+- Capture times are preserved when files and theme folders are renamed. Sending files to the Trash preserves the chronological order of the remaining files.
+- When leaving an empty Live Photo video filter, FotoSort restores the previous working position if it is available in the selected filter.
+- In Manual file tree mode, expanded folders stay expanded when the Live Photo video filter temporarily hides them.
+
 ## New in 1.5.3 (Build 64)
 
 - In the viewer, choose “View → Filter target format → Live Photo videos only (iPhone)”. Click the file tree, press ⌘A and then Space to reject the videos together. Press ⌘Z once to restore them. The associated photos stay in place.

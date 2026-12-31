@@ -1,5 +1,10 @@
 # Testplan
 
+## 1.5.4, Build 65
+
+- Der native Navigationstest prüft unmittelbar nach dem Umbenennen die erhaltene Aufnahmezeit, nach einem leeren Live-Video-Filter die wiederhergestellte Arbeitsposition und im Modus „Manuell“ den wiederhergestellten Aufklappzustand.
+- Bei der praktischen Abnahme einen Tag mit Fotos aus zwei Kameras öffnen und eine Datei in den Papierkorb verschieben. Die übrigen Fotos müssen weiterhin nach Aufnahmezeit sortiert sein. Nach einer Änderung an einem Themenordner die Reihenfolge der darin enthaltenen Fotos prüfen.
+
 ## 1.5.3, Build 64
 
 - Der native Navigationstest erzeugt synthetische MOV-Dateien mit und ohne QuickTime-Inhaltskennung sowie MP4, JPEG und ein defektes MOV. Er prüft die vier Formatfilter, beide Kombinationen mit dem Sichtungsstatus und die Aktualisierung nach dem Hintergrundlauf.

@@ -1,5 +1,11 @@
 # Änderungsverzeichnis
 
+## 1.5.4 – Build 65
+
+- Die bereits gelesenen Aufnahmezeiten bleiben beim Umbenennen von Dateien und Themenordnern erhalten. Beim Verschieben in den Papierkorb bleibt die zeitliche Reihenfolge der übrigen Dateien erhalten.
+- Beim Verlassen eines leeren Live-Video-Filters stellt FotoSort die vorherige Arbeitsposition wieder her, sofern sie im gewählten Filter verfügbar ist.
+- Im Dateibaummodus „Manuell“ bleiben Ordner aufgeklappt, wenn der Live-Video-Filter sie vorübergehend ausblendet.
+
 ## 1.5.3 – Build 64
 
 - „Nur Live-Videos (iPhone)“ filtert MOV-Dateien anhand der QuickTime-Inhaltskennung und lässt sich mit dem Sichtungsstatus kombinieren. Die Videos können gesammelt aussortiert und in einem Schritt zurückgelegt werden. Die zugehörigen Fotos bleiben erhalten.

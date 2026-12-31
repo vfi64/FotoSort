@@ -65,6 +65,12 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.5.4 (Build 65)
+
+- Die bereits gelesenen Aufnahmezeiten bleiben beim Umbenennen von Dateien und Themenordnern erhalten. Beim Verschieben in den Papierkorb bleibt die zeitliche Reihenfolge der übrigen Dateien erhalten.
+- Beim Verlassen eines leeren Live-Video-Filters stellt FotoSort die vorherige Arbeitsposition wieder her, sofern sie im gewählten Filter verfügbar ist.
+- Im Dateibaummodus „Manuell“ bleiben Ordner aufgeklappt, wenn der Live-Video-Filter sie vorübergehend ausblendet.
+
 ## Neu in 1.5.3 (Build 64)
 
 - „Ansicht → Zielformat filtern → Nur Live-Videos (iPhone)“ zeigt die Videodateien von Live Photos. Klicke in den Dateibaum, drücke ⌘A und dann die Leertaste, um sie gesammelt auszusortieren. Einmal ⌘Z holt sie zurück. Die zugehörigen Fotos bleiben erhalten.
