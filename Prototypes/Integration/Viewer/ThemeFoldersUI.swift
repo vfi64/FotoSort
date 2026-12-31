@@ -261,6 +261,8 @@ extension Viewer {
         preferences.set(Array(known), forKey: "known")
         preferences.set(shortcuts, forKey: "keys")
         themeKeys = shortcuts
+        relocateCaptureTimes(Array(zip(paths, mapped)))
+        discardReviewMetadata()
         paths = mapped
         for (old, new) in renames {
             if let identity = workFolderIdentity(new) {
@@ -268,7 +270,6 @@ extension Viewer {
             }
         }
         redo.removeAll()
-        discardFileMetadata()
         generation += 1
         cache.removeAll()
         pending.removeAll()

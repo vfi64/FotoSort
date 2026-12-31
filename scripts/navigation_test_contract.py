@@ -4,7 +4,7 @@ import re
 CONTROLLER_IDS = {f"T{i:02d}" for i in (12, 21, 22, 24, 29, 32)} | {f"C{i:02d}" for i in range(1, 12)} | {"A04", "A05", "A06", "A07"}
 VIEWER_IDS = ({f"T{i:02d}" for i in range(1, 38)} - CONTROLLER_IDS - {"T06"}) | {
     "T06a", "T06b", "T06c"
-} | {f"V{i:02d}" for i in range(1, 21)} | {f"L{i:02d}" for i in range(1, 13)} | {"B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08"}
+} | {f"V{i:02d}" for i in range(1, 21)} | {f"L{i:02d}" for i in range(1, 16)} | {"B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08"}
 EXPECTED = {"viewer": VIEWER_IDS, "controller": CONTROLLER_IDS}
 
 
