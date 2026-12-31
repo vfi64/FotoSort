@@ -69,6 +69,24 @@ enum RecordedCaptureTime {
 }
 
 extension Viewer {
+    /// Transfer scan results before paths change so only missing files are reread.
+    func relocateCaptureTimes(_ moves: [(URL, URL)]) {
+        let changed = moves.filter { $0.0 != $0.1 }
+        guard !changed.isEmpty else { return }
+        let dates = captureTimes
+        let inspected = inspectedCaptureTimes
+        for (source, destination) in changed {
+            captureTimes.removeValue(forKey: source)
+            captureTimes.removeValue(forKey: destination)
+            inspectedCaptureTimes.remove(source)
+            inspectedCaptureTimes.remove(destination)
+        }
+        for (source, destination) in changed {
+            captureTimes[destination] = dates[source]
+            if inspected.contains(source) { inspectedCaptureTimes.insert(destination) }
+        }
+    }
+
     func prepareCaptureTimes() {
         let current = Set(paths)
         captureTimes = captureTimes.filter { current.contains($0.key) }

@@ -155,7 +155,7 @@ extension Viewer {
     }
 
     private func refreshAfterTrash(preferred: URL?) {
-        discardFileMetadata()
+        discardReviewMetadata()
         generation += 1
         cache.removeAll()
         pending.removeAll()

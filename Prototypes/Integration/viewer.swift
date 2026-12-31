@@ -178,7 +178,8 @@ final class ContextOutline: NSOutlineView {
     }
 }
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
-    let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeNeedsReload = true { didSet { if treeNeedsReload { navigationCache = nil } } };var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1; var expandedDays=Set<String>()
+    let tree=ContextOutline();let sidebar=NSScrollView();var treeRoots=[TreeNode]();var nodes=[Int:TreeNode]();var treeNeedsReload = true { didSet { if treeNeedsReload { navigationCache = nil } } };var syncing=false;var sidebarWidth:NSLayoutConstraint?; var treePanel:NSPanel?; let treeHost=NSView(); var treeDisplay=1; var treeHostWidth:NSLayoutConstraint?; var treeHostConstraints=[NSLayoutConstraint](); let treeModes=NSSegmentedControl(labels:[fsText("Alle", "All"),fsText("Aktuell", "Current"),fsText("Manuell", "Manual")],trackingMode:.selectOne,target:nil,action:nil); var treeMode=1
+    private var manualTreeExpansion = Set<WorkingPosition.Anchor>()
     var photoComparison: PhotoComparisonWindow?
     var yearProject: PhotoYearProject?
     var yearProjectError: String?
@@ -648,11 +649,12 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         }
         if treeNeedsReload {
             let active = treeFiles
-            var openedGroups = Set<String>()
             func remember(_ node: TreeNode) {
-                if tree.isItemExpanded(node) {
-                    if let folder = node.folder { opened.insert(folder.path) }
-                    if let group = node.group { openedGroups.insert(group) }
+                let expanded = tree.isItemExpanded(node)
+                if expanded, let folder = node.folder { opened.insert(folder.path) }
+                if treeMode == 2, let key = selectionID(node) {
+                    if expanded { manualTreeExpansion.insert(key) }
+                    else { manualTreeExpansion.remove(key) }
                 }
                 for child in node.children where child.index == nil { remember(child) }
             }
@@ -666,12 +668,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             treeRoots = formatFilter == LiveVideo.filterTag && active.isEmpty ? [] : [year]
             treeNeedsReload = false
             func restore(_ branch: TreeNode) {
-                if branch.folder.map({ opened.contains($0.path) }) == true || branch.group.map(openedGroups.contains) == true { tree.expandItem(branch) }
+                if let key = selectionID(branch), manualTreeExpansion.contains(key) { tree.expandItem(branch) }
                 for child in branch.children where child.index == nil { restore(child) }
             }
             tree.reloadData()
-            if !treeRoots.isEmpty { tree.expandItem(year) }
-            if treeMode == 2 { restore(year) }
+            if !treeRoots.isEmpty {
+                tree.expandItem(year)
+                if treeMode == 2 { restore(year) }
+            }
             if preserveTreeSelection {
                 if let anchor = pinnedSelectionAnchor { _ = rowsForSelection([anchor]) }
                 let wanted = rowsForSelection(previousSelection)
@@ -757,6 +761,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             invalidateNavigation()
         }
     }
+    func discardReviewMetadata() {
+        reviewCache.removeAll()
+        invalidateNavigation()
+    }
+
     func discardFileMetadata(for url: URL? = nil) {
         if let url {
             reviewCache.removeValue(forKey: url.standardizedFileURL.path)
@@ -898,11 +907,19 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         treeNeedsReload = true
     }
     var treeFiles: [Int] { navigation.treeFiles }
+    private var positionBeforeLiveFilter: ViewerPosition?
+
     @objc func chooseFormatFilter(_ sender: NSMenuItem) {
         if sender.tag != formatFilter, !resolvePhotoPasteBeforeLeaving({ [weak self] in self?.chooseFormatFilter(sender) }) {
             return
         }
-        let changesLiveFilter = formatFilter == LiveVideo.filterTag || sender.tag == LiveVideo.filterTag
+        let wasLiveFilter = formatFilter == LiveVideo.filterTag
+        let willUseLiveFilter = sender.tag == LiveVideo.filterTag
+        let changesLiveFilter = wasLiveFilter || willUseLiveFilter
+        let leavingEmptyLiveFilter = wasLiveFilter && !willUseLiveFilter && visible.isEmpty
+        let savedPosition = leavingEmptyLiveFilter ? positionBeforeLiveFilter : nil
+        if !wasLiveFilter, willUseLiveFilter { positionBeforeLiveFilter = viewerPosition }
+        if !willUseLiveFilter { positionBeforeLiveFilter = nil }
         let before = changesLiveFilter ? nil : captureWorkingPosition(complete: true)
         formatFilter = sender.tag
         if formatFilter == LiveVideo.filterTag {
@@ -910,6 +927,11 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             if !searchingLiveVideos { prepareCaptureTimes() }
         }
         for item in sender.menu?.items ?? [] { item.state = item.tag == formatFilter ? .on : .off }
+        if let savedPosition, positionIsAvailable(savedPosition) {
+            syncTree(rememberPosition: false)
+            restoreViewerPosition(savedPosition)
+            return
+        }
         if !valid {
             if let before { applyWorkingPosition(before, affected: [], advances: true) }
             else if let first = visible.first { selectReviewCursor(.file(first)) }
@@ -1596,8 +1618,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
             catch { throw WorkingNameError.recovery }
             throw error
         }
+        relocateCaptureTimes([(from, dest)])
+        discardReviewMetadata()
         paths[i] = dest
-        discardFileMetadata()
         generation += 1
         cache.removeAll()
         pending.removeAll()

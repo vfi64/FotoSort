@@ -278,6 +278,10 @@ extension Viewer {
               resolvePhotoPasteBeforeLeaving({ [weak self] in self?.navigateViewerHistory(back: back) }) else { return }
         let current = viewerPosition
         guard let entry = viewerPositionHistory.step(back: back, current: current, accepting: positionIsAvailable) else { return }
+        restoreViewerPosition(entry)
+    }
+
+    func restoreViewerPosition(_ entry: ViewerPosition) {
         restoringViewerPosition = true
         defer { restoringViewerPosition = false }
         if let preview = entry.preview {

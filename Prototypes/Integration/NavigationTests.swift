@@ -412,7 +412,9 @@ private func liveVideoFilterSelfTest(in base: URL, check: (Bool, String, String)
 
     let files = live + [ordinary, mp4, broken, photo]
     let counter = LiveVideoReadCount()
+    let captureDate = Date(timeIntervalSince1970: 1_577_952_000)
     let viewer = Viewer(files, manifestBundle: bundle) { url, checkLive in
+        if url.pathExtension == "jpg" { return LiveVideo(captureTime: captureDate, isLive: false) }
         if checkLive { counter.record() }
         return await RecordedCaptureTime.media(url, checkLiveVideo: checkLive)
     }
@@ -510,4 +512,30 @@ private func liveVideoFilterSelfTest(in base: URL, check: (Bool, String, String)
     viewer.chooseFormatFilter(all)
     try check(empty && shown().contains(photo) && shown().contains(ordinary),
               "L12", "an empty live filter explains the empty tree and All formats restores other media")
+
+    let renamedPhoto = days[0].appendingPathComponent("renamed.jpg")
+    guard let photoIndex = viewer.paths.firstIndex(of: photo) else { throw CocoaError(.fileReadUnknown) }
+    try viewer.commitFileRename(photoIndex, to: renamedPhoto)
+    try check(viewer.captureTimes[renamedPhoto] == captureDate && viewer.captureTimeWork == nil,
+              "L13", "the capture date survives renaming immediately without rereading")
+
+    let photo2 = days[1].appendingPathComponent("photo.jpg")
+    let photo3 = days[2].appendingPathComponent("photo.jpg")
+    try jpeg.write(to: photo2)
+    try jpeg.write(to: photo3)
+    viewer.paths = [renamedPhoto, photo2, photo3]
+    waitForScan()
+    viewer.selectReviewCursor(.folder(days[1]))
+    viewer.show(rememberPosition: false)
+    guard let thirdDay = viewer.nodes[2]?.parent else { throw CocoaError(.fileReadUnknown) }
+    viewer.tree.expandItem(thirdDay)
+    viewer.chooseFormatFilter(filter)
+    let foldersWereHidden = viewer.tree.numberOfRows == 0
+    viewer.chooseFormatFilter(all)
+    let selectedFolder = viewer.treeSelectedNodes().first.flatMap(viewer.treeTargetFolder)
+    try check(foldersWereHidden && viewer.workingAnchor == .folder(days[1]) &&
+              selectedFolder?.path == days[1].path,
+              "L14", "leaving an empty live filter restores the previous working folder")
+    try check(viewer.nodes[2]?.parent.map(viewer.tree.isItemExpanded) == true,
+              "L15", "manual expansion survives a filter that hides all folders")
 }
