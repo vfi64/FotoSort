@@ -230,7 +230,7 @@ extension Controller {
             guard fsReadableAlert(alert) == .alertFirstButtonReturn else { clean(); return }
             self.importStatus.stringValue = fsText("Import läuft …", "Importing …")
             self.launch(["execute", url.path]) { success, message in
-                self.importDone = success
+                self.finishNewProjectImport(succeeded: success)
                 self.importStatus.textColor = success ? .systemGreen : .systemOrange
                 self.importStatus.stringValue = message
                 clean()

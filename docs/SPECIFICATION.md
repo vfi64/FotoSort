@@ -1,5 +1,21 @@
 # Spezifikation FotoSort
 
+## 1.5.5, Build 69
+
+Beim Upgrade aus einer Version ohne Projektliste übernimmt FotoSort für ein vorhandenes Projekt den gespeicherten, getrennten Quellordner. Nach Ende eines Erstimports wird ein bereits gekennzeichnetes Projekt gespeichert, auch wenn der Import abgebrochen wurde.
+
+## 1.5.5, Build 68
+
+Die Übersicht registriert angelegte Projekte und speichert getrennte Quellen erst nach erfolgreicher Prüfung oder Import. Der lokale Cache speichert bestätigte Prüfsummen während der Prüfung. Bei SMB bindet er den Eintrag an die Freigabe, die Datei-Identität und die vorhandenen Dateimerkmale.
+
+## Fotojahre und Nachimport in 1.5.5, Build 67
+
+Projektkarten zeigen die verfügbaren Aktionen sofort. Vorschau, Anzahl, Sichtungsstatus und Quellverfügbarkeit werden im Hintergrund ermittelt. Ein getrenntes Quelllaufwerk verhindert die Sichtung des lokal erreichbaren Projekts nicht.
+
+„Neue Fotos holen …“ analysiert die gewählte Quelle für das bestehende Projekt. Vor dem Kopieren zeigt FotoSort neue und bekannte Medien an. Die Suche und das Kopieren sind abbrechbar. Nach 30 Sekunden ohne Fortschrittsmeldung bietet FotoSort einen erneuten Versuch oder Abbruch an. Bei einer harten Unterbrechung bereinigt der nächste Lauf verbliebene Teildateien anhand des Importjournals.
+
+Der lokale Cache verwendet bereits ermittelte SHA-256-Prüfsummen für denselben Pfad mit identischer Datei-Identität, Größe und Dateizeiten. Ohne bestätigten Cache-Eintrag liest FotoSort den Dateiinhalt. Das Importjournal verhindert die Wiederherstellung gelöschter Arbeitsmedien durch einen Nachimport. Jede neue Kopie wird weiterhin anhand ihrer Prüfsumme geprüft.
+
 ## Standbilder drehen und spiegeln in 1.3.8, Build 38
 
 R dreht das Standbild um 90° im Uhrzeigersinn, X spiegelt waagerecht und Y senkrecht. Tastenkürzel, Werkzeugleiste und Menü aktualisieren die Vorschau ohne Speicherdialog. Die Einzeldatei-Regel gilt auch im Dateibaum.

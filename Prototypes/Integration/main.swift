@@ -157,6 +157,9 @@ final class FotoSortFlippedView: NSView { override var isFlipped: Bool { true } 
 
 final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  lazy var maintenance = AppMaintenance(controller: self)
+ var startProjects = [StartProject]()
+ var importWorkspace: NSView?
+ var projectStartView: ProjectStartView?
  var viewers=[NSRunningApplication]()
  var viewerStarts=0
  var closing=false
@@ -166,6 +169,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  let analysisStatus=NSTextField(wrappingLabelWithString:fsText("Noch keine Importanalyse.", "No import analysis yet."))
  let importStatus=NSTextField(wrappingLabelWithString:fsText("Noch kein Import ausgeführt.", "No import performed yet."))
  var src:URL?, dst:URL?, plan:URL?, process:Process?, busy=false
+ var importProgressURL: URL?
+ var importStopRequested = false
+ var retryImport: (() -> Void)?
+ var abandonImport: (() -> Void)?
+ var stalledImport: NSAlert?
+ var quitAfterImport = false
+ var projectTransferView: ImportOperationView?
+ var projectTransferAction: (() -> Void)?
+ var projectTransferPlan: URL?
  var period: CapturePeriod?
  var calendarDestination: URL?
  var projectYear: Int?
@@ -178,6 +190,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  var stepLabels=[NSTextField](), stepDetails=[NSTextField](), stepBadges=[NSTextField]()
  var exportCancellation:ExportCancellation?
  var activeOperation="", analysisDone=false, importDone=false, viewerOpened=false
+ var freeSpaceDestination: URL?
  var surveyCounts=[String:Int](), surveyUnknown=0, surveyTotal=0
  let sourceName=NSTextField(labelWithString:"–"), targetName=NSTextField(labelWithString:"–"), freeSpace=NSTextField(labelWithString:""), yearSummary=NSTextField(wrappingLabelWithString:""), yearBar=NSLevelIndicator()
  var metricValues=[NSTextField]()
@@ -260,13 +273,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func label(_ text:String,_ size:CGFloat=13,_ bold:Bool=false)->NSTextField {let l=NSTextField(labelWithString:text);l.font=bold ? .boldSystemFont(ofSize:size) : .systemFont(ofSize:size);return l}
   func column(_ views:[NSView],_ spacing:CGFloat=10)->NSStackView {let s=NSStackView(views:views);s.translatesAutoresizingMaskIntoConstraints=false;s.orientation = .vertical;s.alignment = .leading;s.spacing=spacing;return s}
   func row(_ views:[NSView])->NSStackView {let s=NSStackView(views:views);s.translatesAutoresizingMaskIntoConstraints=false;s.orientation = .horizontal;s.alignment = .centerY;s.spacing=10;return s}
-  func card(_ views:[NSView])->NSBox {let b=NSBox();b.boxType = .custom;b.borderType = .lineBorder;b.borderColor = .separatorColor;b.fillColor = NSColor(name:nil,dynamicProvider:{ appearance in appearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua ? NSColor(white:0.16,alpha:1) : NSColor(white:0.96,alpha:1) });b.cornerRadius=12;b.contentViewMargins=NSSize(width:16,height:14);let c=column(views);let holder=NSView();b.contentView=holder;holder.addSubview(c);NSLayoutConstraint.activate([c.leadingAnchor.constraint(equalTo:holder.leadingAnchor,constant:12),c.trailingAnchor.constraint(equalTo:holder.trailingAnchor,constant:-12),c.topAnchor.constraint(equalTo:holder.topAnchor,constant:12),c.bottomAnchor.constraint(lessThanOrEqualTo:holder.bottomAnchor,constant:-12)]);for v in views {v.widthAnchor.constraint(lessThanOrEqualTo:c.widthAnchor).isActive=true;if let l=v as? NSTextField {l.widthAnchor.constraint(equalTo:c.widthAnchor).isActive=true}};return b}
-  let image=NSImageView();if let u=Bundle.main.url(forResource:"Logo",withExtension:"png"),let logo=NSImage(contentsOf:u){image.image=logo;NSApp.applicationIconImage=logo};image.imageScaling = .scaleProportionallyUpOrDown;image.widthAnchor.constraint(equalToConstant:40).isActive=true;image.heightAnchor.constraint(equalToConstant:40).isActive=true
-  let version=Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "–"
-  let brand=label("FotoSort",19,true);let brandText=NSMutableAttributedString(string:"FotoSort",attributes:[.font:NSFont.boldSystemFont(ofSize:19),.foregroundColor:NSColor.labelColor]);brandText.addAttribute(.foregroundColor,value:NSColor.systemIndigo,range:NSRange(location:4,length:4));brand.attributedStringValue=brandText
-  let versionLabel=label("Version "+version);versionLabel.textColor = .secondaryLabelColor
+  func card(_ views:[NSView])->NSBox {let b=FotoSortWindowStyle.card();let c=column(views);let holder=NSView();b.contentView=holder;holder.addSubview(c);NSLayoutConstraint.activate([c.leadingAnchor.constraint(equalTo:holder.leadingAnchor,constant:12),c.trailingAnchor.constraint(equalTo:holder.trailingAnchor,constant:-12),c.topAnchor.constraint(equalTo:holder.topAnchor,constant:12),c.bottomAnchor.constraint(lessThanOrEqualTo:holder.bottomAnchor,constant:-12)]);for v in views {v.widthAnchor.constraint(lessThanOrEqualTo:c.widthAnchor).isActive=true;if let l=v as? NSTextField {l.widthAnchor.constraint(equalTo:c.widthAnchor).isActive=true}};return b}
   let flow=label(fsText("ABLAUF", "WORKFLOW"),11,true);flow.textColor = .secondaryLabelColor
-  var sideViews:[NSView]=[row([image,column([brand,versionLabel],3)]),flow]
+  var sideViews:[NSView]=[FotoSortWindowStyle.brand(),flow]
   for (i,title) in [fsText("Quelle", "Source"),fsText("Ziel & Fotojahr", "Destination & year"),fsText("Importanalyse", "Import analysis"),"Import",fsText("Fotos sichten", "Review photos")].enumerated() {
    let badge=label("\(i+1)",14,true);badge.alignment = .center;badge.wantsLayer=true;badge.layer?.cornerRadius=13;badge.widthAnchor.constraint(equalToConstant:26).isActive=true;badge.heightAnchor.constraint(equalToConstant:26).isActive=true
    let heading=label(title,13,true);let detail=label("–",11);detail.textColor = .secondaryLabelColor;detail.lineBreakMode = .byTruncatingMiddle;detail.widthAnchor.constraint(lessThanOrEqualToConstant:150).isActive=true
@@ -308,8 +317,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let inventoryCard=card([inventoryTitle,metrics1,metrics2,yearSummary,yearBar,status]);let analysisCard=card([analysisTitle,analysisStatus])
   let results=row([inventoryCard,analysisCard]);results.distribution = .fillEqually;results.alignment = .top
   let compactHeight=sourceCard.heightAnchor.constraint(equalToConstant:145);compactHeight.priority = .defaultLow;compactHeight.isActive=true
-  if fsSnapshotDirectory() != nil { NSApp.appearance = NSAppearance(named: .darkAqua) } else { applyAppearance() }
-  let content=column([label(fsText("Import vorbereiten", "Prepare import"),26,true),label(fsText("Quelle, Ziel und Aufnahmezeit prüfen – dann analysieren und importieren.", "Check the source, destination and capture period, then analyze and import.")),cards,results,card([importTitle,importStatus])],12)
+  if fsSnapshotDirectory() != nil { NSApp.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["FOTOSORT_SNAPSHOT_LIGHT"] == "1" ? .aqua : .darkAqua) } else { applyAppearance() }
+  let content=column([row([button(fsText("Fotojahre", "Photo years"),#selector(showProjectStart)), label(fsText("Import vorbereiten", "Prepare import"),26,true)]),label(fsText("Quelle, Ziel und Aufnahmezeit prüfen – dann analysieren und importieren.", "Check the source, destination and capture period, then analyze and import.")),cards,results,card([importTitle,importStatus])],12)
   NSLayoutConstraint.activate([sourceCard.widthAnchor.constraint(equalTo:targetCard.widthAnchor),sourceCard.widthAnchor.constraint(equalTo:inventoryCard.widthAnchor),sourceCard.widthAnchor.constraint(equalTo:analysisCard.widthAnchor),sourceCard.heightAnchor.constraint(equalTo:targetCard.heightAnchor),inventoryCard.heightAnchor.constraint(equalTo:analysisCard.heightAnchor),sourceCard.heightAnchor.constraint(greaterThanOrEqualToConstant:145)])
   for v in content.arrangedSubviews {v.widthAnchor.constraint(equalTo:content.widthAnchor).isActive=true}
   progress.style = .bar;progress.isIndeterminate=true;progress.isDisplayedWhenStopped=false
@@ -338,6 +347,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
    }
   }
   let v=NSView(frame:NSRect(x:0,y:0,width:1140,height:640));window.contentView=v
+  importWorkspace = v
+  projectStartView = ProjectStartView(controller: self)
   do {
    let divider=NSBox();divider.boxType = .separator
    for item in [sidebar,viewerButton,divider,scroll,actions] {item.translatesAutoresizingMaskIntoConstraints=false;v.addSubview(item)}
@@ -347,13 +358,29 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let visibleHeight = NSScreen.main.map { window.contentRect(forFrameRect: $0.visibleFrame).height } ?? 888
   let startupHeight = min(880, max(window.contentMinSize.height, visibleHeight - 8))
   window.setContentSize(NSSize(width: 1140, height: startupHeight))
-  v.layoutSubtreeIfNeeded();NSLog("FotoSort layout: window=%@ scroll=%@ document=%@ actions=%@",NSStringFromRect(window.frame),NSStringFromRect(scroll.frame),NSStringFromRect(document.frame),NSStringFromRect(actions.frame));NSLog("FotoSort grid: source=%@ target=%@ inventory=%@ analysis=%@",NSStringFromRect(sourceCard.frame),NSStringFromRect(targetCard.frame),NSStringFromRect(inventoryCard.frame),NSStringFromRect(analysisCard.frame));window.delegate=self;window.center();window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);if CommandLine.arguments.contains("--layout-smoke-test") { v.layoutSubtreeIfNeeded(); guard hoverHints.count == 4 else { exit(2) }; for (field,tip) in hoverHints { let r=hintRect(field); let center=field.convert(NSPoint(x:r.midX,y:r.midY),to:nil); NSLog("HINT geometry %@ %@",tip.components(separatedBy:"\n").first ?? "",NSStringFromRect(field.convert(r,to:nil))); guard !r.isEmpty, hintAt(center)?.0 === field else { NSLog("HINT hit test failed"); exit(3) }; let outside=field.convert(NSPoint(x:r.maxX+1,y:r.midY),to:nil); guard hintAt(outside)?.0 !== field else { exit(4) } }; NSLog("FOTOSORT_LAYOUT_READY"); exit(0) };if fsSnapshotDirectory() != nil {DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { self.captureDocumentation() };return};startHoverHints();if src != nil {survey()}
+  v.layoutSubtreeIfNeeded();NSLog("FotoSort layout: window=%@ scroll=%@ document=%@ actions=%@",NSStringFromRect(window.frame),NSStringFromRect(scroll.frame),NSStringFromRect(document.frame),NSStringFromRect(actions.frame));NSLog("FotoSort grid: source=%@ target=%@ inventory=%@ analysis=%@",NSStringFromRect(sourceCard.frame),NSStringFromRect(targetCard.frame),NSStringFromRect(inventoryCard.frame),NSStringFromRect(analysisCard.frame));window.delegate=self;window.center();window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);if CommandLine.arguments.contains("--layout-smoke-test") { v.layoutSubtreeIfNeeded(); guard hoverHints.count == 4 else { exit(2) }; for (field,tip) in hoverHints { let r=hintRect(field); let center=field.convert(NSPoint(x:r.midX,y:r.midY),to:nil); NSLog("HINT geometry %@ %@",tip.components(separatedBy:"\n").first ?? "",NSStringFromRect(field.convert(r,to:nil))); guard !r.isEmpty, hintAt(center)?.0 === field else { NSLog("HINT hit test failed"); exit(3) }; let outside=field.convert(NSPoint(x:r.maxX+1,y:r.midY),to:nil); guard hintAt(outside)?.0 !== field else { exit(4) } }; NSLog("FOTOSORT_LAYOUT_READY"); exit(0) };if fsSnapshotDirectory() != nil {DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { self.captureDocumentation() };return};startHoverHints();loadStartProjects();showProjectStart()
  }
  func applicationWillTerminate(_ notification: Notification) { maintenance.launchPreparedUninstaller() }
  func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool { false }
  func windowShouldClose(_ sender:NSWindow)->Bool { NSApp.terminate(nil);return false }
  func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
   if closing {return .terminateLater}
+  if process != nil {
+   if activeOperation == "execute" {
+    let alert = NSAlert()
+    alert.messageText = fsText("Import abbrechen und FotoSort beenden?", "Cancel the import and quit FotoSort?")
+    alert.informativeText = fsText("Bereits geprüfte und kopierte Dateien bleiben im Projekt.",
+                                   "Already verified and copied files stay in the project.")
+    alert.addButton(withTitle: fsText("Weiter kopieren", "Keep copying"))
+    alert.addButton(withTitle: fsText("Abbrechen und beenden", "Cancel and quit"))
+    guard fsReadableAlert(alert) == .alertSecondButtonReturn else { return .terminateCancel }
+   }
+   if process == nil { return applicationShouldTerminate(sender) }
+   quitAfterImport = true
+   retryImport = nil
+   cancel()
+   return .terminateLater
+  }
   if busy || viewerStarts>0 || NSApp.modalWindow != nil {maintenance.cancelUninstall();status.stringValue=fsText("Bitte laufenden Vorgang zuerst abschließen.", "Finish the current operation first.");return .terminateCancel}
   let a=NSAlert();a.messageText=fsText("FotoSort beenden?", "Quit FotoSort?");a.informativeText=fsText("Auch die von diesem Steuerfenster gestarteten Viewer werden geschlossen. Laufende Konvertierungen dürfen nicht unterbrochen werden.", "Viewers opened by this window will also close. Running conversions must not be interrupted.")
   if maintenance.hasUninstallRequest {
@@ -369,6 +396,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   for viewer in viewers { _ = viewer.terminate() }
   DispatchQueue.main.async {self.awaitViewerClose()}
   return .terminateLater
+ }
+ func finishQuitAfterImport() {
+  closing = true
+  saveSettings()
+  viewers.removeAll { $0.isTerminated }
+  closeDeadline = Date().addingTimeInterval(8)
+  for viewer in viewers { _ = viewer.terminate() }
+  awaitViewerClose()
  }
  func awaitViewerClose(){
   viewers.removeAll{$0.isTerminated}
@@ -389,9 +424,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   defaults.set(photoYear.map(String.init), forKey:"year")
   defaults.set(period == nil ? nil : dst?.path, forKey:"periodTarget")
   defaults.set(projectYear ?? 0, forKey:"periodYear")
+
  }
- func restoreSettings() {
-  let defaults = UserDefaults.standard
+ func restoreSettings(defaults: UserDefaults = .standard) {
   if let path = defaults.string(forKey:"source") { src=URL(fileURLWithPath:path); source.stringValue=path }
   if let path = defaults.string(forKey:"target") { dst=URL(fileURLWithPath:path); calendarDestination=dst; target.stringValue=path }
   if let raw = defaults.string(forKey:"year"),let y=Int(raw),(1900...2100).contains(y) { year.stringValue=raw }
@@ -458,7 +493,11 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  }
  @objc func pickTarget(){
   if period != nil { choosePeriodProject(); return }
-  guard let folder=choose(true) else { return }
+  guard let chosen = photoYear else {
+   status.stringValue = fsText("Wähle zuerst ein Fotojahr.", "Choose a photo year first.")
+   return
+  }
+  guard let folder = chooseYearDestination(chosen) else { return }
   if CapturePeriod.hasMarker(in: folder) { openPeriodProject(folder); return }
   guard confirmTargetFolder(folder) else { return }
   dst=folder;calendarDestination=folder;target.stringValue=folder.path;invalidate();saveSettings();refreshDesign()
@@ -476,13 +515,11 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
   return photoYear
  }
- func launch(_ args:[String],_ completion:@escaping (Bool,String)->Void){guard !busy,!closing,let exe=Bundle.main.url(forResource:"importer",withExtension:nil) else{return};let p=Process();p.executableURL=exe;p.arguments=args;let pipe=Pipe();p.standardOutput=pipe;p.standardError=pipe;var env=ProcessInfo.processInfo.environment;env.removeValue(forKey:"FOTOSORT_TEST_CRASH");env["FOTOSORT_UI_LANGUAGE"]=fsEnglish ? "en" : "de";p.environment=env;do{try p.run()}catch{status.stringValue="Start fehlgeschlagen: \(error)";return};process=p;busy=true;activeOperation=args.first ?? "";refreshDesign();buttons.forEach{$0.isEnabled=false};year.isEnabled=false;progress.startAnimation(nil);DispatchQueue.global().async {let data=pipe.fileHandleForReading.readDataToEndOfFile();p.waitUntilExit();let output=String(data:data,encoding:.utf8) ?? "";DispatchQueue.main.async {self.busy=false;self.process=nil;self.activeOperation="";self.refreshDesign();self.buttons.forEach{$0.isEnabled=true};self.year.isEnabled=true;self.progress.stopAnimation(nil);diagnostic("Vorgang \(args.first ?? "?") rc=\(p.terminationStatus) \(output)",file:"FotoSort.log");completion(p.terminationStatus==0,output);self.refreshDesign()}}}
- @objc func execute(){guard let s=src,let d=dst else{status.stringValue=fsText("Bitte Quelle und Ziel wählen.", "Choose source and destination.");return};guard workingArchiveLocation(s)?.available == true else{status.stringValue=offlineSourceNotice;return};if let period { saveSettings();plan=nil;runPeriodImport(period,source:s,destination:d);return };guard let y=selectedYear() else{return};saveSettings();diagnostic("Analyse Filterjahr=\(y) Quelle=\(s.path) Ziel=\(d.path)",file:"FotoSort.log");plan=nil;let u=fm.temporaryDirectory.appendingPathComponent("FotoSort-plan-\(UUID().uuidString).json");analysisStatus.stringValue=fsText("Analyse läuft …", "Analysis running …");resetImportProgress();launch(["analyze",s.path,d.path,String(y),u.path]){ok,out in self.analysisStatus.stringValue=out;if ok,let data=try? Data(contentsOf:u),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty {let bytes=entries.reduce(Int64(0)){$0+Int64(($1["bytes"] as? NSNumber)?.int64Value ?? 0)};let unknown=entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let uncertain=entries.filter{($0["provenance"] as? String)?.hasPrefix("Ersatzdatum")==true}.count;self.analysisStatus.stringValue="Analyse – Fotojahr \(y)\nMedien: \(entries.count) (unbekanntes Datum: \(unknown), Ersatzdatum: \(uncertain))\nAndere Jahre: \(obj["outside"] ?? 0); ignoriert: \(obj["ignored"] ?? 0)\nDatenvolumen: \(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))";self.analysisDone=true;self.refreshDesign();self.plan=u;self.confirmImport()} else if ok {self.analysisStatus.stringValue += "\nKeine importierbaren Medien; Import gesperrt.";try? self.fm.removeItem(at:u)}}}
+ @objc func execute(){guard let s=src,let d=dst else{status.stringValue=fsText("Bitte Quelle und Ziel wählen.", "Choose source and destination.");return};guard workingArchiveLocation(s)?.available == true else{status.stringValue=offlineSourceNotice;return};if let period { guard approveImportRoot(d) else {return};saveSettings();plan=nil;runPeriodImport(period,source:s,destination:d);return };guard let y=selectedYear(), approveImportRoot(d.appendingPathComponent(String(y), isDirectory: true)) else{return};saveSettings();diagnostic("Analyse Filterjahr=\(y) Quelle=\(s.path) Ziel=\(d.path)",file:"FotoSort.log");plan=nil;let u=fm.temporaryDirectory.appendingPathComponent("FotoSort-plan-\(UUID().uuidString).json");analysisStatus.stringValue=fsText("Analyse läuft …", "Analysis running …");resetImportProgress();launch(["analyze",s.path,d.path,String(y),u.path]){ok,out in self.analysisStatus.stringValue=out;if ok,let data=try? Data(contentsOf:u),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty {let bytes=entries.reduce(Int64(0)){$0+Int64(($1["bytes"] as? NSNumber)?.int64Value ?? 0)};let unknown=entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let uncertain=entries.filter{($0["provenance"] as? String)?.hasPrefix("Ersatzdatum")==true}.count;self.analysisStatus.stringValue="Analyse – Fotojahr \(y)\nMedien: \(entries.count) (unbekanntes Datum: \(unknown), Ersatzdatum: \(uncertain))\nAndere Jahre: \(obj["outside"] ?? 0); ignoriert: \(obj["ignored"] ?? 0)\nDatenvolumen: \(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))";self.analysisDone=true;self.refreshDesign();self.plan=u;self.confirmImport()} else {if ok {self.analysisStatus.stringValue += "\nKeine importierbaren Medien; Import gesperrt."};try? self.fm.removeItem(at:u)}}}
  func confirmImport(){guard let p=plan,let y=selectedYear(),let data=try? Data(contentsOf:p),let obj=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],obj["year"] as? Int == y,let entries=obj["entries"] as? [[String:Any]],!entries.isEmpty else{status.stringValue=fsText("Bitte zuerst das gewählte Jahr analysieren.", "Analyze the selected year first.");return};let a=NSAlert();a.messageText=fsText("Import starten?", "Start import?");let outside = obj["outside"] as? Int ?? 0;let undated = entries.filter{($0["day"] as? String)=="Datum_unbekannt"}.count;let selected = entries.count - outside - undated
   a.informativeText = fsText("Medien in der Quelle: \(entries.count), davon Fotojahr \(y): \(selected), andere Jahre: \(outside) (Ordner Andere-Jahre).", "Media in the source: \(entries.count), in photo year \(y): \(selected), other years: \(outside) (Other Years folder).")
   if undated > 0 { a.informativeText += fsText("\nUnbekanntes Datum: \(undated)", "\nUnknown date: \(undated)") }
-  a.informativeText += fsText("\nIgnoriert: \(obj["ignored"] ?? 0)\n\nQuelle:\n\(src?.path ?? "")\nZiel:\n\(dst?.path ?? "")\n\nOriginale bleiben unverändert.", "\nIgnored: \(obj["ignored"] ?? 0)\n\nSource:\n\(src?.path ?? "")\nDestination:\n\(dst?.path ?? "")\n\nOriginals remain unchanged.");a.informativeText += "\n\n" + importDeduplicationHint;a.addButton(withTitle:fsText("Importieren", "Import"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(a) == .alertFirstButtonReturn else{plan=nil;try? fm.removeItem(at:p);return};importStatus.stringValue=fsText("Import läuft …", "Importing …");launch(["execute",p.path]){ok,out in self.importDone=ok;self.importStatus.textColor=ok ? .systemGreen : .systemOrange;self.importStatus.stringValue=ok ? fsText("Importergebnis: ", "Import result: ")+out : "Import beendet. Erneut starten und fortsetzen.\n"+out;self.plan=nil;try? self.fm.removeItem(at:p)}}
- @objc func cancel(){if let c=exportCancellation {c.cancel();cancelButton.isEnabled=false;return};guard activeOperation=="execute",let p=process,p.isRunning else{return};cancelButton.isEnabled=false;p.terminate()}
+  a.informativeText += fsText("\nIgnoriert: \(obj["ignored"] ?? 0)\n\nQuelle:\n\(src?.path ?? "")\nZiel:\n\(selectedOutputRoot()?.path ?? "")\n\nOriginale bleiben unverändert.", "\nIgnored: \(obj["ignored"] ?? 0)\n\nSource:\n\(src?.path ?? "")\nDestination:\n\(selectedOutputRoot()?.path ?? "")\n\nOriginals remain unchanged.");a.informativeText += "\n\n" + importDeduplicationHint;a.addButton(withTitle:fsText("Importieren", "Import"));a.addButton(withTitle:fsText("Abbrechen", "Cancel"));guard fsReadableAlert(a) == .alertFirstButtonReturn else{plan=nil;try? fm.removeItem(at:p);return};importStatus.stringValue=fsText("Import läuft …", "Importing …");launch(["execute",p.path]){ok,out in self.finishNewProjectImport(succeeded:ok);self.importStatus.textColor=ok ? .systemGreen : .systemOrange;self.importStatus.stringValue=ok ? fsText("Importergebnis: ", "Import result: ")+out : "Import beendet. Erneut starten und fortsetzen.\n"+out;self.plan=nil;try? self.fm.removeItem(at:p)}}
  var settingsWindow:NSWindow?
  func applyAppearance(){let i=UserDefaults.standard.integer(forKey:"appearanceMode");NSApp.appearance=i==1 ? NSAppearance(named:.aqua) : (i==2 ? NSAppearance(named:.darkAqua) : nil)}
  @objc func changeAppearance(_ sender:NSPopUpButton){UserDefaults.standard.set(sender.indexOfSelectedItem,forKey:"appearanceMode");applyAppearance()}
@@ -496,6 +533,32 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   NSApp.orderFrontStandardAboutPanel(options:options)
  }
  private func captureDocumentation() {
+  if CommandLine.arguments.contains("--documentation-project-start"), let directory = fsSnapshotDirectory() {
+   let projects = directory.appendingPathComponent("projects")
+   let empty = ProcessInfo.processInfo.environment["FOTOSORT_SNAPSHOT_EMPTY"] == "1"
+   let count = ProcessInfo.processInfo.environment["FOTOSORT_SNAPSHOT_MANY"] == "1" ? 11 : 3
+   startProjects = empty ? [] : (0..<count).map { offset in
+    let year = 2026 - offset
+    return StartProject(root: projects.appendingPathComponent(String(year)), range: false, year: year,
+                        sources: [directory.appendingPathComponent(offset == 1 ? fsText("Kamera", "Camera") : "iPhone")])
+   }
+   window.setContentSize(window.contentMinSize)
+   showProjectStart()
+   DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+    guard fsSnapshot(self.window, "project-start") else { exit(1) }
+    let transfer = ImportOperationView(controller: self)
+    transfer.heading.stringValue = fsText("Neue Fotos für 2026 suchen", "Find new photos for 2026")
+    transfer.context.stringValue = fsText("Quelle  iPhone", "Source  iPhone")
+    transfer.display(ImportProgressUpdate(stage: "checking", count: 1240, total: 2895))
+    transfer.action(nil)
+    self.window.contentMinSize = NSSize(width: 620, height: 300)
+    self.window.setContentSize(NSSize(width: 620, height: 300))
+    self.window.contentView = transfer
+    guard fsSnapshot(self.window, "project-import") else { exit(1) }
+    exit(0)
+   }
+   return
+  }
   if !CommandLine.arguments.contains("--documentation-about-only") {
    _ = fsSnapshot(window, "control")
    showSettings()
@@ -533,15 +596,31 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   fsText("Quelle nicht erreichbar. Du kannst im Zielprojekt weiterarbeiten.", "Source unavailable. You can continue working in the destination project.")
  }
  func refreshDesign(){
-  cancelButton.isHidden = activeOperation != "execute" && activeOperation != "export";if cancelButton.isHidden {cancelButton.isEnabled=true}
+  cancelButton.isHidden = process == nil && exportCancellation == nil; cancelButton.isEnabled = !importStopRequested || exportCancellation != nil
   sourceName.stringValue=src?.lastPathComponent ?? fsText("Keine Quelle", "No source");targetName.stringValue=dst?.lastPathComponent ?? fsText("Kein Ziel", "No destination")
-  if let d=dst,let values=try? d.resourceValues(forKeys:[.volumeAvailableCapacityKey]),let bytes=values.volumeAvailableCapacity {freeSpace.stringValue=ByteCountFormatter.string(fromByteCount:Int64(bytes),countStyle:.file)+fsText(" frei", " free")} else {freeSpace.stringValue=""}
+  if freeSpaceDestination != dst {
+   freeSpaceDestination = dst
+   freeSpace.stringValue = ""
+   if let destination = dst {
+    DispatchQueue.global(qos: .utility).async {
+     let bytes = (try? destination.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity
+     DispatchQueue.main.async {
+      guard self.dst == destination, let bytes else { return }
+      self.freeSpace.stringValue = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) + fsText(" frei", " free")
+     }
+    }
+   }
+  }
+  target.stringValue = (period != nil ? dst : photoYear.flatMap { value in
+   dst?.appendingPathComponent(String(value), isDirectory: true)
+  })?.path ?? fsText("Kein Ziel", "No destination")
+  target.toolTip = target.stringValue
   syncCaptureScopeControls()
   let done=[src != nil && surveyTotal>0,dst != nil && (period != nil || !year.stringValue.isEmpty),analysisDone,importDone,viewerOpened]
   let sourceDetail = src.map { path in
-   workingArchiveLocation(path)?.available == true ? path.lastPathComponent + " · \(surveyTotal) " + fsText("Medien", "media") : fsText("Nicht erreichbar", "Unavailable")
+   surveyTotal > 0 ? path.lastPathComponent + " · \(surveyTotal) " + fsText("Medien", "media") : path.lastPathComponent
   } ?? fsText("Nicht gewählt", "Not selected")
-  let details=[sourceDetail,dst.map{$0.lastPathComponent+" · "+selectionTitle} ?? fsText("Nicht gewählt", "Not selected"),activeOperation=="analyze" ? fsText("Läuft …", "Running …") : (analysisDone ? fsText("Abgeschlossen", "Completed") : fsText("Noch nicht ausgeführt", "Not yet performed")),activeOperation=="execute" ? fsText("Läuft …", "Running …") : (importDone ? fsText("Abgeschlossen", "Completed") : fsText("Bereit", "Ready")),viewerOpened ? fsText("Viewer gestartet", "Viewer opened") : fsText("Im Viewer prüfen", "Review in viewer")]
+  let details=[sourceDetail,dst.map{$0.lastPathComponent+" · "+selectionTitle} ?? fsText("Nicht gewählt", "Not selected"),["analyze", "analyze-period", "additions"].contains(activeOperation) ? fsText("Läuft …", "Running …") : (analysisDone ? fsText("Abgeschlossen", "Completed") : fsText("Noch nicht ausgeführt", "Not yet performed")),activeOperation=="execute" ? fsText("Läuft …", "Running …") : (importDone ? fsText("Abgeschlossen", "Completed") : fsText("Bereit", "Ready")),viewerOpened ? fsText("Viewer gestartet", "Viewer opened") : fsText("Im Viewer prüfen", "Review in viewer")]
   let current=done.firstIndex(of:false) ?? 4
   for i in stepBadges.indices {let b=stepBadges[i];b.stringValue=done[i] ? "✓" : String(i+1);b.textColor=done[i] ? .white : (i==current ? .systemBlue : .secondaryLabelColor);b.layer?.backgroundColor=(done[i] ? NSColor.systemBlue : NSColor.clear).cgColor;b.layer?.borderWidth=1;b.layer?.borderColor=(done[i] || i==current ? NSColor.systemBlue : NSColor.separatorColor).cgColor;stepDetails[i].stringValue=details[i];stepLabels[i].textColor=i==current ? .systemBlue : .labelColor}
   let hasYearSummary = period == nil && photoYear != nil && surveyTotal > 0
@@ -569,6 +648,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   guard activeViewer() == nil,viewerStarts==0 else{status.stringValue=fsText("Bitte alle Viewer vor dem Export schließen.", "Close all viewers before exporting.");return}
   let fd=open(working.appendingPathComponent(".fotosort-import.lock").path,O_CREAT|O_RDWR|O_NOFOLLOW,0o600);guard fd>=0 else{status.stringValue=fsText("Sperre nicht verfügbar","Lock unavailable");return};guard flock(fd,LOCK_EX|LOCK_NB)==0 else{close(fd);status.stringValue=fsText("Arbeitsbaum gesperrt","Working tree locked");return}
   do {
+   guard protectedSourcePaths.allSatisfy({ source in
+    workingArchiveLocation(source).map { !workingRootsOverlap($0.url, canonical) } ?? false
+   }) else { throw PhotoExport.problem("Das Exportziel überschneidet sich mit einer Quelle.", "The export destination overlaps a source.") }
    let dialog=NSAlert();dialog.messageText="Export · " + selectionTitle
    dialog.informativeText=fsText("Wähle Dateiformate und Selektionsstatus. Die Vorschau wird automatisch aktualisiert.","Choose file formats and selection status. Preview updates automatically.")
    let controls=ExportOptionsView(root:project,archive:archive,work:working,parent:canonical,period:period)
@@ -598,20 +680,23 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   } catch { status.stringValue = error.localizedDescription }
  }
  @objc func openDay() {
-  guard let rawDay = selectedOutputRoot(), let rawTarget = dst, let rawSource = src,
-        let day = canonicalExisting(rawDay), let target = canonicalExisting(rawTarget),
-        let archive = workingArchiveLocation(rawSource) else {
+  guard let rawDay = selectedOutputRoot(), let rawTarget = dst,
+        let day = canonicalExisting(rawDay), let target = canonicalExisting(rawTarget) else {
    status.stringValue = fsText("Quelle, Ziel und Aufnahmezeit wählen.", "Choose source, destination and capture period.")
    return
   }
   do {
    launchViewer(try yearMedia(rawDay, period: period, includeSystem: true),
-                day: day, targetRoot: target, sourceRoot: archive.available ? archive.url : rawSource, direct: false)
-   if !archive.available, viewerStarts > 0 { status.stringValue = offlineSourceNotice }
+                day: day, targetRoot: target, sourceRoot: src, direct: false)
+   if src == nil {
+    status.stringValue = fsText("Projekt geöffnet. Ohne bekannte Quelle stehen nur Vorschauen zur Verfügung.",
+                                "Project open. With no known source, only previews are available.")
+   } else if let src, workingArchiveLocation(src)?.available == false { status.stringValue = offlineSourceNotice }
+   else { status.stringValue = "" }
   }
   catch { status.stringValue = error.localizedDescription }
  }
- func launchViewer(_ files: [URL], day: URL, targetRoot: URL, sourceRoot: URL, direct: Bool) {
+ func launchViewer(_ files: [URL], day: URL, targetRoot: URL, sourceRoot: URL?, direct: Bool) {
   guard !closing, viewerStarts == 0 else { return }
   if let existing = activeViewer() {
    _ = existing.activate(options: [.activateAllWindows])
@@ -628,7 +713,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
    try fm.copyItem(at: resource, to: r.appendingPathComponent(resource.lastPathComponent))
   }
  }
-};for name in ["HELP_de","HELP_en"] {guard let help=Bundle.main.url(forResource:name,withExtension:"html") else{throw NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:fsText("Offline-Hilfe fehlt", "Offline help missing")])};try fm.copyItem(at:help,to:r.appendingPathComponent(name+".html"))};let images=Bundle.main.resourceURL!.appendingPathComponent("help-assets",isDirectory:true);try fm.copyItem(at:images,to:r.appendingPathComponent("help-assets",isDirectory:true));guard let ff=Bundle.main.url(forResource:"ffmpeg",withExtension:nil) else{throw NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:fsText("Integriertes FFmpeg fehlt", "Bundled FFmpeg missing")])};try fm.copyItem(at:ff,to:m.appendingPathComponent("ffmpeg"));try JSONEncoder().encode(files.map{$0.path}).write(to:r.appendingPathComponent("paths.json"));try JSONEncoder().encode(day.path).write(to:r.appendingPathComponent("day.json"));try JSONEncoder().encode(targetRoot.path).write(to:r.appendingPathComponent("target.json"));try JSONEncoder().encode(sourceRoot.path).write(to:r.appendingPathComponent("source.json"));if direct {try JSONEncoder().encode(day.path).write(to:r.appendingPathComponent("direct-folder.json"))} else if let period {try JSONEncoder().encode(period).write(to:r.appendingPathComponent("period.json"))};if let icon=Bundle.main.url(forResource:"ViewerIcon",withExtension:"icns") ?? Bundle.main.url(forResource:"AppIcon",withExtension:"icns") {try fm.copyItem(at:icon,to:r.appendingPathComponent("ViewerIcon.icns"))};if let logo=Bundle.main.url(forResource:"Logo",withExtension:"png"){try fm.copyItem(at:logo,to:r.appendingPathComponent("Logo.png"))};let info:[String:Any]=["CFBundleLocalizations":["de","en"],"CFBundleDevelopmentRegion":"en","CFBundleExecutable":"Viewer","CFBundleIdentifier":"local.fotosort.integration.viewer","CFBundleName":"FotoSort Viewer","CFBundleIconFile":"ViewerIcon.icns","CFBundlePackageType":"APPL","CFBundleVersion":Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "1","CFBundleShortVersionString":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""];try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0).write(to:c.appendingPathComponent("Info.plist"));let configuration=NSWorkspace.OpenConfiguration();configuration.createsNewApplicationInstance=false;configuration.arguments=["-AppleLanguages",fsEnglish ? "(en)" : "(de)"];viewerStarts+=1;NSWorkspace.shared.openApplication(at:app,configuration:configuration){ running,error in DispatchQueue.main.async {self.viewerStarts-=1;if let running=running {self.viewers.removeAll{$0.isTerminated};self.viewers.append(running);self.viewerOpened=true;self.refreshDesign()};if let error=error {self.status.stringValue="Viewerstart fehlgeschlagen: \(error.localizedDescription)";diagnostic("0069 Viewerstart fehlgeschlagen: \(error.localizedDescription)",file:"FotoSort.log")} else {diagnostic("0069 Viewerprozess gestartet: \(running?.processIdentifier ?? -1)",file:"FotoSort.log")}}}}catch{status.stringValue="Viewerstart fehlgeschlagen: \(error)"}}
+};for name in ["HELP_de","HELP_en"] {guard let help=Bundle.main.url(forResource:name,withExtension:"html") else{throw NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:fsText("Offline-Hilfe fehlt", "Offline help missing")])};try fm.copyItem(at:help,to:r.appendingPathComponent(name+".html"))};let images=Bundle.main.resourceURL!.appendingPathComponent("help-assets",isDirectory:true);try fm.copyItem(at:images,to:r.appendingPathComponent("help-assets",isDirectory:true));guard let ff=Bundle.main.url(forResource:"ffmpeg",withExtension:nil) else{throw NSError(domain:"FotoSort",code:1,userInfo:[NSLocalizedDescriptionKey:fsText("Integriertes FFmpeg fehlt", "Bundled FFmpeg missing")])};try fm.copyItem(at:ff,to:m.appendingPathComponent("ffmpeg"));try JSONEncoder().encode(files.map{$0.path}).write(to:r.appendingPathComponent("paths.json"));try JSONEncoder().encode(day.path).write(to:r.appendingPathComponent("day.json"));try JSONEncoder().encode(targetRoot.path).write(to:r.appendingPathComponent("target.json"));if let sourceRoot {try JSONEncoder().encode(sourceRoot.path).write(to:r.appendingPathComponent("source.json"))};if !direct {try JSONEncoder().encode(protectedSourcePaths.map(\.path)).write(to:r.appendingPathComponent("protected-sources.json"))};if direct {try JSONEncoder().encode(day.path).write(to:r.appendingPathComponent("direct-folder.json"))} else if let period {try JSONEncoder().encode(period).write(to:r.appendingPathComponent("period.json"))};if let icon=Bundle.main.url(forResource:"ViewerIcon",withExtension:"icns") ?? Bundle.main.url(forResource:"AppIcon",withExtension:"icns") {try fm.copyItem(at:icon,to:r.appendingPathComponent("ViewerIcon.icns"))};if let logo=Bundle.main.url(forResource:"Logo",withExtension:"png"){try fm.copyItem(at:logo,to:r.appendingPathComponent("Logo.png"))};let info:[String:Any]=["CFBundleLocalizations":["de","en"],"CFBundleDevelopmentRegion":"en","CFBundleExecutable":"Viewer","CFBundleIdentifier":"local.fotosort.integration.viewer","CFBundleName":"FotoSort Viewer","CFBundleIconFile":"ViewerIcon.icns","CFBundlePackageType":"APPL","CFBundleVersion":Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "1","CFBundleShortVersionString":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""];try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0).write(to:c.appendingPathComponent("Info.plist"));let configuration=NSWorkspace.OpenConfiguration();configuration.createsNewApplicationInstance=false;configuration.arguments=["-AppleLanguages",fsEnglish ? "(en)" : "(de)"];viewerStarts+=1;NSWorkspace.shared.openApplication(at:app,configuration:configuration){ running,error in DispatchQueue.main.async {self.viewerStarts-=1;if let running=running {self.viewers.removeAll{$0.isTerminated};self.viewers.append(running);self.viewerOpened=true;self.refreshDesign()};if let error=error {self.status.stringValue="Viewerstart fehlgeschlagen: \(error.localizedDescription)";diagnostic("0069 Viewerstart fehlgeschlagen: \(error.localizedDescription)",file:"FotoSort.log")} else {diagnostic("0069 Viewerprozess gestartet: \(running?.processIdentifier ?? -1)",file:"FotoSort.log")}}}}catch{status.stringValue="Viewerstart fehlgeschlagen: \(error)"}}
 }
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--navigation-selftest" {
     do { try navigationSelfTest(); exit(0) }
@@ -675,8 +760,10 @@ func fsSnapshotDirectory() -> URL? {
     guard rect.width>0,rect.height>0,let bitmap=view.bitmapImageRepForCachingDisplay(in:rect) else{return false}
     view.cacheDisplay(in:rect,to:bitmap)
     guard let image=bitmap.cgImage, let context=CGContext(data:nil,width:image.width,height:image.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{return false}
-    let background=window.backgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.darkGray
-    context.setFillColor(background.cgColor)
+    window.effectiveAppearance.performAsCurrentDrawingAppearance {
+        let background = NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.darkGray
+        context.setFillColor(background.cgColor)
+    }
     let area=CGRect(x:0,y:0,width:CGFloat(image.width),height:CGFloat(image.height))
     context.fill(area);context.draw(image,in:area)
     guard let opaque=context.makeImage(),let data=NSBitmapImageRep(cgImage:opaque).representation(using:.png,properties:[:]) else{return false}

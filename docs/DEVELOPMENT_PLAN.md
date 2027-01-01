@@ -1,5 +1,23 @@
 # Entwicklungsplan
 
+## 1.5.5, Build 69
+
+Die gespeicherte Quelle beim Upgrade von 1.5.4 übernehmen. Angelegte Jahres- und Zeitraumprojekte nach einem abgebrochenen Erstimport in der Übersicht behalten.
+
+## 1.5.5, Build 68
+
+Projektliste und Import-Einstellungen getrennt speichern. Cache-Zwischenstände und die Erkennung derselben SMB-Freigabe nach erneutem Einhängen prüfen.
+
+## 1.5.5, Build 67
+
+- Projektübersicht und Importfenster teilen die Gestaltung. Nachimport mit Vorschau, Fortschritt, Abbruch und Wiederholungsoption bei ausbleibendem Fortschritt.
+- Lokale Prüfsummen zwischenspeichern und bei unveränderter Datei-Identität wiederverwenden. Kopien und Importjournal weiterhin verifizieren.
+
+## 1.5.5, Build 66
+
+- Fotojahre und Zeitraumprojekte als Einstieg. Vorhandene Einstellungen werden lokal übernommen. Projektliste und Quellpfade bleiben in den Mac-Einstellungen.
+- Die Prüfung des Jahresimports verwendet den tatsächlichen Jahresordner. Abgeschlossene Journaleinträge dienen nach einem Umzug weiterhin der Duplikaterkennung. Offene Einträge mit alten Pfaden erfordern eine gesonderte Prüfung.
+
 ## 1.5.4, Build 65
 
 - Die Viewer-Korrekturen aus PR #58 paketieren. Aufnahmedaten bleiben bei Umbenennungen und Änderungen an Themenordnern erhalten. Beim Verschieben in den Papierkorb bleiben die Aufnahmedaten der übrigen Dateien verfügbar.

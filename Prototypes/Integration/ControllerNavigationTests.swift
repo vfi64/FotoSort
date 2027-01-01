@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 // Linked into the controller; no yearMedia/canonicalExisting implementation copy.
 func navigationSelfTest() throws {
@@ -110,6 +110,124 @@ func navigationSelfTest() throws {
     let recursive = try directFolderMedia(project, recursively: true)
     try check(flat.isEmpty && recursive.map(\.path) == [directImage.path], "A07",
               "direct folder optionally opens nested media and skips folder links")
+    let saved = StartProject(root: year, range: false, year: 2020, sources: [base, year.deletingLastPathComponent()])
+    let decoded = try JSONDecoder().decode(StartProject.self, from: JSONEncoder().encode(saved))
+    try check(decoded.root == year && decoded.year == 2020 && decoded.sources == [base, year.deletingLastPathComponent()],
+              "A08", "the project list preserves the year and all source locations")
+    let start = ProjectStartView(controller: controller)
+    start.frame = NSRect(x: 0, y: 0, width: 1040, height: 560)
+    start.display([saved, StartProject(root: project, range: true, year: 2026, sources: [])],
+                  controller: controller)
+    start.layoutSubtreeIfNeeded()
+    try check(start.list.arrangedSubviews.count == 2 &&
+              start.list.arrangedSubviews.allSatisfy { $0.frame.width > 700 && $0.frame.height >= 104 },
+              "A09", "calendar years and date ranges have visible, usable rows")
+    func controls(_ view: NSView) -> [NSButton] {
+        (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(controls)
+    }
+    let buttons = controls(start)
+    try check(buttons.filter { $0.image != nil }.allSatisfy {
+        !$0.title.isEmpty && $0.imagePosition == .imageLeading
+    } && buttons.contains { $0.action == #selector(Controller.newPhotoYear) && $0.image != nil },
+              "A10", "sidebar works with visible icon and text")
+    let entries = (0..<11).map { value in
+        StartProject(root: base.appendingPathComponent(String(value)), range: false, year: 2000 + value, sources: [])
+    }
+    start.display(entries, controller: controller)
+    start.layoutSubtreeIfNeeded()
+    try check(start.list.arrangedSubviews.count == entries.count && start.list.frame.height > start.frame.height,
+              "A11", "eleven projects fit in the scrollable library at minimum window size")
+    start.display([], controller: controller)
+    try check(controls(start.list).contains { $0.action == #selector(Controller.newPhotoYear) },
+              "A12", "empty project list offers a new photo year")
+    var stopped: Bool?
+    controller.launch(["20"], executable: URL(fileURLWithPath: "/bin/sleep")) { ok, _ in stopped = !ok }
+    let started = controller.process != nil && !controller.cancelButton.isHidden
+    controller.cancel()
+    let deadline = Date().addingTimeInterval(2)
+    while stopped == nil && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    try check(started && stopped == true && !controller.busy && controller.process == nil,
+              "A13", "cancel a blocked child during analysis and unlock the interface within two seconds")
+    var resumed: Bool?
+    controller.launch(["0"], executable: URL(fileURLWithPath: "/bin/sleep")) { ok, _ in resumed = ok }
+    let resumeDeadline = Date().addingTimeInterval(2)
+    while resumed == nil && Date() < resumeDeadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    try check(resumed == true, "A14", "a fresh scan can run after cancellation")
+    let wrong = base
+    let archive = base.appendingPathComponent("source")
+    try fm.createDirectory(at: archive, withIntermediateDirectories: false)
+    let phantom = base.appendingPathComponent("2022")
+    try fm.createDirectory(at: phantom, withIntermediateDirectories: false)
+    controller.startProjects = [
+        StartProject(root: year, range: false, year: 2020, sources: [wrong, archive]),
+        StartProject(root: phantom, range: false, year: 2022, sources: [archive])
+    ]
+    controller.reconcileStartProjects()
+    try check(controller.startProjects.count == 1 && controller.startProjects.first?.sources == [archive],
+              "A15", "migration removes an overlapping source and a never-created photo year")
+    controller.dst = base
+    controller.year.stringValue = "2020"
+    controller.src = wrong
+    controller.rememberStartProject(persist: false)
+    controller.src = archive
+    try check(controller.approveImportRoot(year), "A16", "the corrected source permits the existing import project")
+    controller.year.stringValue = "2022"
+    controller.rememberStartProject(persist: false)
+    try check(controller.startProjects.count == 1, "A17", "a selected but uncreated year is not added")
+    let testDomain = "local.fotosort.project-migration-test." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: testDomain)!
+    defer { prefs.removePersistentDomain(forName: testDomain) }
+    prefs.set(archive.path, forKey: "source")
+    prefs.set(base.path, forKey: "target")
+    prefs.set("2020", forKey: "year")
+    let upgraded = Controller()
+    upgraded.restoreSettings(defaults: prefs)
+    upgraded.loadStartProjects(defaults: prefs)
+    let migratedSource = upgraded.startProjects.count == 1 && upgraded.startProjects.first?.root.path == year.path &&
+                         upgraded.startProjects.first?.sources.map(\.path) == [archive.path]
+    prefs.removeObject(forKey: "validatedStartProjects")
+    prefs.removeObject(forKey: "startProjects")
+    prefs.set(wrong.path, forKey: "source")
+    let unsafeUpgrade = Controller()
+    unsafeUpgrade.restoreSettings(defaults: prefs)
+    unsafeUpgrade.loadStartProjects(defaults: prefs)
+    try check(unsafeUpgrade.startProjects.count == 1 && unsafeUpgrade.startProjects.first?.sources.isEmpty == true,
+              "A19", "upgrading excludes a legacy source that contains the destination")
+    let startedYear = base.appendingPathComponent("2023")
+    try fm.createDirectory(at: startedYear.appendingPathComponent(".fotosort-journal", isDirectory: true),
+                           withIntermediateDirectories: true)
+    upgraded.src = archive
+    upgraded.year.stringValue = "2023"
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    let restarted = Controller()
+    restarted.loadStartProjects(defaults: prefs)
+    let resumable = !upgraded.importDone &&
+                    restarted.startProjects.first(where: { $0.root.path == startedYear.path })?.sources.map(\.path) == [archive.path]
+    print("PROJECT MIGRATION legacySource=\(migratedSource) interruptedImport=\(resumable)")
+    try check(migratedSource, "A18", "upgrading a legacy annual project preserves the independent saved source")
+    try check(resumable, "A20", "a stopped first import persists its recognized year and source for restart")
+    upgraded.year.stringValue = "2022"
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    restarted.loadStartProjects(defaults: prefs)
+    try check(!restarted.startProjects.contains { $0.root.path == phantom.path },
+              "A21", "a stopped import before setup does not add a phantom year")
+    let range = CapturePeriod(name: "Travel", start: "2023-12-30", end: "2024-01-03")!
+    let rangeRoot = base.appendingPathComponent(range.name, isDirectory: true)
+    try fm.createDirectory(at: rangeRoot, withIntermediateDirectories: false)
+    try range.attach(to: rangeRoot)
+    upgraded.dst = rangeRoot
+    upgraded.period = range
+    upgraded.projectYear = 2023
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    restarted.loadStartProjects(defaults: prefs)
+    let resumedRange = restarted.startProjects.first { $0.root.path == rangeRoot.path }
+    try check(!upgraded.importDone && resumedRange?.range == true && resumedRange?.year == 2023 &&
+              resumedRange?.sources.map(\.path) == [archive.path],
+              "A22", "a stopped first date-range import persists its marked project and source")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

@@ -43,7 +43,7 @@ func navigationSelfTest() throws {
     let disconnected = base.appendingPathComponent("disconnected")
     try fm.moveItem(at: source, to: disconnected)
     let offline = safeWorkYear(year, target, source) && safeSightRoot(day, target, source)
-    let unsafeOffline = safeSightRoot(day, target, target.appendingPathComponent("missing"))
+    let unsafeOffline = safeSightRoot(day, target, year.appendingPathComponent("missing"))
     let linkedParent = base.appendingPathComponent("archive-alias")
     try fm.createSymbolicLink(at: linkedParent, withDestinationURL: target)
     let unsafeAlias = safeSightRoot(day, target, linkedParent.appendingPathComponent("missing"))
@@ -117,8 +117,11 @@ func navigationSelfTest() throws {
               nextBeforeMove([], 0) == nil, "V07", "empty navigation")
     try check(orderedIndices([year.appendingPathComponent("Retired-topic/a.jpg"), first], 0) == [0, 1],
               "V08", "historical topic order")
-    try check(!safeSightRoot(day, target, day) && !safeSightRoot(day, target, base),
-              "V09", "nested archives rejected")
+    let adjacentArchive = target.appendingPathComponent("Originals", isDirectory: true)
+    try fm.createDirectory(at: adjacentArchive, withIntermediateDirectories: false)
+    try check(!safeSightRoot(day, target, day) && !safeSightRoot(day, target, base) &&
+              safeSightRoot(day, target, adjacentArchive),
+              "V09", "an archive inside the working year is rejected but a neighboring archive is allowed")
     try check(navCommand(123, true, false, false) == "left" && navCommand(124, true, false, false) == "right" &&
               navCommand(126, true, false, false) == "up" && navCommand(125, true, false, false) == "down",
               "V10", "shift navigation")

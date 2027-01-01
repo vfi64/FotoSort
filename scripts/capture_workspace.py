@@ -97,6 +97,26 @@ def capture(viewer, output, workspace, language):
             raw / f"{image}.png", "--out", output / f"{name}-{language}.jpg")
 
 
+def capture_project_start(app, output, workspace, language):
+    raw = workspace / "project-capture"
+    (raw / "iPhone").mkdir(parents=True)
+    fixtures = ROOT / "Tests" / "Fixtures"
+    for year, day, fixture in (
+        (2026, "07-02", "horizon-synthetic"),
+        (2025, "06-02", "perspective-synthetic"),
+        (2024, "03-01", "object-removal-synthetic"),
+    ):
+        folder = raw / "projects" / str(year) / day
+        folder.mkdir(parents=True)
+        shutil.copyfile(fixtures / (fixture + ".png"), folder / "01.png")
+    env = dict(os.environ, FOTOSORT_SNAPSHOT_DIR=str(raw), FOTOSORT_SNAPSHOT_LANGUAGE=language)
+    run(app / "Contents" / "MacOS" / "FotoSort", "--documentation-snapshots",
+        "--documentation-project-start", env=env, timeout=30)
+    for name in ("project-start", "project-import"):
+        run("/usr/bin/sips", "-s", "format", "jpeg", "-s", "formatOptions", "90",
+            raw / f"{name}.png", "--out", output / f"{name}-{language}.jpg")
+
+
 def capture_about(app, output, workspace, language):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
@@ -146,6 +166,7 @@ def main():
                 language_workspace.mkdir()
                 if not args.about_only:
                     capture(viewer, args.output, language_workspace, language)
+                    capture_project_start(app, args.output, language_workspace, language)
                 capture_about(app, about_output, language_workspace, language)
             manifest = versioned_help_manifest(about_output, info["CFBundleShortVersionString"], info["CFBundleVersion"])
             for name in manifest:

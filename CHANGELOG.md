@@ -1,5 +1,27 @@
 # Änderungsverzeichnis
 
+## 1.5.5 – Build 69
+
+- Beim Wechsel von 1.5.4 übernimmt die Fotojahresübersicht die gespeicherte Quelle eines angelegten Projekts, wenn Quelle und Ziel getrennt sind.
+- Ein abgebrochener Erstimport erscheint in der Übersicht, sobald FotoSort den Projektordner angelegt und gekennzeichnet hat.
+
+### Build 68
+
+- Die Projektliste übernimmt angelegte Fotojahre. Falsch gespeicherte Quellen, die mit ihrem eigenen Ziel überlappen, werden aus der Liste entfernt.
+- Der Import merkt nach erfolgreicher Prüfung oder nach dem Kopieren, welche Quelle zum Projekt gehört. Der Prüfsummen-Cache speichert während langer Prüfungen Zwischenstände und verwendet bei SMB die Freigabe zur Identifikation.
+- Wenn die Prüfung weiterläuft, schließt sich der Hinweis auf die ausbleibende Antwort.
+
+### Build 67
+
+- Das Startfenster verwendet Logo, Seitenleiste und Kartenstil des Importfensters. Projektkarten zeigen Vorschau, Bestand und Quellstatus, sobald sie geladen sind.
+- „Neue Fotos holen …“ prüft das gewählte Projekt in einer eigenen Ansicht. Sie zeigt neue und bekannte Medien, Fortschritt, Abbruch und bei ausbleibendem Fortschritt einen erneuten Versuch. Beim Wiederholungslauf verwendet FotoSort bereits gesicherte Prüfsummen für unveränderte Dateien.
+- Kurzhinweise und Hilfe erklären das Aufklappen des Dateibaums in „Alle“, „Aktuell“ und „Manuell“.
+
+### Build 66
+
+- Das Startfenster zeigt deine Fotojahre und Zeiträume mit Sichten, Nachimport und Export. Bei einem neuen Fotojahr wählst du zuerst den Fotoordner. FotoSort schlägt das Jahr und die Ablage vor.
+- Vor dem Import siehst du den vollständigen Zielpfad. Quelle und Jahresordner dürfen nebeneinander liegen. Nach dem Verschieben eines Fotojahrs bleiben abgeschlossene Importe im Journal berücksichtigt.
+
 ## 1.5.4 – Build 65
 
 - Die bereits gelesenen Aufnahmezeiten bleiben beim Umbenennen von Dateien und Themenordnern erhalten. Beim Verschieben in den Papierkorb bleibt die zeitliche Reihenfolge der übrigen Dateien erhalten.
