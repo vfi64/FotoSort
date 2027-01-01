@@ -24,6 +24,11 @@ The viewer brings the file tree, preview, metadata and editing tools together. P
 
 Choose **Calendar year** for a yearbook. Choose **Date range** for a project that covers part of a year or spans several years. Each year has its own day folders. Inside a year you can group whole days into a period folder or file individual media in a special folder. The export preserves the folder structure and adds date prefixes to populated period folder names. See the [English help](docs/HELP_en.html#import) or [German help](docs/HELP_de.html#import) for examples.
 
+## New in 1.5.5 (Build 66)
+
+- The start window lists your photo years and date ranges with actions for review, repeat import and export. For a new photo year, choose your photo folder first. FotoSort suggests the year and destination.
+- The full destination path is shown before importing. The source and year folders can sit next to each other. Completed imports remain recorded when a photo year is moved.
+
 ## New in 1.5.4 (Build 65)
 
 - Capture times are preserved when files and theme folders are renamed. Sending files to the Trash preserves the chronological order of the remaining files.

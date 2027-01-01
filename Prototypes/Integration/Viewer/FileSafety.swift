@@ -50,9 +50,10 @@ private func safeWorkRoot(_ root: URL, _ target: URL, _ source: URL, containingY
     let parent = d.deletingLastPathComponent()
     let destination = containingYear ? parent : parent.deletingLastPathComponent()
     guard b != "/", destination.path == b else { return false }
-    for a in [s.path, archive.url.path] {
-        guard a != "/", a != b, !a.hasPrefix(b+"/"), !b.hasPrefix(a+"/") else { return false }
-    }
+    let year = containingYear ? d : parent
+    let protectedWorkRoot = CapturePeriod.hasMarker(in: t) ? t : year
+    guard !workingRootsOverlap(s, protectedWorkRoot),
+          !workingRootsOverlap(archive.url, protectedWorkRoot) else { return false }
     for u in [d,t] {guard u.resolvingSymlinksInPath().path == u.path, let r=try? u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]),r.isDirectory==true,r.isSymbolicLink != true else{return false}}
     return true
 }

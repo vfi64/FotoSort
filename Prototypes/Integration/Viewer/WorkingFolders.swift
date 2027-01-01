@@ -1,5 +1,11 @@
 import Foundation
 
+func workingRootsOverlap(_ first: URL, _ second: URL) -> Bool {
+    let a = first.standardizedFileURL.pathComponents
+    let b = second.standardizedFileURL.pathComponents
+    return a.starts(with: b) || b.starts(with: a)
+}
+
 // A disconnected archive still has a protected location. Resolve its nearest
 // existing directory so a symlink in the surviving path cannot hide overlap.
 func workingArchiveLocation(_ archive: URL) -> (url: URL, available: Bool)? {

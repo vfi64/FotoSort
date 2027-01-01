@@ -1,10 +1,10 @@
 {
   "about-de.jpg": {
-    "version": "1.5.4 (65)",
-    "sha256": "f4df72b4e4362554263a20202dd6fb08e6022f563372342937ca2bcd4a2339a2"
+    "version": "1.5.5 (66)",
+    "sha256": "9fdbc77486908ed1f9eb4722e30d341ce0563762cabb16fd6c0e64ea660d5dd1"
   },
   "about-en.jpg": {
-    "version": "1.5.4 (65)",
-    "sha256": "44e2d3e597aec915cc3fdf6e51cca3f68358ec32a6d2773cff0308c584860c6b"
+    "version": "1.5.5 (66)",
+    "sha256": "3ed8b36be93ad6fdb2a1628ee3a0401d994030aea9d3c048a3eb9c2af2a594d7"
   }
 }

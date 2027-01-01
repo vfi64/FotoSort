@@ -65,6 +65,11 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
+## Neu in 1.5.5 (Build 66)
+
+- Das Startfenster zeigt deine Fotojahre und Zeiträume mit Sichten, Nachimport und Export. Bei einem neuen Fotojahr wählst du zuerst den Fotoordner. FotoSort schlägt das Jahr und die Ablage vor.
+- Vor dem Import siehst du den vollständigen Zielpfad. Quelle und Jahresordner dürfen nebeneinander liegen. Nach dem Verschieben eines Fotojahrs bleiben abgeschlossene Importe im Journal berücksichtigt.
+
 ## Neu in 1.5.4 (Build 65)
 
 - Die bereits gelesenen Aufnahmezeiten bleiben beim Umbenennen von Dateien und Themenordnern erhalten. Beim Verschieben in den Papierkorb bleibt die zeitliche Reihenfolge der übrigen Dateien erhalten.

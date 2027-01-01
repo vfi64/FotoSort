@@ -110,6 +110,18 @@ func navigationSelfTest() throws {
     let recursive = try directFolderMedia(project, recursively: true)
     try check(flat.isEmpty && recursive.map(\.path) == [directImage.path], "A07",
               "direct folder optionally opens nested media and skips folder links")
+    let saved = StartProject(root: year, range: false, year: 2020, sources: [base, year.deletingLastPathComponent()])
+    let decoded = try JSONDecoder().decode(StartProject.self, from: JSONEncoder().encode(saved))
+    try check(decoded.root == year && decoded.year == 2020 && decoded.sources == [base, year.deletingLastPathComponent()],
+              "A08", "the project list preserves the year and all source locations")
+    let start = ProjectStartView(controller: controller)
+    start.frame = NSRect(x: 0, y: 0, width: 1040, height: 560)
+    start.display([saved, StartProject(root: project, range: true, year: 2026, sources: [])],
+                  controller: controller)
+    start.layoutSubtreeIfNeeded()
+    try check(start.list.arrangedSubviews.count == 2 &&
+              start.list.arrangedSubviews.allSatisfy { $0.frame.width > 800 && $0.frame.height >= 68 },
+              "A09", "calendar years and date ranges have visible, usable rows")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

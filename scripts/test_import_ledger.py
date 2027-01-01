@@ -49,6 +49,46 @@ class ImportLedgerTests(unittest.TestCase):
         self.assertEqual(report, f"Import: {new} new; {present} already present; "
                                  f"{historical} previously imported (e.g. deleted, moved or edited)")
 
+    def test_annual_destination_may_be_a_sibling_of_source(self):
+        self.target = self.root
+        self.year = self.target / "2020"
+        original = self.source / "20200714.jpg"
+        original.write_bytes(b"synthetic photo")
+        self.assert_report(self.import_files(), 1, 0, 0)
+        self.assertEqual(original.read_bytes(), b"synthetic photo")
+        self.assertEqual((self.year / "07-14" / original.name).read_bytes(), original.read_bytes())
+        nested = self.year / "Originals"
+        nested.mkdir()
+        self.importer("analyze", nested, self.target, "2020", self.plan, status=1)
+
+    def test_moved_year_keeps_completed_history(self):
+        copied = self.write_source()
+        self.import_files()
+        copied.unlink()
+        records = self.journal()
+        new_parent = self.root / "moved"
+        new_parent.mkdir()
+        self.year.rename(new_parent / "2020")
+        self.target = new_parent
+        self.year = new_parent / "2020"
+        self.assert_report(self.import_files(), 0, 0, 1)
+        self.assertEqual(self.journal(), records)
+
+    def test_moved_year_does_not_recover_incomplete_old_paths(self):
+        self.write_source()
+        self.importer("analyze", self.source, self.target, "2020", self.plan)
+        self.importer("execute", self.plan, status=77, crash="partial")
+        records = self.journal()
+        new_parent = self.root / "moved"
+        new_parent.mkdir()
+        self.year.rename(new_parent / "2020")
+        self.target = new_parent
+        self.year = new_parent / "2020"
+        self.importer("analyze", self.source, self.target, "2020", self.plan)
+        self.importer("execute", self.plan, status=1)
+        self.assertEqual(self.journal(), records)
+        self.assertTrue(list(self.year.rglob("*.part")))
+
     def test_deleted_file_does_not_recreate_its_day(self):
         file = self.write_source()
         self.import_files()

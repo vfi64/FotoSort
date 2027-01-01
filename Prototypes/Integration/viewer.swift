@@ -213,8 +213,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
 
     func validDayName(_ name: String) -> Bool { captureDay(name) != nil }
     func safeYear(_ year:URL)->Bool {
-        guard let target=manifestURL("target"),let source=manifestURL("source") else{return false}
-        return safeWorkYear(year, target, source)
+        guard let target=manifestURL("target"),let source=manifestURL("source"),
+              let protectedSources else{return false}
+        return ([source] + protectedSources).allSatisfy { safeWorkYear(year, target, $0) }
     }
     func dayNamePrompt(_ title:String,_ initial:String)->String? {
         let a=NSAlert();a.messageText=title;a.informativeText=viewingPeriod == nil ? fsText("Aufnahmetag im Format MM-TT","Capture day in MM-DD format") : fsText("Aufnahmetag im Format MM-TT, innerhalb des Projektzeitraums.","Capture day in MM-DD format, inside the project date range.");a.addButton(withTitle:fsText("Bestätigen","Confirm"));a.addButton(withTitle:fsText("Abbrechen","Cancel"))
@@ -231,7 +232,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
         return node.folder
     }
     func treeSafeFolder(_ folder: URL) -> Bool {
-        guard let year=dayURL, let target=manifestURL("target"), let source=manifestURL("source"),
+        guard let year=dayURL, safeYear(year), let target=manifestURL("target"), let source=manifestURL("source"),
               let area=workingArea(folder, in:year), safeSightRoot(area,target,source), isWorkingDirectory(folder) else { return false }
         return !folder.deletingLastPathComponent().pathComponents.dropFirst(year.pathComponents.count).contains("aussortiert")
     }
@@ -1052,6 +1053,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSOutline
     var metadataAll=false
     @objc func metadataMode(_ sender:NSSegmentedControl){metadataAll=sender.selectedSegment==1;metadataSideModes?.selectedSegment=sender.selectedSegment;metadataPanelModes?.selectedSegment=sender.selectedSegment;updateMetadata()}
     private let manifestBundle: Bundle
+    lazy var protectedSources: [URL]? = {
+        guard let resource = manifestBundle.url(forResource: "protected-sources", withExtension: "json") else { return [] }
+        guard let data = try? Data(contentsOf: resource),
+              let paths = try? JSONDecoder().decode([String].self, from: data),
+              paths.allSatisfy({ $0.hasPrefix("/") }) else { return nil }
+        return paths.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }()
     lazy var directFolder = manifestURL("direct-folder")
     lazy var dayURL: URL? = manifestURL("day")
     func manifestURL(_ name:String)->URL? {guard let u=manifestBundle.url(forResource:name,withExtension:"json"),let data=try? Data(contentsOf:u),let p=try? JSONDecoder().decode(String.self,from:data) else{return nil};return URL(fileURLWithPath:p)}

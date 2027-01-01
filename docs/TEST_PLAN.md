@@ -1,5 +1,10 @@
 # Testplan
 
+## 1.5.5, Build 66
+
+- Nativer Startfenstertest für sichtbare Jahres- und Zeitraumzeilen und für die gespeicherten Quellpfade. Synthetische Importtests für Nachbarordner, Überschneidungen, umgezogene Jahre und offene Journale.
+- Praktisch prüfen: neues Fotojahr aus einer Quelle anlegen, zwischen zwei Jahren wechseln und aus einer zweiten Quelle nachimportieren. Vollständigen Zielpfad, Abbruch, Konfliktdialog und unveränderte Originale prüfen.
+
 ## 1.5.4, Build 65
 
 - Der native Navigationstest prüft unmittelbar nach dem Umbenennen die erhaltene Aufnahmezeit, nach einem leeren Live-Video-Filter die wiederhergestellte Arbeitsposition und im Modus „Manuell“ den wiederhergestellten Aufklappzustand.

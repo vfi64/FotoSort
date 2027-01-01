@@ -77,13 +77,28 @@ func walk(_ root:URL)throws -> [URL] {
  let v=try u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey,.isRegularFileKey]); if v.isSymbolicLink==true {continue}; if v.isDirectory==true {result += try walk(u)} else if v.isRegularFile==true {result.append(u)}
  }; return result
 }
-func roots(_ source:URL,_ target:URL)throws {
- try safeDirectory(source); try safeDirectory(target)
- let a=source.resolvingSymlinksInPath().path,b=target.resolvingSymlinksInPath().path
- try require(a != b && !a.hasPrefix(b+"/") && !b.hasPrefix(a+"/"),"Quelle und Ziel überschneiden sich")
+func roots(_ source: URL, _ target: URL, year: Int? = nil) throws {
+ try safeDirectory(source)
+ try safeDirectory(target)
+ let root = year.map { target.appendingPathComponent(String($0), isDirectory: true) } ?? target
+ if fm.fileExists(atPath: root.path) { try safeDirectory(root) }
+ let canonicalSource = source.resolvingSymlinksInPath()
+ let canonicalRoot = root.resolvingSymlinksInPath()
+ try require(target.resolvingSymlinksInPath().path != "/" &&
+             !workingRootsOverlap(canonicalSource, canonicalRoot), "Quelle und Ziel überschneiden sich")
+ if let protected = ProcessInfo.processInfo.environment["FOTOSORT_PROTECTED_SOURCES"] {
+  let sources = try JSONDecoder().decode([String].self, from: Data(protected.utf8))
+  for path in sources {
+   try require(path.hasPrefix("/"), "Ungültiger Quellpfad")
+   let location = workingArchiveLocation(URL(fileURLWithPath: path, isDirectory: true))
+   try require(location.map { !workingRootsOverlap($0.url, canonicalRoot) } ?? false,
+               "Quelle und Ziel überschneiden sich")
+  }
+ }
 }
 func analyze(_ source:URL,_ target:URL,_ year:Int)throws -> Plan {
- try roots(source,target); try require((1900...2200).contains(year),"Ungültiges Jahr")
+ try require((1900...2200).contains(year),"Ungültiges Jahr")
+ try roots(source,target,year:year)
  var entries=[Entry](),outside=0,ignored=0
  for u in try walk(source) {if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}; let s=try stamp(u); let (d,p)=dateInfo(u); diagnostic("Analyse \(u.path) | \(d) | \(p)",file:"Import.log"); if d != "Datum_unbekannt" && !d.hasPrefix("\(year)-"){outside+=1}; let hash=try digest(u); try require(tryStamp(u)==s,"Quelle verändert"); let size=try u.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0; entries.append(Entry(path:u.path,stamp:s,hash:hash,bytes:size,day:d,provenance:p))}
  return Plan(source:source.path,target:target.path,sourceID:try identity(source),targetID:try identity(target),year:year,period:nil,entries:entries,outside:outside,ignored:ignored,undated:nil)
@@ -128,8 +143,16 @@ func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws -> Set<String> 
   let grouped = dated && parent.deletingLastPathComponent().path == year.path &&
       !isSystemYearFolder(parent.lastPathComponent) && parent.lastPathComponent != "aussortiert" &&
       !parent.lastPathComponent.hasPrefix(".")
+  // Historical records are only read for their digest. Their old paths never drive file operations.
+  let historicalRootMatches = parent.lastPathComponent == year.lastPathComponent ||
+      (dated && parent.deletingLastPathComponent().lastPathComponent == year.lastPathComponent &&
+       !isSystemYearFolder(parent.lastPathComponent) && parent.lastPathComponent != "aussortiert" &&
+       !parent.lastPathComponent.hasPrefix("."))
+  let historical = e.status == "complete" && historicalRootMatches &&
+      e.temporary.hasPrefix("/") && e.destination.hasPrefix("/") &&
+      e.hash.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil
   try require(UUID(uuidString:id) != nil && t.lastPathComponent==".fotosort-\(id).part" &&
-              (direct || grouped), "Ungültiger Journalpfad: " + r.lastPathComponent)
+              (direct || grouped || historical), "Ungültiger Journalpfad: " + r.lastPathComponent)
   try require(d.deletingLastPathComponent().path == folder.path, "Ungültiges Journalziel")
   // Completed imports are historical records. The viewer can move their days.
   if e.status == "complete" {
@@ -169,7 +192,7 @@ func preserveDates(_ source:URL,_ target:URL)throws {
 
 func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
  let source=URL(fileURLWithPath:plan.source),target=URL(fileURLWithPath:plan.target)
- try roots(source,target); try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Datenträger/Verzeichnis gewechselt")
+ try roots(source,target,year:plan.year); try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Datenträger/Verzeichnis gewechselt")
  if let period = plan.period {
   try require(plan.year == nil && !plan.entries.isEmpty && plan.entries.allSatisfy { period.contains($0.day) }, "Ungültiger Plantag für Zeitraumprojekt")
  }

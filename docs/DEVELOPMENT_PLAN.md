@@ -1,5 +1,10 @@
 # Entwicklungsplan
 
+## 1.5.5, Build 66
+
+- Fotojahre und Zeitraumprojekte als Einstieg. Vorhandene Einstellungen werden lokal übernommen. Projektliste und Quellpfade bleiben in den Mac-Einstellungen.
+- Die Prüfung des Jahresimports verwendet den tatsächlichen Jahresordner. Abgeschlossene Journaleinträge dienen nach einem Umzug weiterhin der Duplikaterkennung. Offene Einträge mit alten Pfaden erfordern eine gesonderte Prüfung.
+
 ## 1.5.4, Build 65
 
 - Die Viewer-Korrekturen aus PR #58 paketieren. Aufnahmedaten bleiben bei Umbenennungen und Änderungen an Themenordnern erhalten. Beim Verschieben in den Papierkorb bleiben die Aufnahmedaten der übrigen Dateien verfügbar.
