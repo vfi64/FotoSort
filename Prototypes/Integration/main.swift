@@ -172,6 +172,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
  var importProgressURL: URL?
  var importStopRequested = false
  var retryImport: (() -> Void)?
+ var abandonImport: (() -> Void)?
  var stalledImport: NSAlert?
  var quitAfterImport = false
  var projectTransferView: ImportOperationView?
@@ -763,8 +764,10 @@ func fsSnapshotDirectory() -> URL? {
     guard rect.width>0,rect.height>0,let bitmap=view.bitmapImageRepForCachingDisplay(in:rect) else{return false}
     view.cacheDisplay(in:rect,to:bitmap)
     guard let image=bitmap.cgImage, let context=CGContext(data:nil,width:image.width,height:image.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else{return false}
-    let background=window.backgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.darkGray
-    context.setFillColor(background.cgColor)
+    window.effectiveAppearance.performAsCurrentDrawingAppearance {
+        let background = NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB) ?? NSColor.darkGray
+        context.setFillColor(background.cgColor)
+    }
     let area=CGRect(x:0,y:0,width:CGFloat(image.width),height:CGFloat(image.height))
     context.fill(area);context.draw(image,in:area)
     guard let opaque=context.makeImage(),let data=NSBitmapImageRep(cgImage:opaque).representation(using:.png,properties:[:]) else{return false}

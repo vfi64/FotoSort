@@ -169,40 +169,45 @@ extension Controller {
             }
         }
         RunLoop.main.add(timer, forMode: .common)
+        func finish(status code: Int32?, output message: String) {
+            guard self.process === worker else { return }
+            timer.invalidate()
+            let cancelled = self.importStopRequested
+            let retry = self.retryImport
+            self.abandonImport = nil
+            self.retryImport = nil
+            self.process = nil
+            self.importProgressURL = nil
+            self.busy = false
+            self.activeOperation = ""
+            self.dismissStalledImport()
+            try? self.fm.removeItem(at: updates)
+            try? self.fm.removeItem(at: updates.appendingPathExtension("cancel"))
+            self.buttons.forEach { $0.isEnabled = true }
+            self.year.isEnabled = true
+            self.progress.stopAnimation(nil)
+            self.progress.isIndeterminate = true
+            self.projectStartView?.setImportActive(false)
+            self.refreshDesign()
+            let cancellation = fsText("Abgebrochen.", "Cancelled.")
+            if self.quitAfterImport {
+                self.quitAfterImport = false
+                completion(false, cancellation)
+                self.finishQuitAfterImport()
+            } else if let retry {
+                retry()
+            } else {
+                if let code { diagnostic("Import \(args.first ?? "?") rc=\(code)", file: "FotoSort.log") }
+                completion(!cancelled && code == 0, cancelled ? cancellation : message)
+            }
+        }
+        abandonImport = { finish(status: nil, output: "") }
         DispatchQueue.global(qos: .userInitiated).async {
             let data = output.fileHandleForReading.readDataToEndOfFile()
             worker.waitUntilExit()
+            let code = worker.terminationStatus
             let message = String(decoding: data, as: UTF8.self)
-            DispatchQueue.main.async {
-                timer.invalidate()
-                let cancelled = self.importStopRequested
-                let retry = self.retryImport
-                self.retryImport = nil
-                self.process = nil
-                self.importProgressURL = nil
-                self.busy = false
-                self.activeOperation = ""
-                self.dismissStalledImport()
-                try? self.fm.removeItem(at: updates)
-                try? self.fm.removeItem(at: updates.appendingPathExtension("cancel"))
-                self.buttons.forEach { $0.isEnabled = true }
-                self.year.isEnabled = true
-                self.progress.stopAnimation(nil)
-                self.progress.isIndeterminate = true
-                self.projectStartView?.setImportActive(false)
-                self.refreshDesign()
-                if self.quitAfterImport {
-                    self.quitAfterImport = false
-                    completion(false, fsText("Abgebrochen.", "Cancelled."))
-                    self.finishQuitAfterImport()
-                } else if let retry {
-                    retry()
-                } else {
-                    diagnostic("Import \(args.first ?? "?") rc=\(worker.terminationStatus)", file: "FotoSort.log")
-                    completion(!cancelled && worker.terminationStatus == 0,
-                               cancelled ? fsText("Abgebrochen.", "Cancelled.") : message)
-                }
-            }
+            DispatchQueue.main.async { finish(status: code, output: message) }
         }
     }
 
@@ -254,7 +259,13 @@ extension Controller {
         if let importProgressURL { try? Data().write(to: importProgressURL.appendingPathExtension("cancel")) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
             guard self.process === worker, worker.isRunning else { return }
-            kill(worker.processIdentifier, SIGKILL)
+            guard kill(worker.processIdentifier, SIGKILL) == 0 else { return }
+            // A disconnected volume can delay the exit notification. The killed worker
+            // cannot deliver a usable result and its journal still protects the target.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                guard self.process === worker else { return }
+                self.abandonImport?()
+            }
         }
     }
 
