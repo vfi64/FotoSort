@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 // Linked into the controller; no yearMedia/canonicalExisting implementation copy.
 func navigationSelfTest() throws {
@@ -120,8 +120,43 @@ func navigationSelfTest() throws {
                   controller: controller)
     start.layoutSubtreeIfNeeded()
     try check(start.list.arrangedSubviews.count == 2 &&
-              start.list.arrangedSubviews.allSatisfy { $0.frame.width > 800 && $0.frame.height >= 68 },
+              start.list.arrangedSubviews.allSatisfy { $0.frame.width > 700 && $0.frame.height >= 104 },
               "A09", "calendar years and date ranges have visible, usable rows")
+    func controls(_ view: NSView) -> [NSButton] {
+        (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(controls)
+    }
+    let buttons = controls(start)
+    try check(buttons.filter { $0.image != nil }.allSatisfy {
+        !$0.title.isEmpty && $0.imagePosition == .imageLeading
+    } && buttons.contains { $0.action == #selector(Controller.newPhotoYear) && $0.image != nil },
+              "A10", "sidebar works with visible icon and text")
+    let entries = (0..<11).map { value in
+        StartProject(root: base.appendingPathComponent(String(value)), range: false, year: 2000 + value, sources: [])
+    }
+    start.display(entries, controller: controller)
+    start.layoutSubtreeIfNeeded()
+    try check(start.list.arrangedSubviews.count == entries.count && start.list.frame.height > start.frame.height,
+              "A11", "eleven projects fit in the scrollable library at minimum window size")
+    start.display([], controller: controller)
+    try check(controls(start.list).contains { $0.action == #selector(Controller.newPhotoYear) },
+              "A12", "empty project list offers a new photo year")
+    var stopped: Bool?
+    controller.launch(["20"], executable: URL(fileURLWithPath: "/bin/sleep")) { ok, _ in stopped = !ok }
+    let started = controller.process != nil && !controller.cancelButton.isHidden
+    controller.cancel()
+    let deadline = Date().addingTimeInterval(2)
+    while stopped == nil && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    try check(started && stopped == true && !controller.busy && controller.process == nil,
+              "A13", "cancel a blocked child during analysis and unlock the interface within two seconds")
+    var resumed: Bool?
+    controller.launch(["0"], executable: URL(fileURLWithPath: "/bin/sleep")) { ok, _ in resumed = ok }
+    let resumeDeadline = Date().addingTimeInterval(2)
+    while resumed == nil && Date() < resumeDeadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    try check(resumed == true, "A14", "a fresh scan can run after cancellation")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

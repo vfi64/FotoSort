@@ -1,7 +1,7 @@
 import os, sys, subprocess, hashlib, json, plistlib, re, shutil, tempfile
 from pathlib import Path
 APP_VERSION = "1.5.5"
-APP_BUILD = "66"
+APP_BUILD = "67"
 MIN_MACOS = "27.0"
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -33,11 +33,11 @@ def navigation_sources():
     integ=ROOT/"Prototypes/Integration"
     viewer_sources = [integ/"viewer.swift",integ/"NavigationTests.swift",integ/"DialogKeyboard.swift"] + [integ/"Viewer"/name for name in ["Localization.swift", "Orientation.swift", "GIFPlayback.swift", "PhotoStitch.swift", "PhotoOrientationEdit.swift", "PhotoRegion.swift", "PhotoMask.swift", "PhotoEditSession.swift", "PhotoSessionUI.swift", "PhotoSessionSnapshots.swift", "CommandReference.swift", "PhotoPaste.swift", "PhotoRegionTests.swift", "PhotoOrientationTests.swift", "Build39Tests.swift", "Themes.swift", "ThemeFoldersUI.swift", "FileSafety.swift", "Navigation.swift", "ReviewUI.swift", "PhotoYearProjectUI.swift", "CaptureTimes.swift", "LiveVideos.swift", "PhotoComparison.swift", "FolderLocks.swift", "FileTreePresentation.swift", "DayGroups.swift", "WorkingFolders.swift", "WorkingNames.swift", "WorkingTrash.swift", "WorkingPosition.swift", "TreeSelection.swift", "WorkingCommands.swift", "WorkingFileTransfer.swift", "FolderMove.swift", "FolderMoveUI.swift", "FolderTreeUI.swift", "YearFilePlacement.swift", "FolderMoveTests.swift", "HDRMerge.swift", "HDRMergeUI.swift", "HDRMergeTests.swift", "MediaConversion.swift", "EditOutput.swift", "EditorWindowFrame.swift", "ViewportInput.swift", "VideoEditing.swift", "VideoStill.swift", "VideoHDRTests.swift", "VideoEditor.swift", "EditWorkflowUI.swift", "EditWorkflowTests.swift", "Corrections.swift", "ComparisonSplit.swift", "ImageUpscale.swift", "ImageUpscaleWindow.swift", "LightOptimization.swift", "Retouching.swift", "RetouchSelection.swift", "RetouchCanvas.swift", "RetouchWindow.swift", "SmudgeEngine.swift", "SmudgeWindow.swift", "main.swift"]]
     shared = [ROOT / "Prototypes/Shared" / name for name in ("CapturePeriod.swift", "MediaReview.swift", "PhotoYearProject.swift")]
-    return [integ/"main.swift",integ/"DialogKeyboard.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"Viewer/WorkingFolders.swift",integ/"ControllerNavigationTests.swift",integ/"CapturePeriodUI.swift",integ/"ProjectStartUI.swift"] + shared, viewer_sources + shared
+    return [integ/"main.swift",integ/"DialogKeyboard.swift",integ/"Export.swift",integ/"AppMaintenance.swift",integ/"Viewer/WorkingFolders.swift",integ/"ControllerNavigationTests.swift",integ/"CapturePeriodUI.swift",integ/"ProjectStartUI.swift",integ/"ImportOperationUI.swift"] + shared, viewer_sources + shared
 
 
 def importer_sources():
-    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Import/ImportLedger.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
+    return [ROOT / "Prototypes/Import/main.swift", ROOT / "Prototypes/Import/ImportFingerprintCache.swift", ROOT / "Prototypes/Import/ImportLedger.swift", ROOT / "Prototypes/Shared/CapturePeriod.swift",
             ROOT / "Prototypes/Shared/PhotoYearProject.swift", ROOT / "Prototypes/Shared/MediaReview.swift",
             ROOT / "Prototypes/Integration/Viewer/WorkingFolders.swift"]
 

@@ -33,7 +33,11 @@ func safeDirectory(_ u:URL)throws {
 }
 func digest(_ u:URL, output:FileHandle?=nil)throws -> String {
  let h=try FileHandle(forReadingFrom:u); defer {try? h.close()}; var sha=SHA256()
- while let d=try h.read(upToCount:1024*1024), !d.isEmpty {sha.update(data:d); try output?.write(contentsOf:d)}
+ while let d=try h.read(upToCount:1024*1024), !d.isEmpty {
+  ImportProgress.bytesRead += d.count
+  try ImportProgress.pulse()
+  sha.update(data:d); try output?.write(contentsOf:d)
+ }
  return sha.finalize().map{String(format:"%02x",$0)}.joined()
 }
 func stamp(_ u:URL)throws -> String {
@@ -72,9 +76,9 @@ func dateInfo(_ u:URL)->(String,String) {
  return("Datum_unbekannt","Keine verifizierte Aufnahmezeit")
 }
 func walk(_ root:URL)throws -> [URL] {
- try safeDirectory(root); var result=[URL]()
+ try ImportProgress.pulse(); try safeDirectory(root); var result=[URL]()
  for u in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey,.isRegularFileKey],options:[.skipsHiddenFiles]).sorted(by:{$0.path<$1.path}) {
- let v=try u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey,.isRegularFileKey]); if v.isSymbolicLink==true {continue}; if v.isDirectory==true {result += try walk(u)} else if v.isRegularFile==true {result.append(u)}
+ try ImportProgress.pulse(); let v=try u.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey,.isRegularFileKey]); if v.isSymbolicLink==true {continue}; if v.isDirectory==true {result += try walk(u)} else if v.isRegularFile==true {result.append(u)}
  }; return result
 }
 func roots(_ source: URL, _ target: URL, year: Int? = nil) throws {
@@ -99,36 +103,45 @@ func roots(_ source: URL, _ target: URL, year: Int? = nil) throws {
 func analyze(_ source:URL,_ target:URL,_ year:Int)throws -> Plan {
  try require((1900...2200).contains(year),"Ungültiges Jahr")
  try roots(source,target,year:year)
- var entries=[Entry](),outside=0,ignored=0
- for u in try walk(source) {if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}; let s=try stamp(u); let (d,p)=dateInfo(u); diagnostic("Analyse \(u.path) | \(d) | \(p)",file:"Import.log"); if d != "Datum_unbekannt" && !d.hasPrefix("\(year)-"){outside+=1}; let hash=try digest(u); try require(tryStamp(u)==s,"Quelle verändert"); let size=try u.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0; entries.append(Entry(path:u.path,stamp:s,hash:hash,bytes:size,day:d,provenance:p))}
+ let entries = try scanSource(source)
+ let outside = entries.filter { $0.day != "Datum_unbekannt" && !$0.day.hasPrefix("\(year)-") }.count
+ let ignored = ImportProgress.ignored
  return Plan(source:source.path,target:target.path,sourceID:try identity(source),targetID:try identity(target),year:year,period:nil,entries:entries,outside:outside,ignored:ignored,undated:nil)
 }
 func analyzePeriod(_ source: URL, _ target: URL, _ period: CapturePeriod) throws -> Plan {
  try roots(source, target)
  let sourceID = try identity(source), targetID = try identity(target)
- var entries = [Entry](), outside = 0, ignored = 0, undated = 0
- for url in try walk(source) {
-  guard extensions.contains(url.pathExtension.lowercased()) else { ignored += 1; continue }
-  let original = try stamp(url)
-  let (day, provenance) = dateInfo(url)
-  guard CapturePeriod.validDate(day) else { undated += 1; continue }
-  guard period.contains(day) else { outside += 1; continue }
-  let hash = try digest(url)
-  try require(tryStamp(url) == original, "Quelle verändert")
-  let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-  entries.append(Entry(path: url.path, stamp: original, hash: hash, bytes: size, day: day, provenance: provenance))
-  diagnostic("Zeitraumanalyse \(url.path) | \(day) | \(provenance)", file: "Import.log")
- }
+ let scanned = try scanSource(source, period: period)
+ let entries = scanned.filter { CapturePeriod.validDate($0.day) && period.contains($0.day) }
+ let undated = scanned.filter { !CapturePeriod.validDate($0.day) }.count
+ let outside = scanned.count - entries.count - undated
+ let ignored = ImportProgress.ignored
  try require((try? identity(source)) == sourceID && (try? identity(target)) == targetID, "Quelle/Ziel gewechselt")
  return Plan(source: source.path, target: target.path, sourceID: sourceID, targetID: targetID, year: nil, period: period,
              entries: entries, outside: outside, ignored: ignored, undated: undated)
+}
+
+func scanSource(_ source: URL, period: CapturePeriod? = nil) throws -> [Entry] {
+ let files = try walk(source)
+ let media = files.filter { extensions.contains($0.pathExtension.lowercased()) }
+ ImportProgress.ignored = files.count - media.count
+ try ImportProgress.stage("checking", total: media.count)
+ var cache = ImportFingerprintCache(root: source, scope: "source")
+ let entries = try media.map { url in
+  let original = try stamp(url)
+  let entry = try cache.entry(url, stamp: original, period: period)
+  try ImportProgress.advance()
+  return entry
+ }
+ cache.save()
+ return entries
 }
 
 func tryStamp(_ u:URL)->String? {try? stamp(u)}
 func mkdir(_ u:URL)throws {if !fm.fileExists(atPath:u.path){try fm.createDirectory(at:u,withIntermediateDirectories:false)}; try safeDirectory(u)}
 func save<T:Encodable>(_ x:T,_ u:URL)throws {let e=JSONEncoder(); e.outputFormatting=[.prettyPrinted,.sortedKeys]; try e.encode(x).write(to:u,options:.atomic)}
 struct Event:Codable {let hash:String;let destination:String;let status:String;let temporary:String}
-func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws -> Set<String> {
+func recover(_ year:URL,_ journal:URL,themes: Set<String>, readOnly: Bool = false)throws -> Set<String> {
  var completed = Set<String>()
  for r in try fm.contentsOfDirectory(at:journal,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey],options:[.skipsHiddenFiles]) where r.pathExtension=="json" {
   _ = try stamp(r)
@@ -159,7 +172,7 @@ func recover(_ year:URL,_ journal:URL,themes: Set<String>)throws -> Set<String> 
    completed.insert(e.hash)
    continue
   }
-  if e.status == "recovered" { continue }
+  if readOnly || e.status == "recovered" { continue }
   var candidates = [folder]
   if let dayName {
    candidates += (directDayLocations(in: year, themes: themes)[dayName] ?? []) +
@@ -216,21 +229,9 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
  } else { throw Failure("Ungültiger Importmodus") }
  let legacyThemes = importerThemeNames()
  let themesByYear = try years.mapValues { try PhotoYearProject.read(in: $0)?.themes ?? legacyThemes }
- var ledger = ImportLedger()
- for (number, folder) in years.sorted(by: { $0.key < $1.key }) {
-  let themes = themesByYear[number] ?? legacyThemes
-  let journal = folder.appendingPathComponent(".fotosort-journal")
-  if fm.fileExists(atPath: journal.path) {
-   try safeDirectory(journal)
-   ledger.addCompleted(try recover(folder, journal, themes: themes))
-  }
-  for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
-   if let period = plan.period, let day = captureDayFolder(file, in: folder, themes: themes),
-      let key = dateKey(day.lastPathComponent, year: String(number)),
-      !period.contains(folder: key, inYear: String(number)) { continue }
-   ledger.recordPresent(try digest(file))
-  }
- }
+ var ledger = try targetLedger(years, themes: themesByYear, period: plan.period, readOnly: false)
+ let total = Set(plan.entries.filter { ledger.status(of: $0.hash) == .new }.map(\.hash)).count
+ try ImportProgress.stage("copying", total: total)
  let groupedDays = Dictionary(uniqueKeysWithValues: years.map { (number, folder) in
   (number, groupedDayLocations(in: folder, themes: themesByYear[number] ?? legacyThemes))
  })
@@ -261,6 +262,7 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
  }
  var done = 0, alreadyPresent = 0, previouslyImported = 0
  for e in plan.entries {
+  try ImportProgress.pulse()
   try require((try? identity(source))==plan.sourceID && (try? identity(target))==plan.targetID,"Quelle/Ziel gewechselt")
   let u=URL(fileURLWithPath:e.path); try require(u.resolvingSymlinksInPath().path.hasPrefix(source.resolvingSymlinksInPath().path+"/") && tryStamp(u)==e.stamp,"Quelle verändert")
   if plan.period != nil { try require(dateInfo(u).0 == e.day, "Aufnahmedatum stimmt nicht mit dem Importplan überein") }
@@ -285,29 +287,92 @@ func execute(_ plan:Plan, stopAfter:Int?=nil)throws {
   try save(Event(hash:e.hash,destination:temp.path,status:"intent",temporary:temp.path),record)
   let outfd=open(temp.path,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0o600); try require(outfd>=0,"Temporärdatei nicht erstellt")
   let h=FileHandle(fileDescriptor:outfd,closeOnDealloc:true); defer{try? h.close();try? fm.removeItem(at:temp)}
+  if ProcessInfo.processInfo.environment["FOTOSORT_TEST_CRASH"] == "wait-for-cancel" {
+   try h.write(contentsOf: Data([1, 2, 3]))
+   try ImportProgress.stage("test-partial", total: 1)
+   for _ in 0..<200 {
+    try ImportProgress.checkCancellation()
+    Thread.sleep(forTimeInterval: 0.02)
+   }
+   throw Failure("Testabbruch fehlte")
+  }
   if ProcessInfo.processInfo.environment["FOTOSORT_TEST_CRASH"]=="partial" {try h.write(contentsOf:Data([1,2,3])); _exit(77)}
   let copied=try digest(u,output:h); try h.synchronize(); try h.close()
   let verified=try digest(temp); try require(copied==e.hash && verified==e.hash && tryStamp(u)==e.stamp,"Kopie oder Quelle verändert")
+  try ImportProgress.checkCancellation()
   try preserveDates(u,temp)
   let stem=u.deletingPathExtension().lastPathComponent, ext=u.pathExtension; var n=0
   while true {let name=n==0 ? u.lastPathComponent : "\(stem)_\(n).\(ext)"; let dest=day.appendingPathComponent(name)
    try save(Event(hash:e.hash,destination:dest.path,status:"verified",temporary:temp.path),record)
+   try ImportProgress.checkCancellation()
    if renamex_np(temp.path,dest.path,UInt32(RENAME_EXCL))==0 {if ProcessInfo.processInfo.environment["FOTOSORT_TEST_CRASH"]=="published" {_exit(77)}; try save(Event(hash:e.hash,destination:dest.path,status:"complete",temporary:temp.path),record);break}
    try require(errno==EEXIST,"Exklusive Veröffentlichung fehlgeschlagen; Dateisystem nicht freigegeben");n+=1
   }
   diagnostic("Kopie verifiziert \(e.path)",file:"Import.log")
   ledger.recordPresent(e.hash)
   done += 1
+  try ImportProgress.advance()
   if let limit = stopAfter, done >= limit { throw Failure("Testabbruch") }
  }
  print(fsReport("Import: \(done) neu; \(alreadyPresent) bereits vorhanden; \(previouslyImported) früher importiert (z. B. gelöscht, verschoben oder bearbeitet)",
                 "Import: \(done) new; \(alreadyPresent) already present; \(previouslyImported) previously imported (e.g. deleted, moved or edited)"))
 }
+func targetLedger(_ years: [Int: URL], themes: [Int: Set<String>], period: CapturePeriod?,
+                  readOnly: Bool) throws -> ImportLedger {
+ var ledger = ImportLedger()
+ try ImportProgress.stage("destination", total: 0)
+ for (number, folder) in years.sorted(by: { $0.key < $1.key }) {
+  let names = themes[number] ?? []
+  let journal = folder.appendingPathComponent(".fotosort-journal")
+  if fm.fileExists(atPath: journal.path) {
+   try safeDirectory(journal)
+   ledger.addCompleted(try recover(folder, journal, themes: names, readOnly: readOnly))
+  }
+  var cache = ImportFingerprintCache(root: folder, scope: "destination")
+  for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
+   if let period, let day = captureDayFolder(file, in: folder, themes: names),
+      let key = dateKey(day.lastPathComponent, year: String(number)),
+      !period.contains(folder: key, inYear: String(number)) { continue }
+   ledger.recordPresent(try cache.hash(file))
+   try ImportProgress.pulse()
+  }
+  cache.save()
+ }
+ return ledger
+}
+
+func additions(_ plan: Plan, output: URL?) throws -> [String: Int] {
+ let target = URL(fileURLWithPath: plan.target)
+ let years = Dictionary(uniqueKeysWithValues: (plan.year.map { [$0] } ?? Array(plan.period?.years ?? 0...0))
+  .map { ($0, target.appendingPathComponent(String($0), isDirectory: true)) }
+  .filter { fm.fileExists(atPath: $0.1.path) })
+ let legacyThemes = importerThemeNames()
+ let themes = try years.mapValues { try PhotoYearProject.read(in: $0)?.themes ?? legacyThemes }
+ var ledger = try targetLedger(years, themes: themes, period: plan.period, readOnly: true)
+ var added = [Entry]()
+ for entry in plan.entries where ledger.status(of: entry.hash) == .new {
+  ledger.recordPresent(entry.hash)
+  added.append(entry)
+ }
+ if let output {
+  let confirmed = Plan(source: plan.source, target: plan.target, sourceID: plan.sourceID, targetID: plan.targetID,
+                       year: plan.year, period: plan.period, entries: added, outside: plan.outside,
+                       ignored: plan.ignored, undated: plan.undated)
+  try save(confirmed, output)
+ }
+ return ["new": added.count, "known": plan.entries.count - added.count]
+}
+
 func main()throws {
  let a=CommandLine.arguments
+ try ImportProgress.stage("listing", total: 0)
+ defer { try? ImportProgress.report(force: true) }
  if a.count==3 && a[1]=="survey" {
   var counts=[String:Int](), bytes=0, unknown=0, uncertain=0, ignored=0
-  for u in try walk(URL(fileURLWithPath:a[2])) {
+  let files = try walk(URL(fileURLWithPath:a[2]))
+  try ImportProgress.stage("checking", total: files.count)
+  for u in files {
+   try ImportProgress.advance()
    if !extensions.contains(u.pathExtension.lowercased()){ignored+=1;continue}
    let (d,p)=dateInfo(u); bytes += (try u.resourceValues(forKeys:[.fileSizeKey])).fileSize ?? 0
    if d=="Datum_unbekannt" {unknown+=1} else {counts[String(d.prefix(4)),default:0]+=1}
@@ -324,6 +389,11 @@ func main()throws {
   try save(plan, URL(fileURLWithPath: a[5]))
   print(fsReport("Im Zeitraum: \(plan.entries.count); außerhalb: \(plan.outside); ohne Datum: \(plan.undated ?? 0)",
                  "In range: \(plan.entries.count); outside range: \(plan.outside); undated: \(plan.undated ?? 0)"))
+ }
+ else if (a.count == 3 || a.count == 4) && a[1] == "additions" {
+  let plan = try JSONDecoder().decode(Plan.self, from: Data(contentsOf: URL(fileURLWithPath: a[2])))
+  let result = try additions(plan, output: a.count == 4 ? URL(fileURLWithPath: a[3]) : nil)
+  print(String(decoding: try JSONSerialization.data(withJSONObject: result), as: UTF8.self))
  }
  else if a.count==3 && a[1]=="execute" {let p=try JSONDecoder().decode(Plan.self,from:Data(contentsOf:URL(fileURLWithPath:a[2])));try execute(p)}
  else {throw Failure("analyze QUELLE ZIEL JAHR PLAN | execute PLAN")}

@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 
 struct StartProject: Codable {
     let root: URL
@@ -6,9 +7,51 @@ struct StartProject: Codable {
     var year: Int
     var sources: [URL]
 
-    var title: String {
-        if range { return root.lastPathComponent }
-        return fsText("Fotojahr \(year)", "Photo year \(year)")
+    var title: String { range ? root.lastPathComponent : String(year) }
+}
+
+enum FotoSortWindowStyle {
+    static func card() -> NSBox {
+        let box = NSBox()
+        box.boxType = .custom
+        box.titlePosition = .noTitle
+        box.borderType = .lineBorder
+        box.borderColor = .separatorColor
+        box.fillColor = NSColor(name: nil, dynamicProvider: { appearance in
+            NSColor(white: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0.16 : 0.96, alpha: 1)
+        })
+        box.cornerRadius = 12
+        box.contentViewMargins = NSSize(width: 16, height: 14)
+        return box
+    }
+
+    static func brand() -> NSStackView {
+        let image = NSImageView()
+        if let url = Bundle.main.url(forResource: "Logo", withExtension: "png"),
+           let logo = NSImage(contentsOf: url) {
+            image.image = logo
+            NSApp.applicationIconImage = logo
+        }
+        image.imageScaling = .scaleProportionallyUpOrDown
+        image.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        image.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        let name = NSTextField(labelWithString: "FotoSort")
+        let title = NSMutableAttributedString(string: "FotoSort", attributes: [
+            .font: NSFont.boldSystemFont(ofSize: 19), .foregroundColor: NSColor.labelColor
+        ])
+        title.addAttribute(.foregroundColor, value: NSColor.systemIndigo, range: NSRange(location: 4, length: 4))
+        name.attributedStringValue = title
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+        let subtitle = NSTextField(labelWithString: "Version " + version)
+        subtitle.textColor = .secondaryLabelColor
+        let labels = NSStackView(views: [name, subtitle])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 3
+        let row = NSStackView(views: [image, labels])
+        row.spacing = 10
+        row.alignment = .centerY
+        return row
     }
 }
 
@@ -16,34 +59,57 @@ final class ProjectStartView: NSView {
     let list = NSStackView()
     let message = NSTextField(wrappingLabelWithString: "")
     private let scroll = NSScrollView()
+    private let cancel: NSButton
+    private var actionButtons = [NSButton]()
+    private var summaries = [URL: ProjectSummary]()
+    private var loading = Set<URL>()
+    private var visible = [URL: ProjectCard]()
+    private weak var controller: Controller?
 
     init(controller: Controller) {
+        self.controller = controller
+        cancel = NSButton(title: fsText("Abbrechen", "Cancel"), target: controller, action: #selector(Controller.cancel))
         super.init(frame: .zero)
+
+        let section = NSTextField(labelWithString: fsText("Fotojahre", "Photo years"))
+        section.font = .systemFont(ofSize: 15, weight: .semibold)
+        section.textColor = .controlAccentColor
+        let add = sidebarAction(fsText("Neues Fotojahr …", "New photo year …"), "plus",
+                               #selector(Controller.newPhotoYear), controller)
+        let range = sidebarAction(fsText("Neuer Zeitraum …", "New date range …"), "calendar",
+                                 #selector(Controller.newPhotoRange), controller)
+        let open = sidebarAction(fsText("Vorhandenes öffnen …", "Open existing …"), "folder",
+                                #selector(Controller.addExistingPhotoProject), controller)
+        let sidebar = column([FotoSortWindowStyle.brand(), section, add, range, open], spacing: 9)
+        sidebar.setCustomSpacing(24, after: sidebar.arrangedSubviews[0])
+        sidebar.setCustomSpacing(15, after: section)
+        let divider = NSBox()
+        divider.boxType = .separator
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(sidebar)
+        addSubview(divider)
+
         let title = NSTextField(labelWithString: fsText("Deine Fotojahre", "Your photo years"))
-        title.font = .systemFont(ofSize: 32, weight: .semibold)
-        let add = NSButton(title: fsText("Neues Fotojahr …", "New photo year …"),
-                           target: controller, action: #selector(Controller.newPhotoYear))
-        add.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
-        add.bezelColor = .controlAccentColor
-        let open = NSButton(title: fsText("Vorhandenes Projekt öffnen …", "Open existing project …"),
-                            target: controller, action: #selector(Controller.addExistingPhotoProject))
-        let range = NSButton(title: fsText("Neuer Zeitraum …", "New date range …"),
-                             target: controller, action: #selector(Controller.newPhotoRange))
-        let heading = NSStackView(views: [title, NSView(), add])
-        heading.spacing = 12
-        heading.alignment = .centerY
-        title.setContentHuggingPriority(.required, for: .horizontal)
-        let actions = NSStackView(views: [open, range])
-        actions.spacing = 12
+        title.font = .systemFont(ofSize: 26, weight: .bold)
+        let instructions = NSTextField(labelWithString: fsText(
+            "Wähle ein Fotojahr zum Sichten oder hole neue Fotos dazu.",
+            "Choose a photo year to review or add new photos."))
+        instructions.textColor = .secondaryLabelColor
+        let heading = column([title, instructions], spacing: 6)
+
         message.textColor = .secondaryLabelColor
-        message.maximumNumberOfLines = 0
+        cancel.isHidden = true
+        let footer = NSStackView(views: [message, NSView(), cancel])
+        footer.alignment = .centerY
+        footer.spacing = 10
 
         list.orientation = .vertical
         list.alignment = .leading
-        list.spacing = 10
+        list.spacing = 12
         list.translatesAutoresizingMaskIntoConstraints = false
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
+        scroll.autohidesScrollers = true
         let document = FotoSortFlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(list)
@@ -53,87 +119,211 @@ final class ProjectStartView: NSView {
             document.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
             document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
             list.leadingAnchor.constraint(equalTo: document.leadingAnchor),
-            list.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -8),
+            list.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -5),
             list.topAnchor.constraint(equalTo: document.topAnchor),
             list.bottomAnchor.constraint(equalTo: document.bottomAnchor)
         ])
 
-        let column = NSStackView(views: [heading, actions, message, scroll])
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 15
-        column.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(column)
+        let content = column([heading, scroll, footer], spacing: 18)
+        addSubview(content)
         NSLayoutConstraint.activate([
-            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 32),
-            column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -32),
-            column.topAnchor.constraint(equalTo: topAnchor, constant: 30),
-            column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -26),
-            heading.widthAnchor.constraint(equalTo: column.widthAnchor),
-            message.widthAnchor.constraint(equalTo: column.widthAnchor),
-            scroll.widthAnchor.constraint(equalTo: column.widthAnchor)
+            sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+            sidebar.topAnchor.constraint(equalTo: topAnchor, constant: 25),
+            sidebar.trailingAnchor.constraint(equalTo: divider.leadingAnchor, constant: -12),
+            divider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 212),
+            divider.widthAnchor.constraint(equalToConstant: 1),
+            divider.topAnchor.constraint(equalTo: topAnchor),
+            divider.bottomAnchor.constraint(equalTo: bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: 25),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: 25),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            scroll.widthAnchor.constraint(equalTo: content.widthAnchor),
+            footer.widthAnchor.constraint(equalTo: content.widthAnchor)
         ])
     }
 
     required init?(coder: NSCoder) { nil }
 
+    private func column(_ views: [NSView], spacing: CGFloat) -> NSStackView {
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = spacing
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }
+
+    private func sidebarAction(_ title: String, _ symbol: String, _ selector: Selector, _ target: Controller) -> NSButton {
+        let button = NSButton(title: title, target: target, action: selector)
+        button.bezelStyle = .accessoryBarAction
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        button.imagePosition = .imageLeading
+        button.alignment = .left
+        actionButtons.append(button)
+        return button
+    }
+
+    func setImportActive(_ active: Bool, message text: String? = nil) {
+        if let text { message.stringValue = text }
+        cancel.isHidden = !active
+        cancel.isEnabled = active && controller?.importStopRequested == false
+        actionButtons.forEach { $0.isEnabled = !active }
+        visible.values.forEach { $0.setEnabled(!active) }
+    }
+
+    func invalidateSummary(for root: URL) { summaries.removeValue(forKey: root) }
+
     func display(_ projects: [StartProject], controller: Controller) {
-        for view in list.arrangedSubviews {
-            list.removeArrangedSubview(view)
-            view.removeFromSuperview()
-        }
+        for view in list.arrangedSubviews { list.removeArrangedSubview(view); view.removeFromSuperview() }
+        visible.removeAll()
         if projects.isEmpty {
             let text = NSTextField(wrappingLabelWithString: fsText(
-                "Wähle „Neues Fotojahr“, um deine ersten Fotos zu importieren.",
-                "Choose “New photo year” to import your first photos."))
+                "Hier erscheinen deine Fotojahre, sobald du eines angelegt oder geöffnet hast.",
+                "Your photo years appear here after you create or open one."))
             text.textColor = .secondaryLabelColor
-            list.addArrangedSubview(text)
+            let add = NSButton(title: fsText("Neues Fotojahr …", "New photo year …"),
+                               target: controller, action: #selector(Controller.newPhotoYear))
+            add.controlSize = .large
+            add.bezelColor = .controlAccentColor
+            let empty = column([text, add], spacing: 14)
+            list.addArrangedSubview(empty)
             return
         }
         for (index, project) in projects.enumerated() {
-            let box = NSBox()
-            box.boxType = .custom
-            box.titlePosition = .noTitle
-            box.heightAnchor.constraint(greaterThanOrEqualToConstant: 68).isActive = true
-            box.cornerRadius = 11
-            box.borderColor = .separatorColor
-            box.fillColor = .controlBackgroundColor
-            box.contentViewMargins = NSSize(width: 14, height: 11)
-            let title = NSTextField(labelWithString: project.title)
-            title.font = .systemFont(ofSize: 16, weight: .semibold)
-            let path = NSTextField(labelWithString: project.root.path)
-            path.font = .systemFont(ofSize: 12)
-            path.textColor = .secondaryLabelColor
-            path.lineBreakMode = .byTruncatingMiddle
-            path.toolTip = project.root.path
-            path.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            let labels = NSStackView(views: [title, path])
-            labels.orientation = .vertical
-            labels.alignment = .leading
-            labels.spacing = 5
-            let review = action(project.sources.isEmpty ? fsText("Ansehen", "View") : fsText("Sichten", "Review"),
-                                #selector(Controller.reviewStartProject(_:)), index, controller)
-            let more = action(fsText("Neue Fotos holen …", "Get new photos …"),
-                              #selector(Controller.importStartProject(_:)), index, controller)
-            let export = action(fsText("Exportieren …", "Export …"),
-                                #selector(Controller.exportStartProject(_:)), index, controller)
-            export.isEnabled = !project.sources.isEmpty
-            export.toolTip = export.isEnabled ? nil : fsText("Wähle zuerst eine Quelle über „Neue Fotos holen“.",
-                                                            "Choose a source first under “Get new photos”.")
-            let row = NSStackView(views: [labels, NSView(), review, more, export])
-            row.alignment = .centerY
-            row.spacing = 10
-            box.contentView = row
-            list.addArrangedSubview(box)
-            box.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+            let card = ProjectCard(project, index: index, controller: controller)
+            visible[project.root] = card
+            list.addArrangedSubview(card.box)
+            card.box.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+            if let summary = summaries[project.root], summary.source == project.sources.first { card.display(summary) }
+            guard !loading.contains(project.root) else { continue }
+            loading.insert(project.root)
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let summary = ProjectSummary.load(project)
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.loading.remove(project.root)
+                    self.summaries[project.root] = summary
+                    guard self.controller?.startProjects.first(where: { $0.root == project.root })?.sources.first
+                            == project.sources.first else { return }
+                    self.visible[project.root]?.display(summary)
+                }
+            }
         }
+        setImportActive(controller.busy)
+    }
+}
+
+private struct ProjectSummary {
+    let source: URL?
+    let sourceOnline: Bool
+    let count: Int?
+    let unreviewed: Int?
+    let thumbnail: CGImage?
+    let range: String?
+
+    static func load(_ project: StartProject) -> Self {
+        let period = project.range ? try? CapturePeriod.read(in: project.root) : nil
+        let folders = period?.years.map { project.root.appendingPathComponent(String($0), isDirectory: true) } ?? [project.root]
+        let available = workingArchiveLocation(project.root)?.available == true
+        let files = available ? folders.flatMap { (try? yearMedia($0, period: period, includeSystem: true)) ?? [] } : []
+        let pending = files.filter { ReviewStatus.forFile($0, flags: MediaReview.read($0)) == .unreviewed }.count
+        let thumbnail = files.prefix(24).lazy.compactMap { url -> CGImage? in
+            guard let image = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 224]
+            return CGImageSourceCreateThumbnailAtIndex(image, 0, options as CFDictionary)
+        }.first
+        let online = project.sources.first.map { workingArchiveLocation($0)?.available == true } ?? false
+        return Self(source: project.sources.first, sourceOnline: online, count: available ? files.count : nil,
+                    unreviewed: available ? pending : nil, thumbnail: thumbnail, range: period?.descriptionForDisplay)
+    }
+}
+
+private final class ProjectCard {
+    let box = FotoSortWindowStyle.card()
+    let cover = NSImageView()
+    let counts = NSTextField(labelWithString: "")
+    let source = NSTextField(labelWithString: "")
+    private let review: NSButton
+    private let more: NSButton
+    private let export: NSButton
+    private let hasSource: Bool
+
+    init(_ project: StartProject, index: Int, controller: Controller) {
+        hasSource = !project.sources.isEmpty
+        review = NSButton(title: fsText("Sichten", "Review"), target: controller,
+                          action: #selector(Controller.reviewStartProject(_:)))
+        more = NSButton(title: fsText("Neue Fotos holen …", "Get new photos …"), target: controller,
+                        action: #selector(Controller.importStartProject(_:)))
+        export = NSButton(title: fsText("Exportieren …", "Export …"), target: controller,
+                          action: #selector(Controller.exportStartProject(_:)))
+        [review, more, export].forEach { $0.tag = index; $0.setContentHuggingPriority(.required, for: .horizontal) }
+        review.bezelColor = .controlAccentColor
+        export.toolTip = hasSource ? nil : fsText("Wähle zuerst eine Quelle über „Neue Fotos holen“.",
+                                                            "Choose a source first under “Get new photos”.")
+        cover.image = NSImage(systemSymbolName: "photo.on.rectangle.angled", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 30, weight: .regular))
+        cover.contentTintColor = .secondaryLabelColor
+        cover.imageScaling = .scaleProportionallyUpOrDown
+        cover.widthAnchor.constraint(equalToConstant: 94).isActive = true
+        cover.heightAnchor.constraint(equalToConstant: 68).isActive = true
+        let title = NSTextField(labelWithString: project.title)
+        title.font = .systemFont(ofSize: 18, weight: .semibold)
+        let path = NSTextField(labelWithString: (project.root.path as NSString).abbreviatingWithTildeInPath)
+        path.toolTip = project.root.path
+        path.lineBreakMode = .byTruncatingMiddle
+        source.stringValue = project.sources.first?.lastPathComponent ?? fsText("Keine Quelle", "No source")
+        counts.stringValue = fsText("Bestand wird geladen …", "Loading media counts …")
+        [source, path, counts, title].forEach {
+            $0.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            $0.cell?.truncatesLastVisibleLine = true
+        }
+        [path, source].forEach { $0.textColor = .secondaryLabelColor; $0.font = .systemFont(ofSize: 11) }
+        let labels = NSStackView(views: [title, counts, path, source])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 4
+        let identity = NSStackView(views: [cover, labels])
+        identity.spacing = 14
+        identity.alignment = .centerY
+        let actions = NSStackView(views: [review, more, export])
+        actions.spacing = 8
+        actions.alignment = .centerY
+        let body = NSView()
+        for stack in [identity, actions] {
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            body.addSubview(stack)
+        }
+        NSLayoutConstraint.activate([
+            identity.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: 4),
+            identity.centerYAnchor.constraint(equalTo: body.centerYAnchor),
+            identity.trailingAnchor.constraint(lessThanOrEqualTo: actions.leadingAnchor, constant: -16),
+            actions.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -4),
+            actions.centerYAnchor.constraint(equalTo: body.centerYAnchor)
+        ])
+        box.contentView = body
+        box.heightAnchor.constraint(greaterThanOrEqualToConstant: 104).isActive = true
+        setEnabled(true)
     }
 
-    private func action(_ title: String, _ selector: Selector, _ index: Int, _ target: Controller) -> NSButton {
-        let button = NSButton(title: title, target: target, action: selector)
-        button.tag = index
-        button.setContentHuggingPriority(.required, for: .horizontal)
-        return button
+    func setEnabled(_ enabled: Bool) {
+        review.isEnabled = enabled
+        more.isEnabled = enabled
+        export.isEnabled = enabled && hasSource
+    }
+
+    func display(_ summary: ProjectSummary) {
+        if let count = summary.count, let unreviewed = summary.unreviewed {
+            counts.stringValue = (count == 1 ? fsText("1 Medium", "1 file") : fsText("\(count.formatted()) Medien", "\(count.formatted()) files")) + " · "
+                + fsText("\(unreviewed.formatted()) ungesichtet", "\(unreviewed.formatted()) unreviewed")
+        } else { counts.stringValue = fsText("Projektordner nicht erreichbar", "Project folder unavailable") }
+        if let range = summary.range { counts.stringValue = range + " · " + counts.stringValue }
+        if let archive = summary.source {
+            source.stringValue = archive.lastPathComponent + " · " + (summary.sourceOnline
+                ? fsText("verbunden", "connected") : fsText("zurzeit getrennt", "currently disconnected"))
+        }
+        if let image = summary.thumbnail { cover.image = NSImage(cgImage: image, size: .zero) }
     }
 }
 
@@ -264,24 +454,29 @@ extension Controller {
     }
 
     @objc func importStartProject(_ sender: NSButton) {
+        guard startProjects.indices.contains(sender.tag) else { return }
+        let project = startProjects[sender.tag]
         guard activateStartProject(sender.tag) else { return }
-        if let src, workingArchiveLocation(src)?.available == true {
+        guard let destination = dst else { return }
+        let chosen: URL?
+        if let src {
             let alert = NSAlert()
             alert.messageText = fsText("Neue Fotos holen", "Get new photos")
-            alert.informativeText = fsText("Letzte Quelle: \(src.path)", "Last source: \(src.path)")
-            alert.addButton(withTitle: fsText("Diese Quelle prüfen", "Review this source"))
+            alert.informativeText = src.path
+            alert.addButton(withTitle: fsText("Diese Quelle prüfen", "Check this source"))
             alert.addButton(withTitle: fsText("Andere Quelle …", "Other source …"))
-            let cancel = alert.addButton(withTitle: fsText("Abbrechen", "Cancel"))
-            cancel.keyEquivalent = "\u{1b}"
-            let response = fsReadableAlert(alert)
-            if response == .alertFirstButtonReturn { showImportWorkspace(); execute(); return }
-            if response != .alertSecondButtonReturn { return }
-        }
-        guard let sourceFolder = choose(false) else { return }
-        src = sourceFolder
-        source.stringValue = sourceFolder.path
-        showImportWorkspace()
-        execute()
+            alert.addButton(withTitle: fsText("Abbrechen", "Cancel")).keyEquivalent = "\u{1b}"
+            switch fsReadableAlert(alert) {
+            case .alertFirstButtonReturn: chosen = src
+            case .alertSecondButtonReturn: chosen = choose(false)
+            default: return
+            }
+        } else { chosen = choose(false) }
+        guard let chosen else { return }
+        src = chosen
+        source.stringValue = chosen.path
+        startProjectTransfer(source: chosen, destination: destination, root: project.root,
+                             year: period == nil ? photoYear : nil, period: period)
     }
 
     @objc func exportStartProject(_ sender: NSButton) {
