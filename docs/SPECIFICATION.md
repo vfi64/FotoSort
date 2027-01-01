@@ -1,5 +1,9 @@
 # Spezifikation FotoSort
 
+## 1.5.5, Build 68
+
+Die Übersicht registriert angelegte Projekte und speichert getrennte Quellen erst nach erfolgreicher Prüfung oder Import. Der lokale Cache speichert bestätigte Prüfsummen während der Prüfung. Bei SMB bindet er den Eintrag an die Freigabe, die Datei-Identität und die vorhandenen Dateimerkmale.
+
 ## Fotojahre und Nachimport in 1.5.5, Build 67
 
 Projektkarten zeigen die verfügbaren Aktionen sofort. Vorschau, Anzahl, Sichtungsstatus und Quellverfügbarkeit werden im Hintergrund ermittelt. Ein getrenntes Quelllaufwerk verhindert die Sichtung des lokal erreichbaren Projekts nicht.

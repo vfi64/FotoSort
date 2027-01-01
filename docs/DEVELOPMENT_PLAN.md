@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.5, Build 68
+
+Projektliste und Import-Einstellungen getrennt speichern. Cache-Zwischenstände und die Erkennung derselben SMB-Freigabe nach erneutem Einhängen prüfen.
+
 ## 1.5.5, Build 67
 
 - Projektübersicht und Importfenster teilen die Gestaltung. Nachimport mit Vorschau, Fortschritt, Abbruch und Wiederholungsoption bei ausbleibendem Fortschritt.

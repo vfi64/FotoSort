@@ -334,20 +334,60 @@ extension Controller {
            let known = try? JSONDecoder().decode([StartProject].self, from: data) {
             startProjects = known
         }
-        rememberStartProject()
+        if !defaults.bool(forKey: "validatedStartProjects") {
+            reconcileStartProjects()
+            // Upgrade the last real project from releases without a project list.
+            rememberStartProject(sourceVerified: false)
+            persistStartProjects()
+            defaults.set(true, forKey: "validatedStartProjects")
+        }
     }
 
-    func rememberStartProject() {
-        guard let destination = dst, let selected = period == nil ? photoYear : projectYear else { return }
+    private func configuredStartProject() -> StartProject? {
+        guard let destination = dst, let selected = period == nil ? photoYear : projectYear else { return nil }
         let root = period == nil ? destination.appendingPathComponent(String(selected), isDirectory: true) : destination
-        var sources = startProjects.first(where: { $0.root.path == root.path })?.sources ?? []
-        if let src {
-            sources.removeAll { $0.path == src.path }
-            sources.insert(src, at: 0)
+        return StartProject(root: root, range: period != nil, year: selected, sources: [])
+    }
+
+    private func isRegisteredProject(_ root: URL) -> Bool {
+        CapturePeriod.hasMarker(in: root) || (try? PhotoYearProject.read(in: root)) != nil
+            || fm.fileExists(atPath: root.appendingPathComponent(".fotosort-journal", isDirectory: true).path)
+    }
+
+    private func sourceIsSeparate(_ source: URL, from root: URL) -> Bool {
+        guard let archive = workingArchiveLocation(source), let project = workingArchiveLocation(root) else { return false }
+        return !workingRootsOverlap(archive.url, project.url)
+    }
+
+    func reconcileStartProjects() {
+        startProjects = startProjects.compactMap { project in
+            guard let location = workingArchiveLocation(project.root) else { return project }
+            if location.available && !isRegisteredProject(project.root) { return nil }
+            if !location.available, !project.root.pathComponents.starts(with: ["/", "Volumes"]) { return nil }
+            var corrected = project
+            // Only remove sources whose overlap with their own destination is known.
+            corrected.sources.removeAll { source in
+                guard let archive = workingArchiveLocation(source) else { return false }
+                return workingRootsOverlap(archive.url, location.url)
+            }
+            return corrected
         }
-        let entry = StartProject(root: root, range: period != nil, year: selected, sources: sources)
-        startProjects.removeAll { $0.root.path == root.path }
+    }
+
+    func rememberStartProject(sourceVerified: Bool = true, persist: Bool = true) {
+        guard !persist || fsSnapshotDirectory() == nil,
+              var entry = configuredStartProject(), isRegisteredProject(entry.root) else { return }
+        entry.sources = startProjects.first(where: { $0.root.path == entry.root.path })?.sources ?? []
+        if sourceVerified, let src, sourceIsSeparate(src, from: entry.root) {
+            entry.sources.removeAll { $0.path == src.path }
+            entry.sources.insert(src, at: 0)
+        }
+        startProjects.removeAll { $0.root.path == entry.root.path }
         startProjects.insert(entry, at: 0)
+        if persist { persistStartProjects() }
+    }
+
+    private func persistStartProjects() {
         if let data = try? JSONEncoder().encode(startProjects) {
             UserDefaults.standard.set(data, forKey: "startProjects")
         }
@@ -473,6 +513,10 @@ extension Controller {
             }
         } else { chosen = choose(false) }
         guard let chosen else { return }
+        guard sourceIsSeparate(chosen, from: project.root) else {
+            projectMessage(fsText("Wähle einen Quellordner außerhalb des Projekts.", "Choose a source folder outside the project."))
+            return
+        }
         src = chosen
         source.stringValue = chosen.path
         startProjectTransfer(source: chosen, destination: destination, root: project.root,
@@ -481,6 +525,10 @@ extension Controller {
 
     @objc func exportStartProject(_ sender: NSButton) {
         guard activateStartProject(sender.tag) else { return }
+        guard let src, workingArchiveLocation(src)?.available == true else {
+            projectMessage(offlineSourceNotice)
+            return
+        }
         showImportWorkspace()
         exportYear()
     }

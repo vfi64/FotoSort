@@ -2,7 +2,27 @@ import Foundation
 import CryptoKit
 import Darwin
 
-/// A session only persists records it has revalidated. The cache is disposable.
+/// SMB assigns a device number on each mount. Bind the cache to the mounted
+/// share instead. For other filesystems, retain the device number in the key.
+struct ImportCacheVolume {
+    let share: String?
+
+    init(share: String?) { self.share = share }
+
+    init(root: URL) {
+        var info = statfs()
+        guard statfs(root.path, &info) == 0 else { self.init(share: nil); return }
+        let kind = withUnsafeBytes(of: info.f_fstypename) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let origin = withUnsafeBytes(of: info.f_mntfromname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        self.init(share: kind == "smbfs" && !origin.isEmpty ? origin : nil)
+    }
+
+    func key(for info: stat) -> String {
+        "\(share ?? String(info.st_dev)):\(info.st_ino)"
+    }
+}
+
+/// File records survive a partial scan. The cache is disposable.
 struct ImportFingerprintCache {
     private struct Record: Codable {
         let fingerprint: String
@@ -13,22 +33,28 @@ struct ImportFingerprintCache {
 
     private let root: URL
     private let storage: URL?
-    private let original: [String: Record]
-    private var current = [String: Record]()
+    private let volume: ImportCacheVolume
+    private let rootDevice: Int32?
+    private var records: [String: Record]
+    private var dirty = false
+    private var lastSave: TimeInterval?
 
     init(root: URL, scope: String) {
         self.root = root
-        guard let directory = ProcessInfo.processInfo.environment["FOTOSORT_IMPORT_CACHE"],
-              let rootID = try? identity(root) else {
+        volume = ImportCacheVolume(root: root)
+        var info = stat()
+        let available = lstat(root.path, &info) == 0
+        rootDevice = available ? info.st_dev : nil
+        guard available, let directory = ProcessInfo.processInfo.environment["FOTOSORT_IMPORT_CACHE"] else {
             storage = nil
-            original = [:]
+            records = [:]
             return
         }
-        let namespace = "\(scope):\(root.path):\(rootID):\(TimeZone.current.identifier)"
+        let namespace = "v2:\(scope):\(root.path):\(volume.key(for: info)):\(TimeZone.current.identifier)"
         let key = SHA256.hash(data: Data(namespace.utf8)).map { String(format: "%02x", $0) }.joined()
         let url = URL(fileURLWithPath: directory).appendingPathComponent(key + ".json")
         storage = url
-        original = (try? JSONDecoder().decode([String: Record].self, from: Data(contentsOf: url))) ?? [:]
+        records = (try? JSONDecoder().decode([String: Record].self, from: Data(contentsOf: url))) ?? [:]
     }
 
     private func key(_ url: URL) -> String {
@@ -38,7 +64,8 @@ struct ImportFingerprintCache {
     private func fingerprint(_ url: URL) throws -> String {
         var info = stat()
         try require(lstat(url.path, &info) == 0 && info.st_mode & S_IFMT == S_IFREG, "Datei nicht verfügbar")
-        return "\(info.st_dev):\(info.st_ino):\(info.st_size):" +
+        let fileVolume = info.st_dev == rootDevice ? volume : ImportCacheVolume(root: url)
+        return "\(fileVolume.key(for: info)):\(info.st_size):" +
             "\(info.st_mtimespec.tv_sec):\(info.st_mtimespec.tv_nsec):" +
             "\(info.st_ctimespec.tv_sec):\(info.st_ctimespec.tv_nsec):" +
             "\(info.st_birthtimespec.tv_sec):\(info.st_birthtimespec.tv_nsec)"
@@ -47,7 +74,7 @@ struct ImportFingerprintCache {
     mutating func entry(_ url: URL, stamp originalStamp: String, period: CapturePeriod?) throws -> Entry {
         let path = key(url)
         let before = try fingerprint(url)
-        let cached = original[path].flatMap { $0.fingerprint == before ? $0 : nil }
+        let cached = records[path].flatMap { $0.fingerprint == before ? $0 : nil }
         let (day, provenance) = cached.flatMap { record in
             record.day.flatMap { day in record.provenance.map { (day, $0) } }
         } ?? dateInfo(url)
@@ -56,7 +83,7 @@ struct ImportFingerprintCache {
         try require(tryStamp(url) == originalStamp, "Quelle verändert")
         let after = try fingerprint(url)
         try require(before == after, "Quelle verändert")
-        if eligible { current[path] = Record(fingerprint: before, hash: hash, day: day, provenance: provenance) }
+        if eligible && cached == nil { record(Record(fingerprint: before, hash: hash, day: day, provenance: provenance), at: path) }
         let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         return Entry(path: url.path, stamp: originalStamp, hash: hash, bytes: bytes, day: day, provenance: provenance)
     }
@@ -64,20 +91,35 @@ struct ImportFingerprintCache {
     mutating func hash(_ url: URL) throws -> String {
         let path = key(url)
         let before = try fingerprint(url)
-        let saved = original[path].flatMap { $0.fingerprint == before ? $0.hash : nil }
+        let saved = records[path].flatMap { $0.fingerprint == before ? $0.hash : nil }
         let hash = try saved ?? digest(url)
         let after = try fingerprint(url)
         try require(before == after, "Zieldatei verändert")
-        current[path] = Record(fingerprint: before, hash: hash, day: nil, provenance: nil)
+        if saved == nil { record(Record(fingerprint: before, hash: hash, day: nil, provenance: nil), at: path) }
         return hash
     }
 
-    func save() {
-        guard let storage else { return }
-        try? FileManager.default.createDirectory(at: storage.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
-        if let data = try? JSONEncoder().encode(current) { try? data.write(to: storage, options: .atomic) }
+    private mutating func record(_ record: Record, at path: String) {
+        records[path] = record
+        dirty = true
+        let now = ProcessInfo.processInfo.systemUptime
+        if lastSave.map({ now - $0 >= 2 }) ?? true {
+            lastSave = now
+            save()
+        }
+    }
+
+    mutating func save() {
+        guard dirty, let storage else { return }
+        do {
+            try FileManager.default.createDirectory(at: storage.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            try JSONEncoder().encode(records).write(to: storage, options: .atomic)
+            dirty = false
+        } catch {
+            // Cache writes never affect the result of an import.
+        }
     }
 }
 

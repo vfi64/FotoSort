@@ -99,6 +99,22 @@ class ImportLedgerTests(unittest.TestCase):
         self.assert_report(self.importer("execute", self.plan), 1, 0, 0)
         self.assertTrue(target.is_file())
 
+    def test_cache_survives_an_interrupted_scan(self):
+        progress = self.root / "progress.json"
+        self.env.update(FOTOSORT_IMPORT_CACHE=str(self.root / "cache"),
+                        FOTOSORT_IMPORT_PROGRESS=str(progress))
+        self.write_source(content=b"already read")
+        self.write_source("20200715.jpg", content=b"still to read")
+        args = ("analyze", self.source, self.target, "2020", self.plan)
+        self.importer(*args, status=77, crash="after-first-cache-record")
+        self.assertFalse(self.plan.exists())
+        self.importer(*args)
+        self.assertEqual(json.loads(progress.read_text())["bytesRead"], len(b"still to read"))
+        self.assert_report(self.importer("execute", self.plan), 2, 0, 0)
+
+    def test_cache_volume_identity(self):
+        self.assertEqual(self.importer("--cache-volume-selftest"), "CACHE VOLUME PASS")
+
     def test_missing_source_reports_an_error_without_touching_project(self):
         self.write_source()
         self.assert_report(self.import_files(), 1, 0, 0)

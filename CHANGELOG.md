@@ -1,6 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.5.5 – Build 67
+## 1.5.5 – Build 68
+
+- Die Projektliste übernimmt angelegte Fotojahre. Falsch gespeicherte Quellen, die mit ihrem eigenen Ziel überlappen, werden aus der Liste entfernt.
+- Der Import merkt nach erfolgreicher Prüfung oder nach dem Kopieren, welche Quelle zum Projekt gehört. Der Prüfsummen-Cache speichert während langer Prüfungen Zwischenstände und verwendet bei SMB die Freigabe zur Identifikation.
+- Wenn die Prüfung weiterläuft, schließt sich der Hinweis auf die ausbleibende Antwort.
+
+### Build 67
 
 - Das Startfenster verwendet Logo, Seitenleiste und Kartenstil des Importfensters. Projektkarten zeigen Vorschau, Bestand und Quellstatus, sobald sie geladen sind.
 - „Neue Fotos holen …“ prüft das gewählte Projekt in einer eigenen Ansicht. Sie zeigt neue und bekannte Medien, Fortschritt, Abbruch und bei ausbleibendem Fortschritt einen erneuten Versuch. Beim Wiederholungslauf verwendet FotoSort bereits gesicherte Prüfsummen für unveränderte Dateien.

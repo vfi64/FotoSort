@@ -161,6 +161,7 @@ extension Controller {
                let update = try? JSONDecoder().decode(ImportProgressUpdate.self, from: data) {
                 lastUpdate = Date()
                 lastFileDate = date
+                self.dismissStalledImport()
                 self.showImportProgress(update, estimate: estimate.timeRemaining(for: update))
             } else if Date().timeIntervalSince(lastUpdate) >= 30, self.stalledImport == nil {
                 self.promptStalledImport(worker) {
@@ -313,6 +314,7 @@ extension Controller {
                 guard ok, let numbers = try? JSONDecoder().decode([String: Int].self, from: Data(output.utf8)),
                       let added = numbers["new"], let known = numbers["known"] else { failure(output); return }
                 self.saveSettings()
+                self.rememberStartProject()
                 view.bar.isHidden = true
                 view.heading.stringValue = added == 0 ? fsText("Keine neuen Fotos", "No new photos")
                     : fsText("\(added.formatted()) neue Fotos gefunden", "\(added.formatted()) new photos found")

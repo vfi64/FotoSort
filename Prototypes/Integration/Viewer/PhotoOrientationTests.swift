@@ -135,7 +135,7 @@ func photoOrientationSelfTest(videoFixture: URL? = nil) throws {
             let representedPath = viewer.window.representedURL?.path ?? "nil"
             try check(false, "Preview check \(previewCheck), \(file.lastPathComponent), expected EXIF tag \(tag): "
                       + "expected pixels \(expected), last displayed pixels \(displayedPixels.map { String(describing: $0) } ?? "nil"), "
-                      + "representedURL \(representedPath)")
+                      + "representedURL \(representedPath), status \(viewer.status.stringValue)")
         }
     }
 

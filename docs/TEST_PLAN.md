@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.5, Build 68
+
+Regressionen mit überlappender Quelle, anschließend korrigierter Quelle und einem probeweise ausgewählten Jahr prüfen. Einen Wechsel der SMB-Gerätenummer simulieren und nach einem unterbrochenen Lauf die Wiederverwendung des Cache-Zwischenstands anhand gelesener Bytes prüfen.
+
 ## 1.5.5, Build 67
 
 - Nachimport mit synthetischen Dateien prüfen. Der erste Lauf liest Inhalt, der zweite liest bei identischen Dateimerkmalen null Bytes für Prüfsummen. Eine gleich große Datei mit verändertem Inhalt und zurückgesetzter Änderungszeit muss erneut gelesen werden.

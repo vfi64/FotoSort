@@ -65,8 +65,9 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.5 (Build 67)
+## Neu in 1.5.5 (Build 68)
 
+- Die Projektübersicht übernimmt angelegte Fotojahre und merkt eine Quelle nach erfolgreicher Prüfung oder nach dem Import.
 - Fotojahre erscheinen mit Vorschau, Medienzahlen und Quellstatus in einer Projektübersicht.
 - „Neue Fotos holen …“ zeigt an, wie viele Dateien geprüft wurden und wie viele neu sind. Du kannst beim Prüfen und Kopieren abbrechen. Wiederholte Prüfungen verwenden gespeicherte Prüfsummen unveränderter Dateien.
 - Im Dateibaum zeigt ein Kurzhinweis, welche Ordner beim Blättern offen bleiben.

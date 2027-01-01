@@ -157,6 +157,27 @@ func navigationSelfTest() throws {
         RunLoop.current.run(until: Date().addingTimeInterval(0.02))
     }
     try check(resumed == true, "A14", "a fresh scan can run after cancellation")
+    let wrong = base
+    let archive = base.appendingPathComponent("source")
+    try fm.createDirectory(at: archive, withIntermediateDirectories: false)
+    let phantom = base.appendingPathComponent("2022")
+    try fm.createDirectory(at: phantom, withIntermediateDirectories: false)
+    controller.startProjects = [
+        StartProject(root: year, range: false, year: 2020, sources: [wrong, archive]),
+        StartProject(root: phantom, range: false, year: 2022, sources: [archive])
+    ]
+    controller.reconcileStartProjects()
+    try check(controller.startProjects.count == 1 && controller.startProjects.first?.sources == [archive],
+              "A15", "migration removes an overlapping source and a never-created photo year")
+    controller.dst = base
+    controller.year.stringValue = "2020"
+    controller.src = wrong
+    controller.rememberStartProject(persist: false)
+    controller.src = archive
+    try check(controller.approveImportRoot(year), "A16", "the corrected source permits the existing import project")
+    controller.year.stringValue = "2022"
+    controller.rememberStartProject(persist: false)
+    try check(controller.startProjects.count == 1, "A17", "a selected but uncreated year is not added")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

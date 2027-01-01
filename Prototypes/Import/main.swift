@@ -127,13 +127,14 @@ func scanSource(_ source: URL, period: CapturePeriod? = nil) throws -> [Entry] {
  ImportProgress.ignored = files.count - media.count
  try ImportProgress.stage("checking", total: media.count)
  var cache = ImportFingerprintCache(root: source, scope: "source")
+ defer { cache.save() }
  let entries = try media.map { url in
   let original = try stamp(url)
   let entry = try cache.entry(url, stamp: original, period: period)
+  if ProcessInfo.processInfo.environment["FOTOSORT_TEST_CRASH"] == "after-first-cache-record" { _exit(77) }
   try ImportProgress.advance()
   return entry
  }
- cache.save()
  return entries
 }
 
@@ -329,6 +330,7 @@ func targetLedger(_ years: [Int: URL], themes: [Int: Set<String>], period: Captu
    ledger.addCompleted(try recover(folder, journal, themes: names, readOnly: readOnly))
   }
   var cache = ImportFingerprintCache(root: folder, scope: "destination")
+  defer { cache.save() }
   for file in try walk(folder) where extensions.contains(file.pathExtension.lowercased()) {
    if let period, let day = captureDayFolder(file, in: folder, themes: names),
       let key = dateKey(day.lastPathComponent, year: String(number)),
@@ -336,7 +338,6 @@ func targetLedger(_ years: [Int: URL], themes: [Int: Set<String>], period: Captu
    ledger.recordPresent(try cache.hash(file))
    try ImportProgress.pulse()
   }
-  cache.save()
  }
  return ledger
 }
@@ -364,6 +365,18 @@ func additions(_ plan: Plan, output: URL?) throws -> [String: Int] {
 }
 
 func main()throws {
+ if CommandLine.arguments.dropFirst().elementsEqual(["--cache-volume-selftest"]) {
+  var before = stat(), after = stat()
+  before.st_ino = 25; after.st_ino = 25
+  before.st_dev = 4; after.st_dev = 5
+  let smb = ImportCacheVolume(share: "//example/share")
+  let local = ImportCacheVolume(share: nil)
+  try require(smb.key(for: before) == smb.key(for: after), "SMB cache changes after remount")
+  try require(smb.key(for: before) != ImportCacheVolume(share: "//example/other").key(for: after), "Different shares use the same key")
+  try require(local.key(for: before) != local.key(for: after), "Different local devices use the same key")
+  print("CACHE VOLUME PASS")
+  return
+ }
  let a=CommandLine.arguments
  try ImportProgress.stage("listing", total: 0)
  defer { try? ImportProgress.report(force: true) }

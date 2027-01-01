@@ -34,7 +34,7 @@
         "title": "Import vorbereiten",
         "paragraphs": [
           "Öffne dein Fotojahr im Startfenster mit „Sichten“. Eine bekannte Quelle darf dabei vorübergehend getrennt sein. Bei einem Projekt ohne bekannte Quelle kannst du die Dateien zunächst ansehen.",
-          "Wähle „Neues Fotojahr …“ in der Seitenleiste. Prüfe das vorgeschlagene Jahr und den vollständigen Zielpfad.",
+          "Wähle „Neues Fotojahr …“ in der Seitenleiste. Prüfe das vorgeschlagene Jahr und den vollständigen Zielpfad. Probeweise gewählte Jahre erscheinen erst nach dem Anlegen in der Übersicht.",
           "Export … kopiert das gewählte Projekt in einen neuen Ordner außerhalb von Quelle und Arbeitsbaum. Dateiformat und Auswahl sind unabhängige Filter. Als Auswahl stehen alle Dateien, gesichtete, aussortierte, ungesichtete und Dateien außerhalb von aussortiert für das Fotobuch zur Verfügung. Die Vorschau zeigt die Anzahl.",
           "FotoSort prüft Kopien per SHA-256 und unterstützt Abbruch. Schließe vorher den Viewer. Der Export übernimmt die vorhandenen Formate und erstellt einen neuen Zielordner.",
           "Beim wiederholten Import überspringt FotoSort Inhalte, die im Arbeitsprojekt vorhanden oder als abgeschlossen im Importjournal erfasst sind. Das gilt auch nach Löschen, Verschieben, Drehen oder Bearbeiten. Der Bericht zählt getrennt: neu, bereits vorhanden und früher importiert."
@@ -1014,7 +1014,7 @@
         "title": "Prepare import",
         "paragraphs": [
           "Choose “Review” on your photo year in the start window. A known source may be temporarily disconnected. If the project has no known source, you can preview its files.",
-          "Choose “New photo year …” in the sidebar. Check the suggested year and full destination path.",
+          "Choose “New photo year …” in the sidebar. Check the suggested year and full destination path. A year you select while preparing an import appears in the library after the project is created.",
           "Export … copies the selected project to a new folder outside the source and working folders. Format and selection are independent filters. Choose all, reviewed, rejected, unreviewed, or the photo book selection of eligible files outside aussortiert. The preview shows the count.",
           "FotoSort verifies copies using SHA-256 and supports cancellation. Close the viewer first. Export retains existing file formats and creates a new destination folder.",
           "On a repeat import, FotoSort skips content already in the working project or recorded as a completed import in its journal. This also applies after you delete, move, rotate or edit a working file. The report counts new, already present and previously imported items separately."
