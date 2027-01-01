@@ -328,8 +328,7 @@ private final class ProjectCard {
 }
 
 extension Controller {
-    func loadStartProjects() {
-        let defaults = UserDefaults.standard
+    func loadStartProjects(defaults: UserDefaults = .standard) {
         if let data = defaults.data(forKey: "startProjects"),
            let known = try? JSONDecoder().decode([StartProject].self, from: data) {
             startProjects = known
@@ -337,8 +336,8 @@ extension Controller {
         if !defaults.bool(forKey: "validatedStartProjects") {
             reconcileStartProjects()
             // Upgrade the last real project from releases without a project list.
-            rememberStartProject(sourceVerified: false)
-            persistStartProjects()
+            rememberStartProject(persist: false)
+            persistStartProjects(defaults: defaults)
             defaults.set(true, forKey: "validatedStartProjects")
         }
     }
@@ -374,22 +373,28 @@ extension Controller {
         }
     }
 
-    func rememberStartProject(sourceVerified: Bool = true, persist: Bool = true) {
+    func rememberStartProject(persist: Bool = true, defaults: UserDefaults = .standard) {
         guard !persist || fsSnapshotDirectory() == nil,
               var entry = configuredStartProject(), isRegisteredProject(entry.root) else { return }
         entry.sources = startProjects.first(where: { $0.root.path == entry.root.path })?.sources ?? []
-        if sourceVerified, let src, sourceIsSeparate(src, from: entry.root) {
+        if let src, sourceIsSeparate(src, from: entry.root) {
             entry.sources.removeAll { $0.path == src.path }
             entry.sources.insert(src, at: 0)
         }
         startProjects.removeAll { $0.root.path == entry.root.path }
         startProjects.insert(entry, at: 0)
-        if persist { persistStartProjects() }
+        if persist { persistStartProjects(defaults: defaults) }
     }
 
-    private func persistStartProjects() {
+    func finishNewProjectImport(succeeded: Bool, defaults: UserDefaults = .standard) {
+        importDone = succeeded
+        // Creating the journal or period marker makes a stopped import resumable.
+        rememberStartProject(defaults: defaults)
+    }
+
+    private func persistStartProjects(defaults: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(startProjects) {
-            UserDefaults.standard.set(data, forKey: "startProjects")
+            defaults.set(data, forKey: "startProjects")
         }
     }
 

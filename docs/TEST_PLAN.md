@@ -1,5 +1,9 @@
 # Testplan
 
+## 1.5.5, Build 69
+
+Upgrade von 1.5.4 mit leerer Projektliste und getrennter oder überlappender Quelle prüfen. Nach einem abgebrochenen Erstimport sowohl ein bereits gekennzeichnetes Jahres- als auch ein Zeitraumprojekt mit Quelle wieder öffnen. Eine vor der Kennzeichnung abgebrochene Anlage erzeugt keinen Eintrag.
+
 ## 1.5.5, Build 68
 
 Regressionen mit überlappender Quelle, anschließend korrigierter Quelle und einem probeweise ausgewählten Jahr prüfen. Einen Wechsel der SMB-Gerätenummer simulieren und nach einem unterbrochenen Lauf die Wiederverwendung des Cache-Zwischenstands anhand gelesener Bytes prüfen.

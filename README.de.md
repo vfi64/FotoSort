@@ -65,7 +65,7 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.5 (Build 68)
+## Neu in 1.5.5 (Build 69)
 
 - Die Projektübersicht übernimmt angelegte Fotojahre und merkt eine Quelle nach erfolgreicher Prüfung oder nach dem Import.
 - Fotojahre erscheinen mit Vorschau, Medienzahlen und Quellstatus in einer Projektübersicht.

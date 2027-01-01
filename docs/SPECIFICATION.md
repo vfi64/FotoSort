@@ -1,5 +1,9 @@
 # Spezifikation FotoSort
 
+## 1.5.5, Build 69
+
+Beim Upgrade aus einer Version ohne Projektliste übernimmt FotoSort für ein vorhandenes Projekt den gespeicherten, getrennten Quellordner. Nach Ende eines Erstimports wird ein bereits gekennzeichnetes Projekt gespeichert, auch wenn der Import abgebrochen wurde.
+
 ## 1.5.5, Build 68
 
 Die Übersicht registriert angelegte Projekte und speichert getrennte Quellen erst nach erfolgreicher Prüfung oder Import. Der lokale Cache speichert bestätigte Prüfsummen während der Prüfung. Bei SMB bindet er den Eintrag an die Freigabe, die Datei-Identität und die vorhandenen Dateimerkmale.

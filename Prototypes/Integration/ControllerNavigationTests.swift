@@ -178,6 +178,56 @@ func navigationSelfTest() throws {
     controller.year.stringValue = "2022"
     controller.rememberStartProject(persist: false)
     try check(controller.startProjects.count == 1, "A17", "a selected but uncreated year is not added")
+    let testDomain = "local.fotosort.project-migration-test." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: testDomain)!
+    defer { prefs.removePersistentDomain(forName: testDomain) }
+    prefs.set(archive.path, forKey: "source")
+    prefs.set(base.path, forKey: "target")
+    prefs.set("2020", forKey: "year")
+    let upgraded = Controller()
+    upgraded.restoreSettings(defaults: prefs)
+    upgraded.loadStartProjects(defaults: prefs)
+    let migratedSource = upgraded.startProjects.count == 1 && upgraded.startProjects.first?.root.path == year.path &&
+                         upgraded.startProjects.first?.sources.map(\.path) == [archive.path]
+    prefs.removeObject(forKey: "validatedStartProjects")
+    prefs.removeObject(forKey: "startProjects")
+    prefs.set(wrong.path, forKey: "source")
+    let unsafeUpgrade = Controller()
+    unsafeUpgrade.restoreSettings(defaults: prefs)
+    unsafeUpgrade.loadStartProjects(defaults: prefs)
+    try check(unsafeUpgrade.startProjects.count == 1 && unsafeUpgrade.startProjects.first?.sources.isEmpty == true,
+              "A19", "upgrading excludes a legacy source that contains the destination")
+    let startedYear = base.appendingPathComponent("2023")
+    try fm.createDirectory(at: startedYear.appendingPathComponent(".fotosort-journal", isDirectory: true),
+                           withIntermediateDirectories: true)
+    upgraded.src = archive
+    upgraded.year.stringValue = "2023"
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    let restarted = Controller()
+    restarted.loadStartProjects(defaults: prefs)
+    let resumable = !upgraded.importDone &&
+                    restarted.startProjects.first(where: { $0.root.path == startedYear.path })?.sources.map(\.path) == [archive.path]
+    print("PROJECT MIGRATION legacySource=\(migratedSource) interruptedImport=\(resumable)")
+    try check(migratedSource, "A18", "upgrading a legacy annual project preserves the independent saved source")
+    try check(resumable, "A20", "a stopped first import persists its recognized year and source for restart")
+    upgraded.year.stringValue = "2022"
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    restarted.loadStartProjects(defaults: prefs)
+    try check(!restarted.startProjects.contains { $0.root.path == phantom.path },
+              "A21", "a stopped import before setup does not add a phantom year")
+    let range = CapturePeriod(name: "Travel", start: "2023-12-30", end: "2024-01-03")!
+    let rangeRoot = base.appendingPathComponent(range.name, isDirectory: true)
+    try fm.createDirectory(at: rangeRoot, withIntermediateDirectories: false)
+    try range.attach(to: rangeRoot)
+    upgraded.dst = rangeRoot
+    upgraded.period = range
+    upgraded.projectYear = 2023
+    upgraded.finishNewProjectImport(succeeded: false, defaults: prefs)
+    restarted.loadStartProjects(defaults: prefs)
+    let resumedRange = restarted.startProjects.first { $0.root.path == rangeRoot.path }
+    try check(!upgraded.importDone && resumedRange?.range == true && resumedRange?.year == 2023 &&
+              resumedRange?.sources.map(\.path) == [archive.path],
+              "A22", "a stopped first date-range import persists its marked project and source")
     print("NAVIGATION CONTROLLER PASS \(count)")
 }
 

@@ -1,5 +1,9 @@
 # Entwicklungsplan
 
+## 1.5.5, Build 69
+
+Die gespeicherte Quelle beim Upgrade von 1.5.4 übernehmen. Angelegte Jahres- und Zeitraumprojekte nach einem abgebrochenen Erstimport in der Übersicht behalten.
+
 ## 1.5.5, Build 68
 
 Projektliste und Import-Einstellungen getrennt speichern. Cache-Zwischenstände und die Erkennung derselben SMB-Freigabe nach erneutem Einhängen prüfen.

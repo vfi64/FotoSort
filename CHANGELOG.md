@@ -1,6 +1,11 @@
 # Änderungsverzeichnis
 
-## 1.5.5 – Build 68
+## 1.5.5 – Build 69
+
+- Beim Wechsel von 1.5.4 übernimmt die Fotojahresübersicht die gespeicherte Quelle eines angelegten Projekts, wenn Quelle und Ziel getrennt sind.
+- Ein abgebrochener Erstimport erscheint in der Übersicht, sobald FotoSort den Projektordner angelegt und gekennzeichnet hat.
+
+### Build 68
 
 - Die Projektliste übernimmt angelegte Fotojahre. Falsch gespeicherte Quellen, die mit ihrem eigenen Ziel überlappen, werden aus der Liste entfernt.
 - Der Import merkt nach erfolgreicher Prüfung oder nach dem Kopieren, welche Quelle zum Projekt gehört. Der Prüfsummen-Cache speichert während langer Prüfungen Zwischenstände und verwendet bei SMB die Freigabe zur Identifikation.
