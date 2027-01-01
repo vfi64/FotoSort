@@ -1,5 +1,10 @@
 # Entwicklungsplan
 
+## 1.5.5, Build 67
+
+- Projektübersicht und Importfenster teilen die Gestaltung. Nachimport mit Vorschau, Fortschritt, Abbruch und Wiederholungsoption bei ausbleibendem Fortschritt.
+- Lokale Prüfsummen zwischenspeichern und bei unveränderter Datei-Identität wiederverwenden. Kopien und Importjournal weiterhin verifizieren.
+
 ## 1.5.5, Build 66
 
 - Fotojahre und Zeitraumprojekte als Einstieg. Vorhandene Einstellungen werden lokal übernommen. Projektliste und Quellpfade bleiben in den Mac-Einstellungen.

@@ -1,6 +1,12 @@
 # Änderungsverzeichnis
 
-## 1.5.5 – Build 66
+## 1.5.5 – Build 67
+
+- Das Startfenster verwendet Logo, Seitenleiste und Kartenstil des Importfensters. Projektkarten zeigen Vorschau, Bestand und Quellstatus, sobald sie geladen sind.
+- „Neue Fotos holen …“ prüft das gewählte Projekt in einer eigenen Ansicht. Sie zeigt neue und bekannte Medien, Fortschritt, Abbruch und bei ausbleibendem Fortschritt einen erneuten Versuch. Beim Wiederholungslauf verwendet FotoSort bereits gesicherte Prüfsummen für unveränderte Dateien.
+- Kurzhinweise und Hilfe erklären das Aufklappen des Dateibaums in „Alle“, „Aktuell“ und „Manuell“.
+
+### Build 66
 
 - Das Startfenster zeigt deine Fotojahre und Zeiträume mit Sichten, Nachimport und Export. Bei einem neuen Fotojahr wählst du zuerst den Fotoordner. FotoSort schlägt das Jahr und die Ablage vor.
 - Vor dem Import siehst du den vollständigen Zielpfad. Quelle und Jahresordner dürfen nebeneinander liegen. Nach dem Verschieben eines Fotojahrs bleiben abgeschlossene Importe im Journal berücksichtigt.

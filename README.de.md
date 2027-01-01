@@ -65,7 +65,11 @@ Ein Klick auf das Bild zeigt die vergrößerte Ansicht. Esc schließt sie. Unter
 - [Entwicklungsregeln](AGENTS.md)
 - [Sicherheit](SECURITY.md)
 
-## Neu in 1.5.5 (Build 66)
+## Neu in 1.5.5 (Build 67)
+
+- Fotojahre erscheinen mit Vorschau, Medienzahlen und Quellstatus in einer Projektübersicht.
+- „Neue Fotos holen …“ zeigt an, wie viele Dateien geprüft wurden und wie viele neu sind. Du kannst beim Prüfen und Kopieren abbrechen. Wiederholte Prüfungen verwenden gespeicherte Prüfsummen unveränderter Dateien.
+- Im Dateibaum zeigt ein Kurzhinweis, welche Ordner beim Blättern offen bleiben.
 
 - Das Startfenster zeigt deine Fotojahre und Zeiträume mit Sichten, Nachimport und Export. Bei einem neuen Fotojahr wählst du zuerst den Fotoordner. FotoSort schlägt das Jahr und die Ablage vor.
 - Vor dem Import siehst du den vollständigen Zielpfad. Quelle und Jahresordner dürfen nebeneinander liegen. Nach dem Verschieben eines Fotojahrs bleiben abgeschlossene Importe im Journal berücksichtigt.

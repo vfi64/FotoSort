@@ -1,5 +1,11 @@
 # Testplan
 
+## 1.5.5, Build 67
+
+- Nachimport mit synthetischen Dateien prüfen. Der erste Lauf liest Inhalt, der zweite liest bei identischen Dateimerkmalen null Bytes für Prüfsummen. Eine gleich große Datei mit verändertem Inhalt und zurückgesetzter Änderungszeit muss erneut gelesen werden.
+- Importvorschau ohne Zieländerung prüfen. Nach Abbruch während der Analyse muss die Oberfläche binnen zwei Sekunden frei sein. Beim Abbruch einer laufenden Kopie darf keine fertige Datei aus einer Teilkopie entstehen. Ein weiterer Lauf muss die Datei übernehmen können.
+- Projektkarten in heller und dunkler Darstellung, Deutsch und Englisch, bei minimaler Größe, mit leerer Liste, elf Projekten sowie einer getrennten Quelle prüfen. In „Aktuell“ muss sich der vorige Ordner beim Blättern schließen.
+
 ## 1.5.5, Build 66
 
 - Nativer Startfenstertest für sichtbare Jahres- und Zeitraumzeilen und für die gespeicherten Quellpfade. Synthetische Importtests für Nachbarordner, Überschneidungen, umgezogene Jahre und offene Journale.
